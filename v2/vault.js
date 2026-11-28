@@ -158,7 +158,24 @@
   }
   async function conView() {
     const d = await call('connectors'); const B = body();
-    B.innerHTML = `<p class="vs">Echt geprüft – keine Schein-Verbindungen. Schlüssel liegen nur in Vercel; widerrufen = Variable dort löschen.</p>` + d.verbindungen.map(c => `<div class="vitem"><div class="vih"><b>${esc(c.name)}</b><span class="vbadge" style="--c:${c.status === 'verbunden' ? '#5fcf8f' : '#e7cb92'}">${c.status === 'verbunden' ? 'VERBUNDEN' : 'NICHT VERBUNDEN'}</span></div><p class="vs">${esc(c.bereich)} · ${esc(c.art)} · Rechte: ${esc(c.rechte)}${c.hinweis ? ' · ' + esc(c.hinweis) : ''}</p></div>`).join('');
+    B.innerHTML = `<div class="vitem"><b>„Hey Siri, JARVIS“ – ganz ohne Knacken</b>
+      <p class="vs">Apple hört zu und spricht, JARVIS denkt. Einmal einrichten (ca. 5 Min.):</p>
+      <button class="vbtn" id="vsiri">Siri-Schlüssel erstellen</button><div id="vsirio"></div></div>` + `<p class="vs">Echt geprüft – keine Schein-Verbindungen. Schlüssel liegen nur in Vercel; widerrufen = Variable dort löschen.</p>` + d.verbindungen.map(c => `<div class="vitem"><div class="vih"><b>${esc(c.name)}</b><span class="vbadge" style="--c:${c.status === 'verbunden' ? '#5fcf8f' : '#e7cb92'}">${c.status === 'verbunden' ? 'VERBUNDEN' : 'NICHT VERBUNDEN'}</span></div><p class="vs">${esc(c.bereich)} · ${esc(c.art)} · Rechte: ${esc(c.rechte)}${c.hinweis ? ' · ' + esc(c.hinweis) : ''}</p></div>`).join('');
+    B.querySelector('#vsiri').onclick = async () => {
+      if (!confirm('Neuen Siri-Schlüssel erstellen? Ältere Kurzbefehle funktionieren dann nicht mehr.')) return;
+      const r = await call('siri-key', { ersetzen: true }); const o = B.querySelector('#vsirio');
+      o.innerHTML = `<p class="vs">1. Schlüssel kopieren (nur in den Kurzbefehl einfügen, nirgends sonst):</p><div class="vbadge" style="--c:#e7cb92;word-break:break-all;letter-spacing:0;font-size:12px">${esc(r.schluessel)}</div><button class="vbtn alt" id="vsc">Kopieren</button>
+        <ol class="vs" style="padding-left:18px;line-height:1.6">
+        <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → Name: <b>JARVIS</b></li>
+        <li>Aktion <b>„Text diktieren“</b> (Sprache: Deutsch (Schweiz), Zuhören beenden: Nach Pause)</li>
+        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>https://jarvis-iota-weld.vercel.app/api/os?a=siri</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
+        <li>Aktion <b>„Wörterbuchwert abrufen“</b>: Schlüssel <b>antwort</b></li>
+        <li>Aktion <b>„Text sprechen“</b> (Wörterbuchwert) – Stimme z. B. Deutsch (Schweiz)</li>
+        <li>Fertig. Sagen Sie: <b>„Hey Siri, JARVIS“</b></li></ol>
+        <button class="vbtn alt" id="vsrev">Siri-Zugang widerrufen</button>`;
+      o.querySelector('#vsc').onclick = async () => { try { await navigator.clipboard.writeText(r.schluessel); msg('Kopiert.'); } catch (e) { msg('Bitte lange tippen und kopieren.'); } };
+      o.querySelector('#vsrev').onclick = async () => { if (!confirm('Siri-Zugang widerrufen?')) return; await call('siri-revoke', {}); o.innerHTML = '<p class="vs">Widerrufen.</p>'; };
+    };
   }
   async function logView() {
     const d = await call('audit'); const B = body();
