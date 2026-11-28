@@ -17,10 +17,13 @@ function wav(pcm, rate = 24000) {
   return Buffer.concat([h, pcm]);
 }
 
-const STT_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash'];
-const STT_PROMPT = 'Transkribiere diese Sprachaufnahme wörtlich (Deutsch oder Schweizerdeutsch → schreibe Hochdeutsch). ' +
-  'Gib NUR den gesprochenen Text zurück, ohne Anführungszeichen oder Kommentar. ' +
-  'Wenn nichts Verständliches gesagt wird (nur Geräusche, Atmen, Stille, Musik), gib genau "-" zurück.';
+const STT_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest'];
+const STT_PROMPT = 'Du bist die Spracherkennung von JARVIS, dem Assistenten eines Mannes aus Bern (Schweiz). ' +
+  'Er spricht Hochdeutsch oder Schweizerdeutsch (Berndeutsch), manchmal Englisch oder Kurdisch (Kurmancî). ' +
+  'Schreibe genau, was er sagt – Schweizerdeutsch in korrektes Hochdeutsch übertragen, Englisch/Kurdisch in der gesprochenen Sprache lassen. ' +
+  'Häufige Wörter: JARVIS, Boss, Bern, Köniz, Thun, Münsingen, Shoppyland, Onlyhair, AZZYNO, Kurdistan, Rojava, Başûr, Bakur, Rojhilat, Erbil, Audi S3, BMW M235i, Swisscom, Swiss Life, SMI, Bitcoin, Wetter, Briefing, Tresor. ' +
+  'Gib NUR den gesprochenen Text zurück, ohne Anführungszeichen, ohne Kommentar. ' +
+  'Wenn nichts Verständliches an JARVIS gerichtet gesagt wird (nur Geräusche, Atmen, Stille, Musik, Fernseher im Hintergrund), gib genau "-" zurück.';
 
 
 async function stt(req, res, key, audio, mime) {
@@ -34,7 +37,7 @@ async function stt(req, res, key, audio, mime) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: STT_PROMPT }, { inlineData: { mimeType: mt, data: audio } }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 200 } }),
+          generationConfig: { temperature: 0, maxOutputTokens: 200, thinkingConfig: { thinkingBudget: 0 } } }),
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
