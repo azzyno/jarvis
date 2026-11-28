@@ -268,7 +268,7 @@ export default async function handler(req, res) {
       await schema();
       if (!(await siriKeyOk(req))) return res.status(401).json({ antwort: 'Dieser Kurzbefehl ist nicht freigeschaltet, Boss.' });
       let bb = req.body; if (typeof bb === 'string') try { bb = JSON.parse(bb); } catch (e) { bb = { text: bb }; }
-      const text = String((bb && (bb.text || bb.Text)) || (req.query && req.query.text) || '').trim().slice(0, 1000);
+      const text = String((bb && (bb.text || bb.Text)) || (req.query && req.query.text) || '').replace(/^\s*(variable\s+)?(au)?swählen\s*/i, '').trim().slice(0, 1000);
       if (!text) return res.status(200).json({ antwort: 'Ja, Boss?' });
       const antwort = await siri(text); await audit(req, 'siri', text.slice(0, 40));
       return res.status(200).json({ antwort });
