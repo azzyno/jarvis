@@ -240,3 +240,5 @@ body.globe #halo{display:none}
 #hub .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:4px}#hub .bar i{display:block;height:100%;background:linear-gradient(90deg,#b58d48,#e7cb92)}
 #hub .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #hub .regs{display:flex;gap:6px;overflow:auto;margin:8px 0}#hub .regs button{flex:none;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);color:#efe9dd;font-size:13px}#hub .regs button.on{background:rgba(212,181,122,.2);color:#f1d9a4}
+
+#vaultBtn.ok{border-color:rgba(95,207,143,.45);color:#9fe3bb}

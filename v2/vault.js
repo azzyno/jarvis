@@ -17,7 +17,7 @@
     const c = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64u(o.challenge), user: { ...o.user, id: unb64u(o.user.id) }, excludeCredentials: o.excludeCredentials.map(x => ({ ...x, id: unb64u(x.id) })) } });
     const geraet = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'Gerät';
     const d = await post('reg-finish', { clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject), geraet }, true);
-    setTok(d.token);
+    setTok(d.token); eigner = true; setTimeout(() => paintBtn && paintBtn(), 0);
   }
   async function passkeyLogin() {
     const o = await post('login-start');
@@ -173,7 +173,14 @@
     T.jarvis_open_vault = async () => { open(); return 'Tresor geöffnet.'; };
     T.jarvis_briefing = async ({ art, neu } = {}) => { try { if (neu) { const r = await call('briefing', { art: art === 'abend' ? 'abend' : 'morgen' }); return JSON.stringify({ text: r.text, quellen: r.quellen }); } const d = await call('briefing'); const b = d.briefings.find(x => !art || x.art === art) || d.briefings[0]; return b ? JSON.stringify({ art: b.art, erstellt: b.erstellt, text: b.text }) : 'Noch kein Briefing vorhanden – mit neu=true erstellen.'; } catch (e) { return e.code === 401 ? 'Nicht angemeldet – Tresor mit Face ID öffnen.' : 'Fehler: ' + e.message; } };
   }
-  window.VAULT = { open, close, call, get tok() { return tok; }, login: async () => { await passkeyLogin(); } };
+  let eigner = null;
+  const btn = () => document.getElementById('vaultBtn');
+  function paintBtn() { const b = btn(); if (!b) return; const t = b.querySelector('span'); if (tok) { t.textContent = 'Boss ✓'; b.classList.add('ok'); } else { t.textContent = eigner === false ? 'Einrichten' : 'Face ID'; b.classList.remove('ok'); } }
+  fetch(OS + '?a=health').then(r => r.json()).then(h => { eigner = !!h.eigner; paintBtn(); }).catch(() => {});
+  async function quickLogin() { try { await passkeyLogin(); paintBtn(); window.APP && APP.toast('Willkommen zurück, Boss.'); return true; } catch (e) { if (e.name !== 'NotAllowedError') window.APP && APP.toast(e.message); return false; } }
+  window.VAULT = { open, close, call, get tok() { return tok; }, get eigner() { return eigner; }, login: async () => { await passkeyLogin(); paintBtn(); }, quickLogin,
+    startButton: async () => { if (tok) return open(); if (eigner) return quickLogin(); open(); } };
+  paintBtn();
   if (/[?&]tresor/.test(location.search)) setTimeout(open, 600);
   if (/[?&]briefing/.test(location.search)) { tab = 'brief'; setTimeout(() => { open(); el.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'brief')); }, 700); }   // direkter Link: …/jarvis/?tresor
 })();
