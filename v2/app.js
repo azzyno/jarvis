@@ -20,9 +20,11 @@
   paintLine(); setInterval(paintLine, 30000);
 
   /* ---------- Erde ---------- */
+  const COS = B.classList.contains('cosmos') && !!window.THREE;      // Start im Kosmos: Karte wartet schon fertig bei Bern
+  const OPEN = { center: HOME, zoom: mobile ? 0.95 : 1.9, padding: { top: mobile ? 150 : 80, bottom: mobile ? 170 : 140 } };
   const zStage = () => (innerWidth < 500 ? 0.82 : innerWidth < 900 ? 1.1 : 1.45);
   let map; try { map = new maplibregl.Map({
-    container: 'globe', attributionControl: { compact: true }, center: [HOME[0] - 40, 18], zoom: zStage(), maxZoom: 18, renderWorldCopies: false, fadeDuration: 200,
+    container: 'globe', attributionControl: { compact: true }, center: COS ? HOME : [HOME[0] - 40, 18], zoom: COS ? OPEN.zoom : zStage(), maxZoom: 18, renderWorldCopies: false, fadeDuration: 200,
     interactive: false, pixelRatio: Math.min(devicePixelRatio || 1, mobile ? 2 : 2),
     style: {
       version: 8, projection: { type: 'globe' },
@@ -57,7 +59,7 @@
   // langsames Drehen (nur im Ruhezustand, 30 Bilder/s – schont den Akku)
   let spin = true, lastT = 0;
   const turn = t => { if (spin && !document.hidden && !B.classList.contains('cosmos')) { if (t - lastT > 33) { const c = map.getCenter(); map.jumpTo({ center: [c.lng + (t - (lastT || t)) * 0.0045, 18] }); lastT = t; } } else lastT = 0; requestAnimationFrame(turn); };
-  map.on('load', () => requestAnimationFrame(turn));
+  map.on('load', () => { if (COS) map.jumpTo(OPEN); requestAnimationFrame(turn); });
   // Schatten-Ring passt sich der Grösse der Erde an
   const halo = document.getElementById('halo');
   const fitHalo = () => { const d = Math.round(512 * Math.pow(2, map.getZoom()) / Math.PI); halo.style.width = halo.style.height = d + 'px'; halo.style.margin = (-d / 2) + 'px 0 0 ' + (-d / 2) + 'px'; };
@@ -69,7 +71,7 @@
     if (opened) return; opened = true; spin = false;
     if (!loaded) { loaded = true; loadChips(); loadQuakes(); }
     B.classList.remove('stage'); B.classList.add('open');
-    map.easeTo({ center: HOME, zoom: mobile ? 0.95 : 1.9, padding: { top: mobile ? 150 : 80, bottom: mobile ? 170 : 140 }, duration: 2400, easing: t => 1 - Math.pow(1 - t, 3) });
+    map.easeTo({ ...OPEN, duration: 2400, easing: t => 1 - Math.pow(1 - t, 3) });
     ['dragPan', 'scrollZoom', 'touchZoomRotate', 'doubleClickZoom', 'dragRotate', 'keyboard'].forEach(h => { try { map[h].enable(); } catch (e) {} });
     try { map.touchZoomRotate.disableRotation(); } catch (e) {}
     let f = 0; const fade = () => { f = Math.min(1, f + .05); map.setPaintProperty('lab', 'raster-opacity', .75 * f); map.setPaintProperty('home', 'circle-opacity', f); map.setPaintProperty('home', 'circle-stroke-opacity', f); if (f < 1) requestAnimationFrame(fade); }; fade();
@@ -79,8 +81,8 @@
     if (!opened) return; opened = false; hideSheet();
     B.classList.add('closing'); B.classList.remove('open');
     setTimeout(() => { B.classList.remove('closing'); B.classList.add('stage'); }, 500);
-    map.easeTo({ center: [map.getCenter().lng, 18], zoom: zStage(), padding: { top: 0, bottom: 0 }, duration: 1800 });
-    setTimeout(() => { spin = true; }, 1800);
+    if (window.COSMOS && B.classList.contains('dark')) { setTimeout(() => map.jumpTo(OPEN), 1300); }
+    else { map.easeTo({ center: [map.getCenter().lng, 18], zoom: zStage(), padding: { top: 0, bottom: 0 }, duration: 1800 }); setTimeout(() => { spin = true; }, 1800); }
     map.setPaintProperty('lab', 'raster-opacity', 0);
     ['dragPan', 'scrollZoom', 'touchZoomRotate', 'doubleClickZoom', 'dragRotate', 'keyboard'].forEach(h => { try { map[h].disable(); } catch (e) {} });
   }

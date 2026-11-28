@@ -155,20 +155,48 @@
   }));
   S.add(dust);
 
-  /* ---------- SOLO: nur die dunkle Erde, allein und fern im All ---------- */
-  const SOLO = true;
+  /* ---------- SOLO: echte Erde (NASA Blue Marble + Black Marble), allein im All ---------- */
+  const SOLO = true, ER = 3.5, HOME = { lon: 7.4474, lat: 46.948 };
+  const SUN_NIGHT = new T.Vector3(-520, 120, -420), SUN_DAY = new T.Vector3(-260, 200, 560);
+  const sunPos = SUN_NIGHT.clone();
+  const eg = new T.Group(); eg.userData = { n: 'Erde', r: ER };
+  let flare = null;
   if (SOLO) {
-    [sun, glow, glow2, disk, dust, moon, ...shadows].forEach(o => S.remove(o));
-    planets.forEach(m => { if (m !== earth) S.remove(m); });
-    planets.length = 0; planets.push(earth);
-    earth.position.set(0, 0, 0); earth.scale.setScalar(2); earth.userData.r = 3.5; earth.rotation.z = .41;
-    earth.material.uniforms.sunPos.value.set(-520, 140, -380);          // Sonne weit hinten links → schmale Sichel, Nachtseite mit Stadtlichtern
-    const atmo = new T.Mesh(new T.SphereGeometry(3.5 * 1.045, 64, 64), new T.ShaderMaterial({
-      transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { sunPos: { value: earth.material.uniforms.sunPos.value } },
+    [sun, glow, glow2, disk, dust, moon, earth, ...shadows].forEach(o => S.remove(o));
+    planets.forEach(m => S.remove(m)); planets.length = 0; planets.push(eg);
+    const TL = new T.TextureLoader(), tex = (f, srgb) => { const t = TL.load('assets/earth/' + f); t.anisotropy = R.capabilities.getMaxAnisotropy(); if (srgb) t.encoding = T.sRGBEncoding; return t; };
+    const em = new T.ShaderMaterial({
+      uniforms: { day: { value: tex('day.jpg') }, night: { value: tex('night.jpg') }, water: { value: tex('water.jpg') }, sunPos: { value: sunPos } },
+      vertexShader: `varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){vU=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader: `uniform sampler2D day;uniform sampler2D night;uniform sampler2D water;uniform vec3 sunPos;varying vec2 vU;varying vec3 vN;varying vec3 vW;
+        void main(){vec3 L=normalize(sunPos-vW);vec3 V=normalize(cameraPosition-vW);float d=dot(vN,L);
+          float lit=smoothstep(-.12,.22,d);
+          vec3 dc=pow(texture2D(day,vU).rgb,vec3(2.2));vec3 nc=pow(texture2D(night,vU).rgb,vec3(2.2));float wm=texture2D(water,vU).r;
+          vec3 c=dc*(.02+1.35*max(d,0.)*lit)*1.15;
+          float spec=pow(max(dot(reflect(-L,vN),V),0.),60.)*wm*lit;c+=vec3(1.,.93,.8)*spec*.9;
+          c+=nc*vec3(1.,.78,.5)*2.2*(1.-lit);
+          float fr=pow(1.-max(dot(vN,V),0.),3.);c+=vec3(.3,.55,1.)*fr*(.08+.9*lit);
+          gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`,
+    });
+    const em0 = new T.Mesh(new T.SphereGeometry(ER, 96, 96), em); eg.add(em0);
+    const cl = new T.Mesh(new T.SphereGeometry(ER * 1.006, 96, 96), new T.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { c: { value: tex('clouds.jpg') }, sunPos: { value: sunPos } },
+      vertexShader: `varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){vU=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader: `uniform sampler2D c;uniform vec3 sunPos;varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){float a=texture2D(c,vU).r;float d=dot(vN,normalize(sunPos-vW));float lit=smoothstep(-.1,.3,d);gl_FragColor=vec4(vec3(1.)*(.03+lit*max(d,0.)*1.1),a*.9*(.15+.85*lit));}`,
+    })); eg.add(cl); eg.userData.clouds = cl;
+    const atmo = new T.Mesh(new T.SphereGeometry(ER * 1.06, 96, 96), new T.ShaderMaterial({
+      transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { sunPos: { value: sunPos } },
       vertexShader: `varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `uniform vec3 sunPos;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float f=pow(1.-abs(dot(vN,V)),4.);float l=clamp(dot(-vN,normalize(sunPos-vW))*1.6+.2,0.,1.);gl_FragColor=vec4(vec3(.3,.55,1.)*f*(.03+1.1*l),1.);}`,
-    }));
-    S.add(atmo);
+      fragmentShader: `uniform vec3 sunPos;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float f=pow(max(0.,1.-abs(dot(vN,V))),5.)*1.8;float l=clamp(dot(-vN,normalize(sunPos-vW))*1.2+.25,0.,1.);gl_FragColor=vec4(vec3(.28,.55,1.)*f*(.02+1.4*l),1.);}`,
+    })); S.add(atmo);
+    eg.rotation.set(.0, 0, .41); S.add(eg);
+    flare = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    flare.scale.set(70, 70, 1); S.add(flare);
+  }
+  // Drehung, die Bern genau zur Kamera (+Z) zeigt – Norden oben
+  function bernRot() {
+    const phi = (HOME.lon + 180) / 360 * Math.PI * 2, a0 = Math.atan2(-Math.cos(phi), Math.sin(phi));
+    return { x: HOME.lat * Math.PI / 180, y: -a0, z: 0 };
   }
 
   /* ---------- Licht-Nachglühen (Bloom) ---------- */
@@ -275,7 +303,7 @@
     if (fly) return;
     const m = pick(e);
     if (!m) { card.classList.remove('on'); return; }
-    if (m === earth) { enter(); return; }
+    if (m === earth || SOLO) { enter(); return; }
     showCard(m); focusOn(m);
   });
   let focus = null; function focusOn(m) { focus = m; }
@@ -286,11 +314,13 @@
   function enter() {
     if (fly) return; card.classList.remove('on'); tag.classList.add('off');
     fly = { t0: performance.now(), from: cam.position.clone(), look0: look.clone(), fov0: cam.fov };
+    if (SOLO) { const r = bernRot(), c0 = eg.rotation; let y = r.y; while (y - c0.y > Math.PI) y -= Math.PI * 2; while (y - c0.y < -Math.PI) y += Math.PI * 2; if (y < c0.y) y += Math.PI * 2; fly.rot0 = { x: c0.x, y: c0.y, z: c0.z }; fly.rot1 = { x: r.x, y, z: 0 }; }
     document.body.classList.add('warp');
   }
   function exitToCosmos() {
     active = true; fly = null; focus = null; document.body.classList.remove('warp', 'earthside'); document.body.classList.add('cosmos'); tag.classList.remove('off');
-    cam.position.copy(base.pos); look.copy(base.look); cam.fov = base.fov; cam.updateProjectionMatrix(); loop(performance.now());
+    cam.clearViewOffset(); if (SOLO) { sunPos.copy(SUN_NIGHT); eg.rotation.set(0, eg.rotation.y, .41); if (flare) flare.material.opacity = 0; }
+    cam.position.copy(base.pos); look.copy(base.look); cam.fov = base.fov; cam.updateProjectionMatrix(); clock.getDelta(); loop(performance.now());
   }
   window.COSMOS = { enter, exit: exitToCosmos };
 
@@ -305,11 +335,31 @@
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     sunMat.uniforms.t.value = t; disk.material.uniforms.t.value = t;
     sun.rotation.y += dt * .03; dust.rotation.y -= dt * .006; disk.rotation.z += dt * .004;
-    planets.forEach((m, i) => { m.rotation.y += dt * (SOLO ? .045 : .25 - i * .02); m.material.uniforms.t.value = t; });
+    if (SOLO) { if (!fly) eg.rotation.y += dt * .035; eg.userData.clouds.rotation.y += dt * .006; }
+    else planets.forEach((m, i) => { m.rotation.y += dt * (.25 - i * .02); m.material.uniforms.t.value = t; });
     const ma = t * .35; moon.position.set(earth.position.x + Math.cos(ma) * 3.6, earth.position.y + .4, earth.position.z + Math.sin(ma) * 3.6);
     glow.material.rotation += dt * .01; glow.scale.setScalar(62 + Math.sin(t * 1.3) * 2);
 
-    if (fly) {
+    if (fly && SOLO) {
+      const DUR = 4300, k = Math.min(1.35, (now - fly.t0) / DUR), kk = Math.min(1, k), e = ease(kk);
+      // Ende: Erde so gross wie die Live-Karte danach, Bern in der Mitte
+      const W = innerWidth, H = innerHeight, mob = matchMedia('(max-width:700px)').matches, z = mob ? .95 : 1.9;
+      const rpx = 512 * Math.pow(2, z) / (2 * Math.PI), fe = base.fov;
+      const al = Math.atan(rpx * Math.tan(fe * Math.PI / 360) / (H / 2)), dEnd = ER / Math.sin(al);
+      const end = new T.Vector3(0, 0, dEnd);
+      const mid = fly.from.clone().lerp(end, .5).add(new T.Vector3(-9, 5, 0));
+      const u = e, a1 = fly.from.clone().lerp(mid, u), a2 = mid.clone().lerp(end, u); cam.position.copy(a1.lerp(a2, u));
+      look.lerpVectors(fly.look0, new T.Vector3(0, 0, 0), Math.min(1, e * 1.4));
+      const er = ease(Math.min(1, kk * 1.15)), tr = fly.rot1;
+      eg.rotation.set(fly.rot0.x + (tr.x - fly.rot0.x) * er, fly.rot0.y + (tr.y - fly.rot0.y) * er, fly.rot0.z + (tr.z - fly.rot0.z) * er);
+      const es = ease(Math.min(1, Math.max(0, (kk - .15) / .7)));
+      sunPos.copy(SUN_NIGHT).lerp(SUN_DAY, es);
+      if (flare) { flare.position.copy(sunPos).normalize().multiplyScalar(60); flare.material.opacity = Math.sin(es * Math.PI) * .9; flare.scale.setScalar(50 + 60 * Math.sin(es * Math.PI)); }
+      const offY = mob ? 10 : 30; cam.setViewOffset(W, H, 0, offY * e, W, H);
+      if (bloom) bloom.strength = (mobile ? .7 : .8) + Math.sin(es * Math.PI) * .7;
+      if (kk >= .9 && !fly.handed) { fly.handed = true; document.body.classList.add('earthside'); window.APP && APP.open(); }
+      if (k >= 1.35) { active = false; document.body.classList.remove('cosmos', 'warp'); cam.clearViewOffset(); if (bloom) bloom.strength = mobile ? .7 : .8; return; }
+    } else if (fly) {
       const k = Math.min(1, (now - fly.t0) / 3200), e = ease(k);
       const ep = earth.position, dir = tmp.copy(ep).sub(fly.from).normalize();
       const end = ep.clone().sub(dir.multiplyScalar(earth.userData.r * 1.6)).add(new T.Vector3(0, .4, 0));
@@ -329,7 +379,7 @@
     }
     cam.lookAt(look);
     // Erd-Hinweis folgt der Erde
-    const s = earth.position.clone().project(cam);
+    const s = (SOLO ? eg : earth).position.clone().project(cam);
     tag.style.transform = `translate(${(s.x * .5 + .5) * innerWidth}px,${(-s.y * .5 + .5) * innerHeight}px)`;
     comp ? comp.render() : R.render(S, cam);
   }
