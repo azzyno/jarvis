@@ -8,7 +8,7 @@
   let state = 'idle', hist = [], level = 0, turn = 0;
   const set = (s, label) => { state = s; B.dataset.v = s; $('#capS').textContent = label || ({ idle: 'Bereit', listening: 'JARVIS hört zu', thinking: 'JARVIS denkt', speaking: 'JARVIS spricht' })[s]; };
   const say = t => { $('#capT').textContent = t; };
-  set('idle', 'Tippen Sie aufs Mikrofon');
+  set('idle', 'Mikrofon aus · tippen zum Einschalten');
 
   /* ---------- Ton ausgeben: ein einziges <audio>, beim ersten Tippen freigeschaltet ---------- */
   const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', '');
@@ -35,9 +35,10 @@
       const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: text.slice(0, 900) }) });
       if (!r.ok) throw new Error('Stimme ' + r.status);
       const b = await r.blob(); if (id !== turn) return;
-      set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
+      if (rec && rec.state !== 'inactive') { state = 'speaking'; try { rec.stop(); } catch (e) {} }
+      closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
     } catch (e) { window.APP && APP.toast('Stimme gerade ausgelastet – Antwort steht unten.'); }
-    if (id === turn) set('idle', 'Tippen zum Sprechen');
+    if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); }
   }
 
   /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
@@ -45,7 +46,7 @@
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
-  window.VOICE = { say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll() };
+  window.VOICE = { say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
@@ -74,7 +75,7 @@
       }
       return speak('Das war mir zu verschachtelt, Boss. Bitte kürzer.', id);
     } catch (e) {
-      hist.pop(); if (id === turn) { say('Mein Gehirn ist kurz nicht erreichbar, Boss. Bitte nochmals.'); set('idle', 'Fehler – nochmals tippen'); }
+      hist.pop(); if (id === turn) { say('Mein Gehirn ist kurz nicht erreichbar, Boss. Bitte nochmals.'); if (hands) afterTurn(); else set('idle', 'Fehler – nochmals tippen'); }
     } finally { if (hist.length > 40) hist = hist.slice(-30); }
   }
 
@@ -87,48 +88,69 @@
     w(0, 'RIFF'); dv.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, len * 2, true);
     new Int16Array(buf, 44).set(pcm); const by = new Uint8Array(buf); let bin = ''; for (let i = 0; i < by.length; i += 32768) bin += String.fromCharCode.apply(null, by.subarray(i, i + 32768)); return btoa(bin);
   }
-  async function listen() {
-    if (!navigator.mediaDevices || !window.MediaRecorder) { say('Dieses Gerät kann hier nicht aufnehmen – bitte schreiben.'); return; }
+  /* Freihändig: JARVIS hört dauernd zu. Das Mikrofon bleibt offen, solange er zuhört und denkt,
+     und wird nur geschlossen, während er spricht (sonst schaltet das iPhone auf leisen Hörer). */
+  let hands = (() => { try { return localStorage.getItem('jv-hands') !== '0'; } catch (e) { return true; } })();
+  let an = null, src = null, vadD = new Float32Array(1024);
+  const MIME = () => ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+  async function openMic() {
+    if (stream) return true;
+    if (!navigator.mediaDevices || !window.MediaRecorder) { say('Dieses Gerät kann hier nicht aufnehmen – bitte schreiben.'); return false; }
     try {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       ctx.resume().catch(() => {});
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    } catch (e) { say('Mikrofon blockiert: Einstellungen → Apps → Safari → Mikrofon „Erlauben“.'); set('idle', 'Mikrofon gesperrt'); return; }
-    const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
-    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
-    const chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
-    let spoke = 0, silent = 0, total = 0, floor = .01; const d = new Float32Array(1024);
+      src = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      stream.getAudioTracks()[0].onended = () => { closeMic(); if (hands && state === 'listening') setTimeout(() => listen(), 800); };
+      return true;
+    } catch (e) { say('Mikrofon blockiert: Einstellungen → Apps → Safari → Mikrofon „Erlauben“.'); set('idle', 'Mikrofon gesperrt'); hands = false; return false; }
+  }
+  function closeMic() { clearInterval(vadT); try { src && src.disconnect(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; src = null; an = null; level = 0; }
+  async function listen() {
+    if (!(await openMic())) return;
+    if (rec && rec.state !== 'inactive') return;
+    const mime = MIME(), chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const me = rec; rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+    let spoke = 0, silent = 0, total = 0, floor = .01, recycle = false;
     rec.onstop = async () => {
-      clearInterval(vadT); level = 0; try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null;
-      if (state !== 'listening') return;
-      if (spoke < .25) { set('idle', 'Nichts gehört'); say('Ich habe nichts gehört, Boss. Tippen Sie und sprechen Sie.'); return; }
+      clearInterval(vadT); level = 0;
+      if (state !== 'listening') { if (!hands) closeMic(); return; }
+      if (recycle || spoke < .3) {                       // nur Stille/Geräusch: neue Aufnahme, Mikro bleibt offen (kein Knacken)
+        if (hands) return listen();
+        closeMic(); set('idle', 'Nichts gehört'); say('Ich habe nichts gehört, Boss.'); return;
+      }
       set('thinking', 'Verstehe …');
       try {
-        const blob = new Blob(chunks, { type: rec.mimeType || mime }); let audio, m = 'audio/wav';
+        const blob = new Blob(chunks, { type: me.mimeType || mime }); let audio, m = 'audio/wav';
         try { audio = wav16(await ctx.decodeAudioData(await blob.arrayBuffer())); }
         catch (e) { m = blob.type; audio = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); }); }
         const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ audio, mime: m }) });
         const j = await r.json().catch(() => ({}));
-        if (j.text) think(j.text); else { set('idle', 'Nicht verstanden'); say('Ich habe Sie nicht verstanden, Boss. Bitte nochmals.'); }
-      } catch (e) { set('idle', 'Verbindung gestört'); say('Verbindung gestört, Boss. Bitte nochmals tippen.'); }
+        if (j.text && j.text.replace(/\W/g, '').length > 1) think(j.text);
+        else if (hands) { set('listening'); listen(); }
+        else { closeMic(); set('idle', 'Nicht verstanden'); say('Ich habe Sie nicht verstanden, Boss.'); }
+      } catch (e) { if (hands) { set('listening'); setTimeout(listen, 1500); } else { closeMic(); set('idle', 'Verbindung gestört'); } }
     };
-    rec.start(); set('listening'); say('Ich höre, Boss …');
+    rec.start(); set('listening', hands ? 'JARVIS hört zu · freihändig' : 'JARVIS hört zu'); if (!hands) say('Ich höre, Boss …');
     vadT = setInterval(() => {
-      an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; const rms = Math.sqrt(s / d.length);
+      if (!an) return;
+      an.getFloatTimeDomainData(vadD); let s = 0; for (const v of vadD) s += v * v; const rms = Math.sqrt(s / vadD.length);
       level = Math.min(1, rms * 9); total += .1;
-      if (!spoke) floor = Math.min(.03, floor * .9 + rms * .1);
-      if (rms > Math.max(.006, floor * 2.2)) { spoke += .1; silent = 0; } else if (spoke) silent += .1;
-      if ((spoke > .25 && silent > 1.1) || total > 15 || (!spoke && total > 7)) { clearInterval(vadT); try { rec.stop(); } catch (e) {} }
+      if (!spoke) floor = Math.min(.03, floor * .92 + rms * .08);
+      if (rms > Math.max(.008, floor * 2.4)) { spoke += .1; silent = 0; } else if (spoke) silent += .1;
+      if (spoke > .3 && silent > 1.1 || total > 20) { clearInterval(vadT); try { me.stop(); } catch (e) {} }
+      else if (!spoke && total > (hands ? 15 : 7)) { recycle = true; clearInterval(vadT); try { me.stop(); } catch (e) {} }
     }, 100);
   }
-  function stopAll() { turn++; if (stopPlay) stopPlay(); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } set('idle', 'Tippen zum Sprechen'); }
+  function afterTurn() { if (hands) { set('listening'); setTimeout(() => { if (hands && state === 'listening') listen(); }, 350); } }
+  function setHands(on) { hands = on; try { localStorage.setItem('jv-hands', on ? '1' : '0'); } catch (e) {} }
+  function stopAll() { turn++; if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
 
   $('#mic').addEventListener('click', () => {
     unlock(); window.APP && APP.open();
-    if (state === 'listening') { clearInterval(vadT); try { rec.stop(); } catch (e) {} return; }   // fertig gesprochen
-    if (state === 'speaking' || state === 'thinking') { stopAll(); return; }
-    listen();
+    if (state === 'speaking' || state === 'thinking') { turn++; if (stopPlay) stopPlay(); afterTurn(); if (!hands) set('idle', 'Tippen zum Sprechen'); return; }   // unterbrechen
+    if (state === 'listening') { stopAll(); return; }                       // Mikrofon aus
+    setHands(true); listen();
   });
   $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state === 'speaking') stopAll(); think(t); });
 

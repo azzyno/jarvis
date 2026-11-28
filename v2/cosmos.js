@@ -375,11 +375,13 @@
   });
   let focus = null; function focusOn(m) { focus = m; }
   tag.addEventListener('click', e => { e.stopPropagation(); enter(); });
-  const vb = document.getElementById('vaultBtn'); if (vb) vb.addEventListener('click', e => { e.stopPropagation(); window.VAULT && VAULT.open(); });
+  const vb = document.getElementById('vaultBtn'); if (vb) vb.addEventListener('click', e => { e.stopPropagation(); window.VAULT && VAULT.startButton(); });
 
   /* ---------- Flug in die Erde ---------- */
   function enter() {
-    if (fly) return; card.classList.remove('on'); tag.classList.add('off');
+    if (fly) return;
+    try { window.VOICE && VOICE.unlock(); } catch (e) {}                 // Ton im Antippen freischalten
+    if (window.VAULT && !VAULT.tok && VAULT.eigner) VAULT.quickLogin();   // direkt mit Face ID anmelden card.classList.remove('on'); tag.classList.add('off');
     fly = { t0: performance.now(), from: cam.position.clone(), look0: look.clone(), fov0: cam.fov };
     if (SOLO) { const r = bernRot(), c0 = eg.rotation; let y = r.y; while (y - c0.y > Math.PI) y -= Math.PI * 2; while (y - c0.y < -Math.PI) y += Math.PI * 2; if (y < c0.y) y += Math.PI * 2; fly.rot0 = { x: c0.x, y: c0.y, z: c0.z }; fly.rot1 = { x: r.x, y, z: 0 }; }
     document.body.classList.add('warp');
@@ -438,7 +440,7 @@
       const offY = mob ? 10 : 30; cam.setViewOffset(W, H, 0, offY * e, W, H);
       if (bloom) bloom.strength = (mobile ? .7 : .8) + Math.sin(es * Math.PI) * .7;
       if (kk >= .86 && !fly.handed) { fly.handed = true; document.body.classList.add('globe'); document.body.classList.remove('cosmos', 'warp'); window.APP && APP.open(); }
-      if (k >= 1) { fly = null; GL.on = true; GL.d = dEnd; eg.rotation.z = 0; if (bloom) bloom.strength = .55; if (flare) flare.material.opacity = 0; }
+      if (k >= 1) { fly = null; GL.on = true; GL.d = dEnd; eg.rotation.z = 0; setTimeout(() => { if (window.VOICE && VOICE.hands) VOICE.say((document.getElementById('hl1') || {}).textContent.replace(/,$/, '') + ', Boss. Ich höre zu.'); }, 400); if (bloom) bloom.strength = .55; if (flare) flare.material.opacity = 0; }
     } else if (fly) {
       const k = Math.min(1, (now - fly.t0) / 3200), e = ease(k);
       const ep = earth.position, dir = tmp.copy(ep).sub(fly.from).normalize();
