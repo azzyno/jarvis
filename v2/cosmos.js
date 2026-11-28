@@ -71,8 +71,8 @@
   ];
   const ANG0 = -0.06; // Bogen der Planetenreihe
   const planetVS = `varying vec3 vP;varying vec3 vW;varying vec3 vN;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const planetFS = NOISE + `uniform int ty;uniform vec3 c1;uniform vec3 c2;uniform float t;uniform float seed;varying vec3 vP;varying vec3 vW;varying vec3 vN;
-    void main(){vec3 L=normalize(-vW);vec3 V=normalize(cameraPosition-vW);vec3 p=normalize(vP);vec3 col;
+  const planetFS = NOISE + `uniform vec3 sunPos;uniform int ty;uniform vec3 c1;uniform vec3 c2;uniform float t;uniform float seed;varying vec3 vP;varying vec3 vW;varying vec3 vN;
+    void main(){vec3 L=normalize(sunPos-vW);vec3 V=normalize(cameraPosition-vW);vec3 p=normalize(vP);vec3 col;
       if(ty==2){ float h=fbm(p*2.2+seed); float land=smoothstep(.02,.08,h);
         vec3 sea=mix(vec3(.02,.09,.25),vec3(.05,.2,.42),fbm(p*6.)*.5+.5);
         vec3 gr=mix(vec3(.12,.3,.1),vec3(.5,.42,.25),smoothstep(.1,.35,h)); gr=mix(gr,vec3(.92),smoothstep(.75,.9,abs(p.y)));
@@ -88,10 +88,13 @@
       float rim=pow(1.-max(dot(vN,V),0.),3.);
       vec3 atm=ty==2?vec3(.35,.6,1.):ty==1?vec3(1.,.85,.6):ty==4?c1:vec3(0.);
       c+=spec*vec3(1.,.95,.85)+atm*rim*lit*.9;
+      if(ty==2){ float land=smoothstep(.02,.08,fbm(p*2.2+seed)); float city=smoothstep(.08,.4,fbm(p*26.+seed*3.))*smoothstep(.0,.25,fbm(p*5.+9.));
+        float night=1.-smoothstep(-.15,.12,dot(vN,L)); c+=vec3(1.,.72,.38)*land*city*night*2.4*(1.-smoothstep(.7,.9,abs(p.y)));
+        c+=vec3(.25,.45,1.)*pow(1.-max(dot(vN,V),0.),4.)*.22; }
       gl_FragColor=vec4(c,1.);}`;
-  const planets = [];
+  const planets = [], shadows = [];
   P.forEach((p, i) => {
-    const m = new T.Mesh(new T.SphereGeometry(p.r, 48, 48), new T.ShaderMaterial({ uniforms: { ty: { value: p.t }, c1: { value: new T.Color(...(p.c1 || [1, 1, 1])) }, c2: { value: new T.Color(...(p.c2 || [1, 1, 1])) }, t: { value: 0 }, seed: { value: i * 7.3 } }, vertexShader: planetVS, fragmentShader: planetFS }));
+    const m = new T.Mesh(new T.SphereGeometry(p.r, 48, 48), new T.ShaderMaterial({ uniforms: { sunPos: { value: new T.Vector3() }, ty: { value: p.t }, c1: { value: new T.Color(...(p.c1 || [1, 1, 1])) }, c2: { value: new T.Color(...(p.c2 || [1, 1, 1])) }, t: { value: 0 }, seed: { value: i * 7.3 } }, vertexShader: planetVS, fragmentShader: planetFS }));
     const a = ANG0 + i * 0.065;
     m.position.set(Math.cos(a) * p.d, p.r * .9, Math.sin(a) * p.d);
     m.rotation.z = (i === 6 ? 1.6 : .3) * (i % 2 ? 1 : -1) * .3;
@@ -104,7 +107,7 @@
     }));
     sh.rotation.x = -Math.PI / 2; sh.rotation.z = -a;
     sh.position.set(Math.cos(a) * (p.d + p.r * .4 + len / 2), 0.04, Math.sin(a) * (p.d + p.r * .4 + len / 2));
-    S.add(sh);
+    S.add(sh); shadows.push(sh);
     if (p.ring) {
       const rg = new T.Mesh(new T.RingGeometry(p.r * 1.35, p.r * 2.4, 96, 1), new T.ShaderMaterial({
         side: T.DoubleSide, transparent: true, depthWrite: false,
@@ -119,7 +122,7 @@
   });
   const earth = planets[2];
   // Mond
-  const moon = new T.Mesh(new T.SphereGeometry(.42, 24, 24), new T.ShaderMaterial({ uniforms: { ty: { value: 0 }, c1: { value: new T.Color(.7, .7, .7) }, c2: { value: new T.Color(.42, .42, .44) }, t: { value: 0 }, seed: { value: 2 } }, vertexShader: planetVS, fragmentShader: planetFS }));
+  const moon = new T.Mesh(new T.SphereGeometry(.42, 24, 24), new T.ShaderMaterial({ uniforms: { sunPos: { value: new T.Vector3() }, ty: { value: 0 }, c1: { value: new T.Color(.7, .7, .7) }, c2: { value: new T.Color(.42, .42, .44) }, t: { value: 0 }, seed: { value: 2 } }, vertexShader: planetVS, fragmentShader: planetFS }));
   moon.userData = { n: 'Mond', r: .42, info: 'Gedächtnis & Dokumente.' }; S.add(moon);
 
   /* ---------- Staubscheibe ---------- */
@@ -152,6 +155,22 @@
   }));
   S.add(dust);
 
+  /* ---------- SOLO: nur die dunkle Erde, allein und fern im All ---------- */
+  const SOLO = true;
+  if (SOLO) {
+    [sun, glow, glow2, disk, dust, moon, ...shadows].forEach(o => S.remove(o));
+    planets.forEach(m => { if (m !== earth) S.remove(m); });
+    planets.length = 0; planets.push(earth);
+    earth.position.set(0, 0, 0); earth.scale.setScalar(2); earth.userData.r = 3.5; earth.rotation.z = .41;
+    earth.material.uniforms.sunPos.value.set(-520, 140, -380);          // Sonne weit hinten links → schmale Sichel, Nachtseite mit Stadtlichtern
+    const atmo = new T.Mesh(new T.SphereGeometry(3.5 * 1.045, 64, 64), new T.ShaderMaterial({
+      transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { sunPos: { value: earth.material.uniforms.sunPos.value } },
+      vertexShader: `varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader: `uniform vec3 sunPos;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float f=pow(1.-abs(dot(vN,V)),4.);float l=clamp(dot(-vN,normalize(sunPos-vW))*1.6+.2,0.,1.);gl_FragColor=vec4(vec3(.3,.55,1.)*f*(.03+1.1*l),1.);}`,
+    }));
+    S.add(atmo);
+  }
+
   /* ---------- Licht-Nachglühen (Bloom) ---------- */
   let comp = null, bloom = null;
   try {
@@ -162,6 +181,7 @@
   /* ---------- Kamera ---------- */
   const shot = () => {
     const port = innerHeight > innerWidth;
+    if (SOLO) return port ? { pos: new T.Vector3(0, 1.2, 78), look: new T.Vector3(0, 0, 0), fov: 34 } : { pos: new T.Vector3(0, 1.2, 66), look: new T.Vector3(0, 0, 0), fov: 30 };
     return port ? { pos: new T.Vector3(-46, 30, 92), look: new T.Vector3(40, -14, 14), fov: 62 } : { pos: new T.Vector3(-44, 24, 86), look: new T.Vector3(62, -2, 4), fov: 38 };
   };
   let base = shot(); cam.position.copy(base.pos); cam.fov = base.fov; const look = base.look.clone();
@@ -233,7 +253,7 @@
     v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
     // grosszügige Trefferzone auf dem Handy
     let best = null, bd = 1e9;
-    [...planets, moon].forEach(m => { const s = m.position.clone().project(cam); const dx = (s.x - v2.x) * innerWidth / 2, dy = (s.y - v2.y) * innerHeight / 2; const d = Math.hypot(dx, dy); const rad = Math.max(m === moon ? 30 : 26, (m.userData.r || .4) * 9); if (d < rad && d < bd) { bd = d; best = m; } });
+    [...planets, ...(SOLO ? [] : [moon])].forEach(m => { const s = m.position.clone().project(cam); const dx = (s.x - v2.x) * innerWidth / 2, dy = (s.y - v2.y) * innerHeight / 2; const d = Math.hypot(dx, dy); const rad = Math.max(SOLO ? 90 : m === moon ? 30 : 26, (m.userData.r || .4) * 9); if (d < rad && d < bd) { bd = d; best = m; } });
     return best;
   }
   const fmt = n => Math.round(n).toLocaleString('de-CH');
@@ -285,7 +305,7 @@
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     sunMat.uniforms.t.value = t; disk.material.uniforms.t.value = t;
     sun.rotation.y += dt * .03; dust.rotation.y -= dt * .006; disk.rotation.z += dt * .004;
-    planets.forEach((m, i) => { m.rotation.y += dt * (.25 - i * .02); m.material.uniforms.t.value = t; });
+    planets.forEach((m, i) => { m.rotation.y += dt * (SOLO ? .045 : .25 - i * .02); m.material.uniforms.t.value = t; });
     const ma = t * .35; moon.position.set(earth.position.x + Math.cos(ma) * 3.6, earth.position.y + .4, earth.position.z + Math.sin(ma) * 3.6);
     glow.material.rotation += dt * .01; glow.scale.setScalar(62 + Math.sin(t * 1.3) * 2);
 
