@@ -4,6 +4,7 @@
 // Tabellen werden beim ersten Aufruf selbst angelegt.
 import crypto from 'node:crypto';
 import pg from 'pg';
+import webpush from 'web-push';
 import { cors, guard } from './_geo.js';
 
 const E = process.env;
@@ -27,13 +28,16 @@ function schema() {
     create table if not exists jv_keys (id text primary key, jwk jsonb not null, alg int not null, zaehler bigint not null default 0, geraet text, erstellt timestamptz not null default now());
     create table if not exists jv_sessions (hash text primary key, ablauf timestamptz not null, erstellt timestamptz not null default now());
     create table if not exists jv_challenges (c text primary key, art text not null, ablauf timestamptz not null);
+    create table if not exists jv_briefings (id bigserial primary key, art text not null, datum date not null, inhalt text not null, quellen jsonb, erstellt timestamptz not null default now(), unique (art, datum));
+    create table if not exists jv_push (endpoint text primary key, sub text not null, geraet text, erstellt timestamptz not null default now());
+    create table if not exists jv_settings (k text primary key, v text not null);
     do $$ begin
       if exists (select 1 from pg_roles where rolname='anon') then
-        execute 'alter table jv_memories enable row level security; alter table jv_audit enable row level security; alter table jv_keys enable row level security; alter table jv_sessions enable row level security; alter table jv_challenges enable row level security';
-        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges from anon';
+        execute 'alter table jv_memories enable row level security; alter table jv_audit enable row level security; alter table jv_keys enable row level security; alter table jv_sessions enable row level security; alter table jv_challenges enable row level security; alter table jv_briefings enable row level security; alter table jv_push enable row level security; alter table jv_settings enable row level security';
+        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings from anon';
       end if;
       if exists (select 1 from pg_roles where rolname='authenticated') then
-        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges from authenticated';
+        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings from authenticated';
       end if;
     end $$;`).catch(e => { ready = null; throw e; });
   return ready;
@@ -108,14 +112,71 @@ function connectors() {
     s('TomTom', 'Route & Verkehr', !!E.TOMTOM_KEY, 'Schlüssel (Server)', 'lesen', ''),
     s('Open-Meteo, USGS, GDELT, CelesTrak, adsb.lol, Yahoo', 'Weltdaten', true, 'öffentlich', 'lesen', 'ohne Konto'),
     s('Saxo Bank', 'Depot (Simulation)', false, 'OAuth im Browser', 'lesen', 'Verbindung in der klassischen Ansicht → Finanzen'),
-    s('Gmail / Kalender', 'Kommunikation', false, 'OAuth', '–', 'Phase 3'),
+    s('Push-Mitteilungen', 'Briefings aufs iPhone', true, 'Web Push (eigener Schlüssel)', 'senden', 'JARVIS auf dem Home-Bildschirm nötig'),
+    s('Zeitplan (Vercel Cron)', 'Morgen- & Abend-Briefing', true, 'Server', '–', 'täglich ca. 06:00 und 20:00'),
+    s('Gmail / Kalender', 'Kommunikation', false, 'OAuth', '–', 'nächste Stufe'),
     s('Salonkee', 'Onlyhair', false, 'Export / API', '–', 'braucht Datenexport oder offiziellen Zugang'),
     s('Spotify for Artists', 'AZZYNO', false, 'Export', '–', 'keine öffentliche API, CSV-Import geplant'),
     s('myAudi / BMW ConnectedDrive', 'Fahrzeuge', false, '–', '–', 'keine offene API für Private'),
   ];
 }
 
-export const config = { api: { bodyParser: { sizeLimit: '2mb' } } };
+/* ---------- Briefing (läuft auch bei geschlossener Seite: Vercel Cron) ---------- */
+const SELF = 'https://jarvis-iota-weld.vercel.app/api/';
+const getJ = async (u, ms = 15000) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, { signal: ac.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
+const zh = (d = new Date(), o = {}) => d.toLocaleString('de-CH', { timeZone: 'Europe/Zurich', ...o });
+const heute = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
+
+async function sammeln(art) {
+  const [wx, news, kurd, kurse, eq] = await Promise.all([
+    getJ(SELF + 'weather?lat=46.948&lon=7.4474'), getJ(SELF + 'news', 25000), getJ(SELF + 'search?q=' + encodeURIComponent('Kurdistan Rojava Kurden')),
+    getJ(SELF + 'quotes'), getJ('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson')]);
+  const F = {}, Q = [];
+  if (wx && wx.jetzt) { const t0 = (wx.tage || [])[art === 'abend' ? 1 : 0] || {}; F.wetter_bern = { jetzt: `${Math.round(wx.jetzt.temp)}°, ${wx.jetzt.wetter}`, [art === 'abend' ? 'morgen' : 'heute']: `${t0.wetter}, ${Math.round(t0.min)}° bis ${Math.round(t0.max)}°, Regen ${t0.regen_prozent}%` }; Q.push({ n: 'Wetter Bern', q: 'Open-Meteo', t: wx.stand }); }
+  if (news && news.hotspots) { F.weltlage = news.hotspots.filter(h => !h.watch).slice(0, 5).map(h => `${h.n}: ${h.headline}`); Q.push({ n: 'Weltlage', q: 'GDELT', t: news.stand || new Date().toISOString() }); }
+  if (kurd && kurd.artikel) { F.kurdistan = kurd.artikel.slice(0, 5).map(a => `${a.t} (${a.s || ''})`); Q.push({ n: 'Kurdistan', q: 'Google News / Bing / GDELT', t: kurd.stand }); }
+  if (kurse && kurse.kurse) { F.maerkte = kurse.kurse.filter(k => k.kurs != null).slice(0, 8).map(k => `${k.n || k.s}: ${k.pct > 0 ? '+' : ''}${(k.pct ?? 0).toFixed(2)}%`); Q.push({ n: 'Märkte', q: 'Yahoo Finance (verzögert)', t: kurse.stand }); }
+  if (eq && eq.features) { const big = eq.features.sort((a, b) => b.properties.mag - a.properties.mag)[0]; F.erdbeben = { anzahl_ab_4_5_in_24h: eq.features.length, staerkstes: big ? `M${big.properties.mag} ${big.properties.place}` : null }; Q.push({ n: 'Erdbeben', q: 'USGS', t: new Date(eq.metadata.generated).toISOString() }); }
+  try { const m = (await q("select * from jv_memories where status = 'gueltig' and kategorie in ('Termine','Ziele','Verträge','Finanzen','Projekte') order by aktualisiert desc limit 15")).map(row); if (m.length) { F.aus_dem_gedaechtnis = m.map(x => `[${x.kategorie}] ${x.thema}: ${x.inhalt}`.slice(0, 240)); Q.push({ n: 'Gedächtnis', q: 'Ihr Tresor', t: new Date().toISOString() }); } } catch (e) {}
+  return { F, Q };
+}
+async function gemini(messages) {
+  const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!key) throw new Error('kein Gehirn');
+  for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages, temperature: .5, max_tokens: 700 }) });
+    if (r.ok) { const d = await r.json(); const t = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; if (t) return t.trim(); }
+  }
+  throw new Error('Gehirn nicht erreichbar');
+}
+async function briefing(art, force) {
+  const tag0 = heute();
+  if (!force) { const ex = await q('select * from jv_briefings where art = $1 and datum = $2', [art, tag0]); if (ex.length) return { schon: true, ...briefRow(ex[0]) }; }
+  const { F, Q } = await sammeln(art);
+  const text = await gemini([
+    { role: 'system', content: 'Du bist JARVIS OMEGA, das persönliche Betriebssystem deines Eigentümers in Bern. Sprich ihn mit "Boss" an und sieze ihn. Schreibe ein gesprochenes ' + (art === 'abend' ? 'Abend-Briefing (Rückblick auf den Tag, Ausblick auf morgen)' : 'Morgen-Briefing') + ' auf Deutsch, 120–200 Wörter, ruhig, souverän, gelegentlich trocken-humorvoll. Nutze AUSSCHLIESSLICH die gelieferten Fakten. Erfinde nichts – keine Termine, E-Mails oder Zahlen, die nicht in den Daten stehen. Fehlt ein Bereich, lass ihn weg. Keine Aufzählungszeichen, kein Markdown, keine Links. Am Schluss eine kurze Frage, womit du beginnen sollst.' },
+    { role: 'user', content: `Zeit: ${zh(new Date(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (Bern)\nFakten (JSON):\n${JSON.stringify(F)}` }]);
+  await q('insert into jv_briefings (art, datum, inhalt, quellen) values ($1, $2, $3, $4) on conflict (art, datum) do update set inhalt = excluded.inhalt, quellen = excluded.quellen, erstellt = now()', [art, tag0, enc(text), JSON.stringify(Q)]);
+  return { art, datum: tag0, text, quellen: Q, erstellt: new Date().toISOString() };
+}
+const briefRow = b => ({ art: b.art, datum: b.datum, text: dec(b.inhalt), quellen: b.quellen, erstellt: b.erstellt });
+
+/* ---------- Push-Mitteilungen (iPhone: JARVIS auf dem Home-Bildschirm) ---------- */
+async function vapid() {
+  let r = await q("select v from jv_settings where k = 'vapid'");
+  if (!r.length) { const k = webpush.generateVAPIDKeys(); await q("insert into jv_settings (k, v) values ('vapid', $1) on conflict do nothing", [JSON.stringify({ pub: k.publicKey, priv: enc(k.privateKey) })]); r = await q("select v from jv_settings where k = 'vapid'"); }
+  const v = JSON.parse(r[0].v); return { pub: v.pub, priv: dec(v.priv) };
+}
+async function pushAll(title, body, url = './?briefing') {
+  const v = await vapid(); webpush.setVapidDetails('https://azzyno.github.io/jarvis/', v.pub, v.priv);
+  const subs = await q('select * from jv_push'); let ok = 0;
+  for (const s of subs) {
+    try { await webpush.sendNotification(JSON.parse(dec(s.sub)), JSON.stringify({ title, body, url }), { TTL: 3600 * 6 }); ok++; }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await q('delete from jv_push where endpoint = $1', [s.endpoint]); }
+  }
+  return { gesendet: ok, geraete: subs.length };
+}
+
+export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
 export default async function handler(req, res) {
   cors(req, res);
@@ -131,6 +192,19 @@ export default async function handler(req, res) {
     try { out.vault = dec(enc('ok')) === 'ok'; } catch (e) {}
     return res.status(200).json(out);
   }
+
+  if (a === 'cron') {                     // von Vercel Cron aufgerufen
+    const okCron = E.CRON_SECRET ? req.headers.authorization === 'Bearer ' + E.CRON_SECRET : /vercel-cron/i.test(String(req.headers['user-agent'] || ''));
+    if (!okCron || !DBURL) return res.status(401).json({ error: 'nur Zeitplan' });
+    try {
+      await schema(); const art = req.query.art === 'abend' ? 'abend' : 'morgen';
+      const b0 = await briefing(art);
+      const p = b0.schon ? { gesendet: 0 } : await pushAll(art === 'abend' ? 'Abend-Briefing' : 'Guten Morgen, Boss', String(b0.text).slice(0, 140) + '…');
+      await audit(req, 'briefing ' + art, (b0.schon ? 'schon vorhanden' : 'erstellt') + ', push ' + p.gesendet);
+      return res.status(200).json({ ok: true, art, push: p.gesendet });
+    } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
+  }
+  if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
   if (!guard(req, res, { perMin: 60 })) return;
   if (!DBURL) return res.status(503).json({ error: 'Gedächtnis ist noch nicht eingerichtet.' });
@@ -231,6 +305,22 @@ export default async function handler(req, res) {
     }
     if (a === 'audit') return res.status(200).json({ eintraege: await q('select zeit, aktion, detail from jv_audit order by zeit desc limit 50') });
     if (a === 'connectors') return res.status(200).json({ verbindungen: connectors() });
+    if (a === 'briefing') {
+      if (req.method === 'POST') {
+        const art = b.art === 'abend' ? 'abend' : 'morgen';
+        const last = await q("select erstellt from jv_briefings where art = $1 and datum = $2 and erstellt > now() - interval '5 minutes'", [art, heute()]);
+        if (last.length) return res.status(200).json(briefRow((await q('select * from jv_briefings where art = $1 and datum = $2', [art, heute()]))[0]));
+        const r0 = await briefing(art, true); await audit(req, 'briefing ' + art, 'auf Wunsch'); return res.status(200).json(r0);
+      }
+      const l = await q('select * from jv_briefings order by erstellt desc limit 6');
+      return res.status(200).json({ briefings: l.map(briefRow) });
+    }
+    if (a === 'push-sub') {
+      const sub = b.sub; if (!sub || !sub.endpoint || !/^https:\/\//.test(sub.endpoint)) return res.status(400).json({ error: 'ungültig' });
+      await q('insert into jv_push (endpoint, sub, geraet) values ($1, $2, $3) on conflict (endpoint) do update set sub = excluded.sub', [sub.endpoint, enc(JSON.stringify(sub)), String(b.geraet || '').slice(0, 40)]);
+      await audit(req, 'push aktiviert', b.geraet || ''); return res.status(200).json({ ok: true });
+    }
+    if (a === 'push-test') return res.status(200).json(await pushAll('JARVIS OMEGA', 'Mitteilungen funktionieren, Boss.', './'));
     return res.status(400).json({ error: 'unbekannte Aktion' });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 200) });

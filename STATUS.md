@@ -1,6 +1,6 @@
 # JARVIS OMEGA · INFINITY OS — Bestandsaufnahme & Fahrplan
 
-Stand: 28. November 2026 · Phase 1 abgeschlossen · Phase 2 (Gedächtnis) LIVE – Neon-Datenbank verbunden, Eigentümer per Face ID eingerichtet
+Stand: 28. November 2026 · Phase 1 abgeschlossen · Phase 2 (Gedächtnis) LIVE · Phase 3 (Briefings, Push, Agenten-Protokoll) LIVE
 Wiederherstellungspunkt: Branch `backup-vor-omega-phase1`
 
 > Dieses Repository ist **öffentlich**. Hier stehen nie private Daten, Schlüssel, Beträge oder Vertragsnummern.
@@ -81,6 +81,18 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 | Einrichtungsseite mit Live-Prüfung | gebaut | `setup.html` |
 | Weitere Geräte per Passkey hinzufügen | gebaut | `v2/vault.js` |
 | Notfall: Passkey verloren → Tabelle `jv_keys` in der Datenbank leeren, dann neu einrichten | dokumentiert | – |
+
+## 5c. Phase 3 – gebaut (28.11.2026)
+
+| Teil | Status |
+|---|---|
+| Morgen- (ca. 06:00) und Abend-Briefing (ca. 20:00) laufen auf dem Server per Vercel Cron, auch bei geschlossener Seite | LIVE |
+| Briefing nur aus echten, geprüften Daten (Wetter, Weltlage, Kurdistan, Märkte, Erdbeben, eigene Termine/Ziele aus dem Tresor) mit Quelle und Zeitpunkt | LIVE |
+| Briefings verschlüsselt gespeichert, Verlauf im Tresor, vorlesen per Stimme | LIVE |
+| Push-Mitteilungen aufs iPhone (Web Push, eigener Schlüssel wird automatisch erzeugt und verschlüsselt abgelegt) | LIVE – braucht JARVIS auf dem Home-Bildschirm |
+| Agenten sichtbar: OMEGA CORE, ATLAS, LEDGER, MOTION, MEMORY, SENTINEL, VISION – jeder Werkzeugaufruf wird einem Agenten zugeordnet und protokolliert | LIVE (eine KI mit Rollen, noch keine getrennten Modelle) |
+| Aktivitätsprotokoll + Sofort-Stopp | LIVE |
+| Getrennte Agenten mit eigenen Modellen und Rechten, Modell-Router mit Budget | IN ENTWICKLUNG |
 
 ## 6. Regeln, die fest eingebaut bleiben
 

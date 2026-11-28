@@ -7,8 +7,13 @@
 <title>JARVIS OMEGA · INFINITY OS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="v2/app.css?v=8">
+<link rel="stylesheet" href="v2/app.css?v=9">
 </head>
 <body class="stage cosmos dark">
 <canvas id="cosmos"></canvas>
@@ -60,9 +65,10 @@
 <script src="lib/three/three.min.js"></script>
 <script src="lib/three/CopyShader.js"></script><script src="lib/three/LuminosityHighPassShader.js"></script><script src="lib/three/EffectComposer.js"></script><script src="lib/three/RenderPass.js"></script><script src="lib/three/ShaderPass.js"></script><script src="lib/three/MaskPass.js"></script><script src="lib/three/UnrealBloomPass.js"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="v2/app.js?v=8"></script>
-<script src="v2/vault.js?v=3"></script>
-<script src="v2/voice.js?v=3"></script>
+<script src="v2/app.js?v=9"></script>
+<script src="v2/vault.js?v=4"></script>
+<script src="v2/voice.js?v=4"></script>
 <script src="v2/cosmos.js?v=5"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

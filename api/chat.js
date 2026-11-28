@@ -18,6 +18,7 @@ const TOOLS = [
   fn('jarvis_world_briefing', 'Aktuelle Weltlage mit Brennpunkten aus über 25 Nachrichtenquellen.'),
   fn('jarvis_memory_search', 'Persönliches Gedächtnis des Boss durchsuchen (verschlüsselt). Nutze es, bevor du sagst, dass du etwas über ihn nicht weisst.', { frage: { type: 'string', description: 'Suchbegriffe' } }, ['frage']),
   fn('jarvis_memory_save', 'Etwas Wichtiges, das der Boss über sich erzählt, dauerhaft merken. Nur auf seinen Wunsch oder bei klar persönlichen, dauerhaften Fakten.', { kategorie: { type: 'string', enum: ['Beruf', 'Onlyhair', 'Musik', 'Fahrzeuge', 'Wohnung', 'Finanzen', 'Verträge', 'Projekte', 'Kurdistan', 'Einkauf', 'Geräte', 'Termine', 'Gesundheit', 'Personen', 'Ziele', 'Sonstiges'] }, thema: { type: 'string', description: 'kurzer Titel, z. B. Wohnort' }, inhalt: { type: 'string' } }, ['kategorie', 'thema', 'inhalt']),
+  fn('jarvis_briefing', 'Das Morgen- oder Abend-Briefing holen (neu=true erstellt es jetzt aus Live-Daten). Bei "Briefing", "was gibt es Neues", "fass den Tag zusammen".', { art: { type: 'string', enum: ['morgen', 'abend'] }, neu: { type: 'boolean' } }),
   fn('jarvis_open_vault', 'Den Tresor (Gedächtnis, Verbindungen, Protokoll) öffnen.'),
   fn('jarvis_planet', 'Live-Position eines Planeten: aktuelle Entfernung zur Sonne und zur Erde, Funk-Laufzeit.', { planet: { type: 'string', description: 'z. B. Mars, Jupiter' } }, ['planet']),
   fn('jarvis_satellites', 'Live-Satelliten: wie viele verfolgt, welche gerade über Bern, wo die ISS ist.'),
