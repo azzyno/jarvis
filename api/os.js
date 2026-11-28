@@ -213,16 +213,20 @@ async function siri(text) {
   const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!key) throw new Error('kein Gehirn');
   let hist = []; try { const h = await q("select v from jv_settings where k = 'siri_hist'"); if (h.length) { const o = JSON.parse(dec(h[0].v)); if (Date.now() - o.t < 10 * 60000) hist = o.m; } } catch (e) {}
   const msgs = [{ role: 'system', content: SIRI_SYS + ' Jetzt: ' + zh(new Date(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' (Bern).' }, ...hist, { role: 'user', content: text }];
+  const t0 = Date.now();
   for (let round = 0; round < 4; round++) {
-    let d = null;
-    for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash']) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages: msgs, tools: SIRI_TOOLS, temperature: .6, max_tokens: 500 }) });
-      if (r.ok) { d = await r.json(); break; }
+    let d = null; const last = round === 3 || Date.now() - t0 > 30000;
+    for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash']) {
+      if (Date.now() - t0 > 45000) break;
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages: msgs, ...(last ? {} : { tools: SIRI_TOOLS }), temperature: .6, max_tokens: 500 }) });
+        if (r.ok) { d = await r.json(); break; }
+      } catch (e) {}
     }
     const m = d && d.choices && d.choices[0] && d.choices[0].message; if (!m) throw new Error('Gehirn nicht erreichbar');
     if (m.tool_calls && m.tool_calls.length) {
       msgs.push({ role: 'assistant', content: m.content || '', tool_calls: m.tool_calls });
-      for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) {} let out; try { out = await siriTool(tc.function.name, a); } catch (e) { out = 'Fehler: ' + e.message; } msgs.push({ role: 'tool', tool_call_id: tc.id, content: String(out) }); }
+      for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) {} let out; try { out = await Promise.race([siriTool(tc.function.name, a), new Promise(r => setTimeout(() => r('Quelle antwortet gerade nicht.'), 12000))]); } catch (e) { out = 'Fehler: ' + e.message; } msgs.push({ role: 'tool', tool_call_id: tc.id, content: String(out) }); }
       continue;
     }
     const antwort = String(m.content || 'Erledigt, Boss.').replace(/[*_#`>]/g, '').trim();
