@@ -40,6 +40,13 @@
     if (id === turn) set('idle', 'Tippen zum Sprechen');
   }
 
+  /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
+  const AGENT = { jarvis_weather: 'ATLAS', jarvis_world_briefing: 'ATLAS', jarvis_news_search: 'ATLAS', jarvis_cameras: 'ATLAS', jarvis_flights: 'ATLAS', jarvis_satellites: 'ATLAS', jarvis_planet: 'ATLAS',
+    jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION' };
+  window.ACT = window.ACT || [];
+  const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
+  window.VOICE = { say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll() };
+
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
   async function think(text) {
@@ -54,8 +61,11 @@
         if (m.tool_calls && m.tool_calls.length) {
           for (const tc of m.tool_calls) {
             let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) {}
-            const f = window.APP && APP.tools[tc.function.name];
-            let out; try { out = f ? await f(a) : 'Werkzeug nicht verfügbar.'; } catch (e) { out = 'Fehler: ' + e.message; }
+            const f = window.APP && APP.tools[tc.function.name], ag = AGENT[tc.function.name] || 'OMEGA CORE', was = tc.function.name.replace('jarvis_', '').replace(/_/g, ' ');
+            set('thinking', ag + ' · ' + was);
+            let out, ok = true; try { out = f ? await f(a) : 'Werkzeug nicht verfügbar.'; } catch (e) { out = 'Fehler: ' + e.message; ok = false; }
+            act(ag, was + (a && Object.keys(a).length ? ' (' + Object.values(a).join(', ').slice(0, 40) + ')' : ''), ok && !/^Fehler/.test(String(out)));
+            if (id !== turn) return;
             hist.push({ role: 'tool', tool_call_id: tc.id, content: String(out).slice(0, 6000) });
           }
           continue;

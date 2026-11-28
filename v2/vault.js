@@ -37,7 +37,7 @@
   /* ---------- Oberfläche ---------- */
   const el = document.createElement('div'); el.id = 'vault';
   el.innerHTML = `<div class="vx"><button class="vclose" aria-label="Schliessen">✕</button><div class="vk">Mond · Privater Tresor</div><h2>Gedächtnis</h2>
-    <div class="vtabs"><button data-t="mem" class="on">Gedächtnis</button><button data-t="con">Verbindungen</button><button data-t="log">Protokoll</button></div><div id="vbody"></div><div id="vmsg"></div></div>`;
+    <div class="vtabs"><button data-t="brief">Briefing</button><button data-t="mem" class="on">Gedächtnis</button><button data-t="con">Verbindungen</button><button data-t="log">Protokoll</button></div><div id="vbody"></div><div id="vmsg"></div></div>`;
   document.body.appendChild(el);
   const body = () => el.querySelector('#vbody');
   const msg = t => { const m = el.querySelector('#vmsg'); m.textContent = t || ''; if (t) setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 6000); };
@@ -57,6 +57,7 @@
     try {
       if (tab === 'mem') return await memView();
       if (tab === 'con') return await conView();
+      if (tab === 'brief') return await briefView();
       if (tab === 'log') return await logView();
     } catch (e) { if (e.code === 401) return loginView(true); B.innerHTML = `<p class="vs">${esc(e.message)}</p>`; }
   }
@@ -123,6 +124,38 @@
     }
     msg(d.unveraendert ? 'War schon so gespeichert.' : d.ersetzt ? 'Gespeichert – alter Eintrag als veraltet markiert.' : 'Gespeichert.'); return d;
   }
+  const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  async function briefView() {
+    const d = await call('briefing'); const B = body();
+    const last = d.briefings[0];
+    const pushState = !('serviceWorker' in navigator && 'PushManager' in window) ? (STANDALONE ? 'nein' : 'homescreen') : Notification.permission;
+    B.innerHTML = `<div class="vbadge" style="--c:#5fcf8f">LIVE · TÄGLICH CA. 06:00 & 20:00</div>
+      ${last ? `<div class="vitem"><div class="vih"><span class="vcat">${last.art === 'abend' ? 'Abend-Briefing' : 'Morgen-Briefing'}</span><span class="vs">${new Date(last.erstellt).toLocaleString('de-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><p>${esc(last.text)}</p>
+        <p class="vs">Quellen: ${(last.quellen || []).map(x => `${esc(x.n)} (${esc(x.q)}${x.t && x.t.length > 5 ? ', ' + new Date(x.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : ''})`).join(' · ')}</p>
+        <button class="vbtn alt" id="vread">▶ Vorlesen</button></div>` : '<p class="vs">Noch kein Briefing – das erste kommt um 06:00, oder jetzt erstellen.</p>'}
+      <div class="vrow"><button class="vbtn alt" id="vbm">Morgen-Briefing jetzt</button><button class="vbtn alt" id="vba">Abend-Briefing jetzt</button></div>
+      <div class="vitem"><b>Mitteilungen aufs iPhone</b>
+        ${pushState === 'homescreen' ? `<p class="vs">Apple erlaubt Mitteilungen nur, wenn JARVIS auf dem Home-Bildschirm liegt: unten in Safari auf <b>Teilen ⬆︎</b> → <b>Zum Home-Bildschirm</b> → <b>Hinzufügen</b>. Dann JARVIS dort öffnen, Tresor → Briefing → Mitteilungen aktivieren.</p>`
+        : pushState === 'granted' ? `<p class="vs">Aktiviert. Sie bekommen das Briefing morgens und abends als Mitteilung.</p><button class="vbtn alt" id="vpush">Erneut verbinden</button><button class="vbtn alt" id="vptest">Test-Mitteilung senden</button>`
+        : pushState === 'denied' ? `<p class="vs">Mitteilungen sind abgelehnt. iPhone-Einstellungen → Mitteilungen → JARVIS → erlauben.</p>`
+        : `<button class="vbtn" id="vpush">Mitteilungen aktivieren</button>`}</div>
+      ${d.briefings.slice(1).map(b => `<details class="vadd"><summary>${b.art === 'abend' ? 'Abend' : 'Morgen'} · ${new Date(b.erstellt).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' })}</summary><p>${esc(b.text)}</p></details>`).join('')}`;
+    const gen = async art => { msg('Ich sammle die Daten, Boss …'); try { const r = await call('briefing', { art }); msg('Fertig.'); briefView(); if (window.VOICE) VOICE.say(r.text); } catch (e) { msg(e.message); } };
+    B.querySelector('#vbm').onclick = () => gen('morgen'); B.querySelector('#vba').onclick = () => gen('abend');
+    const rd = B.querySelector('#vread'); if (rd) rd.onclick = () => window.VOICE && VOICE.say(last.text);
+    const pb = B.querySelector('#vpush'); if (pb) pb.onclick = enablePush;
+    const pt = B.querySelector('#vptest'); if (pt) pt.onclick = async () => { const r = await call('push-test', {}); msg(r.gesendet ? 'Mitteilung gesendet.' : 'Kein Gerät erreicht.'); };
+  }
+  async function enablePush() {
+    try {
+      const perm = await Notification.requestPermission(); if (perm !== 'granted') { msg('Nicht erlaubt.'); return briefView(); }
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const { key } = await (await fetch(OS + '?a=push-key')).json();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(key) });
+      await call('push-sub', { sub: sub.toJSON(), geraet: /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Gerät' });
+      msg('Mitteilungen aktiviert.'); briefView();
+    } catch (e) { msg('Fehlgeschlagen: ' + e.message); }
+  }
   async function conView() {
     const d = await call('connectors'); const B = body();
     B.innerHTML = `<p class="vs">Echt geprüft – keine Schein-Verbindungen. Schlüssel liegen nur in Vercel; widerrufen = Variable dort löschen.</p>` + d.verbindungen.map(c => `<div class="vitem"><div class="vih"><b>${esc(c.name)}</b><span class="vbadge" style="--c:${c.status === 'verbunden' ? '#5fcf8f' : '#e7cb92'}">${c.status === 'verbunden' ? 'VERBUNDEN' : 'NICHT VERBUNDEN'}</span></div><p class="vs">${esc(c.bereich)} · ${esc(c.art)} · Rechte: ${esc(c.rechte)}${c.hinweis ? ' · ' + esc(c.hinweis) : ''}</p></div>`).join('');
@@ -138,7 +171,9 @@
     T.jarvis_memory_search = async ({ frage }) => { try { const d = await call('list', null, '&q=' + encodeURIComponent(frage || '')); return JSON.stringify({ treffer: d.anzahl, eintraege: d.eintraege.slice(0, 12).map(m => ({ kategorie: m.kategorie, thema: m.thema, inhalt: m.inhalt, stand: m.aktualisiert })) }); } catch (e) { return e.code === 401 ? 'Nicht angemeldet – der Boss muss den Tresor (Mond) mit Face ID öffnen.' : e.code === 503 ? 'Gedächtnis ist noch nicht eingerichtet.' : 'Fehler: ' + e.message; } };
     T.jarvis_memory_save = async ({ kategorie, thema, inhalt }) => { try { const d = await call('save', { kategorie, thema, inhalt, quelle: 'Gespräch' }); if (d._status === 409) return JSON.stringify({ widerspruch: true, bisher: d.bisher.inhalt, hinweis: 'Nicht gespeichert. Frag den Boss, ob der alte Eintrag ersetzt werden soll; wenn ja, sag ihm, er soll es im Tresor bestätigen.' }); return d.unveraendert ? 'War schon gespeichert.' : 'Gespeichert.'; } catch (e) { return e.code === 401 ? 'Nicht angemeldet – Tresor (Mond) mit Face ID öffnen.' : 'Fehler: ' + e.message; } };
     T.jarvis_open_vault = async () => { open(); return 'Tresor geöffnet.'; };
+    T.jarvis_briefing = async ({ art, neu } = {}) => { try { if (neu) { const r = await call('briefing', { art: art === 'abend' ? 'abend' : 'morgen' }); return JSON.stringify({ text: r.text, quellen: r.quellen }); } const d = await call('briefing'); const b = d.briefings.find(x => !art || x.art === art) || d.briefings[0]; return b ? JSON.stringify({ art: b.art, erstellt: b.erstellt, text: b.text }) : 'Noch kein Briefing vorhanden – mit neu=true erstellen.'; } catch (e) { return e.code === 401 ? 'Nicht angemeldet – Tresor mit Face ID öffnen.' : 'Fehler: ' + e.message; } };
   }
   window.VAULT = { open, close };
-  if (/[?&]tresor/.test(location.search)) setTimeout(open, 600);   // direkter Link: …/jarvis/?tresor
+  if (/[?&]tresor/.test(location.search)) setTimeout(open, 600);
+  if (/[?&]briefing/.test(location.search)) { tab = 'brief'; setTimeout(() => { open(); el.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'brief')); }, 700); }   // direkter Link: …/jarvis/?tresor
 })();
