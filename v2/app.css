@@ -205,3 +205,38 @@ body:not(.cosmos) #vaultBtn{display:none}
 body.globe #cosmos{opacity:1!important;pointer-events:auto!important;z-index:3;transition:opacity .45s ease;touch-action:none}
 body.globe.mapmode #cosmos{opacity:0!important;pointer-events:none!important}
 body.globe #halo{display:none}
+
+/* =================== ZENTRALEN =================== */
+#hub{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .4s}
+#hub.on{opacity:1;pointer-events:auto}
+#hub .vx{position:absolute;left:10px;right:10px;top:calc(var(--st) + 14px);bottom:calc(var(--sb) + 10px);max-width:620px;margin:0 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 18px 28px;border-radius:28px;background:rgba(14,16,22,.9);border:1px solid rgba(241,217,164,.16);color:#efe9dd;box-shadow:0 30px 90px rgba(0,0,0,.7);transform:translateY(20px);transition:transform .5s var(--ease)}
+#hub.on .vx{transform:none}
+.vclose{position:sticky;top:0;float:right;width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,#b58d48,#e7cb92);color:#14100a;z-index:2}
+#hub .vk{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#c9a86a}
+#hub h2{font:400 32px/1.1 'Cormorant Garamond',serif;margin:4px 0 12px}
+.vtabs{display:flex;gap:6px;margin-bottom:14px}.vtabs button{flex:1;padding:9px 4px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13px;color:#efe9dd}
+.vtabs button.on{background:rgba(212,181,122,.18);color:#f1d9a4}
+#hub input,#hub textarea,#hub select{width:100%;box-sizing:border-box;margin:6px 0;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#efe9dd;font:15px Inter,sans-serif}
+#hub select option{color:#000}
+.vbtn{display:block;text-align:center;text-decoration:none;width:100%;margin:8px 0;padding:12px;border-radius:14px;background:linear-gradient(140deg,#b58d48,#e7cb92);color:#14100a;font-weight:500}
+.vbtn.alt{background:rgba(255,255,255,.07);color:#efe9dd}
+.vs{font-size:12px;color:rgba(239,233,221,.55)}
+.vrow{display:flex;gap:8px;align-items:center;justify-content:space-between}.vrow input{flex:1}.vrow select{width:auto!important}
+.vlink{color:#e7cb92;font-size:13px}
+.vbadge{display:inline-block;font-size:9px;letter-spacing:.14em;padding:3px 8px;border-radius:9px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);margin:4px 0 8px}
+.vadd{margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.03)}.vadd summary{cursor:pointer;color:#f1d9a4;font-size:14px}
+.vitem{padding:11px 0;border-top:1px solid rgba(255,255,255,.07)}.vitem p{margin:4px 0;font-size:14px;color:rgba(239,233,221,.85);white-space:pre-wrap}
+.vih{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vcat{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c9a86a}
+.vact{display:flex;gap:14px}.vact button{font-size:12px;color:rgba(239,233,221,.5)}
+.vlog{font-size:12px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}
+#vmsg{position:sticky;bottom:0;text-align:center;color:#f1d9a4;font-size:13px;padding-top:8px}
+
+#hub table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}#hub td,#hub th{padding:6px 4px;border-top:1px solid rgba(255,255,255,.07);text-align:left}#hub th{color:#c9a86a;font-weight:400;font-size:11px}
+#hub .num{text-align:right;font-variant-numeric:tabular-nums}
+#hub .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#hub .kpi div{background:rgba(255,255,255,.04);border-radius:14px;padding:10px 12px}#hub .kpi small{display:block;font-size:10px;color:rgba(239,233,221,.55);letter-spacing:.04em}#hub .kpi b{font:300 22px Inter}
+#hub .warn{color:#e7cb92;font-size:13px;margin:6px 0}#hub .bad{color:#ff7a66}#hub .good{color:#5fcf8f}
+#hub .src{display:inline-block;font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:7px;margin-left:6px;border:1px solid currentColor;opacity:.85}
+#hub .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:4px}#hub .bar i{display:block;height:100%;background:linear-gradient(90deg,#b58d48,#e7cb92)}
+#hub .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#hub .regs{display:flex;gap:6px;overflow:auto;margin:8px 0}#hub .regs button{flex:none;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);color:#efe9dd;font-size:13px}#hub .regs button.on{background:rgba(212,181,122,.2);color:#f1d9a4}

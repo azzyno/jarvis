@@ -94,6 +94,15 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 | Aktivitätsprotokoll + Sofort-Stopp | LIVE |
 | Getrennte Agenten mit eigenen Modellen und Rechten, Modell-Router mit Budget | IN ENTWICKLUNG |
 
+## 5d. Phase 4/5 – Zentralen (28.11.2026)
+
+| Zentrale | Was wirklich läuft | Status |
+|---|---|---|
+| Kurdistan | Başûr, Bakur, Rojava, Rojhilat, Diaspora · Meldungen live aus Google News/Bing/GDELT · Quellen nach kurdisch / international / offiziell · Themen-Gruppierung: „mehrfach berichtet“ vs. „nur eine Quelle“ · Zeitleiste · Erklärung durch JARVIS · Übersetzung Kurmancî/Soranî/DE/EN/AR/TR | LIVE (Gruppierung ist eine Wortähnlichkeits-Heuristik) |
+| Finanzen | Einnahmen, Fixkosten, Verträge mit Kündigungsfrist-Warnung, Rechnungen mit Fälligkeit, Sparziele, Notfallreserve, Szenario-Rechner, Kontoauszug-CSV (nur lokal ausgewertet, nicht gespeichert, erkennt wiederkehrende Zahlungen) | LIVE mit Ihren Daten · Bank-Anbindung: VERBINDUNG ERFORDERLICH |
+| Fahrzeuge | Audi S3 und BMW M235i angelegt · km, Service, MFK, Reifen (Warnung nach „O bis O“), Versicherung, Kostenbuch | LIVE mit Ihren Daten · Live-Fahrzeugdaten: VERBINDUNG ERFORDERLICH |
+| Onlyhair | 4 Standorte · Preisimport (CSV) · Abweichungen zu Shoppyland · Monatsumsätze pro Standort (Dienstleistung/Produkte) · Stelleninserat ohne erfundene Zahlen · eigene Tabelle getrennt von Privatem | LIVE mit Ihren Daten · Salonkee: VERBINDUNG ERFORDERLICH (Export) · Dienstpläne: IN ENTWICKLUNG |
+
 ## 6. Regeln, die fest eingebaut bleiben
 
 - Keine Käufe, Zahlungen, Veröffentlichungen, Vertragsänderungen oder Löschungen ohne ausdrückliche Freigabe.

@@ -31,13 +31,17 @@ function schema() {
     create table if not exists jv_briefings (id bigserial primary key, art text not null, datum date not null, inhalt text not null, quellen jsonb, erstellt timestamptz not null default now(), unique (art, datum));
     create table if not exists jv_push (endpoint text primary key, sub text not null, geraet text, erstellt timestamptz not null default now());
     create table if not exists jv_settings (k text primary key, v text not null);
+    create table if not exists jv_records (id bigserial primary key, modul text not null, typ text not null, data text not null, erstellt timestamptz not null default now(), aktualisiert timestamptz not null default now());
+    create index if not exists jv_rec_mod on jv_records (modul, typ);
+    create table if not exists jv_business (id bigserial primary key, modul text not null, typ text not null, data text not null, erstellt timestamptz not null default now(), aktualisiert timestamptz not null default now());
+    create index if not exists jv_bus_mod on jv_business (modul, typ);
     do $$ begin
       if exists (select 1 from pg_roles where rolname='anon') then
-        execute 'alter table jv_memories enable row level security; alter table jv_audit enable row level security; alter table jv_keys enable row level security; alter table jv_sessions enable row level security; alter table jv_challenges enable row level security; alter table jv_briefings enable row level security; alter table jv_push enable row level security; alter table jv_settings enable row level security';
-        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings from anon';
+        execute 'alter table jv_memories enable row level security; alter table jv_audit enable row level security; alter table jv_keys enable row level security; alter table jv_sessions enable row level security; alter table jv_challenges enable row level security; alter table jv_briefings enable row level security; alter table jv_push enable row level security; alter table jv_settings enable row level security; alter table jv_records enable row level security; alter table jv_business enable row level security';
+        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from anon';
       end if;
       if exists (select 1 from pg_roles where rolname='authenticated') then
-        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings from authenticated';
+        execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
     end $$;`).catch(e => { ready = null; throw e; });
   return ready;
@@ -319,6 +323,20 @@ export default async function handler(req, res) {
       const sub = b.sub; if (!sub || !sub.endpoint || !/^https:\/\//.test(sub.endpoint)) return res.status(400).json({ error: 'ungültig' });
       await q('insert into jv_push (endpoint, sub, geraet) values ($1, $2, $3) on conflict (endpoint) do update set sub = excluded.sub', [sub.endpoint, enc(JSON.stringify(sub)), String(b.geraet || '').slice(0, 40)]);
       await audit(req, 'push aktiviert', b.geraet || ''); return res.status(200).json({ ok: true });
+    }
+    /* --- Module: Finanzen, Fahrzeuge (privat) · Onlyhair (geschäftlich, eigene Tabelle) --- */
+    if (a === 'rec-list' || a === 'rec-save' || a === 'rec-del') {
+      const modul = String(b.modul || (req.query && req.query.modul) || '');
+      const TBL = { finanzen: 'jv_records', fahrzeuge: 'jv_records', wohnung: 'jv_records', onlyhair: 'jv_business' }[modul];
+      if (!TBL) return res.status(400).json({ error: 'unbekanntes Modul' });
+      if (a === 'rec-list') { const r0 = await q(`select * from ${TBL} where modul = $1 order by erstellt`, [modul]); return res.status(200).json({ eintraege: r0.map(x => ({ id: +x.id, typ: x.typ, data: JSON.parse(dec(x.data)), aktualisiert: x.aktualisiert })) }); }
+      if (a === 'rec-save') {
+        const typ = String(b.typ || '').slice(0, 30), data = JSON.stringify(b.data || {}); if (!typ || data.length > 200000) return res.status(400).json({ error: 'ungültig' });
+        if (b.id) { const u0 = await q(`update ${TBL} set data = $1, aktualisiert = now() where id = $2 and modul = $3 returning id`, [enc(data), +b.id, modul]); if (!u0.length) return res.status(404).json({ error: 'nicht gefunden' }); await audit(req, modul + ' geändert', typ); return res.status(200).json({ ok: true, id: +b.id }); }
+        const [n0] = await q(`insert into ${TBL} (modul, typ, data) values ($1, $2, $3) returning id`, [modul, typ, enc(data)]); await audit(req, modul + ' neu', typ); return res.status(200).json({ ok: true, id: +n0.id });
+      }
+      if (b.bestaetigt !== true) return res.status(400).json({ error: 'Löschen braucht Bestätigung.' });
+      await q(`delete from ${TBL} where id = $1 and modul = $2`, [+b.id, modul]); await audit(req, modul + ' gelöscht', String(b.id)); return res.status(200).json({ ok: true });
     }
     if (a === 'push-test') return res.status(200).json(await pushAll('JARVIS OMEGA', 'Mitteilungen funktionieren, Boss.', './'));
     return res.status(400).json({ error: 'unbekannte Aktion' });

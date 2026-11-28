@@ -173,7 +173,7 @@
     T.jarvis_open_vault = async () => { open(); return 'Tresor geöffnet.'; };
     T.jarvis_briefing = async ({ art, neu } = {}) => { try { if (neu) { const r = await call('briefing', { art: art === 'abend' ? 'abend' : 'morgen' }); return JSON.stringify({ text: r.text, quellen: r.quellen }); } const d = await call('briefing'); const b = d.briefings.find(x => !art || x.art === art) || d.briefings[0]; return b ? JSON.stringify({ art: b.art, erstellt: b.erstellt, text: b.text }) : 'Noch kein Briefing vorhanden – mit neu=true erstellen.'; } catch (e) { return e.code === 401 ? 'Nicht angemeldet – Tresor mit Face ID öffnen.' : 'Fehler: ' + e.message; } };
   }
-  window.VAULT = { open, close };
+  window.VAULT = { open, close, call, get tok() { return tok; }, login: async () => { await passkeyLogin(); } };
   if (/[?&]tresor/.test(location.search)) setTimeout(open, 600);
   if (/[?&]briefing/.test(location.search)) { tab = 'brief'; setTimeout(() => { open(); el.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'brief')); }, 700); }   // direkter Link: …/jarvis/?tresor
 })();
