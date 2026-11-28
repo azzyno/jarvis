@@ -102,7 +102,7 @@
     try {
       const d = await get('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson');
       const fs = d.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { m: f.properties.mag || 0, o: f.properties.place } }));
-      map.getSource('eq').setData({ type: 'FeatureCollection', features: fs });
+      map.getSource('eq').setData({ type: 'FeatureCollection', features: fs }); G('eq', fs.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], s: 3 + f.properties.m * 1.6, c: [1, .38, .25] })));
       $('#cEq').textContent = fmt(fs.filter(f => f.properties.m >= 2.5).length);
       window.__eq = fs;
     } catch (e) {}
@@ -116,8 +116,9 @@
   let sy = null; sheet.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', e => { if (sy != null && e.changedTouches[0].clientY - sy > 90 && $('#shB').scrollTop <= 0) hideSheet(); sy = null; }, { passive: true });
   const loading = (k, t) => showSheet(`<div class="k">${k}</div><h2>${t}</h2><p class="src">Lade live …</p>`);
-  const flyTo = (lon, lat, z = 6) => { map.easeTo({ center: [lon, lat], zoom: z, duration: 1800 }); };
-  const mark = pts => map.getSource('pts').setData({ type: 'FeatureCollection', features: pts.map(([lo, la]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lo, la] } })) });
+  const flyTo = (lon, lat, z = 6) => { if (window.GLOBE && GLOBE.flyTo(lon, lat, z)) return; map.easeTo({ center: [lon, lat], zoom: z, duration: 1800 }); };
+  const G = (name, items) => { try { window.GLOBE && GLOBE.setLayer(name, items); } catch (e) {} };
+  const mark = pts => { map.getSource('pts').setData({ type: 'FeatureCollection', features: pts.map(([lo, la]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lo, la] } })) }); G('pts', pts.filter(p => p[0] != null).map(([lon, lat]) => ({ lon, lat, s: 11, c: [.95, .97, 1] }))); };
 
   async function geo(ort) {
     if (!ort) return { name: 'Bern', lat: HOME[1], lon: HOME[0] };
@@ -146,7 +147,7 @@
     const d = lageCache || (lageCache = await get('news', 25000));
     const hs = (d.hotspots || []).filter(h => !h.watch).slice(0, 6);
     mark(hs.map(h => [h.lon, h.lat]));
-    map.easeTo({ center: [30, 30], zoom: mobile ? 1.3 : 1.9, duration: 1800 });
+    flyTo(30, 30, mobile ? 1.0 : 1.7);
     showSheet(`<div class="k">Weltlage · ${fmt(d.total)} Meldungen</div><h2>Brennpunkte</h2>
       ${hs.map((h, i) => `<div class="row hot" data-i="${i}"><span><b style="font-weight:500">${esc(h.n)}</b><br><span class="s">${esc(h.headline)}</span></span><span class="s">${h.count}</span></div>`).join('')}
       <div class="src">${esc((d.quelle || '').slice(0, 160))}</div>`);
@@ -185,11 +186,12 @@
   async function flights(lat, lon, nm = 120) {
     const d = await get(`flights?lat=${lat}&lon=${lon}&nm=${nm}`);
     map.getSource('pl').setData({ type: 'FeatureCollection', features: (d.ac || []).slice(0, mobile ? 400 : 1200).map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.lo, a.la] }, properties: { c: a.c } })) });
+    G('pl', (d.ac || []).slice(0, mobile ? 400 : 1200).filter(a => a.lo != null).map(a => ({ lon: a.lo, lat: a.la, s: 3.5, c: [1, .85, .45] })));
     return d;
   }
   async function toggleFlights(force) {
     plOn = force ?? !plOn; clearInterval(plT);
-    if (!plOn) { map.getSource('pl').setData({ type: 'FeatureCollection', features: [] }); toast('Flugzeuge ausgeblendet'); return; }
+    if (!plOn) { map.getSource('pl').setData({ type: 'FeatureCollection', features: [] }); G('pl', []); toast('Flugzeuge ausgeblendet'); return; }
     const c = map.getCenter(); const d = await flights(c.lat, c.lng, 200);
     toast(`${fmt(d.total)} Flugzeuge live in der Umgebung`);
     plT = setInterval(() => { if (plOn && opened) { const c = map.getCenter(); flights(c.lat, c.lng, 200).catch(() => {}); } }, 15000);
@@ -224,11 +226,16 @@
     const a = b.dataset.a; if (a !== 'flights') { document.querySelectorAll('#dock button').forEach(x => x !== b && a !== 'flights' && x.dataset.a !== 'flights' && x.classList.remove('on')); b.classList.add('on'); }
     Promise.resolve(ACTIONS[a]()).catch(e => { showSheet(`<h2>Nicht erreichbar</h2><p class="s">${esc(e.message)}</p>`); });
   });
-  document.querySelectorAll('.chip').forEach(c => c.onclick = () => ({ wx: () => showWeather(), fl: () => toggleFlights(true), eq: () => { map.easeTo({ center: [150, 10], zoom: 1.3, duration: 1600 }); toast((window.__eq || []).length + ' Erdbeben (M2.5+) in 48 h · USGS'); }, mk: () => showMarkets() })[c.dataset.k]());
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => ({ wx: () => showWeather(), fl: () => toggleFlights(true), eq: () => { flyTo(150, 10, 1.0); toast((window.__eq || []).length + ' Erdbeben (M2.5+) in 48 h · USGS'); }, mk: () => showMarkets() })[c.dataset.k]());
 
   /* ---------- Werkzeuge für die Stimme ---------- */
   const J = s => JSON.stringify(s).slice(0, 5000);
+  // Übergabe Erde ↔ Karte (gleiche Stelle, gleiche Grösse)
+  function syncMap(lon, lat, z) { map.jumpTo({ center: [lon, lat], zoom: z, bearing: 0, pitch: 0, padding: OPEN.padding }); }
+  let backT = null;
+  map.on('zoomend', () => { if (window.GLOBE && GLOBE.on && GLOBE.map && map.getZoom() < GLOBE.BACK_Z) { clearTimeout(backT); backT = setTimeout(() => { const c = map.getCenter(); GLOBE.fromMap(c.lng, c.lat, map.getZoom()); }, 120); } });
   window.APP = {
+    syncMap,
     open, close, toast, showSheet,
     tools: {
       jarvis_weather: async ({ ort } = {}) => { open(); const w = await showWeather(ort); return J({ ort: w.ort, jetzt: w.jetzt || w.current, tage: (w.tage || w.daily || []).slice(0, 4), quelle: w.quelle }); },

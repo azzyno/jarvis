@@ -172,7 +172,7 @@
         void main(){vec3 L=normalize(sunPos-vW);vec3 V=normalize(cameraPosition-vW);float d=dot(vN,L);
           float lit=smoothstep(-.12,.22,d);
           vec3 dc=pow(texture2D(day,vU).rgb,vec3(2.2));vec3 nc=pow(texture2D(night,vU).rgb,vec3(2.2));float wm=texture2D(water,vU).r;
-          vec3 c=dc*(.02+1.35*max(d,0.)*lit)*1.15;
+          vec3 c=dc*(.006+1.35*max(d,0.)*lit)*1.15;
           float spec=pow(max(dot(reflect(-L,vN),V),0.),60.)*wm*lit;c+=vec3(1.,.93,.8)*spec*.9;
           c+=nc*vec3(1.,.78,.5)*2.2*(1.-lit);
           float fr=pow(1.-max(dot(vN,V),0.),3.);c+=vec3(.3,.55,1.)*fr*(.08+.9*lit);
@@ -182,7 +182,7 @@
     const cl = new T.Mesh(new T.SphereGeometry(ER * 1.006, 96, 96), new T.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { c: { value: tex('clouds.jpg') }, sunPos: { value: sunPos } },
       vertexShader: `varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){vU=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `uniform sampler2D c;uniform vec3 sunPos;varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){float a=texture2D(c,vU).r;float d=dot(vN,normalize(sunPos-vW));float lit=smoothstep(-.1,.3,d);gl_FragColor=vec4(vec3(1.)*(.03+lit*max(d,0.)*1.1),a*.9*(.15+.85*lit));}`,
+      fragmentShader: `uniform sampler2D c;uniform vec3 sunPos;varying vec2 vU;varying vec3 vN;varying vec3 vW;void main(){float a=texture2D(c,vU).r;float d=dot(vN,normalize(sunPos-vW));float lit=smoothstep(-.1,.3,d);gl_FragColor=vec4(vec3(1.)*(.012+lit*max(d,0.)*1.1),a*.9*(.08+.92*lit));}`,
     })); eg.add(cl); eg.userData.clouds = cl;
     const atmo = new T.Mesh(new T.SphereGeometry(ER * 1.06, 96, 96), new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { sunPos: { value: sunPos } },
@@ -198,6 +198,73 @@
     const phi = (HOME.lon + 180) / 360 * Math.PI * 2, a0 = Math.atan2(-Math.cos(phi), Math.sin(phi));
     return { x: HOME.lat * Math.PI / 180, y: -a0, z: 0 };
   }
+
+  /* ---------- GLOBUS-MODUS: die echte Erde bleibt, Karte erst beim tiefen Hineinzoomen ---------- */
+  const GL = { on: false, map: false, d: 30, dirty: true, last: 0 };
+  const SWITCH_Z = 2.8, BACK_Z = 2.5;
+  const ll2local = (lon, lat) => { const phi = (lon + 180) / 360 * Math.PI * 2, la = lat * Math.PI / 180; return new T.Vector3(-Math.cos(phi) * Math.cos(la), Math.sin(la), Math.sin(phi) * Math.cos(la)); };
+  const rotFor = (lon, lat) => { const phi = (lon + 180) / 360 * Math.PI * 2; return { x: lat * Math.PI / 180, y: -Math.atan2(-Math.cos(phi), Math.sin(phi)), z: 0 }; };
+  function centerLL() { const v = new T.Vector3(0, 0, 1).applyQuaternion(eg.quaternion.clone().invert()); const lat = Math.asin(Math.max(-1, Math.min(1, v.y))) * 180 / Math.PI; let lon = Math.atan2(v.z, -v.x) / (Math.PI * 2) * 360 - 180; lon = ((lon + 540) % 360) - 180; return { lon, lat }; }
+  function realSunLocal() {
+    const n = new Date(), N = Math.floor((n - Date.UTC(n.getUTCFullYear(), 0, 0)) / 864e5);
+    const decl = -23.44 * Math.cos(2 * Math.PI / 365 * (N + 10)), h = n.getUTCHours() + n.getUTCMinutes() / 60;
+    return ll2local(-15 * (h - 12), decl);
+  }
+  const fovR = () => cam.fov * Math.PI / 360;
+  const zFromD = d => { const rpx = (innerHeight / 2) * Math.tan(Math.asin(Math.min(.999, ER / d))) / Math.tan(fovR()); return Math.log2(rpx * 2 * Math.PI / 512); };
+  const dFromZ = z => { const rpx = 512 * Math.pow(2, z) / (2 * Math.PI), al = Math.atan(rpx * Math.tan(fovR()) / (innerHeight / 2)); return ER / Math.sin(al); };
+  // Punkte auf der Erde (Erdbeben, Flugzeuge, Treffer, Bern)
+  const LAYERS = {};
+  const ptMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { px: { value: R.getPixelRatio() } },
+    vertexShader: `attribute float sz;attribute vec3 col;varying vec3 vC;uniform float px;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*px;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying vec3 vC;void main(){float r=length(gl_PointCoord-.5);float a=smoothstep(.5,.15,r)+smoothstep(.5,.0,r)*.6;gl_FragColor=vec4(vC*a,1.);}` });
+  function setLayer(name, items) {
+    if (LAYERS[name]) { eg.remove(LAYERS[name]); LAYERS[name].geometry.dispose(); delete LAYERS[name]; }
+    if (!items || !items.length) { GL.dirty = true; return; }
+    const g = new T.BufferGeometry(), P = new Float32Array(items.length * 3), C = new Float32Array(items.length * 3), Z = new Float32Array(items.length);
+    items.forEach((it, i) => { const v = ll2local(it.lon, it.lat).multiplyScalar(ER * 1.004); P.set([v.x, v.y, v.z], i * 3); C.set(it.c, i * 3); Z[i] = it.s; });
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('col', new T.BufferAttribute(C, 3)); g.setAttribute('sz', new T.BufferAttribute(Z, 1));
+    const pts = new T.Points(g, ptMat); pts.renderOrder = 5; eg.add(pts); LAYERS[name] = pts; GL.dirty = true;
+  }
+  setLayer('home', [{ lon: HOME.lon, lat: HOME.lat, s: 9, c: [1, .82, .5] }]);
+  let anim = null;
+  function animTo(lon, lat, d, ms = 1300, then) {
+    const r = rotFor(lon, lat), c0 = eg.rotation; let y = r.y; while (y - c0.y > Math.PI) y -= Math.PI * 2; while (y - c0.y < -Math.PI) y += Math.PI * 2;
+    anim = { t0: performance.now(), ms, r0: { x: c0.x, y: c0.y }, r1: { x: r.x, y }, d0: GL.d, d1: d, then }; GL.dirty = true;
+  }
+  function toMap(lon, lat, z) {
+    const c = lon == null ? centerLL() : { lon, lat }; const zz = z == null ? zFromD(GL.d) : z;
+    GL.map = true; document.body.classList.add('mapmode');
+    window.APP && APP.syncMap && APP.syncMap(c.lon, c.lat, Math.max(zz, SWITCH_Z));
+  }
+  function fromMap(lon, lat, z) {
+    const r = rotFor(lon, lat); eg.rotation.set(r.x, r.y, 0);
+    GL.d = Math.max(dFromZ(BACK_Z - .05), Math.min(dFromZ(.3), dFromZ(z)));
+    GL.map = false; document.body.classList.remove('mapmode'); GL.dirty = true;
+  }
+  window.GLOBE = {
+    get on() { return GL.on; }, get map() { return GL.map; }, setLayer, fromMap, BACK_Z,
+    flyTo(lon, lat, z) {
+      if (!GL.on) return false;
+      if (GL.map) { if (z < BACK_Z) { fromMap(lon, lat, z); } else return false; }
+      if (z > SWITCH_Z) { animTo(lon, lat, dFromZ(SWITCH_Z - .1), 1100, () => toMap(lon, lat, z)); return true; }
+      animTo(lon, lat, dFromZ(z), 1400); return true;
+    },
+  };
+  // Bedienung: ziehen = drehen, zwei Finger / Mausrad = zoomen
+  const ptrs = new Map(); let pinch0 = 0, pd0 = 0;
+  cv.addEventListener('pointerdown', e => { if (!GL.on || GL.map) return; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pd0 = GL.d; } });
+  cv.addEventListener('pointermove', e => {
+    if (!GL.on || GL.map || !ptrs.has(e.pointerId)) return;
+    const p0 = ptrs.get(e.pointerId), dx = e.clientX - p0.x, dy = e.clientY - p0.y; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) { const k = .0042 * (GL.d - ER) / 20; eg.rotation.y += dx * k; eg.rotation.x = Math.max(-1.45, Math.min(1.45, eg.rotation.x + dy * k)); }
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const r = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) setD(pd0 * pinch0 / r); }
+    GL.dirty = true;
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { if (!GL.on || GL.map) return; e.preventDefault(); setD(GL.d * Math.exp(e.deltaY * .0015)); }, { passive: false });
+  function setD(d) { GL.d = Math.max(ER * 1.25, Math.min(dFromZ(.2), d)); GL.dirty = true; if (zFromD(GL.d) > SWITCH_Z) toMap(); }
 
   /* ---------- Licht-Nachglühen (Bloom) ---------- */
   let comp = null, bloom = null;
@@ -300,7 +367,7 @@
     const sy = $('#psys'); if (sy) sy.onclick = ev => { ev.stopPropagation(); sysCheck(); };
   }
   cv.addEventListener('click', e => {
-    if (fly) return;
+    if (fly || GL.on) return;
     const m = pick(e);
     if (!m) { card.classList.remove('on'); return; }
     if (m === earth || SOLO) { enter(); return; }
@@ -319,6 +386,7 @@
   }
   function exitToCosmos() {
     active = true; fly = null; focus = null; document.body.classList.remove('warp', 'earthside'); document.body.classList.add('cosmos'); tag.classList.remove('off');
+    GL.on = false; GL.map = false; anim = null; ptrs.clear(); document.body.classList.remove('globe', 'mapmode');
     cam.clearViewOffset(); if (SOLO) { sunPos.copy(SUN_NIGHT); eg.rotation.set(0, eg.rotation.y, .41); if (flare) flare.material.opacity = 0; }
     cam.position.copy(base.pos); look.copy(base.look); cam.fov = base.fov; cam.updateProjectionMatrix(); clock.getDelta(); loop(performance.now());
   }
@@ -335,11 +403,22 @@
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     sunMat.uniforms.t.value = t; disk.material.uniforms.t.value = t;
     sun.rotation.y += dt * .03; dust.rotation.y -= dt * .006; disk.rotation.z += dt * .004;
-    if (SOLO) { if (!fly) eg.rotation.y += dt * .035; eg.userData.clouds.rotation.y += dt * .006; }
+    if (SOLO) { if (!fly && !GL.on) eg.rotation.y += dt * .035; eg.userData.clouds.rotation.y += dt * .006; }
     else planets.forEach((m, i) => { m.rotation.y += dt * (.25 - i * .02); m.material.uniforms.t.value = t; });
     const ma = t * .35; moon.position.set(earth.position.x + Math.cos(ma) * 3.6, earth.position.y + .4, earth.position.z + Math.sin(ma) * 3.6);
     glow.material.rotation += dt * .01; glow.scale.setScalar(62 + Math.sin(t * 1.3) * 2);
 
+    if (GL.on && !fly) {
+      if (GL.map) return;                                   // Karte übernimmt – nichts rendern
+      if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms), e = ease(k); eg.rotation.x = anim.r0.x + (anim.r1.x - anim.r0.x) * e; eg.rotation.y = anim.r0.y + (anim.r1.y - anim.r0.y) * e; GL.d = anim.d0 + (anim.d1 - anim.d0) * e; GL.dirty = true; if (k >= 1) { const f = anim.then; anim = null; f && f(); } }
+      if (!GL.dirty && now - GL.last < 66) return;          // Ruhe: ~15 Bilder/s für Wolken, schont den Akku
+      GL.dirty = false; GL.last = now;
+      eg.updateMatrixWorld(); sunPos.copy(realSunLocal().applyQuaternion(eg.quaternion).multiplyScalar(900));
+      cam.position.set(0, 0, GL.d); look.set(0, 0, 0); cam.lookAt(look);
+      const mob = matchMedia('(max-width:700px)').matches; cam.setViewOffset(innerWidth, innerHeight, 0, mob ? 10 : 30, innerWidth, innerHeight);
+      comp ? comp.render() : R.render(S, cam);
+      return;
+    }
     if (fly && SOLO) {
       const DUR = 4300, k = Math.min(1.35, (now - fly.t0) / DUR), kk = Math.min(1, k), e = ease(kk);
       // Ende: Erde so gross wie die Live-Karte danach, Bern in der Mitte
@@ -353,12 +432,13 @@
       const er = ease(Math.min(1, kk * 1.15)), tr = fly.rot1;
       eg.rotation.set(fly.rot0.x + (tr.x - fly.rot0.x) * er, fly.rot0.y + (tr.y - fly.rot0.y) * er, fly.rot0.z + (tr.z - fly.rot0.z) * er);
       const es = ease(Math.min(1, Math.max(0, (kk - .15) / .7)));
-      sunPos.copy(SUN_NIGHT).lerp(SUN_DAY, es);
+      eg.updateMatrixWorld(); const sunReal = realSunLocal().applyQuaternion(eg.quaternion).multiplyScalar(900);
+      sunPos.copy(SUN_NIGHT).lerp(sunReal, es);
       if (flare) { flare.position.copy(sunPos).normalize().multiplyScalar(60); flare.material.opacity = Math.sin(es * Math.PI) * .9; flare.scale.setScalar(50 + 60 * Math.sin(es * Math.PI)); }
       const offY = mob ? 10 : 30; cam.setViewOffset(W, H, 0, offY * e, W, H);
       if (bloom) bloom.strength = (mobile ? .7 : .8) + Math.sin(es * Math.PI) * .7;
-      if (kk >= .9 && !fly.handed) { fly.handed = true; document.body.classList.add('earthside'); window.APP && APP.open(); }
-      if (k >= 1.35) { active = false; document.body.classList.remove('cosmos', 'warp'); cam.clearViewOffset(); if (bloom) bloom.strength = mobile ? .7 : .8; return; }
+      if (kk >= .86 && !fly.handed) { fly.handed = true; document.body.classList.add('globe'); document.body.classList.remove('cosmos', 'warp'); window.APP && APP.open(); }
+      if (k >= 1) { fly = null; GL.on = true; GL.d = dEnd; eg.rotation.z = 0; if (bloom) bloom.strength = .55; if (flare) flare.material.opacity = 0; }
     } else if (fly) {
       const k = Math.min(1, (now - fly.t0) / 3200), e = ease(k);
       const ep = earth.position, dir = tmp.copy(ep).sub(fly.from).normalize();
