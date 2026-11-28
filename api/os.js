@@ -98,7 +98,7 @@ async function useChallenge(clientData, art, type) {
 }
 async function newSession() { const t = b64u(crypto.randomBytes(32)); await q("insert into jv_sessions (hash, ablauf) values ($1, now() + interval '30 days')", [sha(t).toString('hex')]); await q('delete from jv_sessions where ablauf < now()'); return t; }
 async function session(req) {
-  const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''); if (!t) return false;
+  const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t) return false;
   return (await q('select 1 from jv_sessions where hash = $1 and ablauf > now()', [sha(t).toString('hex')])).length > 0;
 }
 
@@ -232,7 +232,7 @@ async function siri(text) {
   }
   return 'Das war mir zu verschachtelt, Boss.';
 }
-const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
+const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
@@ -328,7 +328,7 @@ export default async function handler(req, res) {
 
     if (!authed) return res.status(401).json({ error: 'Bitte anmelden.', einrichten: !claimed });
 
-    if (a === 'logout') { const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''); await q('delete from jv_sessions where hash = $1', [sha(t).toString('hex')]); return res.status(200).json({ ok: true }); }
+    if (a === 'logout') { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); await q('delete from jv_sessions where hash = $1', [sha(t).toString('hex')]); return res.status(200).json({ ok: true }); }
     if (a === 'me') return res.status(200).json({ kategorien: KATEGORIEN, geraete: await q('select geraet, erstellt from jv_keys order by erstellt') });
 
     if (a === 'list') {
