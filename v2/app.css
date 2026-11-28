@@ -200,3 +200,8 @@ body.dark .maplibregl-ctrl-attrib{color:#888}
 #vaultBtn{position:fixed;z-index:42;top:calc(var(--st) + 14px);right:14px;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:20px;background:rgba(18,20,28,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(241,217,164,.25);color:#f1d9a4;font-size:13px}
 #vaultBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 body:not(.cosmos) #vaultBtn{display:none}
+
+/* Globus-Modus: die echte Erde bleibt sichtbar, Karte nur beim tiefen Zoomen */
+body.globe #cosmos{opacity:1!important;pointer-events:auto!important;z-index:3;transition:opacity .45s ease;touch-action:none}
+body.globe.mapmode #cosmos{opacity:0!important;pointer-events:none!important}
+body.globe #halo{display:none}
