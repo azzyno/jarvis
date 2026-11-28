@@ -36,7 +36,7 @@
       if (!r.ok) throw new Error('Stimme ' + r.status);
       const b = await r.blob(); if (id !== turn) return;
       if (rec && rec.state !== 'inactive') { state = 'speaking'; try { rec.stop(); } catch (e) {} }
-      closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
+      if (!phones) closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
     } catch (e) { window.APP && APP.toast('Stimme gerade ausgelastet – Antwort steht unten.'); }
     if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); }
   }
@@ -46,7 +46,7 @@
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
-  window.VOICE = { say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
+  window.VOICE = { get phones() { return phones; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
@@ -90,6 +90,7 @@
   }
   /* Freihändig: JARVIS hört dauernd zu. Das Mikrofon bleibt offen, solange er zuhört und denkt,
      und wird nur geschlossen, während er spricht (sonst schaltet das iPhone auf leisen Hörer). */
+  let phones = (() => { try { return localStorage.getItem('jv-phones') === '1'; } catch (e) { return false; } })();
   let hands = (() => { try { return localStorage.getItem('jv-hands') !== '0'; } catch (e) { return true; } })();
   let an = null, src = null, vadD = new Float32Array(1024);
   const MIME = () => ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
@@ -138,7 +139,7 @@
       level = Math.min(1, rms * 9); total += .1;
       if (!spoke) floor = Math.min(.03, floor * .92 + rms * .08);
       if (rms > Math.max(.008, floor * 2.4)) { spoke += .1; silent = 0; } else if (spoke) silent += .1;
-      if (spoke > .3 && silent > 1.1 || total > 20) { clearInterval(vadT); try { me.stop(); } catch (e) {} }
+      if (spoke > .3 && silent > 1.3 || total > 25) { clearInterval(vadT); try { me.stop(); } catch (e) {} }
       else if (!spoke && total > (hands ? 15 : 7)) { recycle = true; clearInterval(vadT); try { me.stop(); } catch (e) {} }
     }, 100);
   }
