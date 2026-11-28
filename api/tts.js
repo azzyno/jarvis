@@ -37,7 +37,7 @@ async function stt(req, res, key, audio, mime) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: STT_PROMPT }, { inlineData: { mimeType: mt, data: audio } }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 200, thinkingConfig: { thinkingBudget: 0 } } }),
+          generationConfig: { temperature: 0, maxOutputTokens: 200 } }),
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
