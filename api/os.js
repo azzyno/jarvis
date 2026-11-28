@@ -180,6 +180,60 @@ async function pushAll(title, body, url = './?briefing') {
   return { gesendet: ok, geraete: subs.length };
 }
 
+/* ---------- Siri: „Hey Siri, JARVIS“ – Apple hört zu und spricht, JARVIS denkt (kein Knacken) ---------- */
+const SIRI_SYS = `Du bist JARVIS OMEGA, das persönliche Betriebssystem deines Eigentümers in Bern (Schweiz). Sprich ihn mit "Boss" an und sieze ihn. Ruhig, souverän, gelegentlich trocken-humorvoll. Du wirst über Siri vorgelesen: antworte in 1–4 kurzen gesprochenen Sätzen, kein Markdown, keine Listen, keine Links, Zahlen so wie man sie sagt. Nutze Werkzeuge für alles Aktuelle und Persönliche. Erfinde nichts; fehlt ein Zugang, sag es ehrlich. Bei persönlichen Fragen zuerst gedaechtnis_suchen. Speichere nie Passwörter, PINs oder Kartennummern.`;
+const SIRI_TOOLS = [
+  ['wetter', 'Aktuelles Wetter und Prognose für einen Ort (Standard Bern).', { ort: { type: 'string' } }],
+  ['nachrichten', 'Aktuelle Nachrichten zu einem Thema.', { thema: { type: 'string' } }, ['thema']],
+  ['weltlage', 'Die wichtigsten Brennpunkte weltweit jetzt.', {}],
+  ['maerkte', 'Börsenkurse (SMI, DAX, S&P 500, Gold, Bitcoin, Franken usw.).', {}],
+  ['gedaechtnis_suchen', 'Im persönlichen Gedächtnis des Boss suchen.', { frage: { type: 'string' } }, ['frage']],
+  ['gedaechtnis_merken', 'Etwas Persönliches dauerhaft merken (nur auf seinen Wunsch).', { kategorie: { type: 'string' }, thema: { type: 'string' }, inhalt: { type: 'string' } }, ['thema', 'inhalt']],
+  ['briefing', 'Das heutige Morgen- oder Abend-Briefing.', { art: { type: 'string', enum: ['morgen', 'abend'] } }],
+  ['finanzen', 'Seine Finanzen aus den eigenen Einträgen: Einnahmen, Fixkosten, fällige Rechnungen.', {}],
+  ['fahrzeuge', 'Seine Fahrzeuge: km, Service, Reifen, MFK.', {}],
+  ['kurdistan', 'Aktuelle Meldungen zu einer kurdischen Region mit Quellenvergleich.', { region: { type: 'string', enum: ['Başûr', 'Bakur', 'Rojava', 'Rojhilat', 'Diaspora'] } }],
+].map(([name, description, properties, required = []]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } }));
+const KQ = { 'Başûr': 'Kurdistan Region Erbil Sulaymaniyah', Bakur: 'Kurden Türkei Diyarbakır', Rojava: 'Rojava SDF Nordostsyrien', Rojhilat: 'Kurden Iran Rojhilat', Diaspora: 'kurdische Diaspora' };
+async function siriTool(name, a) {
+  const J = x => JSON.stringify(x).slice(0, 4000);
+  if (name === 'wetter') { const w = await getJ(SELF + (a.ort ? 'weather?q=' + encodeURIComponent(a.ort) : 'weather?lat=46.948&lon=7.4474&label=Bern')); return J(w ? { ort: w.ort && w.ort.name, jetzt: w.jetzt, tage: (w.tage || []).slice(0, 3) } : 'nicht erreichbar'); }
+  if (name === 'nachrichten') { const d = await getJ(SELF + 'search?q=' + encodeURIComponent(a.thema || '')); return J(d ? (d.artikel || []).slice(0, 8).map(x => `${x.t} (${x.s})`) : 'nicht erreichbar'); }
+  if (name === 'weltlage') { const d = await getJ(SELF + 'news', 25000); return J(d ? (d.hotspots || []).filter(h => !h.watch).slice(0, 6).map(h => `${h.n}: ${h.headline}`) : 'nicht erreichbar'); }
+  if (name === 'maerkte') { const d = await getJ(SELF + 'quotes'); return J(d ? (d.kurse || []).filter(k => k.kurs != null).map(k => `${k.n || k.s}: ${k.kurs} (${k.pct > 0 ? '+' : ''}${(k.pct ?? 0).toFixed(2)}%)`) : 'nicht erreichbar'); }
+  if (name === 'gedaechtnis_suchen') { const w = String(a.frage || '').toLowerCase().split(/\s+/).filter(x => x.length > 2); const l = (await q("select * from jv_memories where status = 'gueltig' order by aktualisiert desc limit 1000")).map(row).filter(m => !w.length || w.some(x => (m.thema + ' ' + m.inhalt + ' ' + m.kategorie).toLowerCase().includes(x))); return J(l.slice(0, 10).map(m => `[${m.kategorie}] ${m.thema}: ${m.inhalt}`)); }
+  if (name === 'gedaechtnis_merken') { const th = String(a.thema || '').slice(0, 160), inh = String(a.inhalt || '').slice(0, 4000); if (!th || !inh) return 'unvollständig'; const kat = KATEGORIEN.includes(a.kategorie) ? a.kategorie : 'Sonstiges'; const alt = await q("select * from jv_memories where thema_tag = $1 and status = 'gueltig'", [tag(th)]); const [neu] = await q('insert into jv_memories (kategorie, thema, thema_tag, inhalt, quelle) values ($1, $2, $3, $4, $5) returning id', [kat, enc(th), tag(th), enc(inh), 'Siri']); if (alt.length) await q("update jv_memories set status = 'veraltet', ersetzt_durch = $1, aktualisiert = now() where id = any($2)", [neu.id, alt.map(x => x.id)]); return alt.length ? 'Gespeichert, alter Eintrag ersetzt: ' + dec(alt[0].inhalt) : 'Gespeichert.'; }
+  if (name === 'briefing') { const l = await q('select * from jv_briefings where datum = $1 order by erstellt desc', [heute()]); const b0 = l.find(x => !a.art || x.art === a.art) || l[0]; return b0 ? dec(b0.inhalt) : J((await briefing(a.art === 'abend' ? 'abend' : 'morgen')).text); }
+  if (name === 'finanzen') { const r = (await q("select typ, data from jv_records where modul = 'finanzen'")).map(x => ({ typ: x.typ, ...JSON.parse(dec(x.data)) })); const M = { monatlich: 1, 'alle 2 Monate': .5, quartalsweise: 1 / 3, halbjährlich: 1 / 6, jährlich: 1 / 12 }; const ein = r.filter(x => x.typ === 'einnahme').reduce((s, x) => s + (x.betrag || 0), 0), fix = r.filter(x => x.typ === 'fix').reduce((s, x) => s + (x.betrag || 0) * (M[x.intervall] ?? 1), 0); return J({ einnahmen_monat: ein, fixkosten_monat: Math.round(fix), frei: Math.round(ein - fix), offene_rechnungen: r.filter(x => x.typ === 'rechnung' && !x.bezahlt).map(x => ({ name: x.name, betrag: x.betrag, faellig: x.faellig })), hinweis: r.length ? '' : 'Noch nichts erfasst.' }); }
+  if (name === 'fahrzeuge') { const r = (await q("select typ, data from jv_records where modul = 'fahrzeuge' and typ = 'auto'")).map(x => JSON.parse(dec(x.data))); return J(r.map(c => ({ name: c.name, km: c.km, reifen: c.reifen, service: c.service_datum || c.service_km, mfk: c.mfk, versicherung_bis: c.vers_ende }))); }
+  if (name === 'kurdistan') { const d = await getJ(SELF + 'search?q=' + encodeURIComponent(KQ[a.region] || KQ['Başûr'])); return J(d ? (d.artikel || []).slice(0, 10).map(x => `${x.t} (${x.s})`) : 'nicht erreichbar'); }
+  return 'unbekannt';
+}
+async function siri(text) {
+  const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!key) throw new Error('kein Gehirn');
+  let hist = []; try { const h = await q("select v from jv_settings where k = 'siri_hist'"); if (h.length) { const o = JSON.parse(dec(h[0].v)); if (Date.now() - o.t < 10 * 60000) hist = o.m; } } catch (e) {}
+  const msgs = [{ role: 'system', content: SIRI_SYS + ' Jetzt: ' + zh(new Date(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' (Bern).' }, ...hist, { role: 'user', content: text }];
+  for (let round = 0; round < 4; round++) {
+    let d = null;
+    for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash']) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages: msgs, tools: SIRI_TOOLS, temperature: .6, max_tokens: 500 }) });
+      if (r.ok) { d = await r.json(); break; }
+    }
+    const m = d && d.choices && d.choices[0] && d.choices[0].message; if (!m) throw new Error('Gehirn nicht erreichbar');
+    if (m.tool_calls && m.tool_calls.length) {
+      msgs.push({ role: 'assistant', content: m.content || '', tool_calls: m.tool_calls });
+      for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) {} let out; try { out = await siriTool(tc.function.name, a); } catch (e) { out = 'Fehler: ' + e.message; } msgs.push({ role: 'tool', tool_call_id: tc.id, content: String(out) }); }
+      continue;
+    }
+    const antwort = String(m.content || 'Erledigt, Boss.').replace(/[*_#`>]/g, '').trim();
+    const nh = [...hist, { role: 'user', content: text }, { role: 'assistant', content: antwort }].slice(-8);
+    await q("insert into jv_settings (k, v) values ('siri_hist', $1) on conflict (k) do update set v = excluded.v", [enc(JSON.stringify({ t: Date.now(), m: nh }))]);
+    return antwort;
+  }
+  return 'Das war mir zu verschachtelt, Boss.';
+}
+const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
+
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
 export default async function handler(req, res) {
@@ -207,6 +261,18 @@ export default async function handler(req, res) {
       await audit(req, 'briefing ' + art, (b0.schon ? 'schon vorhanden' : 'erstellt') + ', push ' + p.gesendet);
       return res.status(200).json({ ok: true, art, push: p.gesendet });
     } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
+  }
+  if (a === 'siri') {
+    if (!DBURL) return res.status(503).json({ antwort: 'Mein Gedächtnis ist nicht verbunden.' });
+    try {
+      await schema();
+      if (!(await siriKeyOk(req))) return res.status(401).json({ antwort: 'Dieser Kurzbefehl ist nicht freigeschaltet, Boss.' });
+      let bb = req.body; if (typeof bb === 'string') try { bb = JSON.parse(bb); } catch (e) { bb = { text: bb }; }
+      const text = String((bb && (bb.text || bb.Text)) || (req.query && req.query.text) || '').trim().slice(0, 1000);
+      if (!text) return res.status(200).json({ antwort: 'Ja, Boss?' });
+      const antwort = await siri(text); await audit(req, 'siri', text.slice(0, 40));
+      return res.status(200).json({ antwort });
+    } catch (e) { return res.status(200).json({ antwort: 'Da ist etwas schiefgelaufen, Boss: ' + String(e.message).slice(0, 80) }); }
   }
   if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
@@ -338,6 +404,14 @@ export default async function handler(req, res) {
       if (b.bestaetigt !== true) return res.status(400).json({ error: 'Löschen braucht Bestätigung.' });
       await q(`delete from ${TBL} where id = $1 and modul = $2`, [+b.id, modul]); await audit(req, modul + ' gelöscht', String(b.id)); return res.status(200).json({ ok: true });
     }
+    if (a === 'siri-key') {
+      const t = 'jv_' + b64u(crypto.randomBytes(24));
+      const r0 = await q("select v from jv_settings where k = 'siri_keys'"); const l = r0.length ? JSON.parse(r0[0].v) : [];
+      const nl = b.ersetzen ? [sha(t).toString('hex')] : [...l, sha(t).toString('hex')].slice(-3);
+      await q("insert into jv_settings (k, v) values ('siri_keys', $1) on conflict (k) do update set v = excluded.v", [JSON.stringify(nl)]);
+      await audit(req, 'siri-schlüssel erstellt'); return res.status(200).json({ schluessel: t });
+    }
+    if (a === 'siri-revoke') { await q("delete from jv_settings where k = 'siri_keys'"); await audit(req, 'siri-schlüssel widerrufen'); return res.status(200).json({ ok: true }); }
     if (a === 'push-test') return res.status(200).json(await pushAll('JARVIS OMEGA', 'Mitteilungen funktionieren, Boss.', './'));
     return res.status(400).json({ error: 'unbekannte Aktion' });
   } catch (e) {

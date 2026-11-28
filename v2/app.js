@@ -218,6 +218,7 @@
       <div class="row hot" data-m="z:finanzen"><span>Finanzen<br><span class="s">Fixkosten, Rechnungen, Szenarien, Kontoauszug</span></span><span>→</span></div>
       <div class="row hot" data-m="z:fahrzeuge"><span>Fahrzeuge<br><span class="s">Audi S3 · BMW M235i – Service, Reifen, Kosten</span></span><span>→</span></div>
       <div class="row hot" data-m="z:onlyhair"><span>Onlyhair<br><span class="s">4 Standorte, Preise, Umsätze, Inserate</span></span><span>→</span></div>
+      <div class="row hot" data-m="con"><span>„Hey Siri, JARVIS“<br><span class="s">ohne Knacken, ohne Kopfhörer – einrichten</span></span><span>→</span></div>
       <div class="row hot" data-m="phones"><span>Kopfhörer-Modus: ${window.VOICE && VOICE.phones ? 'AN' : 'AUS'}<br><span class="s">Mit AirPods: Mikrofon bleibt offen – kein Knacken mehr</span></span><span>⇄</span></div>
       <div class="row hot" data-m="briefing"><span>Briefing<br><span class="s">morgens & abends, auch als Mitteilung</span></span><span>→</span></div>
       <div class="row hot" data-m="act"><span>Aktivität<br><span class="s">was die Agenten gerade getan haben</span></span><span>→</span></div>
