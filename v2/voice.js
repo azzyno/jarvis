@@ -42,7 +42,7 @@
   }
 
   /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
-  const AGENT = { jarvis_weather: 'ATLAS', jarvis_world_briefing: 'ATLAS', jarvis_news_search: 'ATLAS', jarvis_cameras: 'ATLAS', jarvis_flights: 'ATLAS', jarvis_satellites: 'ATLAS', jarvis_planet: 'ATLAS',
+  const AGENT = { jarvis_weather: 'ATLAS', jarvis_world_briefing: 'ATLAS', jarvis_news_search: 'ATLAS', jarvis_cameras: 'ATLAS', jarvis_flights: 'ATLAS', jarvis_satellites: 'ATLAS', jarvis_city_3d: 'ATLAS', jarvis_planet: 'ATLAS',
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
