@@ -214,6 +214,7 @@
     classic: () => { showSheet(`<div class="k">INFINITY OS</div><h2>Mehr</h2>
       <div class="row hot" data-m="vault"><span>Gedächtnis · Tresor<br><span class="s">verschlüsselt, nur für Sie</span></span><span>→</span></div>
       <div class="row hot" data-m="con"><span>Verbindungen<br><span class="s">welche Dienste wirklich verbunden sind</span></span><span>→</span></div>
+      <div class="row hot" data-m="3d"><span>3D-Städte<br><span class="s">fotorealistisch wie Google Earth – jeder Ort der Welt</span></span><span>→</span></div>
       <div class="row hot" data-m="z:kurdistan"><span>Kurdistan<br><span class="s">Başûr, Bakur, Rojava, Rojhilat, Diaspora – Quellen im Vergleich</span></span><span>→</span></div>
       <div class="row hot" data-m="z:finanzen"><span>Finanzen<br><span class="s">Fixkosten, Rechnungen, Szenarien, Kontoauszug</span></span><span>→</span></div>
       <div class="row hot" data-m="z:fahrzeuge"><span>Fahrzeuge<br><span class="s">Audi S3 · BMW M235i – Service, Reifen, Kosten</span></span><span>→</span></div>
@@ -225,6 +226,7 @@
       <div class="row hot" data-m="classic"><span>Klassische Ansicht<br><span class="s">Satelliten, Finanzen, Atrium, Sichtmodi</span></span><span>→</span></div>
       <div class="row hot" data-m="setup"><span>Einrichtung<br><span class="s">Gedächtnis Schritt für Schritt einrichten</span></span><span>→</span></div>`);
       document.querySelectorAll('#shB [data-m]').forEach(r => r.onclick = () => { const m = r.dataset.m; if (m === 'phones') { VOICE.setPhones(!VOICE.phones); toast(VOICE.phones ? 'Kopfhörer-Modus an – bitte AirPods verwenden.' : 'Kopfhörer-Modus aus.'); hideSheet(); } else if (m.startsWith('z:')) { hideSheet(); HUB.open(m.slice(2)); } else if (m === 'classic') location.href = 'classic.html'; else if (m === 'setup') location.href = 'setup.html';
+        else if (m === '3d') { hideSheet(); const c = map.getCenter(), z = map.getZoom(); window.CITY3D && CITY3D.open(B.classList.contains('mapmode') && z > 9 ? { lon: c.lng, lat: c.lat } : { ort: 'Bern' }); }
         else if (m === 'act') { const L = window.ACT || []; showSheet(`<div class="k">Agenten</div><h2>Aktivität</h2><button class="vbtn alt" id="stopAll" style="margin:6px 0 10px">■ Alles sofort stoppen</button>${L.length ? L.map(x => `<div class="row"><span><b style="font-weight:500">${esc(x.agent)}</b> · ${esc(x.was)}<br><span class="s">${x.t.toLocaleTimeString('de-CH')}</span></span><span class="${x.ok ? 'up' : 'dn'}">${x.ok ? '✓' : '✗'}</span></div>`).join('') : '<p class="s">Noch nichts – fragen Sie JARVIS etwas.</p>'}`); $('#stopAll').onclick = () => { window.VOICE && VOICE.stop(); toast('Gestoppt.'); }; }
         else if (m === 'briefing') { hideSheet(); VAULT.open(); setTimeout(() => document.querySelector('.vtabs [data-t=brief]').click(), 50); } else { hideSheet(); VAULT.open(); if (m === 'con') setTimeout(() => document.querySelector('.vtabs [data-t=con]').click(), 50); } }); },
   };
@@ -240,6 +242,7 @@
   function syncMap(lon, lat, z) { map.jumpTo({ center: [lon, lat], zoom: z, bearing: 0, pitch: 0, padding: OPEN.padding }); }
   let backT = null;
   map.on('zoomend', () => { if (window.GLOBE && GLOBE.on && GLOBE.map && map.getZoom() < GLOBE.BACK_Z) { clearTimeout(backT); backT = setTimeout(() => { const c = map.getCenter(); GLOBE.fromMap(c.lng, c.lat, map.getZoom()); }, 120); } });
+  { const b = document.getElementById('b3d'); if (b) b.onclick = () => { const c = map.getCenter(); window.CITY3D && CITY3D.open({ lon: c.lng, lat: c.lat, range: Math.max(400, Math.min(6000, 2 ** (17.5 - map.getZoom()) * 400)) }).catch(() => {}); }; }
   window.APP = {
     syncMap,
     open, close, toast, showSheet,
@@ -257,6 +260,8 @@
       jarvis_vision: async () => 'Sichtmodi gibt es in der klassischen Ansicht (Menü „Mehr“).',
       jarvis_get_portfolio: async () => 'Das Konto ist in der klassischen Ansicht unter Finanzen verbunden.',
     },
+    map: () => map,
+    geo,
     facts: () => `Bern: ${wxLine}. Erdbeben 48h: ${(window.__eq || []).length}.`,
   };
 })();

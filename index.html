@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="v2/app.css?v=12">
+<link rel="stylesheet" href="v2/app.css?v=13">
 </head>
 <body class="stage cosmos dark">
 <canvas id="cosmos"></canvas>
@@ -61,14 +61,16 @@
 
 <aside id="sheet"><div class="sh-top"><button id="shX" aria-label="Schliessen">✕</button><i class="grip"></i></div><div id="shB"></div></aside>
 <div id="toast"></div>
+<button id="b3d" aria-label="In 3D ansehen">3D</button>
 
 <script src="lib/three/three.min.js"></script>
 <script src="lib/three/CopyShader.js"></script><script src="lib/three/LuminosityHighPassShader.js"></script><script src="lib/three/EffectComposer.js"></script><script src="lib/three/RenderPass.js"></script><script src="lib/three/ShaderPass.js"></script><script src="lib/three/MaskPass.js"></script><script src="lib/three/UnrealBloomPass.js"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="v2/app.js?v=14"></script>
+<script src="v2/app.js?v=15"></script>
+<script src="v2/city3d.js?v=1"></script>
 <script src="v2/vault.js?v=7"></script>
 <script src="v2/hub.js?v=2"></script>
-<script src="v2/voice.js?v=7"></script>
+<script src="v2/voice.js?v=8"></script>
 <script src="v2/cosmos.js?v=9"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

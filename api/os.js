@@ -281,6 +281,7 @@ export default async function handler(req, res) {
   if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
   if (!guard(req, res, { perMin: 60 })) return;
+  if (a === 'cesium') return res.status(200).json({ token: String(E.CESIUM_TOKEN || '').trim() || null });   // öffentlicher Browser-Token (in Cesium auf azzyno.github.io beschränkt)
   if (!DBURL) return res.status(503).json({ error: 'Gedächtnis ist noch nicht eingerichtet.' });
   let b = req.body; if (typeof b === 'string') try { b = JSON.parse(b); } catch (e) { b = {}; } b = b || {};
 
