@@ -31,6 +31,7 @@
       sources: {
         sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar' },
         lab: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
+        nl: { type: 'raster', tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 8, attribution: 'NASA Black Marble' },
         pts: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         eq: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         pl: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -39,6 +40,7 @@
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': 'rgba(0,0,0,0)' } },
         { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.05, 'raster-contrast': 0.06, 'raster-fade-duration': 250 } },
+        { id: 'nl', type: 'raster', source: 'nl', paint: { 'raster-opacity': 0, 'raster-fade-duration': 400, 'raster-resampling': 'linear' } },
         { id: 'lab', type: 'raster', source: 'lab', paint: { 'raster-opacity': 0 } },
         { id: 'eq', type: 'circle', source: 'eq', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'm'], 2.5, 3, 7, 13], 'circle-color': '#c2563f', 'circle-opacity': 0.55, 'circle-stroke-width': 1, 'circle-stroke-color': '#fff', 'circle-stroke-opacity': .8 } },
         { id: 'pl', type: 'circle', source: 'pl', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 1.6, 7, 4], 'circle-color': '#a8864a', 'circle-stroke-width': .8, 'circle-stroke-color': '#fff' } },
@@ -55,6 +57,31 @@
     map = stub;
   }
   window.MAP = map;
+
+  /* ---------- Echtzeit Tag & Nacht (Sonnenstand am gezeigten Ort) ---------- */
+  function sunAlt(lat, lon, d = new Date()) {
+    const r = Math.PI / 180, n = d / 864e5 + 2440587.5 - 2451545;
+    const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * r;
+    const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, eps = (23.439 - 4e-7 * n) * r;
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const ha = ((280.46061837 + 360.98564736629 * n) % 360 + lon) * r - ra;
+    return Math.asin(Math.sin(lat * r) * Math.sin(dec) + Math.cos(lat * r) * Math.cos(dec) * Math.cos(ha)) / r;
+  }
+  // 0 = Tag · 1 = Dämmerung · 2 = Nacht (stufenlos)
+  const nightness = a => a >= 8 ? 0 : a >= -2 ? (8 - a) / 10 : a >= -9 ? 1 + (-2 - a) / 7 : 2;
+  window.SUNALT = sunAlt; window.NIGHTNESS = nightness;
+  function dayNight() {
+    try {
+      const c = map.getCenter(), z = map.getZoom();
+      const k = z < 4.5 ? 0 : nightness(sunAlt(c.lat, c.lng)) * Math.min(1, (z - 4.5) / 1.5);   // ganz weit draussen zeigt die Erde selbst Tag und Nacht
+      const nk = Math.max(0, k - 1), dk = Math.min(1, k);
+      map.setPaintProperty('sat', 'raster-brightness-max', 1 - 0.18 * dk - 0.62 * nk);
+      map.setPaintProperty('sat', 'raster-saturation', -0.05 - 0.25 * dk - 0.4 * nk);
+      map.setPaintProperty('sat', 'raster-hue-rotate', 0);
+      map.setPaintProperty('nl', 'raster-opacity', 0.6 * nk);
+    } catch (e) {}
+  }
+  map.on('load', dayNight); map.on('moveend', dayNight); setInterval(dayNight, 60000);
 
   // langsames Drehen (nur im Ruhezustand, 30 Bilder/s – schont den Akku)
   let spin = true, lastT = 0;

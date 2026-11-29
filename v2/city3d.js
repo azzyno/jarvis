@@ -1,7 +1,9 @@
 /* JARVIS · 3D-Städte
    Fotorealistische Google-3D-Kacheln über Cesium ion (Gratis-Community-Konto des Boss).
    Der Token liegt nur in Vercel (CESIUM_TOKEN) und ist bei Cesium auf azzyno.github.io beschränkt.
-   Ehrlich: Die Kacheln sind bei Tag fotografiert. "Abend" und "Nacht" sind Farbfilter, kein echtes Licht. */
+   Tag & Nacht laufen in Echtzeit nach dem echten Sonnenstand am gezeigten Ort.
+   Ehrlich: Die 3D-Aufnahmen sind bei Tag fotografiert. Nachts wird das Bild abgedunkelt und die echten Strassen
+   (OpenStreetMap) leuchten warm. Beleuchtete Fenster gibt es als Daten nicht – die werden darum nicht erfunden. */
 (() => {
   const API = 'https://jarvis-iota-weld.vercel.app/api/';
   const VER = '1.124';
@@ -14,21 +16,19 @@
   el.id = 'city3d';
   el.innerHTML = `<div id="c3v"></div>
     <div class="c3top">
-      <div class="c3t"><small>3D · fotorealistisch</small><b id="c3n">–</b></div>
+      <div class="c3t"><small id="c3live">3D · LIVE</small><b id="c3n">–</b></div>
       <button id="c3x" aria-label="Schliessen">✕</button>
     </div>
     <div id="c3msg"></div>
     <div class="c3bot">
       <div class="c3bar">
-        <button data-l="tag" class="on">Tag</button><button data-l="abend">Abend</button><button data-l="nacht">Nacht</button>
-        <button id="c3orb" title="Langsam umkreisen">⟳</button><button id="c3top" title="Von oben">⊙</button>
+        <button id="c3orb" title="Langsam umkreisen">⟳ Umkreisen</button><button id="c3top" title="Von oben">⊙ Von oben</button>
       </div>
       <form id="c3f"><input id="c3q" placeholder="Ort, Adresse, Gebäude …" autocomplete="off" enterkeyhint="go"><button aria-label="Fliegen">→</button></form>
-      <div class="c3note">Abend/Nacht sind Farbfilter – die 3D-Aufnahmen selbst sind bei Tag fotografiert.</div>
     </div>`;
   document.body.appendChild(el);
 
-  let viewer = null, tileset = null, grade = null, booting = null, look = 'tag', orbit = null, here = null;
+  let viewer = null, tileset = null, grade = null, booting = null, night = 0, orbit = null, here = null, lights = null, lightsKey = '', liveT = null;
   const msg = (t, keep) => { const m = $('#c3msg'); m.innerHTML = t || ''; m.classList.toggle('on', !!t); if (t && !keep) setTimeout(() => m.classList.remove('on'), 4200); };
 
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Cesium konnte nicht geladen werden')); document.head.appendChild(s); });
@@ -41,22 +41,20 @@
     sessionStorage.setItem('jv-ces', d.token); return d.token;
   }
 
+  // u_n: 0 Tag · 1 Dämmerung · 2 Nacht. Strassenlicht hat eine eigene Signalfarbe und wird hier zum Leuchten gebracht.
   const GRADE = `
-    uniform sampler2D colorTexture; uniform float u_mode; in vec2 v_textureCoordinates;
+    uniform sampler2D colorTexture; uniform float u_n; in vec2 v_textureCoordinates;
     void main() {
       vec4 c = texture(colorTexture, v_textureCoordinates); vec3 col = c.rgb;
       float l = dot(col, vec3(.299, .587, .114));
-      if (u_mode > 1.5) {                       // Nacht: kühles Blau, helle Flächen glimmen warm
-        vec3 base = vec3(.035, .06, .13) + vec3(.10, .16, .30) * l * l * 1.6;
-        float glow = smoothstep(.58, .9, l);
-        col = base + vec3(1., .74, .42) * glow * .42;
-      } else if (u_mode > .5) {                 // Abend: goldenes, tiefes Licht
-        col = mix(col, col * vec3(1.18, .86, .64), .62);
-        col = mix(col, vec3(.10, .07, .16), .18 * (1. - l));
-        col *= .9;
-      }
-      out_FragColor = vec4(col, c.a);
+      vec3 dusk = mix(col, col * vec3(1.16, .84, .66), .6); dusk = mix(dusk, vec3(.12, .08, .18), .22 * (1. - l)) * .82;
+      vec3 nite = vec3(.03, .05, .11) + vec3(.09, .14, .27) * l * 1.15;
+      vec3 o = u_n < 1. ? mix(col, dusk, u_n) : mix(dusk, nite, u_n - 1.);
+      float lamp = step(.93, col.r) * step(col.b, .09) * step(.5, col.g) * step(col.g, .62);
+      o = mix(o, vec3(1., .80, .52) * 1.35, lamp * clamp(u_n - .9, 0., 1.));
+      out_FragColor = vec4(o, c.a);
     }`;
+  const LAMP = [1, .56, .04];
 
   async function boot() {
     if (viewer) return viewer;
@@ -83,7 +81,10 @@
       tileset = await C.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: mobile ? 10 : 6, cacheBytes: (mobile ? 384 : 1024) * 1024 * 1024 });
       tileset.tileFailed.addEventListener(() => msg('Einige Kacheln fehlen – Verbindung oder Kontingent prüfen.'));
       sc.primitives.add(tileset);
-      grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_mode: () => look === 'nacht' ? 2 : look === 'abend' ? 1 : 0 } }));
+      grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
+      viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
+      try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
+      sc.sun.show = true; sc.moon.show = true;
       ['mousedown', 'touchstart', 'wheel'].forEach(e => viewer.canvas.addEventListener(e, () => stopOrbit(), { passive: true }));
       msg('');
       return viewer;
@@ -123,11 +124,36 @@
     orbit = requestAnimationFrame(step);
   }
 
-  function setLook(l) {
-    look = ['tag', 'abend', 'nacht'].includes(l) ? l : 'tag';
-    el.querySelectorAll('[data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === look));
-    el.dataset.look = look;
-    if (viewer) { const C = window.Cesium, sa = viewer.scene.skyAtmosphere; sa.brightnessShift = look === 'nacht' ? -0.85 : look === 'abend' ? -0.25 : 0; sa.hueShift = look === 'abend' ? -0.05 : 0; viewer.scene.requestRender(); }
+  /* Echtzeit Tag & Nacht nach Sonnenstand */
+  function live() {
+    if (!viewer || !here) return;
+    const C = window.Cesium;
+    const alt = window.SUNALT ? SUNALT(here.lat, here.lon) : 30;
+    night = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
+    const sa = viewer.scene.skyAtmosphere; sa.brightnessShift = -0.9 * Math.min(1, night * .6); sa.saturationShift = -0.2 * Math.min(1, night);
+    viewer.scene.skyBox.show = night > 1.2;
+    viewer.clock.currentTime = C.JulianDate.now();
+    const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
+    $('#c3live').textContent = `3D · LIVE · ${word} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
+    if (night > 1) streetLights(); if (lights) lights.show = night > 1;
+    viewer.scene.requestRender();
+  }
+  async function streetLights() {
+    const key = here.lat.toFixed(3) + ',' + here.lon.toFixed(3); if (key === lightsKey) return; lightsKey = key;
+    const C = window.Cesium, r = mobile ? 1100 : 1600;
+    const q = `[out:json][timeout:25];way(around:${r},${here.lat},${here.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service)$"];out geom;`;
+    try {
+      const d = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
+      const W = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, residential: 3.5, unclassified: 3.5, living_street: 3, pedestrian: 3, service: 2.5 };
+      const col = C.ColorGeometryInstanceAttribute.fromColor(new C.Color(LAMP[0], LAMP[1], LAMP[2], 1));
+      const inst = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => new C.GeometryInstance({
+        geometry: new C.GroundPolylineGeometry({ positions: C.Cartesian3.fromDegreesArray(w.geometry.flatMap(p => [p.lon, p.lat])), width: W[w.tags.highway] || 3 }),
+        attributes: { color: col } }));
+      if (lights) { viewer.scene.groundPrimitives.remove(lights); lights = null; }
+      if (!inst.length) return;
+      lights = viewer.scene.groundPrimitives.add(new C.GroundPolylinePrimitive({ geometryInstances: inst, appearance: new C.PolylineColorAppearance(), classificationType: C.ClassificationType.CESIUM_3D_TILE, asynchronous: true }));
+      lights.show = night > 1; viewer.scene.requestRender();
+    } catch (e) { lightsKey = ''; }
   }
 
   async function open(o = {}) {
@@ -135,9 +161,9 @@
     try {
       await boot();
       if (viewer && !viewer.useDefaultRenderLoop) viewer.useDefaultRenderLoop = true;
-      if (o.look) setLook(o.look);
       let p = o.lon != null ? { lon: o.lon, lat: o.lat, name: o.name } : await find(o.ort || 'Bundeshaus Bern');
       await fly(Object.assign(p, o.range ? { range: o.range } : {}));
+      live(); clearInterval(liveT); liveT = setInterval(live, 60000);
       return p;
     } catch (e) {
       msg(e.setup ? `<b>VERBINDUNG ERFORDERLICH</b><br>Cesium-Token fehlt noch in Vercel (CESIUM_TOKEN).` : `<b>3D nicht verfügbar</b><br>${esc(/fetch/i.test(e.message) ? 'Keine Verbindung zum Server – bitte nochmals versuchen.' : e.message)}`, true);
@@ -145,23 +171,22 @@
     }
   }
   function close() {
-    stopOrbit(); el.classList.remove('on'); document.body.classList.remove('in3d');
+    stopOrbit(); clearInterval(liveT); el.classList.remove('on'); document.body.classList.remove('in3d');
     if (viewer) viewer.useDefaultRenderLoop = false;     // Akku schonen
   }
 
   $('#c3x').onclick = close;
-  el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => setLook(b.dataset.l));
   $('#c3orb').onclick = () => orbit ? stopOrbit() : startOrbit();
   $('#c3top').onclick = () => { if (here) fly({ lon: here.lon, lat: here.lat, name: $('#c3n').textContent, range: 1400, pitch: -88, heading: 0, dur: 2 }); };
   $('#c3f').onsubmit = async e => {
     e.preventDefault(); const q = $('#c3q').value.trim(); if (!q || !viewer) return; $('#c3q').blur();
-    try { const p = await find(q); await fly(p); $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
+    try { const p = await find(q); await fly(p); live(); $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
   };
 
-  window.CITY3D = { open, close, look: setLook };
-  if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort, look: l } = {}) => {
-    const p = await open({ ort, look: l });
-    return JSON.stringify({ gezeigt: p.name, look: l || look, hinweis: 'Fotorealistische 3D-Kacheln (Google über Cesium ion). Abend/Nacht sind Farbfilter.' });
+  window.CITY3D = { open, close };
+  if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
+    const p = await open({ ort });
+    return JSON.stringify({ gezeigt: p.name, licht: night < .15 ? 'Tag' : night < 1.6 ? 'Dämmerung' : 'Nacht', hinweis: 'Fotorealistische 3D-Kacheln, Tag und Nacht live nach echtem Sonnenstand. Nachts leuchten die echten Strassen (OpenStreetMap); Fensterlicht gibt es als Daten nicht.' });
   };
   const q = new URLSearchParams(location.search).get('3d');
   if (q != null) setTimeout(() => open({ ort: q || 'Bundeshaus Bern' }).catch(() => {}), 400);
