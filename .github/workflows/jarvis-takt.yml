@@ -1,0 +1,18 @@
+name: JARVIS Mission-Takt
+# Weckt JARVIS alle 15 Minuten, damit Missionen auch laufen, wenn kein Gerät offen ist.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  takt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Takt senden
+        env:
+          TICK: ${{ secrets.JARVIS_TICK }}
+        run: |
+          if [ -z "$TICK" ]; then echo "JARVIS_TICK fehlt – in Mission Control einrichten."; exit 0; fi
+          curl -sS --max-time 70 -X POST "https://jarvis-iota-weld.vercel.app/api/os?a=tick" -H "x-jarvis-tick: $TICK" -H "content-length: 0" -w "\nHTTP %{http_code}\n"
