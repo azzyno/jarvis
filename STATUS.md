@@ -109,3 +109,19 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 - Börsenhandel nur Simulation; echte Orders nur mit Eintippen von KAUFEN/VERKAUFEN.
 - Keine Gesichtserkennung fremder Personen, keine heimliche Überwachung.
 - JARVIS behauptet nie, etwas getan zu haben, das er nicht mit einem Werkzeug getan hat.
+
+## BLACK INTELLIGENCE · Stufe 1 (Testumgebung `bi.html`)
+
+| Bereich | Status |
+|---|---|
+| Agentennetz (11 Agenten, Status, Budget je Agent) | funktionsfähig |
+| Mission Scheduler (stündlich/täglich/wöchentlich/manuell, Pause, Beenden, Wiederholung 5/20/60 min) | funktionsfähig |
+| 24/7-Takt via GitHub Actions (alle 15 min) | funktionsfähig, braucht Secret `JARVIS_TICK` |
+| Monatsbudget + automatische Pause, Not-Aus | funktionsfähig (Kosten = Listenpreis, geschätzt) |
+| Money Engine: Opportunity Scanner (MIDAS) | funktionsfähig – nur belegte Funde, Prognosen gekennzeichnet |
+| Opportunity Radar, Missionsarchiv mit Suche | funktionsfähig |
+| SENTINEL Systemprüfung (ohne KI-Kosten) | funktionsfähig |
+| HERMES (Gmail/Kalender) | nicht verbunden |
+| APOLLO Streaming-Daten | nicht verbunden (nur öffentliche Recherche) |
+| Model Router (OpenAI, Claude, Grok) | geplant – nur Gemini konfiguriert |
+| Neue Startsequenz / Energiekern / adaptive Räume | geplant (Stufe 2) |
