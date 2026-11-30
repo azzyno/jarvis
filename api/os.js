@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 import webpush from 'web-push';
 import { cors, guard } from './_geo.js';
+import { makeAgents, SCHEMA as AG_SCHEMA } from './_agents.js';
 
 const E = process.env;
 const DBURL = E.POSTGRES_URL || E.DATABASE_URL || E.POSTGRES_URL_NON_POOLING || E.POSTGRES_PRISMA_URL || '';
@@ -43,7 +44,7 @@ function schema() {
       if exists (select 1 from pg_roles where rolname='authenticated') then
         execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
-    end $$;`).catch(e => { ready = null; throw e; });
+    end $$;`).then(() => q(AG_SCHEMA)).catch(e => { ready = null; throw e; });
   return ready;
 }
 
@@ -118,6 +119,7 @@ function connectors() {
     s('Saxo Bank', 'Depot (Simulation)', false, 'OAuth im Browser', 'lesen', 'Verbindung in der klassischen Ansicht → Finanzen'),
     s('Push-Mitteilungen', 'Briefings aufs iPhone', true, 'Web Push (eigener Schlüssel)', 'senden', 'JARVIS auf dem Home-Bildschirm nötig'),
     s('Zeitplan (Vercel Cron)', 'Morgen- & Abend-Briefing', true, 'Server', '–', 'täglich ca. 06:00 und 20:00'),
+    s('Mission-Takt (GitHub Actions)', 'Agenten rund um die Uhr', true, 'Takt-Schlüssel', 'ausführen', 'alle 15 min, Status in Mission Control'),
     s('Gmail / Kalender', 'Kommunikation', false, 'OAuth', '–', 'nächste Stufe'),
     s('Salonkee', 'Onlyhair', false, 'Export / API', '–', 'braucht Datenexport oder offiziellen Zugang'),
     s('Spotify for Artists', 'AZZYNO', false, 'Export', '–', 'keine öffentliche API, CSV-Import geplant'),
@@ -236,6 +238,8 @@ async function siri(text) {
   }
   return 'Das war mir zu verschachtelt, Boss.';
 }
+let _ag = null; const AG = () => _ag || (_ag = makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll }));
+const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.length < 20) return false; const h = await AG().getS('tick_hash', null); return !!h && h === sha(t).toString('hex'); };
 const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
@@ -263,6 +267,7 @@ export default async function handler(req, res) {
       const b0 = await briefing(art);
       const p = b0.schon ? { gesendet: 0 } : await pushAll(art === 'abend' ? 'Abend-Briefing' : 'Guten Morgen, Boss', String(b0.text).slice(0, 140) + '…');
       await audit(req, 'briefing ' + art, (b0.schon ? 'schon vorhanden' : 'erstellt') + ', push ' + p.gesendet);
+      try { await AG().tick(); } catch (e) {}
       return res.status(200).json({ ok: true, art, push: p.gesendet });
     } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
   }
@@ -277,6 +282,11 @@ export default async function handler(req, res) {
       const antwort = await siri(text); await audit(req, 'siri', text.slice(0, 40));
       return res.status(200).json({ antwort });
     } catch (e) { return res.status(200).json({ antwort: 'Da ist etwas schiefgelaufen, Boss: ' + String(e.message).slice(0, 80) }); }
+  }
+  if (a === 'tick') {                      // 24/7-Takt: GitHub Actions alle 15 min (Schlüssel im Header)
+    if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
+    try { await schema(); if (!(await tickOk(req))) return res.status(401).json({ error: 'Takt-Schlüssel ungültig' }); return res.status(200).json(await AG().tick()); }
+    catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
   }
   if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
@@ -418,6 +428,32 @@ export default async function handler(req, res) {
     }
     if (a === 'siri-revoke') { await q("delete from jv_settings where k = 'siri_keys'"); await audit(req, 'siri-schlüssel widerrufen'); return res.status(200).json({ ok: true }); }
     if (a === 'push-test') return res.status(200).json(await pushAll('JARVIS OMEGA', 'Mitteilungen funktionieren, Boss.', './'));
+    /* ---- BLACK INTELLIGENCE: Agenten, Missionen, Money Engine ---- */
+    if (a === 'mc') return res.status(200).json(await AG().overview());
+    if (a === 'm-save') { const id = await AG().saveMission(b); await audit(req, 'mission gespeichert', String(b.titel || '').slice(0, 60)); return res.status(200).json({ ok: true, id }); }
+    if (a === 'm-state') {
+      const st = ['aktiv', 'pausiert', 'beendet'].includes(b.status) ? b.status : null; if (!st) return res.status(400).json({ error: 'ungültig' });
+      const [m] = await q('select * from jv_missions where id = $1', [+b.id]); if (!m) return res.status(404).json({ error: 'nicht gefunden' });
+      await q('update jv_missions set status = $2, fehler = 0, naechste = $3 where id = $1', [+b.id, st, st === 'aktiv' ? AG().naechste(AG().misRow(m)) : null]);
+      await audit(req, 'mission ' + st, m.titel); return res.status(200).json({ ok: true });
+    }
+    if (a === 'm-run') {
+      if (await AG().getS('notaus', false)) return res.status(423).json({ error: 'Not-Aus ist aktiv.' });
+      const [m] = await q('select * from jv_missions where id = $1', [+b.id]); if (!m) return res.status(404).json({ error: 'nicht gefunden' });
+      await audit(req, 'mission jetzt', m.titel); return res.status(200).json(await AG().run(AG().misRow(m), { manuell: true }));
+    }
+    if (a === 'runs') {
+      const s0 = String(b.suche || req.query.suche || '').toLowerCase().trim();
+      const l = (await q('select r.*, m.titel from jv_runs r left join jv_missions m on m.id = r.mission_id order by r.start desc limit 400')).map(AG().runRow);
+      return res.status(200).json({ laeufe: (s0 ? l.filter(r => (r.titel + ' ' + r.agent + ' ' + r.ergebnis).toLowerCase().includes(s0)) : l).slice(0, 100) });
+    }
+    if (a === 'opp-state') {
+      const st = ['neu', 'gemerkt', 'verworfen', 'in Arbeit'].includes(b.status) ? b.status : null; if (!st) return res.status(400).json({ error: 'ungültig' });
+      await q('update jv_opps set status = $2 where id = $1', [+b.id, st]); return res.status(200).json({ ok: true });
+    }
+    if (a === 'budget') { const v = Math.max(0, Math.min(500, +b.chf || 0)); await AG().setS('budget_chf', v); await audit(req, 'budget', v + ' CHF'); return res.status(200).json({ ok: true, budget_chf: v }); }
+    if (a === 'notaus') { const on = !!b.an; await AG().setS('notaus', on); if (on) await q("update jv_runs set status = 'fehler', ende = now(), ergebnis = $1 where status = 'läuft'", [enc('Durch Not-Aus gestoppt.')]); await audit(req, on ? 'NOT-AUS aktiviert' : 'Not-Aus aufgehoben'); return res.status(200).json({ ok: true, notaus: on }); }
+    if (a === 'tick-key') { const t = 'jt_' + b64u(crypto.randomBytes(30)); await AG().setS('tick_hash', sha(t).toString('hex')); await audit(req, 'takt-schlüssel erstellt'); return res.status(200).json({ schluessel: t }); }
     return res.status(400).json({ error: 'unbekannte Aktion' });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 200) });

@@ -25,6 +25,7 @@ const TOOLS = [
   fn('jarvis_briefing', 'Das Morgen- oder Abend-Briefing holen (neu=true erstellt es jetzt aus Live-Daten). Bei "Briefing", "was gibt es Neues", "fass den Tag zusammen".', { art: { type: 'string', enum: ['morgen', 'abend'] }, neu: { type: 'boolean' } }),
   fn('jarvis_open_vault', 'Den Tresor (Gedächtnis, Verbindungen, Protokoll) öffnen.'),
   fn('jarvis_planet', 'Live-Position eines Planeten: aktuelle Entfernung zur Sonne und zur Erde, Funk-Laufzeit.', { planet: { type: 'string', description: 'z. B. Mars, Jupiter' } }, ['planet']),
+  fn('jarvis_mission_control', 'Mission Control öffnen: Agenten, Missionen, Money Engine (Geschäftsmöglichkeiten-Radar), Archiv, Budget, Not-Aus.', { bereich: { type: 'string', enum: ['missionen', 'radar', 'archiv'] } }),
   fn('jarvis_city_3d', 'Einen Ort fotorealistisch in 3D zeigen (Gebäude wie Google Earth), Tag und Nacht live nach echtem Sonnenstand. Bei "zeig mir X in 3D", "wie sieht X aus", "flieg zu X".', { ort: s('Ort, Adresse oder Gebäude') }, ['ort']),
   fn('jarvis_satellites', 'Live-Satelliten: wie viele verfolgt, welche gerade über Bern, wo die ISS ist.'),
   fn('jarvis_flights', 'Live-Flugzeuge in der Nähe eines Ortes (ADS-B).', { ort: s('Ort, leer = aktuelle Kartenansicht') }),
