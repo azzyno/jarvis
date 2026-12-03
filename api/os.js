@@ -428,6 +428,34 @@ export default async function handler(req, res) {
     }
     if (a === 'siri-revoke') { await q("delete from jv_settings where k = 'siri_keys'"); await audit(req, 'siri-schlüssel widerrufen'); return res.status(200).json({ ok: true }); }
     if (a === 'push-test') return res.status(200).json(await pushAll('JARVIS OMEGA', 'Mitteilungen funktionieren, Boss.', './'));
+    /* ---- Screenshot lesen (myAudi, Rechnung, Salonkee …) – wird NICHT gespeichert, nur ausgelesen ---- */
+    if (a === 'vision') {
+      const bild = String(b.bild || ''); const modul = ['fahrzeuge', 'finanzen', 'onlyhair'].includes(b.modul) ? b.modul : null;
+      if (!modul || !/^data:image\/(jpeg|png|webp);base64,/.test(bild) || bild.length > 1900000) return res.status(400).json({ error: 'Bild fehlt oder zu gross' });
+      const SCH = {
+        fahrzeuge: '{"fahrzeug":"Marke Modell wie angezeigt","reichweite_km":Zahl|null,"tank_prozent":Zahl|null,"akku_prozent":Zahl|null,"km":Kilometerstand|null,"service_in_tagen":Zahl|null,"service_in_km":Zahl|null,"oelwechsel_in_tagen":Zahl|null,"oelwechsel_in_km":Zahl|null,"verriegelt":true|false|null,"zustand":"Text"|null,"warnungen":["…"],"stand":"z.B. vor 4 Std."|null,"quelle_app":"myAudi|My BMW|…"}',
+        finanzen: '{"eintraege":[{"typ":"rechnung|fix|einnahme","name":"wofür","anbieter":"…","betrag":Zahl,"faellig":"JJJJ-MM-TT"|null,"intervall":"monatlich|vierteljährlich|halbjährlich|jährlich"|null,"kategorie":"Wohnen|Versicherungen|Mobilität|Mobilfunk & Internet|Krankenkasse|Steuern|Abos|Sonstiges"}]}',
+        onlyhair: '{"umsaetze":[{"monat":"JJJJ-MM","standort":"Shoppyland|Köniz|Münsingen|Thun","dienstleistung":Zahl|null,"produkte":Zahl|null}],"preise":[{"standort":"…","dienstleistung":"…","preis":Zahl}],"termine":{"datum":"JJJJ-MM-TT"|null,"anzahl":Zahl|null,"auslastung_prozent":Zahl|null}|null}',
+      };
+      const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/);
+      if (!key) return res.status(503).json({ error: 'KI nicht eingerichtet' });
+      let out = null, last = '';
+      for (const model of ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest']) {
+        try {
+          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] },
+            body: JSON.stringify({ model, temperature: 0, max_tokens: 1200, messages: [{ role: 'user', content: [
+              { type: 'text', text: `Lies diesen Screenshot exakt aus. Antworte NUR mit JSON in genau dieser Form: ${SCH[modul]}. Regeln: Nur Werte, die wirklich sichtbar sind – sonst null. Nichts schätzen, nichts erfinden. Beträge in CHF als Zahl ohne Tausendertrennzeichen. Heute ist ${new Date().toISOString().slice(0, 10)}.` },
+              { type: 'image_url', image_url: { url: bild } }] }] }) });
+          if (!r.ok) { last = model + ' ' + r.status; continue; }
+          const d = await r.json(); const t = String(d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content || '');
+          out = JSON.parse(t.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); break;
+        } catch (e) { last = model + ' ' + e.message; }
+      }
+      if (!out) return res.status(502).json({ error: 'Konnte das Bild nicht lesen (' + last.slice(0, 80) + ')' });
+      await audit(req, 'screenshot gelesen', modul);
+      return res.status(200).json({ modul, daten: out, hinweis: 'Nur ausgelesen – gespeichert wird erst nach Ihrer Bestätigung. Das Bild wird nicht aufbewahrt.' });
+    }
+
     /* ---- BLACK INTELLIGENCE: Agenten, Missionen, Money Engine ---- */
     if (a === 'mc') return res.status(200).json(await AG().overview());
     if (a === 'm-save') { const id = await AG().saveMission(b); await audit(req, 'mission gespeichert', String(b.titel || '').slice(0, 60)); return res.status(200).json({ ok: true, id }); }
