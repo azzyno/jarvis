@@ -67,11 +67,11 @@
       await loadScript(BASE + 'Cesium.js');
       const C = window.Cesium;
       C.Ion.defaultAccessToken = tk;
-      viewer = new C.Viewer('c3v', {
-        globe: false, baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+      try { viewer = new C.Viewer('c3v', {
+        showRenderLoopErrors: false, globe: false, baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
         navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
         requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: mobile ? 1 : 4,
-      });
+      }); } catch (e) { viewer = null; throw new Error('WebGL nicht verfügbar'); }
       const dpr = devicePixelRatio || 1;
       viewer.useBrowserRecommendedResolution = false;          // volle Retina-Schärfe …
       viewer.resolutionScale = Math.min(dpr, mobile ? 2 : 2.5) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
@@ -157,7 +157,7 @@
   }
 
   async function open(o = {}) {
-    el.classList.add('on'); document.body.classList.add('in3d');
+    el.classList.add('on'); el.classList.remove('home'); document.body.classList.add('in3d');
     try {
       await boot();
       if (viewer && !viewer.useDefaultRenderLoop) viewer.useDefaultRenderLoop = true;
@@ -171,6 +171,7 @@
     }
   }
   function close() {
+    if (window.SKY && SKY.active) { SKY.home(); return; }
     stopOrbit(); clearInterval(liveT); el.classList.remove('on'); document.body.classList.remove('in3d');
     if (viewer) viewer.useDefaultRenderLoop = false;     // Akku schonen
   }
@@ -183,7 +184,9 @@
     try { const p = await find(q); await fly(p); live(); $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
   };
 
-  window.CITY3D = { open, close };
+  window.CITY3D = { open, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
+    setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
+    setHome: on => { el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
     const p = await open({ ort });
     return JSON.stringify({ gezeigt: p.name, licht: night < .15 ? 'Tag' : night < 1.6 ? 'Dämmerung' : 'Nacht', hinweis: 'Fotorealistische 3D-Kacheln, Tag und Nacht live nach echtem Sonnenstand. Nachts leuchten die echten Strassen (OpenStreetMap); Fensterlicht gibt es als Daten nicht.' });

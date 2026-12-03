@@ -146,3 +146,72 @@ body.black #city3d .c3t b{font-family:var(--bk-serif);font-size:24px}
 }
 @media (max-height:760px) and (max-width:700px){.bk-hero{top:calc(env(safe-area-inset-top) + 58px)}.bk-h{font-size:40px}.bk-state{top:calc(43% + 100px)}.bk-wheel{top:calc(43% + 128px)}.bk-room-name{top:calc(43% + 238px)}}
 @media (prefers-reduced-motion:reduce){#black *{transition-duration:.01s!important;animation:none!important}}
+
+/* =========================================================
+   SKYLINE – fotorealistische Startseite
+   ========================================================= */
+body.black.sky{background:#000}
+#city3d.home{z-index:2;opacity:1;pointer-events:auto;transition:none}
+#city3d.home .c3top,#city3d.home .c3bot,#city3d.home #c3msg{display:none!important}
+#city3d.home #c3v .cesium-viewer-bottom{bottom:calc(env(safe-area-inset-bottom) + 84px);left:10px;opacity:.55;transform:scale(.85);transform-origin:left bottom}
+#skyUI{position:fixed;inset:0;z-index:10;pointer-events:none}
+body.inworld #skyUI,body.sky-off #skyUI .sk-panels,body.sky-off #skyUI .sk-hero,body.sky-off #skyUI .sk-top{display:none}
+body.inworld #skyUI .sk-intro{display:block}
+/* Vignette & filmische Kante */
+#skyUI::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(0,0,0,.55),transparent 24%,transparent 72%,rgba(0,0,0,.7));pointer-events:none}
+.sk-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;pointer-events:auto}
+.sk-mark{flex:1}
+.sk-mark b{display:block;font:500 11px/1 Inter,sans-serif;letter-spacing:.62em;color:#f4efe6}
+.sk-mark span{display:block;margin-top:6px;font:400 8.5px/1 Inter,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#c8a96e}
+.sk-live{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:15px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:500 9px/1 Inter,sans-serif;letter-spacing:.16em;color:#e9e3d6;white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.sk-live i{flex:none;width:6px;height:6px;border-radius:50%;background:#ff5b4a;box-shadow:0 0 0 0 #ff5b4a;animation:skRec 2s infinite}
+@keyframes skRec{0%{box-shadow:0 0 0 0 rgba(255,91,74,.7)}70%{box-shadow:0 0 0 8px rgba(255,91,74,0)}100%{box-shadow:0 0 0 0 rgba(255,91,74,0)}}
+body.black.sky #vaultBtn{position:static;height:30px;padding:0 10px;border-radius:15px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.1);color:#f2ede3;font:400 11px Inter,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media (max-width:420px){body.black.sky #vaultBtn span{display:none}}
+
+.sk-hero{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 74px);opacity:0;transform:translateY(16px);transition:opacity 1.4s cubic-bezier(.2,.8,.2,1) 1.2s,transform 1.6s cubic-bezier(.2,.8,.2,1) 1.2s,top 1.2s cubic-bezier(.2,.8,.2,1)}
+body.sk-ready .sk-hero{opacity:1;transform:none}
+.sk-kick{font:500 9.5px/1 Inter,sans-serif;letter-spacing:.32em;color:rgba(255,255,255,.72);text-shadow:0 1px 10px #000}
+.sk-hero h1{margin:12px 0 0;font:400 clamp(44px,12vw,104px)/.95 'Instrument Serif','Cormorant Garamond',serif;color:#fff;text-shadow:0 4px 40px rgba(0,0,0,.8);letter-spacing:-.01em}
+.sk-hero h1 span{display:block}
+.sk-hero h1 em{font-style:italic;background:linear-gradient(100deg,#fff6e2,#e7c98d 45%,#fff6e2 70%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:skShine 6s linear infinite}
+@keyframes skShine{to{background-position:-200% 0}}
+.sk-hero p{margin:12px 0 0;font:300 13px/1.4 Inter,sans-serif;color:rgba(255,255,255,.8);text-shadow:0 1px 12px #000}
+body.sk-calm .sk-hero h1{font-size:clamp(30px,8vw,56px)}
+body.sk-calm .sk-hero{opacity:.92}
+body.sk-inroom .sk-hero{opacity:0}
+@media (min-width:900px){.sk-hero{left:5vw;top:calc(env(safe-area-inset-top) + 12vh)}.sk-hero h1{font-size:clamp(70px,7vw,124px)}}
+
+/* Schwebende Glas-Tafeln über der Stadt */
+.sk-panels{position:absolute;inset:0;overflow:hidden}
+body:not(.sk-ready) .sk-panels{opacity:0}
+.sk-p{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;padding:9px 14px 9px 9px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 45%,rgba(0,0,0,.25));border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);color:#fff;text-align:left;will-change:transform,opacity;pointer-events:auto;transform-origin:50% 100%;transition:box-shadow .3s,background .3s}
+.sk-p .ln{position:absolute;left:50%;top:100%;width:1px;height:var(--ln,0px);background:linear-gradient(rgba(255,236,200,.75),rgba(255,236,200,0));pointer-events:none}
+.sk-p .ln::after{content:'';position:absolute;left:-3px;bottom:-3px;width:7px;height:7px;border-radius:50%;background:#ffe6b5;box-shadow:0 0 12px 3px rgba(255,214,150,.7)}
+.sk-p .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;background:linear-gradient(165deg,#fff3d6,#e1c088 45%,#a98546);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(0,0,0,.35)}
+.sk-p .ic svg{width:19px;height:19px;fill:none;stroke:#1a1408;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sk-p .tx b{display:block;font:400 18px/1.05 'Instrument Serif','Cormorant Garamond',serif;letter-spacing:.01em}
+.sk-p .tx small{display:block;margin-top:2px;font:400 9.5px/1.2 Inter,sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.75);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.sk-p:active{background:linear-gradient(160deg,rgba(255,236,200,.35),rgba(255,255,255,.08))}
+
+/* Im Bereich */
+.sk-room{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 56px);display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;pointer-events:none}
+body.sk-inroom .sk-room{opacity:1;transform:none;pointer-events:auto}
+#skHome{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#skHome svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
+.sk-room small{display:block;font:500 9px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#e7c98d}
+.sk-room b{display:block;margin-top:4px;font:400 26px/1 'Instrument Serif',serif;color:#fff;text-shadow:0 2px 20px #000}
+
+/* Intro */
+.sk-intro{position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity 1.6s ease;pointer-events:auto;z-index:5}
+.sk-intro.gone{opacity:0;pointer-events:none}
+.sk-word{display:flex;gap:.5em;font:300 22px/1 Inter,sans-serif;color:#f4efe6}
+.sk-word i{font-style:normal;opacity:0;filter:blur(8px);animation:skIn 1s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * .12s + .2s)}
+@keyframes skIn{to{opacity:1;filter:none}}
+.sk-load{width:160px;height:1px;background:rgba(255,255,255,.12);overflow:hidden}
+.sk-load i{display:block;height:100%;background:linear-gradient(90deg,#a98546,#fff3d6);transform-origin:left;transform:scaleX(.05);transition:transform .8s ease}
+.sk-step{font:400 10px/1 Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(231,201,141,.75)}
+body.sky #bkBack span{font-size:12px}
+body.sky:not(.inworld) #cosmos,body.sky:not(.inworld) #orbit,body.sky:not(.inworld) #b3d{visibility:hidden!important}
+body.sky:not(.inworld) #hud{display:none}
+.sk-p{transition:opacity .7s ease,box-shadow .3s,background .3s}
