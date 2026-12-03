@@ -52,6 +52,20 @@
     const head = split(lines[0]).map(h => h.toLowerCase());
     return lines.slice(1).map(l => { const c = split(l), o = {}; head.forEach((h, i) => o[h] = c[i]); return o; });
   }
+  /* Screenshot → Daten (Gemini liest, Sie bestätigen) */
+  const SHOT = (t, sub) => `<div class="hshot"><label class="vbtn shotbtn"><span>📷</span> ${t}<input type="file" accept="image/*" class="hshotf" hidden></label><p class="vs" style="margin:6px 0 0">${sub}</p><div class="hshoto"></div></div>`;
+  async function squeeze(file) {
+    const src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, 1500 / Math.max(src.naturalWidth, src.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(src.naturalWidth * k); c.height = Math.round(src.naturalHeight * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .84);
+  }
+  function wireShot(modul, show) {
+    const inp = B().querySelector('.hshotf'); if (!inp) return;
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const o = B().querySelector('.hshoto'); o.innerHTML = '<p class="vs">JARVIS liest den Screenshot …</p>';
+      try { const d = await VAULT.call('vision', { modul, bild: await squeeze(f) }); show(d.daten || {}, o); } catch (e) { o.innerHTML = `<p class="bad">${esc(e.message)}</p>`; } inp.value = ''; };
+  }
+  const val = v => v == null || v === '' ? '–' : esc(v);
   const pick = (o, keys) => { for (const k of Object.keys(o)) if (keys.some(x => k.includes(x))) return o[k]; return null; };
   const pDate = v => { if (!v) return null; const m = String(v).match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); if (m) return new Date(+(m[3].length === 2 ? '20' + m[3] : m[3]), m[2] - 1, +m[1]); const d = new Date(v); return isNaN(d) ? null : d; };
 
@@ -126,6 +140,8 @@
     const c = finCalc(fin);
     const kats = {}; fin.fix.forEach(x => kats[x.kategorie || 'Sonstiges'] = (kats[x.kategorie || 'Sonstiges'] || 0) + monat(x));
     B().innerHTML = `${EIGEN}
+      <div class="mkt" id="fmkt"><span class="vs">Märkte werden geladen …</span></div>
+      ${SHOT('Rechnung, Beleg oder Lohnabrechnung fotografieren', 'Betrag, Fälligkeit und Anbieter werden ausgelesen – Sie wählen, was gespeichert wird.')}
       <div class="kpi"><div><small>Einnahmen netto / Monat</small><b>${chf(c.ein)}</b></div><div><small>Fixkosten / Monat</small><b>${chf(c.fix)}</b></div>
         <div><small>Frei verfügbar</small><b class="${c.frei < 0 ? 'bad' : 'good'}">${chf(c.frei)}</b></div><div><small>Notfallreserve</small><b>${c.reserveMonate == null ? '–' : c.reserveMonate.toFixed(1) + ' Monate'}</b></div></div>
       ${c.bald.length ? `<p class="warn">Fällig in den nächsten 30 Tagen:</p>${c.bald.map(r => `<div class="vrow vlog"><span>${esc(r.name)}</span><span>${dstr(r.faellig)} ${days(r.faellig) < 0 ? '<span class="bad">überfällig</span>' : `(in ${days(r.faellig)} T.)`}</span><span class="num">${chf(r.betrag)}</span></div>`).join('')}` : '<p class="vs">Keine Rechnungen in den nächsten 30 Tagen erfasst.</p>'}
@@ -141,6 +157,22 @@
     const sz = () => { const s = { spar: +B().querySelector('#sz1').value, kredit: num(B().querySelector('#sz2').value) || 0, mehr: num(B().querySelector('#sz3').value) || 0 }; B().querySelector('#szs').textContent = s.spar; const r = finCalc(fin, s); B().querySelector('#szo').innerHTML = `<div><small>Frei pro Monat</small><b class="${r.frei < 0 ? 'bad' : 'good'}">${chf(r.frei)}</b></div><div><small>Veränderung</small><b>${chf(r.frei - c.frei)}</b></div><div><small>Pro Jahr frei</small><b>${chf(r.frei * 12)}</b></div><div><small>Reserve reicht</small><b>${r.reserveMonate == null ? '–' : r.reserveMonate.toFixed(1) + ' Mt.'}</b></div>`; };
     ['#sz1', '#sz2', '#sz3'].forEach(k => B().querySelector(k).oninput = sz); sz();
     wireLists('finanzen', finanzen);
+    // Live-Märkte (Yahoo Finance, verzögert)
+    fetch(API + 'quotes?s=EURCHF=X,CHF=X,%5ESSMI,GC=F').then(r => r.json()).then(m => { const box = B().querySelector('#fmkt'); if (!box) return; const N = { 'EURCHF=X': 'EUR → CHF', 'CHF=X': 'USD → CHF', '^SSMI': 'SMI', 'GC=F': 'Gold (USD)' };
+      box.innerHTML = (m.kurse || []).filter(k => k.kurs != null).map(k => `<div><small>${N[k.s] || esc(k.n)}</small><b>${Number(k.kurs).toLocaleString('de-CH', { maximumFractionDigits: k.kurs < 10 ? 4 : 0 })}</b><i class="${k.pct >= 0 ? 'good' : 'bad'}">${k.pct > 0 ? '+' : ''}${k.pct ?? '–'} %</i></div>`).join('') + `<span class="src">LIVE · Yahoo Finance, verzögert</span>`; }).catch(() => {});
+    // Schnellstart: typische Schweizer Fixkosten – Sie tragen nur den Betrag ein
+    const fixBox = B().querySelector('[data-form="fix"]');
+    if (fixBox) { const QS = [['Miete', 'Wohnen', 'monatlich'], ['Krankenkasse Grundversicherung', 'Krankenkasse', 'monatlich'], ['Serafe (Radio/TV-Abgabe)', 'Abos', 'jährlich', 335], ['Handy-Abo', 'Mobilfunk & Internet', 'monatlich'], ['Internet', 'Mobilfunk & Internet', 'monatlich'], ['Autoversicherung Audi S3', 'Mobilität', 'jährlich'], ['Autoversicherung BMW M235i', 'Mobilität', 'jährlich'], ['Motorfahrzeugsteuer Kanton Bern', 'Mobilität', 'jährlich'], ['Hausrat & Privathaftpflicht', 'Versicherungen', 'jährlich'], ['Steuern (Raten)', 'Steuern', 'monatlich'], ['Säule 3a', 'Sonstiges', 'monatlich'], ['Streaming & Abos', 'Abos', 'monatlich']];
+      fixBox.insertAdjacentHTML('afterbegin', `<p class="vs">Schnellstart – antippen, Betrag ergänzen, speichern:</p><div class="chips">${QS.filter(q => !fin.fix.some(f => f.name === q[0])).map((q, i) => `<button class="chipq" data-q="${QS.indexOf(q)}">${esc(q[0])}</button>`).join('')}</div>`);
+      fixBox.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const q = QS[+b.dataset.q]; const set = (k, v) => { const i = fixBox.querySelector(`[data-k="${k}"]`); if (i && v != null) i.value = v; }; set('name', q[0]); set('kategorie', q[1]); set('intervall', q[2]); set('betrag', q[3] ?? ''); const bi = fixBox.querySelector('[data-k="betrag"]'); bi && bi.focus(); });
+      if (!fin.fix.length) fixBox.closest('details').open = true; }
+    wireShot('finanzen', (d, o) => {
+      const L = (d.eintraege || []).filter(x => x && x.betrag != null);
+      o.innerHTML = L.length ? `<div class="vitem"><p class="vk">Gelesen – auswählen und übernehmen</p>${L.map((x, i) => `<label class="vrow vlog" style="gap:8px"><input type="checkbox" data-pick="${i}" checked style="width:auto;margin:0"><span>${esc(x.name || x.anbieter || 'Posten')} <span class="vs">${esc(x.typ)}${x.faellig ? ' · fällig ' + dstr(x.faellig) : ''}${x.intervall ? ' · ' + esc(x.intervall) : ''}</span></span><span class="num">${chf(x.betrag)}</span></label>`).join('')}<button class="vbtn" id="shok">Übernehmen</button></div>` : '<p class="vs">Kein Betrag erkannt – bitte schärferes Bild versuchen.</p>';
+      const ok = o.querySelector('#shok'); if (ok) ok.onclick = async () => { for (const cb of o.querySelectorAll('[data-pick]:checked')) { const x = L[+cb.dataset.pick]; const t = ['rechnung', 'fix', 'einnahme'].includes(x.typ) ? x.typ : 'rechnung';
+        const data = t === 'rechnung' ? { name: x.name || x.anbieter, betrag: x.betrag, faellig: x.faellig, bezahlt: false } : t === 'fix' ? { name: x.name || x.anbieter, anbieter: x.anbieter, betrag: x.betrag, intervall: x.intervall || 'monatlich', kategorie: x.kategorie || 'Sonstiges' } : { name: x.name || x.anbieter, betrag: x.betrag };
+        await rec.save('finanzen', t, data); } msg('Übernommen.'); finanzen(); };
+    });
     B().querySelector('[data-save=reserve]').onclick = async e => { const d = readForm(e.target.parentElement); await rec.save('finanzen', 'reserve', d, fin.reserve && fin.reserve.id); msg('Gespeichert.'); finanzen(); };
     B().querySelector('#fcsv').onchange = async ev => { const f = ev.target.files[0]; if (f) analyseCSV(await f.text()); };
   }
@@ -183,6 +215,12 @@
   /* =================== FAHRZEUGE =================== */
   let cars = null;
   const SEED = [{ name: 'Audi S3 Sportback', modell: '8Y', farbe: 'Weiss', jahr: 2021 }, { name: 'BMW M235i Gran Coupé', modell: 'F44', farbe: 'Schwarz', jahr: 2020 }];
+  // Herstellerangaben (Serienstand des Modelljahrs) – öffentlich, keine Schätzung
+  const SPEC = [
+    [/audi.*s3/i, { Motor: '2.0 TFSI, 4 Zylinder Turbo', Leistung: '310 PS (228 kW)', Drehmoment: '400 Nm', Antrieb: 'quattro (Allrad)', Getriebe: '7-Gang S tronic', '0–100 km/h': '4,8 s', Spitze: '250 km/h (abgeregelt)', Tank: '55 Liter', Kraftstoff: 'Super Plus 98', App: 'myAudi' }],
+    [/bmw.*m235/i, { Motor: '2.0 Liter 4 Zylinder Turbo', Leistung: '306 PS (225 kW)', Drehmoment: '450 Nm', Antrieb: 'xDrive (Allrad)', Getriebe: '8-Gang Steptronic Sport', '0–100 km/h': '4,9 s', Spitze: '250 km/h (abgeregelt)', Tank: '50 Liter', Kraftstoff: 'Super Plus 98 empfohlen', App: 'My BMW' }],
+  ];
+  const specOf = c => (SPEC.find(([re]) => re.test(c.name)) || [0, null])[1];
   const VLISTS = { log: { pre: d => d } };
   async function carLoad() {
     let d = await rec.list('fahrzeuge');
@@ -204,11 +242,16 @@
   async function fahrzeuge() {
     if (await needLogin()) return; await carLoad();
     const F = [['km', 'Kilometerstand', 'number'], ['service_datum', 'Nächster Service (Datum)', 'date'], ['service_km', 'Nächster Service bei km', 'number'], ['mfk', 'Nächste MFK', 'date'], ['reifen', 'Aktuell montiert', 'select', ['', 'Sommerreifen', 'Winterreifen', 'Ganzjahresreifen']], ['reifen_druck', 'Reifendruck (bar, laut Türsäule)'], ['vers', 'Versicherung (Anbieter)'], ['praemie', 'Prämie CHF / Jahr', 'number'], ['vers_ende', 'Versicherung läuft bis', 'date'], ['wert', 'Geschätzter Wert CHF', 'number'], ['parkplatz', 'Parkposition / Notiz']];
-    B().innerHTML = `${EIGEN} ${VERB}<p class="vs">Tank, Reichweite und Live-Position bräuchten myAudi / BMW ConnectedDrive – beide haben keine offene Schnittstelle für Private. Alles hier stammt aus Ihren Einträgen.</p>
-      ${cars.map(c => { const w = carWarn(c), kosten = c.log.reduce((s, l) => s + (l.kosten || 0), 0) + (c.praemie || 0);
+    B().innerHTML = `${EIGEN}
+      ${SHOT('Screenshot aus myAudi / My BMW übernehmen', 'Reichweite, Tank, Kilometer, Zustand und Warnungen werden ausgelesen – Sie bestätigen, dann gespeichert. (myAudi und My BMW haben keine offene Schnittstelle.)')}
+      ${cars.map(c => { const w = carWarn(c), kosten = c.log.reduce((s, l) => s + (l.kosten || 0), 0) + (c.praemie || 0), L = c.live || {}, S = specOf(c);
         return `<div class="vitem"><div class="vih"><b>${esc(c.name)}</b><span class="vs">${esc(c.modell)} · ${esc(c.farbe)} · ${c.jahr}</span></div>
         <div class="kpi"><div><small>Kilometer</small><b>${c.km ? Number(c.km).toLocaleString('de-CH') : '–'}</b></div><div><small>Reifen</small><b style="font-size:15px">${esc(c.reifen || '–')}</b></div><div><small>Nächster Service</small><b style="font-size:15px">${c.service_datum ? dstr(c.service_datum) : c.service_km ? Number(c.service_km).toLocaleString('de-CH') + ' km' : '–'}</b></div><div><small>Kosten erfasst</small><b style="font-size:15px">${chf(kosten)}</b></div></div>
+        ${L.gelesen ? `<div class="live"><div class="lv-h"><span class="dot"></span>Live-Stand aus ${esc(L.quelle_app || 'App')} · ${esc(L.stand || '')} · übernommen ${dstr(L.gelesen)}</div>
+          <div class="lv-g"><div><small>Reichweite</small><b>${L.reichweite_km != null ? L.reichweite_km + ' km' : '–'}</b></div><div><small>${L.akku_prozent != null ? 'Akku' : 'Tank'}</small><b>${L.tank_prozent != null ? L.tank_prozent + ' %' : L.akku_prozent != null ? L.akku_prozent + ' %' : '–'}</b></div><div><small>Zustand</small><b class="${(L.warnungen || []).length ? 'bad' : 'good'}">${val(L.zustand || ((L.warnungen || []).length ? 'Warnung' : 'In Ordnung'))}</b></div><div><small>Verriegelt</small><b>${L.verriegelt == null ? '–' : L.verriegelt ? 'Ja' : 'Nein'}</b></div></div>
+          ${L.tank_prozent != null ? `<div class="bar big"><i style="width:${Math.min(100, L.tank_prozent)}%"></i></div>` : ''}${(L.warnungen || []).map(x => `<p class="warn">⚠︎ ${esc(x)}</p>`).join('')}</div>` : `<p class="vs">Noch kein Live-Stand – oben einen Screenshot aus ${S ? S.App : 'der Hersteller-App'} übernehmen.</p>`}
         ${w.map(x => `<p class="warn">⚠︎ ${esc(x)}</p>`).join('')}
+        ${S ? `<details class="vadd" open><summary>Herstellerangaben</summary><div class="spec">${Object.entries(S).filter(([k]) => k !== 'App').map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>${S.Tank && L.tank_prozent != null ? `<p class="vs">≈ ${Math.round(parseInt(S.Tank) * L.tank_prozent / 100)} Liter im Tank (aus ${L.tank_prozent} % von ${S.Tank}).</p>` : ''}</details>` : ''}
         <details class="vadd"><summary>Daten bearbeiten</summary><div data-car="${c.id}">${form(F, c)}<button class="vbtn alt" data-csave="${c.id}">Speichern</button></div></details>
         <details class="vadd"><summary>Service, Reparaturen & Kosten (${c.log.length})</summary>${c.log.slice().reverse().map(l => `<div class="vrow vlog"><span>${dstr(l.datum)} · ${esc(l.art)}<br><span class="vs">${esc(l.notiz || '')}${l.km ? ' · ' + Number(l.km).toLocaleString('de-CH') + ' km' : ''}</span></span><span class="num">${chf(l.kosten)}</span><button class="vlink" data-ldel="${l.id}">✕</button></div>`).join('')}
           <div data-log="${c.id}">${form([['datum', 'Datum', 'date'], ['art', 'Art', 'select', ['Service', 'Reparatur', 'Reifenwechsel', 'MFK', 'Tanken', 'Versicherung', 'Sonstiges']], ['km', 'km', 'number'], ['kosten', 'Kosten CHF', 'number'], ['notiz', 'Notiz']])}<button class="vbtn alt" data-ladd="${c.id}">+ Eintrag</button></div></details></div>`; }).join('')}
@@ -216,6 +259,20 @@
     B().querySelectorAll('[data-csave]').forEach(b => b.onclick = async () => { const c = cars.find(x => x.id === +b.dataset.csave), d = readForm(b.parentElement); const { id, log, ...rest } = c; await rec.save('fahrzeuge', 'auto', { ...rest, ...d }, c.id); msg('Gespeichert.'); fahrzeuge(); });
     B().querySelectorAll('[data-ladd]').forEach(b => b.onclick = async () => { const d = readForm(b.parentElement); if (!d.datum) return msg('Datum fehlt.'); await rec.save('fahrzeuge', 'log', { ...d, auto: +b.dataset.ladd }); const c = cars.find(x => x.id === +b.dataset.ladd); if (d.km && (!c.km || d.km > c.km)) { const { id, log, ...rest } = c; await rec.save('fahrzeuge', 'auto', { ...rest, km: d.km }, c.id); } msg('Eingetragen.'); fahrzeuge(); });
     B().querySelectorAll('[data-ldel]').forEach(b => b.onclick = async () => { if (!confirm('Eintrag löschen?')) return; await rec.del('fahrzeuge', +b.dataset.ldel); fahrzeuge(); });
+    wireShot('fahrzeuge', (d, o) => {
+      const guess = cars.find(c => d.fahrzeug && c.name.toLowerCase().split(' ')[0] === String(d.fahrzeug).toLowerCase().split(' ')[0]) || cars[0];
+      const rows = [['Fahrzeug', d.fahrzeug], ['Reichweite', d.reichweite_km != null ? d.reichweite_km + ' km' : null], ['Tank', d.tank_prozent != null ? d.tank_prozent + ' %' : null], ['Akku', d.akku_prozent != null ? d.akku_prozent + ' %' : null], ['Kilometerstand', d.km], ['Service in', d.service_in_tagen != null ? d.service_in_tagen + ' Tagen' : d.service_in_km != null ? d.service_in_km + ' km' : null], ['Zustand', d.zustand], ['Verriegelt', d.verriegelt == null ? null : d.verriegelt ? 'Ja' : 'Nein'], ['Warnungen', (d.warnungen || []).join(', ') || null], ['Stand', d.stand]].filter(r => r[1] != null && r[1] !== '');
+      o.innerHTML = `<div class="vitem"><p class="vk">Gelesen – bitte prüfen</p>${rows.map(([k, v]) => `<div class="vrow vlog"><span>${k}</span><span class="num">${esc(v)}</span></div>`).join('') || '<p class="vs">Nichts Lesbares gefunden.</p>'}
+        <label class="vs">Für welches Fahrzeug?</label><select id="shcar">${cars.map(c => `<option value="${c.id}" ${c === guess ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><button class="vbtn" id="shok">Übernehmen</button></div>`;
+      o.querySelector('#shok').onclick = async () => {
+        const c = cars.find(x => x.id === +o.querySelector('#shcar').value), { id, log, ...rest } = c, now = new Date();
+        const upd = { ...rest, live: { reichweite_km: d.reichweite_km ?? null, tank_prozent: d.tank_prozent ?? null, akku_prozent: d.akku_prozent ?? null, zustand: d.zustand || null, verriegelt: d.verriegelt ?? null, warnungen: d.warnungen || [], stand: d.stand || null, quelle_app: d.quelle_app || (specOf(c) || {}).App || null, gelesen: now.toISOString() } };
+        if (d.km) upd.km = d.km;
+        if (d.service_in_tagen != null) upd.service_datum = new Date(now.getTime() + d.service_in_tagen * 864e5).toISOString().slice(0, 10);
+        if (d.service_in_km != null && (d.km || c.km)) upd.service_km = (d.km || c.km) + d.service_in_km;
+        await rec.save('fahrzeuge', 'auto', upd, c.id); msg('Übernommen.'); fahrzeuge();
+      };
+    });
     B().querySelector('#cnew').onclick = async () => { const n = prompt('Fahrzeug (z. B. „VW Golf R, blau, 2022“)'); if (!n) return; await rec.save('fahrzeuge', 'auto', { name: n, modell: '', farbe: '', jahr: '' }); fahrzeuge(); };
   }
 
@@ -232,7 +289,7 @@
     const byM = {}; ums.forEach(u => { const k = (u.monat || '').slice(0, 7); byM[k] = byM[k] || {}; byM[k][u.standort] = byM[k][u.standort] || { dl: 0, pr: 0 }; byM[k][u.standort].dl += u.dienstleistung || 0; byM[k][u.standort].pr += u.produkte || 0; });
     const mon = Object.keys(byM).sort().slice(-6), maxT = Math.max(1, ...mon.flatMap(m => STANDORTE.map(s => byM[m][s] ? byM[m][s].dl + byM[m][s].pr : 0)));
     B().innerHTML = `${badge('GESCHÄFTSDATEN · GETRENNT VON PRIVAT', '#5fcf8f')} ${VERB}
-      <p class="vs">Salonkee hat keine öffentliche Schnittstelle. Termine, Auslastung und Umsätze kommen per Export (CSV) aus Salonkee – oder Sie tragen sie hier ein.</p>
+      ${SHOT('Screenshot aus Salonkee übernehmen', 'Umsätze, Preise oder Tagesauslastung werden ausgelesen – Sie bestätigen. (Salonkee hat keine offene Schnittstelle.)')}
       <div class="kpi">${STANDORTE.map(s => `<div><small>${s}${s === 'Shoppyland' ? ' · Referenz' : ''}</small><b style="font-size:16px">${preise.filter(p => p.standort === s).length} Preise</b></div>`).join('')}</div>
       <p class="vk" style="margin-top:12px">Preisabweichungen zu Shoppyland</p>
       ${abw.length ? `<table><tr><th>Dienstleistung</th><th>Standort</th><th class="num">Preis</th><th class="num">Shoppyland</th></tr>${abw.map(a => `<tr><td>${esc(a.x)}</td><td>${a.s}</td><td class="num ${a.v > a.ref ? 'bad' : 'good'}">${chf(a.v)}</td><td class="num">${chf(a.ref)}</td></tr>`).join('')}</table>` : `<p class="vs">${dl.length ? 'Keine Abweichungen – alle erfassten Preise entsprechen Shoppyland.' : 'Noch keine Preise erfasst.'}</p>`}
@@ -243,6 +300,7 @@
       <details class="vadd"><summary>+ Monatsumsatz eintragen / ↥ CSV</summary><div data-form="umsatz">${form([['monat', 'Monat', 'month'], ['standort', 'Standort', 'select', STANDORTE], ['dienstleistung', 'Dienstleistungsumsatz CHF', 'number'], ['produkte', 'Produktverkauf CHF', 'number']])}<button class="vbtn alt" id="uadd">Speichern</button></div>
         <p class="vs">CSV mit Spalten Monat (JJJJ-MM); Standort; Dienstleistung; Produkte</p><input type="file" id="ucsv" accept=".csv,.txt"></details>
       <details class="vadd"><summary>Stelleninserat erstellen</summary>${form([['beruf', 'Stelle', 'text'], ['standort', 'Standort', 'select', STANDORTE.concat(['alle Standorte'])], ['pensum', 'Pensum (zwischen 40 und 100 %)', 'text']], { beruf: 'Coiffeur/Coiffeuse EFZ', pensum: '40–100 %' })}<button class="vbtn alt" id="ojob">Inserat schreiben</button><div id="ojobo"></div></details>
+      <p class="vk" style="margin-top:14px">Branche aktuell ${LIVE}</p><div id="onews"><p class="vs">Lade Nachrichten …</p></div>
       <div class="vitem"><b>Dienstpläne</b> ${DEV}<p class="vs">Braucht Ihre Mitarbeitenden, Pensen und Öffnungszeiten – kommt als nächster Schritt.</p></div>
       <div class="vitem"><b>Samsung VXT Bildschirme</b> ${VERB}<p class="vs">Steuerung nur über das offizielle VXT-Konto möglich.</p></div>`;
     const importPreise = async t => { const rows = parseCSV(t).map(r => ({ standort: STANDORTE.find(s => String(pick(r, ['standort', 'filiale', 'salon', 'location']) || '').toLowerCase().includes(s.toLowerCase().slice(0, 4))), dienstleistung: String(pick(r, ['dienstleistung', 'service', 'leistung', 'name']) || '').trim(), preis: num(pick(r, ['preis', 'price', 'chf'])), dauer: pick(r, ['dauer', 'duration', 'min']) })).filter(r => r.standort && r.dienstleistung && r.preis != null);
@@ -251,6 +309,15 @@
       msg(rows.length + ' Preise importiert.'); onlyhair(); };
     B().querySelector('#ocsv').onchange = async e => { const f = e.target.files[0]; if (f) importPreise(await f.text()); };
     B().querySelector('#oimp').onclick = () => { const t = B().querySelector('#otxt').value.trim(); if (t) importPreise(t); };
+    fetch(API + 'search?q=' + encodeURIComponent('Coiffeur Schweiz')).then(r => r.json()).then(d => { const box = B().querySelector('#onews'); if (!box) return; const L = (d.artikel || []).slice(0, 6); box.innerHTML = L.length ? L.map(a => `<a class="vrow vlog news" href="${esc(a.u || '#')}" target="_blank" rel="noopener"><span>${esc(a.t)}<br><span class="vs">${esc(a.s || '')}${a.zeit ? ' · ' + dstr(a.zeit) : ''}</span></span><span>↗</span></a>`).join('') : '<p class="vs">Gerade keine Meldungen.</p>'; }).catch(() => {});
+    wireShot('onlyhair', (d, o) => {
+      const U = (d.umsaetze || []).filter(u => u.standort), Pr = (d.preise || []).filter(p => p.dienstleistung && p.preis != null), Tm = d.termine;
+      o.innerHTML = (U.length || Pr.length || (Tm && Tm.anzahl != null)) ? `<div class="vitem"><p class="vk">Gelesen – bitte prüfen</p>${U.map(u => `<div class="vrow vlog"><span>${esc(u.monat)} · ${esc(u.standort)}</span><span class="num">${chf((u.dienstleistung || 0) + (u.produkte || 0))}</span></div>`).join('')}${Pr.map(p => `<div class="vrow vlog"><span>${esc(p.standort || '?')} · ${esc(p.dienstleistung)}</span><span class="num">${chf(p.preis)}</span></div>`).join('')}${Tm && Tm.anzahl != null ? `<div class="vrow vlog"><span>Termine ${Tm.datum ? dstr(Tm.datum) : ''}</span><span class="num">${Tm.anzahl}${Tm.auslastung_prozent != null ? ' · ' + Tm.auslastung_prozent + ' %' : ''}</span></div>` : ''}<button class="vbtn" id="shok">Übernehmen</button></div>` : '<p class="vs">Nichts Passendes erkannt.</p>';
+      const ok = o.querySelector('#shok'); if (ok) ok.onclick = async () => { for (const u of U) await rec.save('onlyhair', 'umsatz', { monat: u.monat, standort: u.standort, dienstleistung: u.dienstleistung, produkte: u.produkte });
+        for (const p of Pr) { const st = STANDORTE.find(s => String(p.standort || '').toLowerCase().includes(s.toLowerCase().slice(0, 4))); if (!st) continue; const ex = preise.find(x => x.standort === st && x.dienstleistung.toLowerCase() === p.dienstleistung.toLowerCase()); await rec.save('onlyhair', 'preis', { standort: st, dienstleistung: p.dienstleistung, preis: p.preis }, ex && ex.id); }
+        if (Tm && Tm.anzahl != null) await rec.save('onlyhair', 'termine', Tm);
+        msg('Übernommen.'); onlyhair(); };
+    });
     B().querySelector('#uadd').onclick = async e => { const d = readForm(e.target.parentElement); if (!d.monat) return msg('Monat fehlt.'); await rec.save('onlyhair', 'umsatz', d); msg('Gespeichert.'); onlyhair(); };
     B().querySelector('#ucsv').onchange = async e => { const f = e.target.files[0]; if (!f) return; const rows = parseCSV(await f.text()).map(r => ({ monat: String(pick(r, ['monat', 'month', 'datum']) || '').slice(0, 7), standort: STANDORTE.find(s => String(pick(r, ['standort', 'filiale', 'salon']) || '').toLowerCase().includes(s.toLowerCase().slice(0, 4))), dienstleistung: num(pick(r, ['dienstleistung', 'service'])) || 0, produkte: num(pick(r, ['produkt', 'product', 'verkauf'])) || 0 })).filter(r => r.monat && r.standort); for (const r of rows) await rec.save('onlyhair', 'umsatz', r); msg(rows.length + ' Monatswerte importiert.'); onlyhair(); };
     B().querySelector('#ojob').onclick = async e => { const d = readForm(e.target.parentElement), o = B().querySelector('#ojobo'); o.innerHTML = '<p class="vs">JARVIS schreibt …</p>';
