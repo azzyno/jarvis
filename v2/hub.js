@@ -278,6 +278,23 @@
 
   /* =================== ONLYHAIR =================== */
   const STANDORTE = ['Shoppyland', 'Köniz', 'Münsingen', 'Thun'];
+  // Öffentliche Angaben von onlyhair.ch (Standorte & Preise, Stand Dez. 2026)
+  const FILIALEN = [
+    { k: 'Köniz', n: 'EKZ Migros Bläuacker', a: 'Bläuacker 10, 3098 Köniz', tel: '031 972 47 57', mail: 'koeniz@onlyhair.ch', h: [[1, 4, '08:00', '20:00'], [5, 5, '08:00', '21:00'], [6, 6, '07:30', '17:00']], book: 'https://www.salonkee.ch/salon/onlyhair-koeniz' },
+    { k: 'Shoppyland', n: 'EKZ Shoppyland Schönbühl', a: 'Industriestrasse 10, 3321 Schönbühl', tel: '031 859 25 33', mail: 'shoppyland@onlyhair.ch', h: [[1, 4, '09:00', '19:00'], [5, 5, '09:00', '21:00'], [6, 6, '08:00', '17:00']], book: 'https://www.salonkee.ch/salon/onlyhair-shoppyland' },
+    { k: 'Thun', n: 'EKZ Migros Oberland', a: 'Talackerstrasse 62, 3604 Thun', tel: '033 335 74 64', mail: 'thun@onlyhair.ch', h: [[1, 4, '08:00', '19:00'], [5, 5, '09:00', '21:00'], [6, 6, '07:30', '17:00']], book: 'https://salonkee.ch/salon/onlyhair-thun' },
+    { k: 'Münsingen', n: 'EKZ Migros Münsingen', a: 'Bahnhofplatz 5, 3110 Münsingen', tel: '031 533 01 01', mail: 'ohm@onlyhair.ch', h: [[1, 4, '08:00', '20:00'], [5, 5, '08:00', '21:00'], [6, 6, '08:00', '17:00']], book: 'https://www.salonkee.ch/salon/onlyhair-munsingen' },
+  ];
+  const PREISLISTE = [['Damen & Herren', [['Only Cut', 48], ['Haurbrush Plus', 31], ['Design Highlights', 49], ['Hairwash & Brushing', 46], ['Langhaarzuschlag', 19]]], ['Kids & Teens', [['bis 5 Jahre', 20], ['6–12 Jahre', 25], ['13–15 Jahre', 30], ['16–19 Jahre', 36]]]];
+  const zh = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' })); return { wd: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; };
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  function offen(f) {
+    const { wd, min } = zh(), heute = f.h.find(([a, b]) => wd >= a && wd <= b);
+    if (heute && min >= toMin(heute[2]) && min < toMin(heute[3])) { const rest = toMin(heute[3]) - min; return { ja: true, t: rest <= 60 ? `offen · schliesst in ${rest} min` : `offen bis ${heute[3]}` }; }
+    for (let i = 0; i < 8; i++) { const d = (wd + i) % 7, x = f.h.find(([a, b]) => d >= a && d <= b); if (!x) continue; if (i === 0 && min >= toMin(x[2])) continue; return { ja: false, t: `geschlossen · öffnet ${i === 0 ? 'heute' : i === 1 ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d]} ${x[2]}` }; }
+    return { ja: false, t: 'geschlossen' };
+  }
+  const hText = f => f.h.map(([a, b, o, c]) => `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][a]}${a !== b ? '–' + ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][b] : ''} ${o}–${c}`).join(' · ') + ' · So geschlossen';
   async function onlyhair() {
     if (await needLogin()) return;
     const d = await rec.list('onlyhair');
@@ -289,6 +306,12 @@
     const byM = {}; ums.forEach(u => { const k = (u.monat || '').slice(0, 7); byM[k] = byM[k] || {}; byM[k][u.standort] = byM[k][u.standort] || { dl: 0, pr: 0 }; byM[k][u.standort].dl += u.dienstleistung || 0; byM[k][u.standort].pr += u.produkte || 0; });
     const mon = Object.keys(byM).sort().slice(-6), maxT = Math.max(1, ...mon.flatMap(m => STANDORTE.map(s => byM[m][s] ? byM[m][s].dl + byM[m][s].pr : 0)));
     B().innerHTML = `${badge('GESCHÄFTSDATEN · GETRENNT VON PRIVAT', '#5fcf8f')} ${VERB}
+      <p class="vk" style="margin-top:10px">Filialen ${LIVE} <span class="vs" style="letter-spacing:0;text-transform:none">· Angaben von onlyhair.ch</span></p>
+      <div class="fil">${FILIALEN.map(f => { const o = offen(f); return `<div class="fc"><div class="fh"><b>${f.k}</b><span class="${o.ja ? 'op' : 'cl'}"><i></i>${o.t}</span></div><p class="vs">${f.n}<br>${f.a}</p><p class="vs hrs">${hText(f)}</p>
+        <div class="fa"><a href="tel:${f.tel.replace(/\s/g, '')}">☎ ${f.tel}</a><a href="mailto:${f.mail}">✉︎ E-Mail</a><a href="${f.book}" target="_blank" rel="noopener">Salonkee ↗</a><a href="https://maps.apple.com/?q=${encodeURIComponent('Onlyhair ' + f.a)}" target="_blank" rel="noopener">Karte ↗</a><button class="vlink" data-3d="${esc(f.a)}">3D</button></div></div>`; }).join('')}</div>
+      <details class="vadd"><summary>Offizielle Preisliste (onlyhair.ch · alle Filialen gleich)</summary>${PREISLISTE.map(([g, L]) => `<p class="vk" style="margin-top:8px">${g}</p>${L.map(([n, p]) => `<div class="vrow vlog"><span>${n}</span><span class="num">${chf(p)}</span></div>`).join('')}`).join('')}<p class="vs">Rabatt 10 % für Lernende & Studierende · Erwachsenentarif ab 20 Jahren · inkl. MwSt.</p><p class="warn">Hinweis: Auf der Website steht „Haurbrush Plus“ – vermutlich ein Tippfehler.</p>
+        <button class="vbtn alt" id="oref">Als Referenzpreise für alle 4 Filialen übernehmen</button></details>
+      <p class="vs">Social: <a href="https://www.instagram.com/onlyhairstylingclub/" target="_blank" rel="noopener">Instagram ↗</a> · <a href="https://www.facebook.com/onlyhairstylingclub" target="_blank" rel="noopener">Facebook ↗</a> · <a href="https://onlyhair.ch" target="_blank" rel="noopener">onlyhair.ch ↗</a></p>
       ${SHOT('Screenshot aus Salonkee übernehmen', 'Umsätze, Preise oder Tagesauslastung werden ausgelesen – Sie bestätigen. (Salonkee hat keine offene Schnittstelle.)')}
       <div class="kpi">${STANDORTE.map(s => `<div><small>${s}${s === 'Shoppyland' ? ' · Referenz' : ''}</small><b style="font-size:16px">${preise.filter(p => p.standort === s).length} Preise</b></div>`).join('')}</div>
       <p class="vk" style="margin-top:12px">Preisabweichungen zu Shoppyland</p>
@@ -309,6 +332,10 @@
       msg(rows.length + ' Preise importiert.'); onlyhair(); };
     B().querySelector('#ocsv').onchange = async e => { const f = e.target.files[0]; if (f) importPreise(await f.text()); };
     B().querySelector('#oimp').onclick = () => { const t = B().querySelector('#otxt').value.trim(); if (t) importPreise(t); };
+    B().querySelectorAll('[data-3d]').forEach(b => b.onclick = () => { el.classList.remove('on'); window.CITY3D && CITY3D.open({ ort: b.dataset['3d'] }).catch(() => {}); });
+    B().querySelector('#oref').onclick = async () => { if (!confirm('Offizielle Website-Preise für alle 4 Filialen als Referenz speichern? Bestehende gleichnamige Einträge werden ersetzt.')) return;
+      for (const st of STANDORTE) for (const [, L] of PREISLISTE) for (const [n, pr] of L) { const ex = preise.find(x => x.standort === st && x.dienstleistung.toLowerCase() === n.toLowerCase()); await rec.save('onlyhair', 'preis', { standort: st, dienstleistung: n, preis: pr, quelle: 'onlyhair.ch' }, ex && ex.id); }
+      msg('Preise übernommen.'); onlyhair(); };
     fetch(API + 'search?q=' + encodeURIComponent('Coiffeur Schweiz')).then(r => r.json()).then(d => { const box = B().querySelector('#onews'); if (!box) return; const L = (d.artikel || []).slice(0, 6); box.innerHTML = L.length ? L.map(a => `<a class="vrow vlog news" href="${esc(a.u || '#')}" target="_blank" rel="noopener"><span>${esc(a.t)}<br><span class="vs">${esc(a.s || '')}${a.zeit ? ' · ' + dstr(a.zeit) : ''}</span></span><span>↗</span></a>`).join('') : '<p class="vs">Gerade keine Meldungen.</p>'; }).catch(() => {});
     wireShot('onlyhair', (d, o) => {
       const U = (d.umsaetze || []).filter(u => u.standort), Pr = (d.preise || []).filter(p => p.dienstleistung && p.preis != null), Tm = d.termine;

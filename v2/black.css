@@ -238,3 +238,14 @@ body.sky:not(.inworld) #hud{display:none}
 #hub .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 #hub .chipq{padding:7px 11px!important;border-radius:999px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;color:#e9e3d6!important;font-size:12px!important}
 #hub .news{text-decoration:none;color:#ece6da;align-items:flex-start;gap:10px}
+#hub .fil{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+@media (min-width:560px){#hub .fil{grid-template-columns:1fr 1fr}}
+#hub .fc{padding:12px 13px;border-radius:16px;background:linear-gradient(160deg,#16191f,#0c0e12);border:1px solid rgba(255,255,255,.06)}
+#hub .fh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#hub .fh b{font:400 22px/1 'Instrument Serif',serif;color:#f4efe6}
+#hub .fh span{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:#aab}
+#hub .fh span i{width:6px;height:6px;border-radius:50%;background:#777}
+#hub .fh .op{color:#9fdcb5}#hub .fh .op i{background:#5fcf8f;box-shadow:0 0 8px #5fcf8f}
+#hub .fc .vs{margin:6px 0 0}#hub .fc .hrs{font-size:11px;color:#8d93a0}
+#hub .fa{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#hub .fa a,#hub .fa button{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#e7c98d;font-size:11.5px;text-decoration:none}
