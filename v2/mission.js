@@ -233,8 +233,9 @@
     try { await call('notaus', { an: on }); say(on ? 'Not-Aus aktiv. Alles gestoppt.' : 'Not-Aus aufgehoben.'); load(); } catch (e) { say(e.message); }
   };
 
-  function open(t) {
+  function open(t, agent) {
     if (t) { tab = t; syncTabs(); }
+    sel = agent || (t === 'agt' ? sel : null);
     el.classList.add('on'); document.body.classList.add('inmc');
     load().then(layout); layout(); if (!raf) raf = requestAnimationFrame(draw);
     clearInterval(timer); timer = setInterval(() => !document.hidden && load(), 30000);

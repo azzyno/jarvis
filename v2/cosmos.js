@@ -401,7 +401,7 @@
   function loop(now) {
     if (!active) return;
     raf = requestAnimationFrame(loop);
-    if (document.hidden) return;
+    if (document.hidden || window.BLACK_HOLD) return;
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     sunMat.uniforms.t.value = t; disk.material.uniforms.t.value = t;
     sun.rotation.y += dt * .03; dust.rotation.y -= dt * .006; disk.rotation.z += dt * .004;

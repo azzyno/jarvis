@@ -43,7 +43,8 @@
   const msg = t => { const m = el.querySelector('#vmsg'); m.textContent = t || ''; if (t) setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 6000); };
   el.querySelector('.vclose').onclick = close;
   el.querySelectorAll('.vtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; el.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x === b)); render(); });
-  function open() { el.classList.add('on'); render(); }
+  function open(t) {
+    if (typeof t === 'string' && ['brief', 'mem', 'con', 'log'].includes(t)) { tab = t; el.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); } el.classList.add('on'); render(); }
   function close() { el.classList.remove('on'); }
 
   async function render() {
