@@ -125,3 +125,10 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 | APOLLO Streaming-Daten | nicht verbunden (nur öffentliche Recherche) |
 | Model Router (OpenAI, Claude, Grok) | geplant – nur Gemini konfiguriert |
 | Neue Startsequenz / Energiekern / adaptive Räume | geplant (Stufe 2) |
+
+## BLACK INTELLIGENCE · Stufe 2 – neues Design (Produktion `index.html`)
+- Neue Bühne: Startsequenz (Lichtpartikel → Kern), Kurzstart innerhalb 6 h, Begrüssung nach Uhrzeit (Stimme nach erster Berührung).
+- Lebendiger Kern (Three.js): Zustände Hört zu / Analysiert / Spricht / Warnung / Freigabe / Erledigt – Eigenrotation dekorativ.
+- Raum-Rad mit 15 Räumen; geografische Sprachbefehle öffnen automatisch die Welt (adaptive Oberfläche).
+- Alle Fenster (Tresor, Zentralen, Mission Control, Blätter, 3D) im neuen Obsidian-Stil.
+- Vorherige Version gesichert als `omega.html`.
