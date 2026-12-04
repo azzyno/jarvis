@@ -72,7 +72,7 @@
       if (!window.Cesium) { loadCss(BASE + 'Widgets/widgets.css'); await loadScript(BASE + 'Cesium.js'); }
       const C = window.Cesium;
       let google = null;
-      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:window.GFX?GFX.p.sse:(mobile?12:8),cacheBytes:(mobile?128:512)*1024*1024}); } catch(e) { console.warn('Google 3D unavailable; using public map data'); }
+      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:window.GFX?GFX.p.sse:(mobile?12:8),cacheBytes:(window.GFX?Math.min(GFX.p.cache,GFX.mobile?96:4096):(mobile?128:512))*1024*1024}); } catch(e) { console.warn('Google 3D unavailable; using public map data'); }
       source = google ? 'Google 3D' : 'swisstopo';
       try { viewer = new C.Viewer('c3v', {
         showRenderLoopErrors: false, globe: google ? false : new C.Globe(C.Ellipsoid.WGS84), baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
@@ -90,7 +90,7 @@
         worldImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maximumLevel:18,credit:'Esri, Maxar, Earthstar Geographics'}));
         swissImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',maximumLevel:19,rectangle:C.Rectangle.fromDegrees(5.8,45.7,10.6,47.95),credit:'© swisstopo'}));
         try { swissTerrain = await deadline(C.CesiumTerrainProvider.fromUrl(CH+'terrain.3d/v1/')); viewer.terrainProvider = swissTerrain; } catch(e) { console.warn('Swiss terrain unavailable'); }
-        try { tileset = await deadline(C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:window.GFX?GFX.p.sseSwiss:(mobile?18:10),cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'})); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
+        try { tileset = await deadline(C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:window.GFX?GFX.p.sseSwiss:(mobile?18:10),cacheBytes:(window.GFX?Math.min(GFX.p.cache,GFX.mobile?80:4096):(mobile?96:384))*1024*1024,credit:'© swisstopo'})); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
       }
       if(tileset) tileset.tileFailed.addEventListener(() => msg('Einige 3D-Kacheln fehlen – Karte bleibt verfügbar.'));
       if(window.GFX){ GFX.apply(viewer, tileset, !!google); GFX.on(()=>GFX.apply(viewer, tileset, source==='Google 3D')); }

@@ -50,6 +50,8 @@
   ];
 
   /* ---------- Oberfläche ---------- */
+  const bg = document.createElement('div'); bg.id = 'skBg'; document.body.appendChild(bg);
+  const aerial = () => { if (window.AERIAL && !AERIAL.map) AERIAL.start(bg); };
   const ui = document.createElement('section'); ui.id = 'skyUI';
   ui.innerHTML = `
     <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>3D WELT</span></div></header>
@@ -70,12 +72,13 @@
   let entered = false, C = null, V = null, ok3d = false;
   function world(after) {
     if (ok3d) { stopOrbit(); V.useDefaultRenderLoop = false; $('#city3d').classList.remove('on'); }
-    window.BLACK_HOLD = false; B.classList.add('inworld'); B.classList.remove('onstage');
+    window.BLACK_HOLD = false; B.classList.add('inworld'); B.classList.remove('onstage'); window.AERIAL && AERIAL.pause(true);
     if (!entered) { entered = true; if(window.COSMOS&&!mobile){COSMOS.enter();after&&setTimeout(after,4600);}else{window.APP?.open();after&&setTimeout(after,200);} }
     else { window.APP && APP.open(); after && setTimeout(after, 250); }
   }
   function stage() {
-    if (!ok3d) { if(mobile){B.classList.remove('inworld','sky-off','open','cosmos');B.classList.add('onstage','sky','sk-ready','mobile-fast');window.BLACK_HOLD=true;}return; }
+    window.AERIAL && AERIAL.pause(false);
+    if (!ok3d) { if(mobile||window.AERIAL?.map){B.classList.remove('inworld','sky-off','open','cosmos');B.classList.add('onstage','sky','sk-ready',mobile?'mobile-fast':'sk-loading');window.BLACK_HOLD=true;}return; }
     B.classList.remove('inworld'); B.classList.add('onstage'); window.BLACK_HOLD = true;
     $('#city3d').classList.add('on'); V.useDefaultRenderLoop = true; home();
   }
@@ -249,14 +252,14 @@
   async function start() {
     B.classList.add('onstage'); clock();
     if(mobile && new URLSearchParams(location.search).get('full3d')!=='1'){
-      B.classList.add('mobile-fast','sk-ready','sk-calm');B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
+      B.classList.add('mobile-fast','sk-ready','sk-calm');aerial();B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
       $('#skLive span').textContent='MOBIL · PERFORMANCE';
       const hero=$('#skHero');const fit=()=>pane.style.setProperty('--jv-grid-top',Math.ceil(hero.getBoundingClientRect().bottom+12)+'px');fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(hero);window.addEventListener('resize',fit);pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
       pane.addEventListener('click',e=>{const b=e.target.closest('.sk-p');if(b)ROOMS[+b.dataset.i]?.go();});data();setInterval(()=>{if(!document.hidden)data()},120000);return;
     }
     step('Verbinde mit der 3D-Welt …', .15);
     /* Keine blockierende Startanimation: nach 1.4 s sind Sprache und Räume bedienbar, 3D lädt im Hintergrund weiter */
-    const softT = setTimeout(() => { if (ok3d) return; gridPanels(); B.classList.add('sk-ready', 'sk-loading'); $('#skIntro').classList.add('gone'); $('#skSub').textContent = 'System bereit · 3D-Welt lädt im Hintergrund …'; clock(); data(); }, 1400);
+    const softT = setTimeout(() => { if (ok3d) return; gridPanels(); aerial(); B.classList.add('sk-ready', 'sk-loading'); $('#skIntro').classList.add('gone'); $('#skSub').textContent = 'System bereit · 3D-Welt lädt im Hintergrund …'; clock(); data(); }, 1400);
     try {
       if (!window.CITY3D) throw new Error('3D-Modul fehlt');
       const t = setTimeout(() => step('Lade geografische 3D-Daten …', .45), 1500);
@@ -267,7 +270,7 @@
       ground = await elev(HOME.lat, HOME.lon); homeCenter = center = C.Cartesian3.fromDegrees(HOME.lon, HOME.lat, ground + 40);
       CITY3D.setHome(true); CITY3D.setHere(HOME.lon, HOME.lat, ground); CITY3D.live();
       ['pointerdown', 'wheel', 'touchstart'].forEach(e => V.canvas.addEventListener(e, userTouch, { passive: true }));
-      B.classList.remove('sk-loading'); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V);
+      B.classList.remove('sk-loading'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V);
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       /* Anflug: Erde aus dem All (echter Sonnenstand) → Schweiz → über die Alpen (Jungfrau) → Bern */
@@ -286,7 +289,7 @@
       console.warn('JARVIS 3D aus:', e && e.message); ok3d = false; B.classList.remove('sky'); B.classList.add('sky-off');
       step('3D nicht verfügbar – starte die Erde …', 1);
       try { $('#city3d').classList.remove('on'); } catch (er) {}
-      setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); world(); }, 700);
+      setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); if (window.AERIAL && window.maplibregl) { gridPanels(); aerial(); B.classList.add('sk-loading'); B.classList.remove('sky-off'); B.classList.add('sky'); $('#skSub').textContent = 'Luftbild Bern · ' + AERIAL.quelle; } else world(); }, 700);
     }
   }
   start();
