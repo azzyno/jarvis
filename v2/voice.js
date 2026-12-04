@@ -15,7 +15,7 @@
   const silentPCM=new Uint8Array(1644),silentView=new DataView(silentPCM.buffer); for(const [at,str] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let i=0;i<str.length;i++)silentPCM[at+i]=str.charCodeAt(i); silentView.setUint32(4,1636,true);silentView.setUint32(16,16,true);silentView.setUint16(20,1,true);silentView.setUint16(22,1,true);silentView.setUint32(24,8000,true);silentView.setUint32(28,16000,true);silentView.setUint16(32,2,true);silentView.setUint16(34,16,true);silentView.setUint32(40,1600,true);
   const SILENT='data:audio/wav;base64,'+btoa(String.fromCharCode(...silentPCM));
   let lastText='',lastBlob=null,voiceRequest=null;
-  const replay=document.createElement('button');replay.id='jvReplay';replay.type='button';replay.textContent='▶ Stimme testen';replay.setAttribute('aria-label','JARVIS Stimme testen oder letzte Antwort anhören');document.body.appendChild(replay);
+  const replay=document.createElement('button');replay.id='jvReplay';replay.type='button';replay.textContent='▶ Stimme testen';replay.setAttribute('aria-label','JARVIS Stimme testen oder letzte Antwort anhören');replay.hidden=true;document.body.appendChild(replay);   // nur sichtbar, wenn Safari den Ton blockiert hat
   let unlocked = false, nativeUtterance = null, recognition = null, networkVoice = null, nativeDone = null;
   const timedFetch = async (url,opts={},ms=8000) => { const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(url,{...opts,signal:ac.signal});}finally{clearTimeout(t);} };
   const isMobile = /iPhone|iPad|Android/.test(navigator.userAgent)||matchMedia('(max-width:700px)').matches;
@@ -37,7 +37,7 @@
   }
   async function speak(text,id,preferGesture=false) {
     if(!text||id!==turn)return;
-    say(text);lastText=text;lastBlob=null;replay.textContent='Stimme lädt …';replay.disabled=true;
+    say(text);lastText=text;lastBlob=null;replay.hidden=true;replay.disabled=true;
     if(rec&&rec.state!=='inactive'){state='speaking';try{rec.stop()}catch{}}closeMic();set('speaking');
     let spoken=false,reason='';
     try{
@@ -50,13 +50,13 @@
       }
       if(id===turn&&!spoken&&!preferGesture&&!lastBlob)spoken=await nativeSpeak(text);
     }catch(e){reason=e.name==='AbortError'?'Sprachserver antwortet zu langsam':e.message;if(id===turn&&!lastBlob)spoken=await nativeSpeak(text);}
-    finally{if(id===turn){replay.disabled=false;replay.textContent=lastBlob?'▶ Antwort anhören':'▶ Stimme testen';if(!spoken){set('idle',reason||'Tippen Sie auf Stimme testen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
+    finally{if(id===turn){replay.disabled=false;replay.textContent='▶ Antwort anhören';replay.hidden=!!spoken;if(!spoken){set('idle',reason||'Ton blockiert – „Antwort anhören“ tippen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
   }
   replay.addEventListener('click',()=>{
     const blob=lastBlob,text=lastText||'Guten Tag, Boss. JARVIS ist bereit.';
     stopAll();
     const id=++turn;
-    if(blob){say(text);set('speaking');replay.disabled=true;play(blob).then(ok=>{if(id!==turn)return;replay.disabled=false;set('idle',ok?'Bereit':'Safari blockiert Audio – Ton prüfen');});}
+    if(blob){say(text);set('speaking');replay.disabled=true;play(blob).then(ok=>{if(id!==turn)return;replay.disabled=false;replay.hidden=!!ok;set('idle',ok?'Bereit':'Safari blockiert Audio – Ton prüfen');});}
     else{unlock();speak(text,id,true);}
   });
 
@@ -169,7 +169,7 @@
   }
   function afterTurn() { if (hands) { set('listening'); setTimeout(() => { if (hands && state === 'listening') listen(); }, 350); } }
   function setHands(on) { hands = on; try { localStorage.setItem('jv-hands', on ? '1' : '0'); } catch (e) {} }
-  function stopAll() { turn++; if(voiceRequest){voiceRequest.abort();voiceRequest=null;} replay.disabled=false;replay.textContent=lastBlob?'▶ Antwort anhören':'▶ Stimme testen';cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
+  function stopAll() { turn++; if(voiceRequest){voiceRequest.abort();voiceRequest=null;} replay.disabled=false;replay.hidden=true;cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
 
   $('#mic').addEventListener('click', () => {
     unlock();
