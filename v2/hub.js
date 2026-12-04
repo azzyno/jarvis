@@ -1,7 +1,7 @@
 /* JARVIS OMEGA · Zentralen: Kurdistan · Finanzen · Fahrzeuge · Onlyhair
    Keine erfundenen Daten: Live-Quellen sind gekennzeichnet, alles Private kommt aus Ihren eigenen Einträgen oder Importen. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const chf = n => n == null || isNaN(n) ? '–' : 'CHF ' + Number(n).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num = v => { const n = parseFloat(String(v ?? '').replace(/['’\s]/g, '').replace(',', '.')); return isNaN(n) ? null : n; };
