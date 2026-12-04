@@ -131,7 +131,7 @@
   const s2w = (p, out) => (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates)(V.scene, p, out);
   const wa = {}, tv = {};
   function panelFrame(t) {
-    if (!panels.length) return;
+    if (!panels.length || B.classList.contains('sk-dock')) return;
     const cam = V.camera, cp = cam.positionWC, dir = cam.directionWC, H = innerHeight, far = mode === 'room' && room && room.r.fly;
     const MAXV = window.GFX ? GFX.p.panels : (mobile ? 6 : 8); const heroB = (panelFrame.hb && t - panelFrame.ht < 1) ? panelFrame.hb : (panelFrame.ht = t, panelFrame.hb = ($('#skHero').getBoundingClientRect().bottom || 0) + 6);
     panels.forEach(P => { P.dd = C.Cartesian3.distance(P.base, cp); });
@@ -251,7 +251,8 @@
   /* ---------- Start ---------- */
   async function start() {
     B.classList.add('onstage'); clock();
-    if(mobile && new URLSearchParams(location.search).get('full3d')!=='1'){
+    const qs=new URLSearchParams(location.search);
+    if(mobile && qs.get('full3d')!=='1' && (qs.get('lite')==='1' || location.hostname!=='azzyno.github.io')){
       B.classList.add('mobile-fast','sk-ready','sk-calm');aerial();B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
       $('#skLive span').textContent='MOBIL · PERFORMANCE';
       const hero=$('#skHero');const fit=()=>pane.style.setProperty('--jv-grid-top',Math.ceil(hero.getBoundingClientRect().bottom+12)+'px');fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(hero);window.addEventListener('resize',fit);pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
@@ -270,7 +271,7 @@
       ground = await elev(HOME.lat, HOME.lon); homeCenter = center = C.Cartesian3.fromDegrees(HOME.lon, HOME.lat, ground + 40);
       CITY3D.setHome(true); CITY3D.setHere(HOME.lon, HOME.lat, ground); CITY3D.live();
       ['pointerdown', 'wheel', 'touchstart'].forEach(e => V.canvas.addEventListener(e, userTouch, { passive: true }));
-      B.classList.remove('sk-loading'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V);
+      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V);
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       /* Anflug: Erde aus dem All (echter Sonnenstand) → Schweiz → über die Alpen (Jungfrau) → Bern */
