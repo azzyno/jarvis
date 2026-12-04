@@ -4,15 +4,16 @@
 (() => {
   const KEY = 'jv_gfx';
   const MODES = {
-    CINEMATIC:   { name: 'Cinematic',   sse: 6,  sseSwiss: 8,  dpr: 2,   msaa: 4, fog: true,  planes: 60, panels: 8, sats: 400, trails: true,  intro: 11, fps: 0 },
-    BALANCED:    { name: 'Balanced',    sse: 12, sseSwiss: 16, dpr: 1.5, msaa: 2, fog: true,  planes: 30, panels: 6, sats: 160, trails: true,  intro: 8,  fps: 0 },
-    PERFORMANCE: { name: 'Performance', sse: 24, sseSwiss: 28, dpr: 1,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40,  trails: false, intro: 4,  fps: 30 },
+    CINEMATIC:   { name: 'Cinematic',   sse: 6,  sseSwiss: 8,  dpr: 2,   msaa: 4, fog: true,  planes: 60, panels: 8, sats: 400, cache: 512, trails: true,  intro: 11, fps: 0 },
+    BALANCED:    { name: 'Balanced',    sse: 12, sseSwiss: 16, dpr: 1.5, msaa: 2, fog: true,  planes: 30, panels: 6, sats: 160, cache: 192, trails: true,  intro: 8,  fps: 0 },
+    PERFORMANCE: { name: 'Performance', sse: 24, sseSwiss: 28, dpr: 1,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40, cache: 80,  trails: false, intro: 4,  fps: 30 },
   };
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   function detect() {
     const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 4;
     const save = navigator.connection && navigator.connection.saveData;
     if (save || mem <= 2 || cores <= 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return 'PERFORMANCE';
+    if (/iPhone|iPod/.test(navigator.userAgent)) return 'PERFORMANCE';   // iPhone: Safari beendet Seiten mit zu viel Grafikspeicher
     if (mobile) return 'BALANCED';
     return cores >= 8 && mem >= 8 ? 'CINEMATIC' : 'BALANCED';
   }
