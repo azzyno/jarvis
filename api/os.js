@@ -11,7 +11,9 @@ import { makeAgents, SCHEMA as AG_SCHEMA } from './_agents.js';
 import { COMMAND_SCHEMA, withLease, setupAllowed, watchConfig, watchDue, trafficResult, saxoSnapshot } from './_command.js';
 
 const E = process.env;
-const DBURL = E.POSTGRES_URL || E.DATABASE_URL || E.POSTGRES_URL_NON_POOLING || E.POSTGRES_PRISMA_URL || '';
+const PREVIEW = E.VERCEL_ENV === 'preview';
+// Preview may never inherit or mutate the production database.
+const DBURL = PREVIEW ? (E.JARVIS_STAGING_DB_URL || '') : (E.POSTGRES_URL || E.DATABASE_URL || E.POSTGRES_URL_NON_POOLING || E.POSTGRES_PRISMA_URL || '');
 const RP_ID = E.RP_ID || 'azzyno.github.io';
 const ORIGIN = E.RP_ORIGIN || 'https://azzyno.github.io';
 const KATEGORIEN = ['Beruf', 'Onlyhair', 'Musik', 'Fahrzeuge', 'Wohnung', 'Finanzen', 'Verträge', 'Projekte', 'Kurdistan', 'Einkauf', 'Geräte', 'Termine', 'Gesundheit', 'Personen', 'Ziele', 'Sonstiges'];
@@ -274,6 +276,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   const a = String((req.query && req.query.a) || '');
+  if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
     const out = { datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY };
