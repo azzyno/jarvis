@@ -147,3 +147,10 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 - Added public Swiss building models, terrain and aerial imagery. No ion credential required on preview. Explicit 2D aerial fallback when WebGL/3D fails; source label distinguishes 3D from raster. Original ion integration retained on the existing allowed GitHub Pages host.
 - Main preview frontend routes to its own API. Private OS rejects shared database credentials in preview unless a separate JARVIS_STAGING_DB_URL is configured. Do not use production data to test the preview.
 - Rendering on real iOS hardware, production passkeys and external live services remain to be verified. No live trades or changes to production.
+
+
+### Live-Update (04.12.2026)
+- Geschützte Vercel-Vorschau: vorhandene Gemini-, TomTom- und Windy-Konfigurationen aktiviert. Keine neue kostenpflichtige Integration angelegt.
+- Offizielle Schweizer Adresssuche, Routenrate begrenzt pro Instanz, Quellenanzeige und freier Verkehrsvergleich ergänzt.
+- Live Intelligence: öffentliches Lage-Briefing vorlesen, Systemprüfung mit tatsächlichen lesenden Abrufen. Private Datenbank, Passkey und OAuth weiterhin getrennte Freigabeschritte.
+- Mission-Takt nur auf main; HTTP-Fehler dürfen nicht als erfolgreiche Takt-Ausführung gelten. Kein zweiter Worker gestartet.

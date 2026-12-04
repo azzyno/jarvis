@@ -3,14 +3,31 @@
 // Links für Apple Karten und Google Maps (dort mit Live-Verkehr).
 import { cors, getJson, geocode, forecast } from './_geo.js';
 
+// Prefer official building-address search for street addresses; keep worldwide place lookup.
+async function locate(query) {
+  const q=String(query||'').trim().slice(0,120);
+  if (/\d/.test(q)) {
+    try {const d=await getJson('https://api3.geo.admin.ch/rest/services/ech/SearchServer?type=locations&origins=address&limit=3&searchText='+encodeURIComponent(q),5000); const a=d.results?.[0]?.attrs;
+      if(a&&Number.isFinite(+a.lat)&&Number.isFinite(+a.lon)&&+a.lat>=45.7&&+a.lat<=48&&+a.lon>=5.8&&+a.lon<=10.7) return {name:String(a.label||q).replace(/<[^>]*>/g,''),lat:+a.lat,lon:+a.lon,quelle:'swisstopo Adresssuche'};
+    } catch(e) {}
+    throw new Error('Adresse nicht eindeutig gefunden. Bitte vollständige Schweizer Adresse oder Ort eingeben.');
+  }
+  return geocode(q);
+}
+const hits=new Map();
+function permit(req){const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim(),now=Date.now();if(hits.size>1500)for(const [k,v] of hits)if(v.until<now)hits.delete(k);if(hits.size>3000)return false;let v=hits.get(ip);if(!v||v.until<now){v={n:0,until:now+60000};hits.set(ip,v);}return ++v.n<=12;}
+
 export default async function handler(req, res) {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
+  res.setHeader('Cache-Control','private, no-store');
+  if(req.method!=='GET')return res.status(405).json({error:'Methode nicht erlaubt'});
+  if(!permit(req))return res.status(429).json({error:'Zu viele Routenanfragen. Bitte kurz warten.'});
   const to = String(req.query.to || '').trim().slice(0, 120); if (!to) return res.status(400).json({ error: 'Ziel fehlt' });
   try {
-    const ziel = await geocode(to);
+    const ziel = await locate(to);
     let start;
-    if (req.query.from) start = await geocode(String(req.query.from));
+    if (req.query.from) start = await locate(String(req.query.from));
     else if (req.query.lat != null && req.query.lon != null) {
       const lat = Number(req.query.lat), lon = Number(req.query.lon);
       if (!String(req.query.lat).trim() || !String(req.query.lon).trim() || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return res.status(400).json({ error: 'Ungültiger Startort' });
@@ -27,6 +44,7 @@ export default async function handler(req, res) {
             const r = (j.routes || []).filter(x => Number.isFinite(x.summary?.travelTimeInSeconds)).map(x => ({
               minuten_mit_verkehr: Math.round(x.summary.travelTimeInSeconds / 60),
               stau_minuten: Number.isFinite(x.summary.trafficDelayInSeconds) ? Math.round(x.summary.trafficDelayInSeconds / 60) : null,
+              minuten_freier_verkehr: Number.isFinite(x.summary.noTrafficTravelTimeInSeconds)?Math.round(x.summary.noTrafficTravelTimeInSeconds/60):null,
               km: Math.round(x.summary.lengthInMeters / 100) / 10,
               ankunft: x.summary.arrivalTime, quelle: 'TomTom Live-Verkehr',
               linie: (x.legs || []).flatMap(l => (l.points || []).map(p => [p.longitude, p.latitude]))
@@ -57,5 +75,5 @@ export default async function handler(req, res) {
       },
       quellen: 'OSRM (Strecke), ' + (out.verkehr ? 'TomTom (Live-Verkehr), ' : '') + 'transport.opendata.ch (ÖV live), Open-Meteo (Wetter)',
     });
-  } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  } catch (e) { return res.status(502).json({ error: 'Start oder Ziel konnte nicht zuverlässig aufgelöst werden. Bitte Ort oder vollständige Schweizer Adresse prüfen.' }); }
 }
