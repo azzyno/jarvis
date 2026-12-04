@@ -1,30 +1,23 @@
-name: OMEGA verified import
+name: OMEGA command checks
 on:
   push:
     branches: [omega-command]
-    paths: ['.github/workflows/omega-import.yml']
+  pull_request:
+    branches: [main]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  import:
-    if: github.repository == 'azzyno/jarvis' && github.ref == 'refs/heads/omega-command'
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: omega-command
-      - name: Verify and import exact release files
-        shell: bash
+          persist-credentials: false
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check JavaScript and run isolated tests
         run: |
-          set -euo pipefail
-          test "$(git branch --show-current)" = omega-command
-          printf '%s\n' 'a32bf6f24775db22ac33ce37257c7102bcf98475fc6ba1b80a61710f990d1b1c  Neu JARVIS-OMEGA-COMMAND.zip' | sha256sum -c -
-          unzip -o 'Neu JARVIS-OMEGA-COMMAND.zip' .gitignore COMMAND-SETUP.md NEXT-SETUP.md STATUS.md api/_agents.js api/_command.js api/_live.js api/chat.js api/os.js api/route.js api/saxo-token.js bi.html index.html omega.html omega.js package.json tests/command.test.js tests/live.test.js v2/city3d.js v2/command.js v2/live.css v2/live.js v2/skyline.js v2/vault.js worker/.env.example worker/Dockerfile worker/compose.yaml worker/runner.js
-          git add -- .gitignore COMMAND-SETUP.md NEXT-SETUP.md STATUS.md api/_agents.js api/_command.js api/_live.js api/chat.js api/os.js api/route.js api/saxo-token.js bi.html index.html omega.html omega.js package.json tests/command.test.js tests/live.test.js v2/city3d.js v2/command.js v2/live.css v2/live.js v2/skyline.js v2/vault.js worker/Dockerfile worker/compose.yaml worker/runner.js
-          git add -f -- worker/.env.example
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git diff --cached --quiet; then echo 'Already imported'; exit 0; fi
-          git commit -m 'Import verified JARVIS OMEGA COMMAND release'
-          git push origin HEAD:refs/heads/omega-command
+          node --version
+          find api v2 worker tests -name '*.js' -type f -print0 | xargs -0 -n 1 node --check
+          npm test
