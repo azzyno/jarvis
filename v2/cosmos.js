@@ -5,6 +5,7 @@
   const T = window.THREE; if (!T) return;
   const $ = s => document.querySelector(s);
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
+  if(mobile && new URLSearchParams(location.search).get('full3d')!=='1')return; // no second WebGL renderer on mobile startup
   const cv = $('#cosmos');
   let R;
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: !mobile, powerPreference: 'high-performance' }); } catch (e) { document.body.classList.remove('cosmos'); return; }
