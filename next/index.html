@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="JARVIS Black Intelligence – privates Betriebssystem">
+<title>JARVIS · BLACK INTELLIGENCE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="v2/app.css?v=20261204-3d3">
+<link rel="stylesheet" href="v2/black.css?v=20261205-omega2">
+<link rel="stylesheet" href="v2/live.css?v=2">
+</head>
+<body class="stage cosmos dark black sky onstage">
+<canvas id="cosmos"></canvas>
+<div id="cosmoUI">
+  <div class="cg1" id="cg1">Guten Abend,</div><div class="cg2">Boss.</div>
+  <div class="cg3">Berühren Sie die Erde.</div>
+</div>
+<div id="etag"><i></i></div>
+<button id="vaultBtn" aria-label="Mit Face ID anmelden"><svg viewBox="0 0 24 24"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4.5h-1M9.5 16.5c1.4 1 3.6 1 5 0"/></svg><span>Face ID</span></button>
+<div id="pcard"></div>
+<div id="flash"></div>
+<div id="sky"><i></i><i></i><i></i></div>
+<div id="orbit"><div id="globe"></div></div>
+<div id="halo"></div>
+
+<header id="mark">J A R V I S</header>
+<div id="hint"><span>Berühren</span></div>
+
+<section id="hud">
+  <div id="hello" class="rv" style="--d:0">
+    <div class="hl1" id="hl1">Guten Abend,</div>
+    <div class="hl2">Boss.</div>
+    <div class="hl3" id="hl3">Bern</div>
+  </div>
+  <div id="chips">
+    <button class="chip rv" style="--d:1" data-k="wx"><small>Bern</small><b id="cWx">–</b></button>
+    <button class="chip rv" style="--d:2" data-k="fl"><small>Über Ihnen</small><b id="cFl">–</b></button>
+    <button class="chip rv" style="--d:3" data-k="eq"><small>Erdbeben 24 h</small><b id="cEq">–</b></button>
+    <button class="chip rv" style="--d:4" data-k="mk"><small>SMI</small><b id="cMk">–</b></button>
+  </div>
+  <nav id="dock" class="rv" style="--d:5">
+    <button data-a="lage"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span>Weltlage</span></button>
+    <button data-a="flights"><svg viewBox="0 0 24 24"><path d="M10.5 3.5c.8-.8 2.2-.8 3 0v6l7 4v2l-7-2v4l2 1.5V21l-3.5-1L8.5 21v-2l2-1.5v-4l-7 2v-2l7-4z"/></svg><span>Flüge</span></button>
+    <button data-a="cams"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Kameras</span></button>
+    <button data-a="wx"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span>Wetter</span></button>
+    <button data-a="mk"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8M15 7h5v5"/></svg><span>Märkte</span></button>
+    <button data-a="classic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Mehr</span></button>
+  </nav>
+  <div id="talk" class="rv" style="--d:6">
+    <form id="ask"><input id="q" placeholder="Was wünschen Sie, Boss?" autocomplete="off" enterkeyhint="send"><button aria-label="Senden">→</button></form>
+    <button id="mic" aria-label="Sprechen"><canvas id="wave" width="120" height="120"></canvas><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+  <div id="cap" class="rv" style="--d:7"><em id="capS">Tippen Sie aufs Mikrofon oder schreiben Sie.</em><p id="capT"></p></div>
+</section>
+
+<aside id="sheet"><div class="sh-top"><button id="shX" aria-label="Schliessen">✕</button><i class="grip"></i></div><div id="shB"></div></aside>
+<div id="toast"></div>
+<button id="b3d" aria-label="In 3D ansehen">3D</button>
+
+<script src="lib/three/three.min.js"></script>
+<script src="lib/three/CopyShader.js"></script><script src="lib/three/LuminosityHighPassShader.js"></script><script src="lib/three/EffectComposer.js"></script><script src="lib/three/RenderPass.js"></script><script src="lib/three/ShaderPass.js"></script><script src="lib/three/MaskPass.js"></script><script src="lib/three/UnrealBloomPass.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="v2/app.js?v=20261205-omega2"></script>
+<script src="v2/gfx.js?v=20261205-omega2"></script>
+<script src="v2/city3d.js?v=20261205-omega2"></script>
+<script src="v2/orbits.js?v=20261205-omega2"></script>
+<script src="v2/aerial.js?v=20261205-omega2"></script>
+<script src="v2/mission.js?v=20261204-3d2"></script>
+<script src="v2/vault.js?v=20261204-3d2"></script>
+<script src="v2/hub.js?v=20261204-3d2"></script>
+<script src="v2/voice.js?v=20261205-omega2"></script>
+<script src="v2/cosmos.js?v=20261204-voice2"></script>
+<script src="v2/skyline.js?v=20261205-omega2"></script>
+<script src="v2/command.js?v=20261204-3d2"></script>
+<script src="v2/live.js?v=20261204-flight4"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
