@@ -236,6 +236,13 @@
     return l;
   }
 
+  function gfxSheet() {
+    const T = { CINEMATIC: 'Maximale Schärfe, alle Flugzeuge und Satelliten – für starke Rechner.', BALANCED: 'Scharf und flüssig – Standard für iPhone und Laptop.', PERFORMANCE: 'Schnellster Start, weniger Details, spart Akku und Daten.' };
+    showSheet(`<div class="k">System</div><h2>Grafikmodus</h2><div id="gfxBox"><p class="s">Automatisch erkannt: <b>${GFX.MODES[GFX.detected()].name}</b>${GFX.manual ? ' · manuell gesetzt: <b>' + GFX.p.name + '</b>' : ''}</p>
+      <div class="gm">${Object.keys(GFX.MODES).map(k => `<button data-g="${k}" class="${GFX.mode === k ? 'on' : ''}">${GFX.MODES[k].name}</button>`).join('')}</div>
+      <p class="s" id="gfxTx">${T[GFX.mode]}</p><button class="vbtn alt" data-g="AUTO">Automatik</button></div>`);
+    document.querySelectorAll('#gfxBox [data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; g === 'AUTO' ? GFX.auto() : GFX.set(g); toast('Grafik: ' + GFX.p.name + (GFX.manual ? '' : ' (automatisch)')); gfxSheet(); });
+  }
   const ACTIONS = {
     lage: showLage, wx: () => showWeather(), cams: () => showCams(), mk: () => showMarkets(),
     flights: () => toggleFlights().then(() => $('[data-a=flights]').classList.toggle('on', plOn)),
@@ -243,6 +250,7 @@
       <div class="row hot" data-m="vault"><span>Gedächtnis · Tresor<br><span class="s">verschlüsselt, nur für Sie</span></span><span>→</span></div>
       <div class="row hot" data-m="con"><span>Verbindungen<br><span class="s">welche Dienste wirklich verbunden sind</span></span><span>→</span></div>
       ${window.MC ? '<div class="row hot" data-m="mc"><span>Mission Control<br><span class="s">Agenten, Missionen, Money Engine, Not-Aus</span></span><span>→</span></div>' : ''}
+      ${window.GFX ? `<div class="row hot" data-m="gfx"><span>Grafik: ${GFX.p.name}${GFX.manual ? '' : ' (automatisch)'}<br><span class="s">Cinematic · Balanced · Performance</span></span><span>→</span></div>` : ''}
       <div class="row hot" data-m="3d"><span>3D-Städte<br><span class="s">fotorealistisch wie Google Earth – jeder Ort der Welt</span></span><span>→</span></div>
       <div class="row hot" data-m="z:kurdistan"><span>Kurdistan<br><span class="s">Başûr, Bakur, Rojava, Rojhilat, Diaspora – Quellen im Vergleich</span></span><span>→</span></div>
       <div class="row hot" data-m="z:finanzen"><span>Finanzen<br><span class="s">Fixkosten, Rechnungen, Szenarien, Kontoauszug</span></span><span>→</span></div>
@@ -256,6 +264,7 @@
       <div class="row hot" data-m="setup"><span>Einrichtung<br><span class="s">Gedächtnis Schritt für Schritt einrichten</span></span><span>→</span></div>`);
       document.querySelectorAll('#shB [data-m]').forEach(r => r.onclick = () => { const m = r.dataset.m; if (m === 'phones') { VOICE.setPhones(!VOICE.phones); toast(VOICE.phones ? 'Kopfhörer-Modus an – bitte AirPods verwenden.' : 'Kopfhörer-Modus aus.'); hideSheet(); } else if (m.startsWith('z:')) { hideSheet(); HUB.open(m.slice(2)); } else if (m === 'classic') location.href = 'classic.html'; else if (m === 'setup') location.href = 'setup.html';
         else if (m === 'mc') { hideSheet(); MC.open(); }
+        else if (m === 'gfx') { gfxSheet(); }
         else if (m === '3d') { hideSheet(); const c = map.getCenter(), z = map.getZoom(); window.CITY3D && CITY3D.open(B.classList.contains('mapmode') && z > 9 ? { lon: c.lng, lat: c.lat } : { ort: 'Bern' }); }
         else if (m === 'act') { const L = window.ACT || []; showSheet(`<div class="k">Agenten</div><h2>Aktivität</h2><button class="vbtn alt" id="stopAll" style="margin:6px 0 10px">■ Alles sofort stoppen</button>${L.length ? L.map(x => `<div class="row"><span><b style="font-weight:500">${esc(x.agent)}</b> · ${esc(x.was)}<br><span class="s">${x.t.toLocaleTimeString('de-CH')}</span></span><span class="${x.ok ? 'up' : 'dn'}">${x.ok ? '✓' : '✗'}</span></div>`).join('') : '<p class="s">Noch nichts – fragen Sie JARVIS etwas.</p>'}`); $('#stopAll').onclick = () => { window.VOICE && VOICE.stop(); toast('Gestoppt.'); }; }
         else if (m === 'briefing') { hideSheet(); VAULT.open(); setTimeout(() => document.querySelector('.vtabs [data-t=brief]').click(), 50); } else { hideSheet(); VAULT.open(); if (m === 'con') setTimeout(() => document.querySelector('.vtabs [data-t=con]').click(), 50); } }); },

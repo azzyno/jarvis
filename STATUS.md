@@ -154,3 +154,15 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 - Offizielle Schweizer Adresssuche, Routenrate begrenzt pro Instanz, Quellenanzeige und freier Verkehrsvergleich ergänzt.
 - Live Intelligence: öffentliches Lage-Briefing vorlesen, Systemprüfung mit tatsächlichen lesenden Abrufen. Private Datenbank, Passkey und OAuth weiterhin getrennte Freigabeschritte.
 - Mission-Takt nur auf main; HTTP-Fehler dürfen nicht als erfolgreiche Takt-Ausführung gelten. Kein zweiter Worker gestartet.
+
+## SINGULARITY OS · Phase 1–2 (Branch `omega-command`, 2026-12-05)
+
+| Punkt | Status | Belegt durch |
+|---|---|---|
+| Kein blockierender Start (Desktop): nach 1.4 s sind Sprachfeld + alle 14 Räume bedienbar, 3D lädt im Hintergrund | **umgesetzt · lokal getestet** | Playwright 1440×900, Cesium künstlich 6 s verzögert |
+| Intro-Ebene fängt keine Eingaben mehr ab (`pointer-events:none`) | **umgesetzt · getestet** | elementFromPoint → `#talk` |
+| Grafikmodi CINEMATIC / BALANCED / PERFORMANCE (`v2/gfx.js`), Automatik nach Gerät, manueller Schalter unter Mehr → Grafik, Laufzeit-Abstufung bei < 22 fps | **umgesetzt · lokal getestet** | resolutionScale ändert sich live, Wahl bleibt gespeichert |
+| Anflug Erde → Schweiz → über die Alpen (Jungfrau) → Bern, mit Begrüssung nach Sonnenstand | **umgesetzt** · Kamerafahrt lokal geprüft, echte Kacheln **nicht** (Sandbox ohne Kachelzugriff) | |
+| Satelliten in 3D (`v2/orbits.js`), SGP4 aus CelesTrak-Bahnelementen, Kennzeichnung „berechnet“, ISS-Bahnlinie | **umgesetzt · Ablauf getestet mit Testdaten** · echte CelesTrak-Daten **nicht getestet** | |
+| iPhone: schnelle Raster-Oberfläche, 3D auf Abruf (vom vorherigen Stand übernommen) | **unverändert live auf Branch** | |
+| Echte Darstellung auf iPhone / echter GPU | **nicht getestet** – braucht Prüfung auf dem Gerät | |

@@ -203,7 +203,7 @@ body.sk-inroom .sk-room{opacity:1;transform:none;pointer-events:auto}
 .sk-room b{display:block;margin-top:4px;font:400 26px/1 'Instrument Serif',serif;color:#fff;text-shadow:0 2px 20px #000}
 
 /* Intro */
-.sk-intro{position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity 1.6s ease;pointer-events:auto;z-index:5}
+.sk-intro{position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity 1.6s ease;pointer-events:none;z-index:5}
 .sk-intro.gone{opacity:0;pointer-events:none}
 .sk-word{display:flex;gap:.5em;font:300 22px/1 Inter,sans-serif;color:#f4efe6}
 .sk-word i{font-style:normal;opacity:0;filter:blur(8px);animation:skIn 1s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * .12s + .2s)}
@@ -255,3 +255,15 @@ body.mobile-fast:not(.inworld){background:radial-gradient(ellipse at 70% 15%,#23
 
 /* Mobile layout: place the grid after the actual greeting, not over it. */
 #jvReplay{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:56;max-width:58vw;min-height:36px;padding:8px 12px;color:#f0dca8;background:#15171d;border:1px solid #b69a5d88;border-radius:12px;font:500 12px Inter,sans-serif;pointer-events:auto}#jvReplay:disabled{opacity:.65}body:has(#hub.on,#vault.on,#mc.on,#sheet.on,#city3d.on:not(.home)) #jvReplay{display:none}body.mobile-fast:not(.inworld) .sk-hero{position:absolute;top:calc(env(safe-area-inset-top) + 56px);left:18px;right:18px;height:auto}body.mobile-fast:not(.inworld) .sk-hero h1{font-size:clamp(31px,8vw,48px);line-height:1.04;margin:8px 0 0}body.mobile-fast:not(.inworld) .sk-hero p{margin:7px 0 0}body.mobile-fast:not(.inworld) .sk-panels{top:var(--jv-grid-top,240px);bottom:calc(env(safe-area-inset-bottom) + 145px);padding:2px 0 8px}body.mobile-fast #cap{max-height:64px;overflow:auto}body.mobile-fast #jvReplay{bottom:calc(env(safe-area-inset-bottom) + 89px)}
+
+/* SINGULARITY OS · 3D lädt im Hintergrund – Räume sofort bedienbar (Desktop) */
+body.sk-loading:not(.inworld){background:radial-gradient(ellipse at 70% 15%,#233039 0%,#10151c 35%,#07090e 75%)}
+body.sk-loading .sk-panels{position:absolute;inset:auto 22px calc(env(safe-area-inset-bottom) + 150px) auto;width:min(560px,calc(100vw - 44px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;pointer-events:auto;max-height:60vh;overflow:auto}
+body.sk-loading .sk-p{position:relative;transform:none!important;opacity:1!important;min-height:58px;left:auto;top:auto}
+body.sk-loading .sk-p .ln{display:none}
+body.sk-loading #skLive i{animation:skPulse 1.2s ease-in-out infinite}
+@keyframes skPulse{50%{opacity:.25}}
+@media (max-width:700px){body.sk-loading .sk-panels{inset:calc(env(safe-area-inset-top) + 190px) 14px calc(env(safe-area-inset-bottom) + 125px);width:auto;max-height:none}}
+#gfxBox .gm{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#gfxBox .gm button{flex:1;min-width:92px;padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#e9e4da;font:500 12px Inter,sans-serif}
+#gfxBox .gm button.on{border-color:#d9b46a;color:#f3d79c;background:rgba(217,180,106,.12)}

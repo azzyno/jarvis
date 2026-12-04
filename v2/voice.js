@@ -65,7 +65,7 @@
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
-  window.VOICE = { get phones() { return phones; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
+  window.VOICE = { get phones() { return phones; }, get unlocked() { return unlocked; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();

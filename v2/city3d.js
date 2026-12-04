@@ -72,16 +72,16 @@
       if (!window.Cesium) { loadCss(BASE + 'Widgets/widgets.css'); await loadScript(BASE + 'Cesium.js'); }
       const C = window.Cesium;
       let google = null;
-      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:mobile?12:8,cacheBytes:(mobile?128:512)*1024*1024}); } catch(e) { console.warn('Google 3D unavailable; using public map data'); }
+      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:window.GFX?GFX.p.sse:(mobile?12:8),cacheBytes:(mobile?128:512)*1024*1024}); } catch(e) { console.warn('Google 3D unavailable; using public map data'); }
       source = google ? 'Google 3D' : 'swisstopo';
       try { viewer = new C.Viewer('c3v', {
         showRenderLoopErrors: false, globe: google ? false : new C.Globe(C.Ellipsoid.WGS84), baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
         navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
-        requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: mobile ? 1 : 4,
+        requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: window.GFX ? GFX.p.msaa : (mobile ? 1 : 4),
       }); } catch (e) { viewer = null; throw new Error('WebGL nicht verfügbar'); }
       const dpr = devicePixelRatio || 1;
       viewer.useBrowserRecommendedResolution = false;          // volle Retina-Schärfe …
-      viewer.resolutionScale = Math.min(dpr, mobile ? 1.5 : 2) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
+      viewer.resolutionScale = Math.min(dpr, window.GFX ? GFX.p.dpr : (mobile ? 1.5 : 2)) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
       const sc = viewer.scene;
       sc.skyAtmosphere.show = true; sc.fog.enabled = true; sc.backgroundColor = C.Color.fromCssColorString('#05070c');
       sc.screenSpaceCameraController.enableCollisionDetection = true;
@@ -90,9 +90,10 @@
         worldImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maximumLevel:18,credit:'Esri, Maxar, Earthstar Geographics'}));
         swissImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',maximumLevel:19,rectangle:C.Rectangle.fromDegrees(5.8,45.7,10.6,47.95),credit:'© swisstopo'}));
         try { swissTerrain = await deadline(C.CesiumTerrainProvider.fromUrl(CH+'terrain.3d/v1/')); viewer.terrainProvider = swissTerrain; } catch(e) { console.warn('Swiss terrain unavailable'); }
-        try { tileset = await deadline(C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:mobile?18:10,cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'})); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
+        try { tileset = await deadline(C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:window.GFX?GFX.p.sseSwiss:(mobile?18:10),cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'})); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
       }
       if(tileset) tileset.tileFailed.addEventListener(() => msg('Einige 3D-Kacheln fehlen – Karte bleibt verfügbar.'));
+      if(window.GFX){ GFX.apply(viewer, tileset, !!google); GFX.on(()=>GFX.apply(viewer, tileset, source==='Google 3D')); }
       $('#c3live').textContent = source;
       if(google) grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
       viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
@@ -241,7 +242,7 @@
     msg('Routen-Geometrie · '+(d.verkehr?'TomTom (Verkehr berücksichtigt)':'OSRM (ohne Live-Verkehr)')+' · keine Live-Fahrzeugposition');
     return d;
   }
-  window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
+  window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; }, get tileset() { return tileset; },
     get source() { return flat?'2D Luftbild':source; }, setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
     setHome: on => { if(on)clearRoute(); el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
