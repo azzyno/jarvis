@@ -303,3 +303,5 @@ body.sk-dock .sk-p .ln{display:none}
 body.sk-dock .sk-p small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.sk-dock.sk-inroom .sk-panels{display:none}
 body.sk-dock #skFlightCredit{bottom:calc(env(safe-area-inset-bottom) + 282px)!important;font-size:10px!important;opacity:.8}
+#jvReplay[hidden]{display:none!important}
+#jvReplay[hidden]{display:none!important}
