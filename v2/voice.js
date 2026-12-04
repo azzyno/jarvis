@@ -13,8 +13,12 @@
   /* ---------- Ton ausgeben: ein einziges <audio>, beim ersten Tippen freigeschaltet ---------- */
   const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', '');
   const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-  let unlocked = false;
-  const unlock = () => { if (unlocked) return; unlocked = true; try { player.src = SILENT; player.play().catch(() => {}); } catch (e) {} };
+  let unlocked = false, nativeUtterance = null, recognition = null, networkVoice = null, nativeDone = null;
+  const timedFetch = async (url,opts={},ms=8000) => { const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(url,{...opts,signal:ac.signal});}finally{clearTimeout(t);} };
+  const isMobile = /iPhone|iPad|Android/.test(navigator.userAgent)||matchMedia('(max-width:700px)').matches;
+  function nativeSpeak(text) { return new Promise(resolve=>{ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){resolve(false);return;} let finished=false,t; const finish=ok=>{if(finished)return;finished=true;clearTimeout(t);nativeDone=null;nativeUtterance=null;resolve(ok);};nativeDone=()=>finish(false);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);nativeUtterance=u;u.lang='de-CH';u.rate=.94;u.pitch=.82;const voices=speechSynthesis.getVoices();const v=voices.find(v=>/^de/i.test(v.lang)&&/markus|martin|daniel|hans|male|yannick/i.test(v.name))||voices.find(v=>v.lang==='de-CH')||voices.find(v=>/^de/i.test(v.lang));if(v)u.voice=v;u.onend=()=>finish(true);u.onerror=()=>finish(false);t=setTimeout(()=>{speechSynthesis.cancel();finish(false)},Math.max(8000,text.length*130));speechSynthesis.speak(u);}catch{finish(false)}}); }
+  function cancelNative(){try{recognition?.abort();}catch{}recognition=null;try{window.speechSynthesis?.cancel();}catch{}if(nativeDone)nativeDone();}
+  const unlock = () => { if (unlocked) return; unlocked = true; try { player.src = SILENT; player.play().catch(() => {unlocked=false}); } catch (e) {unlocked=false;} };
   let stopPlay = null;
   function play(blob) {
     return new Promise(res => {
@@ -31,14 +35,18 @@
   }
   async function speak(text, id) {
     say(text);
+    if (rec && rec.state !== 'inactive') { state='speaking';try{rec.stop()}catch{} } closeMic(); set('speaking');
+    let spoken=false;
+    if(isMobile||networkVoice===false) spoken=await nativeSpeak(text);
+    if(id!==turn)return;
     try {
-      const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: text.slice(0, 900) }) });
+      if(spoken)return;
+      const r = await timedFetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: text.slice(0, 900) }) },6500);
       if (!r.ok) throw new Error('Stimme ' + r.status);
       const b = await r.blob(); if (id !== turn) return;
       if (rec && rec.state !== 'inactive') { state = 'speaking'; try { rec.stop(); } catch (e) {} }
       if (!phones) closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
-    } catch (e) { window.APP && APP.toast('Stimme gerade ausgelastet – Antwort steht unten.'); }
-    if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); }
+    } catch (e) { if(id===turn&&!isMobile)spoken=await nativeSpeak(text);if(id===turn&&!spoken)window.APP && APP.toast('Sprachausgabe nicht verfügbar – Antwort steht unten.'); } finally { if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); } }
   }
 
   /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
@@ -50,12 +58,15 @@
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+  async function localAnswer(text){const t=text.toLowerCase();if(/^(hallo|hey|hi|guten (morgen|abend|tag)|jarvis)[!. ]*$/i.test(t))return 'Hallo, Boss. Ich bin bereit.';if(/wie spät|uhrzeit|welcher tag|datum/.test(t))return 'Boss, es ist '+new Date().toLocaleString('de-CH',{timeZone:'Europe/Zurich',weekday:'long',hour:'2-digit',minute:'2-digit'})+'.';if(/wetter/.test(t)){const r=await timedFetch(API+'weather?lat=46.948&lon=7.4474',{},6000);const d=await r.json();if(r.ok&&Number.isFinite(d.jetzt?.temp))return 'Boss, in Bern sind es '+Math.round(d.jetzt.temp)+' Grad, '+d.jetzt.wetter+'.';}return null;}
   async function think(text) {
     const id = ++turn; set('thinking'); if (!/^\[/.test(text)) say('„' + text + '“');
+    closeMic();
+    try{const answer=await localAnswer(text);if(id!==turn)return;if(answer)return speak(answer,id);}catch{}
     hist.push({ role: 'user', content: text });
     try {
       for (let round = 0; round < 5; round++) {
-        const r = await fetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: hist.slice(-20) }) });
+        const r = await timedFetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: hist.slice(-20) }) },12000);
         const d = await r.json(); if (!r.ok || !d.message) throw new Error(d.error || 'keine Antwort');
         if (id !== turn) return;
         const m = d.message; hist.push(m);
@@ -75,7 +86,7 @@
       }
       return speak('Das war mir zu verschachtelt, Boss. Bitte kürzer.', id);
     } catch (e) {
-      hist.pop(); if (id === turn) { say('Mein Gehirn ist kurz nicht erreichbar, Boss. Bitte nochmals.'); if (hands) afterTurn(); else set('idle', 'Fehler – nochmals tippen'); }
+      hist=[]; if (id === turn) { setHands(false);return speak('Boss, das KI-Modell ist nicht verbunden oder nicht erreichbar. Uhrzeit und Wetter in Bern kann ich bereits abrufen.',id); }
     } finally { if (hist.length > 40) hist = hist.slice(-30); }
   }
 
@@ -91,7 +102,7 @@
   /* Freihändig: JARVIS hört dauernd zu. Das Mikrofon bleibt offen, solange er zuhört und denkt,
      und wird nur geschlossen, während er spricht (sonst schaltet das iPhone auf leisen Hörer). */
   let phones = (() => { try { return localStorage.getItem('jv-phones') === '1'; } catch (e) { return false; } })();
-  let hands = (() => { try { return localStorage.getItem('jv-hands') !== '0'; } catch (e) { return true; } })();
+  let hands = false; // explicit opt-in, never restart microphone after a greeting
   let an = null, src = null, vadD = new Float32Array(1024);
   const MIME = () => ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
   async function openMic() {
@@ -108,6 +119,8 @@
   }
   function closeMic() { clearInterval(vadT); try { src && src.disconnect(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; src = null; an = null; level = 0; }
   async function listen() {
+    if(document.hidden)return;
+    if(isMobile && networkVoice!==true){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){try{const n=new SR();recognition=n;n.lang='de-CH';n.interimResults=false;n.continuous=false;set('listening','JARVIS hört zu');n.onresult=e=>{if(recognition!==n)return;recognition=null;const t=e.results?.[0]?.[0]?.transcript;if(t)think(t);else set('idle','Nicht verstanden');};n.onerror=()=>{if(recognition===n){recognition=null;setHands(false);set('idle','Spracherkennung nicht verfügbar – bitte schreiben');}};n.onend=()=>{if(recognition===n){recognition=null;setHands(false);set('idle','Tippen zum Sprechen');}};n.start();return;}catch{recognition=null;}}if(networkVoice===false){setHands(false);set('idle','Bitte schreiben – Cloud-Spracherkennung fehlt');return;}}
     if (!(await openMic())) return;
     if (rec && rec.state !== 'inactive') return;
     const mime = MIME(), chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -125,12 +138,12 @@
         const blob = new Blob(chunks, { type: me.mimeType || mime }); let audio, m = 'audio/wav';
         try { audio = wav16(await ctx.decodeAudioData(await blob.arrayBuffer())); }
         catch (e) { m = blob.type; audio = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); }); }
-        const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ audio, mime: m }) });
+        const r = await timedFetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ audio, mime: m }) },12000); if(!r.ok)throw new Error('Spracherkennung nicht verfügbar');
         const j = await r.json().catch(() => ({}));
         if (j.text && j.text.replace(/\W/g, '').length > 1) think(j.text);
         else if (hands) { set('listening'); listen(); }
         else { closeMic(); set('idle', 'Nicht verstanden'); say('Ich habe Sie nicht verstanden, Boss.'); }
-      } catch (e) { if (hands) { set('listening'); setTimeout(listen, 1500); } else { closeMic(); set('idle', 'Verbindung gestört'); } }
+      } catch (e) { setHands(false);closeMic();set('idle','Spracherkennung nicht erreichbar – bitte schreiben'); }
     };
     rec.start(); set('listening', hands ? 'JARVIS hört zu · freihändig' : 'JARVIS hört zu'); if (!hands) say('Ich höre, Boss …');
     vadT = setInterval(() => {
@@ -145,16 +158,18 @@
   }
   function afterTurn() { if (hands) { set('listening'); setTimeout(() => { if (hands && state === 'listening') listen(); }, 350); } }
   function setHands(on) { hands = on; try { localStorage.setItem('jv-hands', on ? '1' : '0'); } catch (e) {} }
-  function stopAll() { turn++; if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
+  function stopAll() { turn++; cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
 
   $('#mic').addEventListener('click', () => {
-    unlock(); window.APP && APP.open();
-    if (state === 'speaking' || state === 'thinking') { turn++; if (stopPlay) stopPlay(); afterTurn(); if (!hands) set('idle', 'Tippen zum Sprechen'); return; }   // unterbrechen
+    unlock();
+    if (state === 'speaking' || state === 'thinking') { stopAll(); return; }   // unterbrechen
     if (state === 'listening') { stopAll(); return; }                       // Mikrofon aus
-    setHands(true); listen();
+    setHands(false); listen();
   });
-  $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state === 'speaking') stopAll(); think(t); });
+  $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state !== 'idle') stopAll(); think(t); });
 
+  timedFetch(API+'chat',{},4000).then(r=>r.json()).then(d=>{networkVoice=!!d.gemini;}).catch(()=>{networkVoice=false;});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
   /* ---------- Welle um das Mikrofon ---------- */
   const cv = $('#wave'), g = cv.getContext('2d'); let ph = 0, sm = 0;
   (function draw() {
@@ -166,6 +181,6 @@
         g.strokeStyle = `rgba(168,134,74,${.5 - k * .14})`; g.lineWidth = 1.2; g.stroke();
       }
     }
-    requestAnimationFrame(draw);
+    setTimeout(()=>requestAnimationFrame(draw), state==='idle'?220:40);
   })();
 })();

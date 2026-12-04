@@ -82,7 +82,6 @@ export default async function handler(req, res) {
       catch (e) { errs.push('gemini ' + model + ': ' + e.message); }
     }
   }
-  try { return res.status(200).json({ message: await call('https://text.pollinations.ai/openai', '', 'openai', messages), quelle: 'pollinations' }); }
-  catch (e) { errs.push('pollinations: ' + e.message); }
+  // No silent forwarding of private conversation to an unconfigured third-party provider.
   return res.status(502).json({ error: 'Kein Sprachmodell erreichbar', details: errs });
 }

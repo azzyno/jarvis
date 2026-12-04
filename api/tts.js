@@ -78,7 +78,7 @@ export default async function handler(req, res) {
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
+      if (!r.ok) { errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
       const part = d.candidates && d.candidates[0] && d.candidates[0].content && (d.candidates[0].content.parts || []).find(p => p.inlineData);
       if (!part) { errs.push(model + ': kein Audio'); continue; }
       const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;

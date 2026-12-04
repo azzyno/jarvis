@@ -6,7 +6,7 @@
    Fällt 3D aus (kein WebGL / kein Token), startet automatisch die realistische Erde. */
 (() => {
   const B = document.body, $ = (s, r = document) => r.querySelector(s);
-  const mobile = matchMedia('(max-width:700px)').matches;
+  const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   window.BLACK_HOLD = true;
@@ -71,11 +71,11 @@
   function world(after) {
     if (ok3d) { stopOrbit(); V.useDefaultRenderLoop = false; $('#city3d').classList.remove('on'); }
     window.BLACK_HOLD = false; B.classList.add('inworld'); B.classList.remove('onstage');
-    if (!entered) { entered = true; window.COSMOS && COSMOS.enter(); after && setTimeout(after, 4600); }
+    if (!entered) { entered = true; if(window.COSMOS&&!mobile){COSMOS.enter();after&&setTimeout(after,4600);}else{window.APP?.open();after&&setTimeout(after,200);} }
     else { window.APP && APP.open(); after && setTimeout(after, 250); }
   }
   function stage() {
-    if (!ok3d) return;
+    if (!ok3d) { if(mobile){B.classList.remove('inworld','sky-off','open','cosmos');B.classList.add('onstage','sky','sk-ready','mobile-fast');window.BLACK_HOLD=true;}return; }
     B.classList.remove('inworld'); B.classList.add('onstage'); window.BLACK_HOLD = true;
     $('#city3d').classList.add('on'); V.useDefaultRenderLoop = true; home();
   }
@@ -209,7 +209,7 @@
   let lastT = performance.now(); const T0 = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!ok3d || document.hidden || B.classList.contains('inworld')) { lastT = now; return; }
+    if (!ok3d || document.hidden || B.classList.contains('inworld') || document.querySelector('#hub.on,#vault.on,#mc.on,#sheet.on')) { lastT = now; return; }
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     try { orbitFrame(dt); panelFrame((now - T0) / 1000); } catch (e) {}
     V.scene.requestRender();
@@ -228,7 +228,7 @@
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `${window.CITY3D?.source || '3D'} · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
+    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':window.CITY3D?.source || '3D'} · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
@@ -236,6 +236,12 @@
   /* ---------- Start ---------- */
   async function start() {
     B.classList.add('onstage'); clock();
+    if(mobile && new URLSearchParams(location.search).get('full3d')!=='1'){
+      B.classList.add('mobile-fast','sk-ready','sk-calm');B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
+      $('#skLive span').textContent='MOBIL · PERFORMANCE';
+      pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
+      pane.addEventListener('click',e=>{const b=e.target.closest('.sk-p');if(b)ROOMS[+b.dataset.i]?.go();});data();setInterval(()=>{if(!document.hidden)data()},120000);return;
+    }
     step('Verbinde mit der 3D-Welt …', .15);
     try {
       if (!window.CITY3D) throw new Error('3D-Modul fehlt');
@@ -264,11 +270,11 @@
   start();
 
   let greeted = false;
-  addEventListener('pointerdown', function first() {
+  addEventListener('pointerdown', function first(event) {
     if (greeted) return; greeted = true; removeEventListener('pointerdown', first, true);
     if (!window.VOICE) return; VOICE.unlock();
     if (sessionStorage.getItem('jv-greet')) return; sessionStorage.setItem('jv-greet', 1);
-    setTimeout(() => VOICE.say(`${greet}, Boss. Black Intelligence ist einsatzbereit. Was kann ich heute für Sie tun?`), 250);
+    if(!document.querySelector('#mic')?.contains(event?.target)) VOICE.say(`${greet}, Boss. Ich bin bereit.`);
   }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ok3d) { data(); CITY3D.live(); } });
   setTimeout(() => B.classList.add('sk-calm'), 10000);
