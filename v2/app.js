@@ -1,7 +1,7 @@
 /* JARVIS · Neue Ansicht
    Zuerst schwebt nur die Erde und dreht sich. Berühren → alles fliegt animiert herein. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const HOME = [7.4474, 46.948];
   const $ = s => document.querySelector(s);
   const B = document.body;

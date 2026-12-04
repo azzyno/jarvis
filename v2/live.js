@@ -1,6 +1,6 @@
 /* JARVIS NEXT · Live intelligence. Displayed data comes from provider responses; no fabricated metrics. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = (v,d=0) => typeof v==='number'&&Number.isFinite(v) ? v.toLocaleString('de-CH',{maximumFractionDigits:d,minimumFractionDigits:d}) : '–';
   const time = v => v && Number.isFinite(+new Date(v)) ? new Date(v).toLocaleString('de-CH',{timeZone:'Europe/Zurich',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '–';

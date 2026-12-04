@@ -1,6 +1,6 @@
 /* JARVIS OMEGA · Tresor: Anmeldung, verschlüsseltes Gedächtnis, Verbindungen, Protokoll */
 (() => {
-  const OS = 'https://jarvis-iota-weld.vercel.app/api/os';
+  const OS = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/os' : new URL('/api/os', location.origin).href);
   const SK = 'jv-tok';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let tok = null, kats = [], tab = 'mem', filt = '';
@@ -169,7 +169,7 @@
         <ol class="vs" style="padding-left:18px;line-height:1.6">
         <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → Name: <b>JARVIS</b></li>
         <li>Aktion <b>„Text diktieren“</b> (Sprache: Deutsch (Schweiz), Zuhören beenden: Nach Pause)</li>
-        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>https://jarvis-iota-weld.vercel.app/api/os?a=siri</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
+        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>${esc(OS + '?a=siri')}</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
         <li>Aktion <b>„Wörterbuchwert abrufen“</b>: Schlüssel <b>antwort</b></li>
         <li>Aktion <b>„Text sprechen“</b> (Wörterbuchwert) – Stimme z. B. Deutsch (Schweiz)</li>
         <li>Fertig. Sagen Sie: <b>„Hey Siri, JARVIS“</b></li></ol>

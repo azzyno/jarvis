@@ -8,7 +8,7 @@
   const B = document.body, $ = (s, r = document) => r.querySelector(s);
   const mobile = matchMedia('(max-width:700px)').matches;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   window.BLACK_HOLD = true;
   B.classList.add('black', 'sky');
 
@@ -228,7 +228,7 @@
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `3D · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
+    $('#skLive span').textContent = `${window.CITY3D?.source || '3D'} · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
@@ -239,8 +239,8 @@
     step('Verbinde mit der 3D-Welt …', .15);
     try {
       if (!window.CITY3D) throw new Error('3D-Modul fehlt');
-      const t = setTimeout(() => step('Lade fotorealistische 3D-Kacheln …', .45), 1500);
-      await Promise.race([CITY3D.boot(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 25000))]);
+      const t = setTimeout(() => step('Lade geografische 3D-Daten …', .45), 1500);
+      await Promise.race([CITY3D.boot(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 45000))]);
       clearTimeout(t);
       C = window.Cesium; V = CITY3D.viewer; if (!V) throw new Error('kein Viewer');
       ok3d = true; step('Anflug auf Bern …', .85);
@@ -251,7 +251,7 @@
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: reduce ? 1 : 8.5, maximumHeight: 9.5e6,
-        easingFunction: C.EasingFunction.QUINTIC_IN_OUT, complete: () => { mode = 'home'; startOrbit(); $('#skSub').textContent = 'Live über Bern.'; } });
+        easingFunction: C.EasingFunction.QUINTIC_IN_OUT, complete: () => { mode = 'home'; startOrbit(); $('#skSub').textContent = 'Bern · ' + (CITY3D.source || 'Kartenansicht'); } });
       flights(); setInterval(() => !document.hidden && !B.classList.contains('inworld') && flights(), 15000);
       data(); setInterval(data, 120000);
     } catch (e) {
