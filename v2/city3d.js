@@ -28,6 +28,8 @@
     </div>`;
   document.body.appendChild(el);
 
+  let routeEntities = [];
+  function clearRoute() { if (viewer) routeEntities.forEach(e => viewer.entities.remove(e)); routeEntities=[]; }
   let viewer = null, tileset = null, grade = null, booting = null, night = 0, orbit = null, here = null, lights = null, lightsKey = '', liveT = null;
   const msg = (t, keep) => { const m = $('#c3msg'); m.innerHTML = t || ''; m.classList.toggle('on', !!t); if (t && !keep) setTimeout(() => m.classList.remove('on'), 4200); };
 
@@ -157,6 +159,7 @@
   }
 
   async function open(o = {}) {
+    clearRoute();
     el.classList.add('on'); el.classList.remove('home'); document.body.classList.add('in3d');
     try {
       await boot();
@@ -171,6 +174,7 @@
     }
   }
   function close() {
+    clearRoute();
     if (window.SKY && SKY.active) { SKY.home(); return; }
     stopOrbit(); clearInterval(liveT); el.classList.remove('on'); document.body.classList.remove('in3d');
     if (viewer) viewer.useDefaultRenderLoop = false;     // Akku schonen
@@ -184,9 +188,26 @@
     try { const p = await find(q); await fly(p); live(); $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
   };
 
-  window.CITY3D = { open, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
+  async function openRoute(d) {
+    const routes=d.verkehr?[d.verkehr,...(d.verkehr.alternativen||[])]:d.auto?[d.auto]:[];
+    const lines=routes.map(r=>(r.linie||[]).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90)).filter(l=>l.length>1);
+    if(!lines.length) throw new Error('Keine Routen-Geometrie verfügbar');
+    const all=lines.flat();
+    window.SKY?.pause();
+    // Preview the geographic path, not simulated car positions.
+    const p=lines[0][Math.floor(lines[0].length/2)];
+    await open({lon:p[0],lat:p[1],name:`Route: ${d.start.name} → ${d.ziel.name}`,range:3000});
+    const C=window.Cesium;
+    lines.forEach((l,i)=>routeEntities.push(viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(l.flat()),width:i?3:6,clampToGround:true,material:C.Color.fromCssColorString(i?'#90a5b4':'#97e2cf').withAlpha(i?.65:.95)}})));
+    const positions=C.Cartesian3.fromDegreesArray(all.flat());
+    const sphere=C.BoundingSphere.fromPoints(positions);
+    viewer.camera.cancelFlight(); viewer.camera.flyToBoundingSphere(sphere,{offset:new C.HeadingPitchRange(0,C.Math.toRadians(-55),Math.max(1000,sphere.radius*3)),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:3});
+    msg('Routen-Geometrie · '+(d.verkehr?'TomTom (Verkehr berücksichtigt)':'OSRM (ohne Live-Verkehr)')+' · keine Live-Fahrzeugposition');
+    return d;
+  }
+  window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
     setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
-    setHome: on => { el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
+    setHome: on => { if(on)clearRoute(); el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
     const p = await open({ ort });
     return JSON.stringify({ gezeigt: p.name, licht: night < .15 ? 'Tag' : night < 1.6 ? 'Dämmerung' : 'Nacht', hinweis: 'Fotorealistische 3D-Kacheln, Tag und Nacht live nach echtem Sonnenstand. Nachts leuchten die echten Strassen (OpenStreetMap); Fensterlicht gibt es als Daten nicht.' });

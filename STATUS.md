@@ -132,3 +132,12 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 - Raum-Rad mit 15 Räumen; geografische Sprachbefehle öffnen automatisch die Welt (adaptive Oberfläche).
 - Alle Fenster (Tresor, Zentralen, Mission Control, Blätter, 3D) im neuen Obsidian-Stil.
 - Vorherige Version gesichert als `omega.html`.
+
+## NEXT · Live Intelligence (04.12.2026, lokal implementiert, nicht deployed)
+- Neue Live-Zentrale mit fünf Bereichen, echten Provider-Adaptern und animierter Routengeometrie. Cesium-Routenüberlagerung gebaut, Live-Rendering ungeprüft.
+- Einstellbare Briefings mit verschlüsselter Route, Google Calendar und Gmail-Leseadaptern (OAuth-Freigabe erforderlich); keine privaten Einträge in der KI-Zusammenfassung. Cron nur noch mit `CRON_SECRET`, Not-Aus berücksichtigt.
+- Märkte: verzögerbare Kursdaten, Diagramme, externe Broker-Links; Immobilien: externe Anbieter-Links und Rechner. Keine echte Order-Integration oder Live-Inserate.
+- 8/8 Node-Tests bestanden, isolierte UI-Tests mit Mock-Daten bei zwei Viewports bestanden. Produktivstatus nicht verifiziert. Siehe `NEXT-SETUP.md` für Voraussetzungen und offene Punkte.
+
+## COMMAND CORE — Ausbau nach NEXT (lokaler Entwicklungsstand)
+Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenansicht, serverseitige Verkehrswache mit Push, dedizierter optionaler Worker, serialisierte Takt-Ausführung, abgesicherte Erstregistrierung und getrennte Saxo-Portfolio-Abrufe (nur Lesen). 15 automatisierte Tests grün, isolierte Browser-Oberflächentests grün. Kein Produktionsdeployment, kein dauerhaft gestarteter Worker, keine echten Konto-/Broker-Tests, kein LIVE-Handel. WebGL im Testbrowser nicht verfügbar; Canvas-Ersatz getestet. Die übrigen Grenzen aus NEXT bleiben bestehen, ausser explizit als umgesetzt gekennzeichnet.
