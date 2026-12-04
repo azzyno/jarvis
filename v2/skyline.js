@@ -175,10 +175,10 @@
   $('#skHome').onclick = () => { ['#hub', '#vault', '#mc'].forEach(s => { const x = $(s); x && x.classList.remove('on'); }); clearInterval(watchClose.t); home(); };
 
   /* ---------- Echte Flugzeuge (ADS-B) ---------- */
-  const planes = new Map();
+  const planes = new Map();let flightStand=0;const flightCredit=document.createElement('a');flightCredit.id='skFlightCredit';flightCredit.target='_blank';flightCredit.rel='noopener noreferrer';flightCredit.style.cssText='position:fixed;left:14px;bottom:150px;z-index:51;color:#e5d3ae;background:#10151cb8;padding:4px 8px;border-radius:6px;font:11px sans-serif';flightCredit.hidden=true;document.body.appendChild(flightCredit);
   async function flights() {
     try {
-      const d = await (await fetch(API + `flights?lat=${HOME.lat}&lon=${HOME.lon}&nm=${mobile ? 35 : 50}`)).json();
+      const r=await fetch(API+`flights?lat=${HOME.lat.toFixed(2)}&lon=${HOME.lon.toFixed(2)}&nm=${mobile?35:50}`,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Flugquelle');const d=await r.json();flightStand=Date.parse(d.stand)||Date.now();flightCredit.href=d.quellenlink==='https://adsb.fi/'?d.quellenlink:'https://adsb.lol/';flightCredit.textContent=d.quelle+' · Positionen zwischen Abrufen geschätzt';flightCredit.hidden=false;
       const now = Date.now(), seen = new Set();
       (d.ac || []).filter(a => !a.g && a.al != null && a.gs).slice(0, mobile ? 25 : 45).forEach(a => {
         seen.add(a.h); let p = planes.get(a.h);
@@ -194,7 +194,7 @@
       });
       [...planes.keys()].forEach(h => { if (!seen.has(h)) { V.entities.remove(planes.get(h).e); planes.delete(h); } });
       clock();
-    } catch (e) {}
+    } catch (e) {for(const p of planes.values())V?.entities.remove(p.e);planes.clear();flightStand=0;flightCredit.hidden=true;clock();}
   }
   function planePos(p) {
     const s = p.st, dt = Math.min(60, (Date.now() - s.t0) / 1000), dist = s.v * dt, R = 6371000;
@@ -228,7 +228,7 @@
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':window.CITY3D?.source || '3D'} · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
+    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':window.CITY3D?.source || '3D'} · ${licht}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
@@ -258,7 +258,7 @@
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: reduce ? 1 : 8.5, maximumHeight: 9.5e6,
         easingFunction: C.EasingFunction.QUINTIC_IN_OUT, complete: () => { mode = 'home'; startOrbit(); $('#skSub').textContent = 'Bern · ' + (CITY3D.source || 'Kartenansicht'); } });
-      flights(); setInterval(() => !document.hidden && !B.classList.contains('inworld') && flights(), 15000);
+      flights(); setInterval(() => !document.hidden && !B.classList.contains('inworld') && flights(), 60000);
       data(); setInterval(data, 120000);
     } catch (e) {
       console.warn('JARVIS 3D aus:', e && e.message); ok3d = false; B.classList.remove('sky'); B.classList.add('sky-off');

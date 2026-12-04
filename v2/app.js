@@ -211,17 +211,18 @@
   /* Flugzeuge */
   let plOn = false, plT = null;
   async function flights(lat, lon, nm = 120) {
-    const d = await get(`flights?lat=${lat}&lon=${lon}&nm=${nm}`);
+    let d;try{d=await get(`flights?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&nm=${nm}`);}catch(e){map.getSource('pl')?.setData({type:'FeatureCollection',features:[]});G('pl',[]);document.getElementById('flightCredit')?.remove();throw e;}
+    let credit=document.getElementById('flightCredit');if(!credit){credit=document.createElement('a');credit.id='flightCredit';credit.target='_blank';credit.rel='noopener noreferrer';credit.style.cssText='position:fixed;bottom:155px;left:14px;z-index:50;background:#10151ccc;color:#eee;padding:4px 8px;border-radius:7px;font:11px sans-serif';document.body.append(credit);}credit.href=d.quellenlink==='https://adsb.fi/'?d.quellenlink:'https://adsb.lol/';credit.textContent=d.quelle+' · '+new Date(d.stand).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
     map.getSource('pl').setData({ type: 'FeatureCollection', features: (d.ac || []).slice(0, mobile ? 400 : 1200).map(a => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.lo, a.la] }, properties: { c: a.c } })) });
     G('pl', (d.ac || []).slice(0, mobile ? 400 : 1200).filter(a => a.lo != null).map(a => ({ lon: a.lo, lat: a.la, s: 3.5, c: [1, .85, .45] })));
     return d;
   }
   async function toggleFlights(force) {
     plOn = force ?? !plOn; clearInterval(plT);
-    if (!plOn) { map.getSource('pl').setData({ type: 'FeatureCollection', features: [] }); G('pl', []); toast('Flugzeuge ausgeblendet'); return; }
+    if (!plOn) { document.getElementById('flightCredit')?.remove();map.getSource('pl').setData({ type: 'FeatureCollection', features: [] }); G('pl', []); toast('Flugzeuge ausgeblendet'); return; }
     const c = map.getCenter(); const d = await flights(c.lat, c.lng, 200);
     toast(`${fmt(d.total)} Flugzeuge live in der Umgebung`);
-    plT = setInterval(() => { if (plOn && opened) { const c = map.getCenter(); flights(c.lat, c.lng, 200).catch(() => {}); } }, 15000);
+    plT = setInterval(() => { if (plOn && opened&&!document.hidden) { const c = map.getCenter(); flights(c.lat, c.lng, 200).catch(() => {}); } }, 60000);
     return d;
   }
   /* Märkte */
