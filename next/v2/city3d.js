@@ -79,13 +79,15 @@
       if (!window.Cesium) { loadCss(BASE + 'Widgets/widgets.css'); await loadScript(BASE + 'Cesium.js'); }
       const C = window.Cesium;
       let google = null;
-      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:window.GFX?GFX.p.sse:(mobile?12:8),cacheBytes:(window.GFX?Math.min(GFX.p.cache,GFX.mobile?96:4096):(mobile?128:512))*1024*1024}); } catch(e) { window.JV_DIAG = (window.JV_DIAG||[]).concat('google3d: ' + (e && (e.message || e.statusCode || e)) + ' | ' + String(e && e.stack || '').slice(0,600) ); console.warn('Google 3D unavailable; using public map data', e); if(/[?&]diag=1/.test(location.search)){const d=document.createElement('pre');d.id='jvDiag';d.style.cssText='position:fixed;top:60px;left:8px;right:8px;z-index:999;color:#fc8;background:#000c;font:11px monospace;white-space:pre-wrap';d.textContent=window.JV_DIAG.join('\n');document.body.appendChild(d);} }
-      source = google ? 'Google 3D' : 'swisstopo';
+      /* Zuerst den Viewer: Cesium braucht den WebGL-Kontext, bevor ein 3D-Tileset gebaut werden kann */
       try { viewer = new C.Viewer('c3v', {
-        showRenderLoopErrors: false, globe: google ? false : new C.Globe(C.Ellipsoid.WGS84), baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+        showRenderLoopErrors: false, globe: GOOGLE_ALLOWED ? false : new C.Globe(C.Ellipsoid.WGS84), baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
         navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
         requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: window.GFX ? GFX.p.msaa : (mobile ? 1 : 4),
       }); } catch (e) { viewer = null; throw new Error('WebGL nicht verfügbar'); }
+      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:window.GFX?GFX.p.sse:(mobile?12:8),cacheBytes:(window.GFX?Math.min(GFX.p.cache,GFX.mobile?96:4096):(mobile?128:512))*1024*1024}); } catch(e) { window.JV_DIAG = (window.JV_DIAG||[]).concat('google3d: ' + (e && (e.message || e.statusCode || e)) + ' | ' + String(e && e.stack || '').slice(0,600) ); console.warn('Google 3D unavailable; using public map data', e); if(/[?&]diag=1/.test(location.search)){const d=document.createElement('pre');d.id='jvDiag';d.style.cssText='position:fixed;top:60px;left:8px;right:8px;z-index:999;color:#fc8;background:#000c;font:11px monospace;white-space:pre-wrap';d.textContent=window.JV_DIAG.join('\n');document.body.appendChild(d);} }
+      if (GOOGLE_ALLOWED && !google) viewer.scene.globe = new C.Globe(C.Ellipsoid.WGS84);   // Rückfall: Globus für swisstopo/Luftbild
+      source = google ? 'Google 3D' : 'swisstopo';
       const dpr = devicePixelRatio || 1;
       viewer.useBrowserRecommendedResolution = false;          // volle Retina-Schärfe …
       viewer.resolutionScale = Math.min(dpr, window.GFX ? GFX.p.dpr : (mobile ? 1.5 : 2)) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
@@ -102,7 +104,7 @@
       if(tileset) tileset.tileFailed.addEventListener(() => msg('Einige 3D-Kacheln fehlen – Karte bleibt verfügbar.'));
       if(window.GFX){ GFX.apply(viewer, tileset, !!google); GFX.on(()=>GFX.apply(viewer, tileset, source==='Google 3D')); }
       $('#c3live').textContent = source;
-      if(google) grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
+      grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
       viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
       try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
       sc.sun.show = true; sc.moon.show = true;
