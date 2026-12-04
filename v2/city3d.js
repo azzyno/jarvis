@@ -5,7 +5,11 @@
    Ehrlich: Die 3D-Aufnahmen sind bei Tag fotografiert. Nachts wird das Bild abgedunkelt und die echten Strassen
    (OpenStreetMap) leuchten warm. Beleuchtete Fenster gibt es als Daten nicht – die werden darum nicht erfunden. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
+  const GOOGLE_ALLOWED = location.hostname === 'azzyno.github.io'; // existing ion referrer allowlist; never reuse production token on preview
+  const CH = 'https://3d.geo.admin.ch/ch.swisstopo.';
+  let source = '', swissTerrain = null, swissImagery = null, worldImagery = null;
+  const inSwiss = (lon,lat) => lon >= 5.8 && lon <= 10.6 && lat >= 45.7 && lat <= 47.95;
   const VER = '1.124';
   const BASE = `https://cesium.com/downloads/cesiumjs/releases/${VER}/Build/Cesium/`;
   const mobile = matchMedia('(max-width:700px)').matches;
@@ -16,7 +20,7 @@
   el.id = 'city3d';
   el.innerHTML = `<div id="c3v"></div>
     <div class="c3top">
-      <div class="c3t"><small id="c3live">3D · LIVE</small><b id="c3n">–</b></div>
+      <div class="c3t"><small id="c3live">3D · VERBINDE</small><b id="c3n">–</b></div>
       <button id="c3x" aria-label="Schliessen">✕</button>
     </div>
     <div id="c3msg"></div>
@@ -33,14 +37,13 @@
   let viewer = null, tileset = null, grade = null, booting = null, night = 0, orbit = null, here = null, lights = null, lightsKey = '', liveT = null;
   const msg = (t, keep) => { const m = $('#c3msg'); m.innerHTML = t || ''; m.classList.toggle('on', !!t); if (t && !keep) setTimeout(() => m.classList.remove('on'), 4200); };
 
-  const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Cesium konnte nicht geladen werden')); document.head.appendChild(s); });
+  const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); const t = setTimeout(() => { s.remove(); no(new Error('Cesium Ladezeit überschritten')); }, 18000); s.src = src; s.onload = () => { clearTimeout(t); ok(); }; s.onerror = () => { clearTimeout(t); s.remove(); no(new Error('Cesium konnte nicht geladen werden')); }; document.head.appendChild(s); });
   const loadCss = href => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); };
 
   async function token() {
-    let t = sessionStorage.getItem('jv-ces'); if (t) return t;
-    const r = await fetch(API + 'os?a=cesium'); const d = await r.json().catch(() => ({}));
+    const r = await fetch(API + 'os?a=cesium', {cache:'no-store'}); const d = await r.json().catch(() => ({}));
     if (!d.token) throw Object.assign(new Error('VERBINDUNG ERFORDERLICH · In Vercel fehlt noch CESIUM_TOKEN.'), { setup: true });
-    sessionStorage.setItem('jv-ces', d.token); return d.token;
+    return d.token;
   }
 
   // u_n: 0 Tag · 1 Dämmerung · 2 Nacht. Strassenlicht hat eine eigene Signalfarbe und wird hier zum Leuchten gebracht.
@@ -63,27 +66,33 @@
     if (booting) return booting;
     booting = (async () => {
       msg('Lade 3D-Welt …', true);
-      const tk = await token();
       window.CESIUM_BASE_URL = BASE;
-      loadCss(BASE + 'Widgets/widgets.css');
-      await loadScript(BASE + 'Cesium.js');
+      if (!window.Cesium) { loadCss(BASE + 'Widgets/widgets.css'); await loadScript(BASE + 'Cesium.js'); }
       const C = window.Cesium;
-      C.Ion.defaultAccessToken = tk;
+      let google = null;
+      if (GOOGLE_ALLOWED) try { C.Ion.defaultAccessToken = await token(); google = await C.createGooglePhotorealistic3DTileset(undefined,{maximumScreenSpaceError:mobile?12:8,cacheBytes:(mobile?128:512)*1024*1024}); } catch(e) { console.warn('Google 3D unavailable; using public map data'); }
+      source = google ? 'Google 3D' : 'swisstopo';
       try { viewer = new C.Viewer('c3v', {
-        showRenderLoopErrors: false, globe: false, baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+        showRenderLoopErrors: false, globe: google ? false : new C.Globe(C.Ellipsoid.WGS84), baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
         navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
         requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: mobile ? 1 : 4,
       }); } catch (e) { viewer = null; throw new Error('WebGL nicht verfügbar'); }
       const dpr = devicePixelRatio || 1;
       viewer.useBrowserRecommendedResolution = false;          // volle Retina-Schärfe …
-      viewer.resolutionScale = Math.min(dpr, mobile ? 2 : 2.5) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
+      viewer.resolutionScale = Math.min(dpr, mobile ? 1.5 : 2) / dpr;   // … aber nicht mehr, als das iPhone flüssig schafft
       const sc = viewer.scene;
       sc.skyAtmosphere.show = true; sc.fog.enabled = true; sc.backgroundColor = C.Color.fromCssColorString('#05070c');
       sc.screenSpaceCameraController.enableCollisionDetection = true;
-      tileset = await C.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: mobile ? 10 : 6, cacheBytes: (mobile ? 384 : 1024) * 1024 * 1024 });
-      tileset.tileFailed.addEventListener(() => msg('Einige Kacheln fehlen – Verbindung oder Kontingent prüfen.'));
-      sc.primitives.add(tileset);
-      grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
+      if (google) { tileset = google; sc.primitives.add(tileset); }
+      else {
+        worldImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maximumLevel:18,credit:'Esri, Maxar, Earthstar Geographics'}));
+        swissImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',maximumLevel:19,rectangle:C.Rectangle.fromDegrees(5.8,45.7,10.6,47.95),credit:'© swisstopo'}));
+        try { swissTerrain = await C.CesiumTerrainProvider.fromUrl(CH+'terrain.3d/v1/'); viewer.terrainProvider = swissTerrain; } catch(e) { console.warn('Swiss terrain unavailable'); }
+        try { tileset = await C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:mobile?18:10,cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'}); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
+      }
+      if(tileset) tileset.tileFailed.addEventListener(() => msg('Einige 3D-Kacheln fehlen – Karte bleibt verfügbar.'));
+      $('#c3live').textContent = source;
+      if(google) grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
       viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
       try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
       sc.sun.show = true; sc.moon.show = true;
@@ -91,7 +100,7 @@
       msg('');
       return viewer;
     })();
-    try { return await booting; } catch (e) { booting = null; throw e; }
+    try { return await booting; } catch (e) { if(viewer && !viewer.isDestroyed()) viewer.destroy(); viewer = null; tileset = null; source = ''; booting = null; throw e; }
   }
 
   async function elevation(lat, lon) {
@@ -99,13 +108,16 @@
   }
   async function find(ort) {
     const C = window.Cesium;
-    try { const g = new C.IonGeocoderService({ scene: viewer.scene }); const r = await g.geocode(ort); if (r && r.length) { const d = r[0].destination; const cg = d instanceof C.Rectangle ? C.Rectangle.center(d) : C.Cartographic.fromCartesian(d); return { name: r[0].displayName.split(',').slice(0, 2).join(','), lon: C.Math.toDegrees(cg.longitude), lat: C.Math.toDegrees(cg.latitude) }; } } catch (e) {}
-    if (window.APP && APP.geo) { const o = await APP.geo(ort); return { name: o.name, lon: o.lon, lat: o.lat }; }
+    if(GOOGLE_ALLOWED && source === 'Google 3D') try { const g = new C.IonGeocoderService({ scene: viewer.scene }); const r = await g.geocode(ort); if (r && r.length) { const d = r[0].destination; const cg = d instanceof C.Rectangle ? C.Rectangle.center(d) : C.Cartographic.fromCartesian(d); return { name: r[0].displayName.split(',').slice(0, 2).join(','), lon: C.Math.toDegrees(cg.longitude), lat: C.Math.toDegrees(cg.latitude) }; } } catch (e) {}
+    if (/^(bundeshaus\s+)?bern$/i.test(ort.trim())) return {name:'Bern',lon:7.444,lat:46.947};
+    try { const r=await fetch('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&limit=1&searchText='+encodeURIComponent(ort)); const d=await r.json(); const a=d.results?.[0]?.attrs; if(Number.isFinite(a?.lon)&&Number.isFinite(a?.lat)) return {name:String(a.label||ort).replace(/<[^>]*>/g,''),lon:a.lon,lat:a.lat}; } catch(e){}
+    try { const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent(ort)); const d=await r.json(); const a=d.results?.[0]; if(Number.isFinite(a?.longitude)&&Number.isFinite(a?.latitude))return {name:a.name,lon:a.longitude,lat:a.latitude}; } catch(e){}
     throw new Error('Ort nicht gefunden');
   }
 
   async function fly({ lon, lat, name, range = 900, pitch = -32, heading = 20, dur = 3.2 }) {
     const C = window.Cesium;
+    if(source !== 'Google 3D') { const ch=inSwiss(lon,lat); if(tileset)tileset.show=ch; if(swissImagery)swissImagery.show=ch; if(swissTerrain) viewer.terrainProvider=ch?swissTerrain:new C.EllipsoidTerrainProvider(); }
     const h = await elevation(lat, lon);
     here = { lon, lat, h, range, pitch, heading };
     $('#c3n').textContent = name || `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
@@ -136,8 +148,9 @@
     viewer.scene.skyBox.show = night > 1.2;
     viewer.clock.currentTime = C.JulianDate.now();
     const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
-    $('#c3live').textContent = `3D · LIVE · ${word} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
-    if (night > 1) streetLights(); if (lights) lights.show = night > 1;
+    const label=source==='Google 3D'?'Google 3D':tileset&&inSwiss(here.lon,here.lat)?'3D · swisstopo':'Satellitenkarte';
+    $('#c3live').textContent = `${label} · ${word} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
+    if(source==='Google 3D' && night > 1) streetLights(); if (lights) lights.show = night > 1;
     viewer.scene.requestRender();
   }
   async function streetLights() {
@@ -169,7 +182,8 @@
       live(); clearInterval(liveT); liveT = setInterval(live, 60000);
       return p;
     } catch (e) {
-      msg(e.setup ? `<b>VERBINDUNG ERFORDERLICH</b><br>Cesium-Token fehlt noch in Vercel (CESIUM_TOKEN).` : `<b>3D nicht verfügbar</b><br>${esc(/fetch/i.test(e.message) ? 'Keine Verbindung zum Server – bitte nochmals versuchen.' : e.message)}`, true);
+      $('#c3live').textContent='3D · NICHT VERFÜGBAR';
+      msg(`<b>3D konnte nicht gestartet werden</b><br>${esc(e.message||'Verbindung fehlgeschlagen')}<br><a style="pointer-events:auto;color:#e8d2a0" href="https://map.geo.admin.ch/" target="_blank" rel="noopener noreferrer">Schweizer Karte öffnen</a>`, true);
       throw e;
     }
   }
@@ -206,11 +220,11 @@
     return d;
   }
   window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
-    setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
+    get source() { return source; }, setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
     setHome: on => { if(on)clearRoute(); el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
     const p = await open({ ort });
-    return JSON.stringify({ gezeigt: p.name, licht: night < .15 ? 'Tag' : night < 1.6 ? 'Dämmerung' : 'Nacht', hinweis: 'Fotorealistische 3D-Kacheln, Tag und Nacht live nach echtem Sonnenstand. Nachts leuchten die echten Strassen (OpenStreetMap); Fensterlicht gibt es als Daten nicht.' });
+    return JSON.stringify({ gezeigt: p.name, licht: night < .15 ? 'Tag' : night < 1.6 ? 'Dämmerung' : 'Nacht', hinweis: source==='Google 3D'?'Fotorealistische Google-3D-Kacheln, Beleuchtung nach Sonnenstand.':tileset&&inSwiss(p.lon,p.lat)?'Schweizer 3D-Gebäudemodelle und Luftbilder von swisstopo. Keine Live-Kamera.':'Satellitenkarte, keine Gebäude in 3D.' });
   };
   const q = new URLSearchParams(location.search).get('3d');
   if (q != null) setTimeout(() => open({ ort: q || 'Bundeshaus Bern' }).catch(() => {}), 400);
