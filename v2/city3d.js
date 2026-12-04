@@ -19,6 +19,7 @@
   const el = document.createElement('section');
   el.id = 'city3d';
   el.innerHTML = `<div id="c3v"></div>
+    <div id="c3fallback" hidden></div>
     <div class="c3top">
       <div class="c3t"><small id="c3live">3D · VERBINDE</small><b id="c3n">–</b></div>
       <button id="c3x" aria-label="Schliessen">✕</button>
@@ -38,6 +39,7 @@
   const msg = (t, keep) => { const m = $('#c3msg'); m.innerHTML = t || ''; m.classList.toggle('on', !!t); if (t && !keep) setTimeout(() => m.classList.remove('on'), 4200); };
 
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); const t = setTimeout(() => { s.remove(); no(new Error('Cesium Ladezeit überschritten')); }, 18000); s.src = src; s.onload = () => { clearTimeout(t); ok(); }; s.onerror = () => { clearTimeout(t); s.remove(); no(new Error('Cesium konnte nicht geladen werden')); }; document.head.appendChild(s); });
+  const deadline = (promise,ms=9000) => { let t; return Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('Datenquelle nicht erreichbar')),ms)})]).finally(()=>clearTimeout(t)); };
   const loadCss = href => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); };
 
   async function token() {
@@ -62,8 +64,8 @@
   const LAMP = [1, .56, .04];
 
   async function boot() {
-    if (viewer) return viewer;
     if (booting) return booting;
+    if (viewer) return viewer;
     booting = (async () => {
       msg('Lade 3D-Welt …', true);
       window.CESIUM_BASE_URL = BASE;
@@ -87,8 +89,8 @@
       else {
         worldImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maximumLevel:18,credit:'Esri, Maxar, Earthstar Geographics'}));
         swissImagery = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',maximumLevel:19,rectangle:C.Rectangle.fromDegrees(5.8,45.7,10.6,47.95),credit:'© swisstopo'}));
-        try { swissTerrain = await C.CesiumTerrainProvider.fromUrl(CH+'terrain.3d/v1/'); viewer.terrainProvider = swissTerrain; } catch(e) { console.warn('Swiss terrain unavailable'); }
-        try { tileset = await C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:mobile?18:10,cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'}); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
+        try { swissTerrain = await deadline(C.CesiumTerrainProvider.fromUrl(CH+'terrain.3d/v1/')); viewer.terrainProvider = swissTerrain; } catch(e) { console.warn('Swiss terrain unavailable'); }
+        try { tileset = await deadline(C.Cesium3DTileset.fromUrl(CH+'swissbuildings3d.3d/v1/tileset.json',{maximumScreenSpaceError:mobile?18:10,cacheBytes:(mobile?96:384)*1024*1024,credit:'© swisstopo'})); sc.primitives.add(tileset); } catch(e) { source = 'Satellitenkarte'; console.warn('Swiss buildings unavailable'); }
       }
       if(tileset) tileset.tileFailed.addEventListener(() => msg('Einige 3D-Kacheln fehlen – Karte bleibt verfügbar.'));
       $('#c3live').textContent = source;
@@ -100,7 +102,7 @@
       msg('');
       return viewer;
     })();
-    try { return await booting; } catch (e) { if(viewer && !viewer.isDestroyed()) viewer.destroy(); viewer = null; tileset = null; source = ''; booting = null; throw e; }
+    try { return await booting; } catch (e) { if(viewer && !viewer.isDestroyed()) viewer.destroy(); viewer = null; tileset = null; source = ''; swissTerrain = swissImagery = worldImagery = null; throw e; } finally { booting = null; }
   }
 
   async function elevation(lat, lon) {
@@ -171,8 +173,26 @@
     } catch (e) { lightsKey = ''; }
   }
 
+  // Real aerial map, independent of WebGL, Cesium and ion. Images are geographic data, not live video.
+  let flat = null;
+  function hideFlat(){flat=null;$('#c3fallback').hidden=true;$('#c3v').hidden=false;$('#c3orb').disabled=false;$('#c3top').disabled=false;}
+  function flatMap(p,z=16){
+    const lon=Number(p.lon),lat=Number(p.lat); if(!Number.isFinite(lon)||!Number.isFinite(lat))throw new Error('Ungültiger Ort');
+    const root=$('#c3fallback'); flat={lon,lat,name:p.name||'Karte',z};
+    $('#c3v').hidden=true; root.hidden=false; root.replaceChildren(); $('#c3n').textContent=flat.name; $('#c3live').textContent='2D · LUFTBILD · KEINE LIVE-KAMERA'; $('#c3orb').disabled=true; $('#c3top').disabled=true;
+    const ch=inSwiss(lon,lat), n=2**z, safeLat=Math.max(-85,Math.min(85,lat)), x=(lon+180)/360*n, y=(1-Math.asinh(Math.tan(safeLat*Math.PI/180))/Math.PI)/2*n;
+    const cx=Math.floor(x),cy=Math.floor(y),size=256,rx=Math.min(3,Math.ceil((root.clientWidth||innerWidth)/512)+1),ry=Math.min(3,Math.ceil((root.clientHeight||innerHeight)/512)+1);
+    const layer=document.createElement('div');layer.className='c3flat-layer'; root.appendChild(layer);
+    for(let dy=-ry;dy<=ry;dy++)for(let dx=-rx;dx<=rx;dx++){const col=((cx+dx)%n+n)%n,row=cy+dy;if(row<0||row>=n)continue;const im=document.createElement('img');im.alt='';im.draggable=false;im.decoding='async';im.style.left=((cx+dx-x)*size)+'px';im.style.top=((cy+dy-y)*size)+'px';im.src=ch?'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/'+z+'/'+col+'/'+row+'.jpeg':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+row+'/'+col;layer.appendChild(im);}
+    const center=document.createElement('span');center.className='c3flat-center';center.textContent='＋';root.appendChild(center);
+    const controls=document.createElement('div');controls.className='c3flat-controls';
+    for(const [label,delta] of [['+',1],['−',-1]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',delta>0?'Vergrössern':'Verkleinern');b.onclick=()=>flatMap(flat,Math.max(3,Math.min(18,z+delta)));controls.appendChild(b);}
+    const credit=document.createElement('a');credit.href=ch?'https://www.geo.admin.ch/':'https://www.esri.com/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent=ch?'© swisstopo':'Esri · Maxar · Earthstar';controls.appendChild(credit);root.appendChild(controls);
+    let start=null;layer.onpointerdown=e=>{start={x:e.clientX,y:e.clientY};layer.setPointerCapture(e.pointerId);};layer.onpointermove=e=>{if(start)layer.style.transform='translate('+(e.clientX-start.x)+'px,'+(e.clientY-start.y)+'px)';};layer.onpointerup=e=>{if(!start)return;const nx=x-(e.clientX-start.x)/size,ny=y-(e.clientY-start.y)/size;start=null;flatMap({lon:((nx/n*360+540)%360)-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*Math.max(0,Math.min(n,ny))/n)))*180/Math.PI,name:'Kartenausschnitt'},z);};layer.onpointercancel=()=>{start=null;layer.style.transform='';};
+    return p;
+  }
   async function open(o = {}) {
-    clearRoute();
+    clearRoute(); hideFlat();
     el.classList.add('on'); el.classList.remove('home'); document.body.classList.add('in3d');
     try {
       await boot();
@@ -182,13 +202,14 @@
       live(); clearInterval(liveT); liveT = setInterval(live, 60000);
       return p;
     } catch (e) {
-      $('#c3live').textContent='3D · NICHT VERFÜGBAR';
-      msg(`<b>3D konnte nicht gestartet werden</b><br>${esc(e.message||'Verbindung fehlgeschlagen')}<br><a style="pointer-events:auto;color:#e8d2a0" href="https://map.geo.admin.ch/" target="_blank" rel="noopener noreferrer">Schweizer Karte öffnen</a>`, true);
-      throw e;
+      let p=o.lon!=null?{lon:o.lon,lat:o.lat,name:o.name}:null;
+      if(!p)try{p=await find(o.ort||'Bundeshaus Bern')}catch{}
+      if(!p){p={lon:7.444,lat:46.947,name:'Bern'};}
+      flatMap(p);msg('3D nicht verfügbar · echtes Luftbild als Ersatz. '+esc(e.message||''));return p;
     }
   }
   function close() {
-    clearRoute();
+    clearRoute(); hideFlat();
     if (window.SKY && SKY.active) { SKY.home(); return; }
     stopOrbit(); clearInterval(liveT); el.classList.remove('on'); document.body.classList.remove('in3d');
     if (viewer) viewer.useDefaultRenderLoop = false;     // Akku schonen
@@ -198,8 +219,8 @@
   $('#c3orb').onclick = () => orbit ? stopOrbit() : startOrbit();
   $('#c3top').onclick = () => { if (here) fly({ lon: here.lon, lat: here.lat, name: $('#c3n').textContent, range: 1400, pitch: -88, heading: 0, dur: 2 }); };
   $('#c3f').onsubmit = async e => {
-    e.preventDefault(); const q = $('#c3q').value.trim(); if (!q || !viewer) return; $('#c3q').blur();
-    try { const p = await find(q); await fly(p); live(); $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
+    e.preventDefault(); const q = $('#c3q').value.trim(); if (!q || (!viewer && !flat)) return; $('#c3q').blur();
+    try { const p = await find(q); if(flat)flatMap(p);else {await fly(p);live();} $('#c3q').value = ''; } catch (er) { msg('Nicht gefunden: ' + esc(q)); }
   };
 
   async function openRoute(d) {
@@ -211,6 +232,7 @@
     // Preview the geographic path, not simulated car positions.
     const p=lines[0][Math.floor(lines[0].length/2)];
     await open({lon:p[0],lat:p[1],name:`Route: ${d.start.name} → ${d.ziel.name}`,range:3000});
+    if(flat||!viewer)throw new Error('3D-Routenansicht nicht verfügbar; Luftbild wird angezeigt');
     const C=window.Cesium;
     lines.forEach((l,i)=>routeEntities.push(viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(l.flat()),width:i?3:6,clampToGround:true,material:C.Color.fromCssColorString(i?'#90a5b4':'#97e2cf').withAlpha(i?.65:.95)}})));
     const positions=C.Cartesian3.fromDegreesArray(all.flat());
@@ -220,7 +242,7 @@
     return d;
   }
   window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; },
-    get source() { return source; }, setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
+    get source() { return flat?'2D Luftbild':source; }, setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
     setHome: on => { if(on)clearRoute(); el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
     const p = await open({ ort });
