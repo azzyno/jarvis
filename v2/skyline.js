@@ -239,7 +239,7 @@
     if(mobile && new URLSearchParams(location.search).get('full3d')!=='1'){
       B.classList.add('mobile-fast','sk-ready','sk-calm');B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
       $('#skLive span').textContent='MOBIL · PERFORMANCE';
-      pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
+      const hero=$('#skHero');const fit=()=>pane.style.setProperty('--jv-grid-top',Math.ceil(hero.getBoundingClientRect().bottom+12)+'px');fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(hero);window.addEventListener('resize',fit);pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
       pane.addEventListener('click',e=>{const b=e.target.closest('.sk-p');if(b)ROOMS[+b.dataset.i]?.go();});data();setInterval(()=>{if(!document.hidden)data()},120000);return;
     }
     step('Verbinde mit der 3D-Welt …', .15);
@@ -270,11 +270,11 @@
   start();
 
   let greeted = false;
-  addEventListener('pointerdown', function first(event) {
-    if (greeted) return; greeted = true; removeEventListener('pointerdown', first, true);
+  addEventListener('click', function first(event) {
+    if (greeted) return; greeted = true; removeEventListener('click', first, true);
     if (!window.VOICE) return; VOICE.unlock();
     if (sessionStorage.getItem('jv-greet')) return; sessionStorage.setItem('jv-greet', 1);
-    if(!document.querySelector('#mic')?.contains(event?.target)) VOICE.say(`${greet}, Boss. Ich bin bereit.`);
+    if(!event.target.closest('#mic,#jvReplay,#ask,button,input,a')) VOICE.say(`${greet}, Boss. Ich bin bereit.`);
   }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ok3d) { data(); CITY3D.live(); } });
   setTimeout(() => B.classList.add('sk-calm'), 10000);

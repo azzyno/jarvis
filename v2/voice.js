@@ -11,43 +11,54 @@
   set('idle', 'Mikrofon aus · tippen zum Einschalten');
 
   /* ---------- Ton ausgeben: ein einziges <audio>, beim ersten Tippen freigeschaltet ---------- */
-  const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', '');
-  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+  const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', ''); player.preload='auto'; player.hidden=true; document.body.appendChild(player);
+  const silentPCM=new Uint8Array(1644),silentView=new DataView(silentPCM.buffer); for(const [at,str] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let i=0;i<str.length;i++)silentPCM[at+i]=str.charCodeAt(i); silentView.setUint32(4,1636,true);silentView.setUint32(16,16,true);silentView.setUint16(20,1,true);silentView.setUint16(22,1,true);silentView.setUint32(24,8000,true);silentView.setUint32(28,16000,true);silentView.setUint16(32,2,true);silentView.setUint16(34,16,true);silentView.setUint32(40,1600,true);
+  const SILENT='data:audio/wav;base64,'+btoa(String.fromCharCode(...silentPCM));
+  let lastText='',lastBlob=null,voiceRequest=null;
+  const replay=document.createElement('button');replay.id='jvReplay';replay.type='button';replay.textContent='▶ Stimme testen';replay.setAttribute('aria-label','JARVIS Stimme testen oder letzte Antwort anhören');document.body.appendChild(replay);
   let unlocked = false, nativeUtterance = null, recognition = null, networkVoice = null, nativeDone = null;
   const timedFetch = async (url,opts={},ms=8000) => { const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(url,{...opts,signal:ac.signal});}finally{clearTimeout(t);} };
   const isMobile = /iPhone|iPad|Android/.test(navigator.userAgent)||matchMedia('(max-width:700px)').matches;
-  function nativeSpeak(text) { return new Promise(resolve=>{ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){resolve(false);return;} let finished=false,t; const finish=ok=>{if(finished)return;finished=true;clearTimeout(t);nativeDone=null;nativeUtterance=null;resolve(ok);};nativeDone=()=>finish(false);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);nativeUtterance=u;u.lang='de-CH';u.rate=.94;u.pitch=.82;const voices=speechSynthesis.getVoices();const v=voices.find(v=>/^de/i.test(v.lang)&&/markus|martin|daniel|hans|male|yannick/i.test(v.name))||voices.find(v=>v.lang==='de-CH')||voices.find(v=>/^de/i.test(v.lang));if(v)u.voice=v;u.onend=()=>finish(true);u.onerror=()=>finish(false);t=setTimeout(()=>{speechSynthesis.cancel();finish(false)},Math.max(8000,text.length*130));speechSynthesis.speak(u);}catch{finish(false)}}); }
+  function nativeSpeak(text) { return new Promise(resolve=>{ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){resolve(false);return;} let finished=false,t; const finish=ok=>{if(finished)return;finished=true;clearTimeout(t);nativeDone=null;nativeUtterance=null;resolve(ok);};nativeDone=()=>finish(false);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);nativeUtterance=u;u.lang='de-DE';u.rate=.94;u.pitch=.82;const voices=speechSynthesis.getVoices();const v=voices.find(v=>/^de/i.test(v.lang)&&/markus|martin|daniel|hans|male|yannick/i.test(v.name))||voices.find(v=>v.lang==='de-CH')||voices.find(v=>/^de/i.test(v.lang));if(v)u.voice=v;u.onend=()=>finish(true);u.onerror=()=>finish(false);t=setTimeout(()=>{speechSynthesis.cancel();finish(false)},Math.max(8000,text.length*130));speechSynthesis.resume();speechSynthesis.speak(u);}catch{finish(false)}}); }
   function cancelNative(){try{recognition?.abort();}catch{}recognition=null;try{window.speechSynthesis?.cancel();}catch{}if(nativeDone)nativeDone();}
-  const unlock = () => { if (unlocked) return; unlocked = true; try { player.src = SILENT; player.play().catch(() => {unlocked=false}); } catch (e) {unlocked=false;} };
+  const unlock = () => { if (unlocked||stopPlay) return; try {player.src=SILENT; const p=player.play();unlocked=true;p?.catch(()=>{unlocked=false});}catch{unlocked=false} };
   let stopPlay = null;
   function play(blob) {
-    return new Promise(res => {
-      const url = URL.createObjectURL(blob); let done = false, iv;
-      const fin = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(g); level = 0; stopPlay = null; URL.revokeObjectURL(url); res(); };
-      let g = setTimeout(fin, 40000);
-      player.onended = fin; player.onerror = fin;
-      player.onloadedmetadata = () => { if (isFinite(player.duration)) { clearTimeout(g); g = setTimeout(fin, player.duration * 1000 + 2000); } };
-      iv = setInterval(() => { level = .25 + Math.random() * .5; }, 90);
-      stopPlay = () => { try { player.pause(); } catch (e) {} fin(); };
-      player.src = url;
-      player.play().catch(() => { window.APP && APP.toast('Ton blockiert – bitte einmal aufs Mikrofon tippen.'); fin(); });
+    return new Promise(resolve=>{
+      if(stopPlay)stopPlay();
+      const url=URL.createObjectURL(blob);let done=false,t;
+      const fin=ok=>{if(done)return;done=true;clearTimeout(t);player.onended=player.onerror=player.onloadedmetadata=null;level=0;stopPlay=null;URL.revokeObjectURL(url);resolve(ok);};
+      t=setTimeout(()=>{player.pause();fin(false)},60000);
+      player.onended=()=>fin(true);player.onerror=()=>fin(false);player.onloadedmetadata=()=>{if(Number.isFinite(player.duration)){clearTimeout(t);t=setTimeout(()=>{player.pause();fin(false)},Math.max(4000,player.duration*1000+3500));}};
+      stopPlay=()=>{player.pause();fin(false)};
+      player.src=url;player.volume=1;player.muted=false;
+      try{player.play().then(()=>{unlocked=true;level=.4}).catch(()=>{unlocked=false;fin(false)})}catch{fin(false)}
     });
   }
-  async function speak(text, id) {
-    say(text);
-    if (rec && rec.state !== 'inactive') { state='speaking';try{rec.stop()}catch{} } closeMic(); set('speaking');
-    let spoken=false;
-    if(isMobile||networkVoice===false) spoken=await nativeSpeak(text);
-    if(id!==turn)return;
-    try {
-      if(spoken)return;
-      const r = await timedFetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: text.slice(0, 900) }) },6500);
-      if (!r.ok) throw new Error('Stimme ' + r.status);
-      const b = await r.blob(); if (id !== turn) return;
-      if (rec && rec.state !== 'inactive') { state = 'speaking'; try { rec.stop(); } catch (e) {} }
-      if (!phones) closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
-    } catch (e) { if(id===turn&&!isMobile)spoken=await nativeSpeak(text);if(id===turn&&!spoken)window.APP && APP.toast('Sprachausgabe nicht verfügbar – Antwort steht unten.'); } finally { if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); } }
+  async function speak(text,id,preferGesture=false) {
+    if(!text||id!==turn)return;
+    say(text);lastText=text;lastBlob=null;replay.textContent='Stimme lädt …';replay.disabled=true;
+    if(rec&&rec.state!=='inactive'){state='speaking';try{rec.stop()}catch{}}closeMic();set('speaking');
+    let spoken=false,reason='';
+    try{
+      // Safari requires a user gesture for its device voice; cloud audio uses the unlocked element.
+      if(preferGesture&&networkVoice===false)spoken=await nativeSpeak(text);
+      if(id!==turn||spoken)return;
+      if(networkVoice!==false){
+        const ac=new AbortController();voiceRequest=ac;const timeout=setTimeout(()=>ac.abort(),22000);
+        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900)}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
+      }
+      if(id===turn&&!spoken&&!preferGesture&&!lastBlob)spoken=await nativeSpeak(text);
+    }catch(e){reason=e.name==='AbortError'?'Sprachserver antwortet zu langsam':e.message;if(id===turn&&!lastBlob)spoken=await nativeSpeak(text);}
+    finally{if(id===turn){replay.disabled=false;replay.textContent=lastBlob?'▶ Antwort anhören':'▶ Stimme testen';if(!spoken){set('idle',reason||'Tippen Sie auf Stimme testen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
   }
+  replay.addEventListener('click',()=>{
+    const blob=lastBlob,text=lastText||'Guten Tag, Boss. JARVIS ist bereit.';
+    stopAll();
+    const id=++turn;
+    if(blob){say(text);set('speaking');replay.disabled=true;play(blob).then(ok=>{if(id!==turn)return;replay.disabled=false;set('idle',ok?'Bereit':'Safari blockiert Audio – Ton prüfen');});}
+    else{unlock();speak(text,id,true);}
+  });
 
   /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
   const AGENT = { jarvis_weather: 'ATLAS', jarvis_world_briefing: 'ATLAS', jarvis_news_search: 'ATLAS', jarvis_cameras: 'ATLAS', jarvis_flights: 'ATLAS', jarvis_satellites: 'ATLAS', jarvis_city_3d: 'ATLAS', jarvis_planet: 'ATLAS',
@@ -158,7 +169,7 @@
   }
   function afterTurn() { if (hands) { set('listening'); setTimeout(() => { if (hands && state === 'listening') listen(); }, 350); } }
   function setHands(on) { hands = on; try { localStorage.setItem('jv-hands', on ? '1' : '0'); } catch (e) {} }
-  function stopAll() { turn++; cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
+  function stopAll() { turn++; if(voiceRequest){voiceRequest.abort();voiceRequest=null;} replay.disabled=false;replay.textContent=lastBlob?'▶ Antwort anhören':'▶ Stimme testen';cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
 
   $('#mic').addEventListener('click', () => {
     unlock();
@@ -168,7 +179,7 @@
   });
   $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state !== 'idle') stopAll(); think(t); });
 
-  timedFetch(API+'chat',{},4000).then(r=>r.json()).then(d=>{networkVoice=!!d.gemini;}).catch(()=>{networkVoice=false;});
+  timedFetch(API+'chat',{},8000).then(r=>r.json()).then(d=>{networkVoice=!!d.gemini;}).catch(()=>{networkVoice=false;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
   /* ---------- Welle um das Mikrofon ---------- */
   const cv = $('#wave'), g = cv.getContext('2d'); let ph = 0, sm = 0;
