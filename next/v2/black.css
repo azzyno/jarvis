@@ -293,3 +293,13 @@ body.mobile-fast .sk-p:active,body.sk-loading .sk-p:active{transform:scale(.97)!
 body.mobile-fast .sk-p b,body.sk-loading .sk-p b{text-shadow:0 1px 8px rgba(0,0,0,.6)}
 body.mobile-fast .sk-hero,body.sk-loading .sk-hero{text-shadow:0 2px 24px rgba(0,0,0,.7)}
 @media (prefers-reduced-motion:reduce){body .sk-p::before{animation:none!important}}
+/* iPhone in 3D: alle Bereiche als Glas-Leiste unten, Stadt bleibt frei */
+body.sk-dock .sk-panels{position:absolute;left:0;right:0;top:auto;bottom:calc(env(safe-area-inset-bottom) + 140px);height:132px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,60px);grid-auto-columns:44%;gap:8px;padding:0 14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent)}
+body.sk-dock .sk-panels::-webkit-scrollbar{display:none}
+body.sk-dock .sk-p{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;scroll-snap-align:start;min-width:0;
+  background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(255,255,255,.02))!important;border:1px solid rgba(255,255,255,.16)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.6)!important;backdrop-filter:blur(16px) saturate(1.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 24px rgba(0,0,0,.35)!important;border-radius:16px!important}
+body.sk-dock .sk-p .ln{display:none}
+body.sk-dock .sk-p small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sk-dock.sk-inroom .sk-panels{display:none}
+body.sk-dock #skFlightCredit{bottom:calc(env(safe-area-inset-bottom) + 282px)!important;font-size:10px!important;opacity:.8}

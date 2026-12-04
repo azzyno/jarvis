@@ -49,16 +49,23 @@
   }
 
   // u_n: 0 Tag · 1 Dämmerung · 2 Nacht. Strassenlicht hat eine eigene Signalfarbe und wird hier zum Leuchten gebracht.
+  /* Nacht wie ein echtes Nachtfoto: Struktur bleibt sichtbar, Schatten kühl, Licht warm mit Glühen */
   const GRADE = `
     uniform sampler2D colorTexture; uniform float u_n; in vec2 v_textureCoordinates;
+    float lampAt(vec2 uv) { vec3 c = texture(colorTexture, uv).rgb; return step(.85, c.r) * step(c.b, .15) * step(.45, c.g) * step(c.g, .7); }
     void main() {
       vec4 c = texture(colorTexture, v_textureCoordinates); vec3 col = c.rgb;
       float l = dot(col, vec3(.299, .587, .114));
-      vec3 dusk = mix(col, col * vec3(1.16, .84, .66), .6); dusk = mix(dusk, vec3(.12, .08, .18), .22 * (1. - l)) * .82;
-      vec3 nite = vec3(.03, .05, .11) + vec3(.09, .14, .27) * l * 1.15;
-      vec3 o = u_n < 1. ? mix(col, dusk, u_n) : mix(dusk, nite, u_n - 1.);
-      float lamp = step(.93, col.r) * step(col.b, .09) * step(.5, col.g) * step(col.g, .62);
-      o = mix(o, vec3(1., .80, .52) * 1.35, lamp * clamp(u_n - .9, 0., 1.));
+      vec3 dusk = mix(col, col * vec3(1.14, .86, .70), .55) * .86;
+      vec3 grey = mix(vec3(l), col, .45);
+      vec3 nite = grey * vec3(.20, .24, .33) + vec3(.008, .012, .022);
+      vec3 o = u_n < 1. ? mix(col, dusk, u_n) : mix(dusk, nite, clamp(u_n - 1., 0., 1.));
+      float lamp = lampAt(v_textureCoordinates), glow = 0.;
+      vec2 px = 1. / czm_viewport.zw;
+      for (int i = 1; i <= 3; i++) { float r = float(i) * 3.; glow += lampAt(v_textureCoordinates + vec2(r, 0.) * px) + lampAt(v_textureCoordinates - vec2(r, 0.) * px) + lampAt(v_textureCoordinates + vec2(0., r) * px) + lampAt(v_textureCoordinates - vec2(0., r) * px); }
+      float k = clamp(u_n - .9, 0., 1.);
+      o += vec3(1., .62, .28) * glow * .045 * k;
+      o = mix(o, vec3(1., .86, .62) * 1.25, lamp * k);
       out_FragColor = vec4(o, c.a);
     }`;
   const LAMP = [1, .56, .04];
@@ -161,7 +168,11 @@
     const C = window.Cesium, r = mobile ? 1100 : 1600;
     const q = `[out:json][timeout:25];way(around:${r},${here.lat},${here.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service)$"];out geom;`;
     try {
-      const d = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
+      let d = null;
+      for (const host of ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://maps.mail.ru/osm/tools/overpass']) {
+        try { const r = await fetch(host + '/api/interpreter?data=' + encodeURIComponent(q), { signal: AbortSignal.timeout(14000) }); if (r.ok) { d = await r.json(); break; } } catch (e) {}
+      }
+      if (!d) throw new Error('Overpass');
       const W = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, residential: 3.5, unclassified: 3.5, living_street: 3, pedestrian: 3, service: 2.5 };
       const col = C.ColorGeometryInstanceAttribute.fromColor(new C.Color(LAMP[0], LAMP[1], LAMP[2], 1));
       const inst = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => new C.GeometryInstance({
