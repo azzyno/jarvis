@@ -40,7 +40,7 @@
     { k: 'wetter', t: 'Wetter', s: 'Bern live', go: () => world(() => $('[data-a=wx]') && $('[data-a=wx]').click()) },
     { k: 'musik', t: 'AZZYNO', s: 'Musik · APOLLO', go: () => window.MC && MC.open('agt', 'APOLLO') },
     { k: 'kurdistan', t: 'Kurdistan', s: 'Flug nach Erbil', fly: { lon: 44.0092, lat: 36.1912, name: 'Zitadelle von Erbil' }, go: () => window.HUB && HUB.open('kurdistan') },
-    { k: 'maerkte', t: 'Märkte', s: 'SMI live', go: () => world(() => $('[data-a=mk]') && $('[data-a=mk]').click()) },
+    { k: 'maerkte', t: 'Märkte', s: 'SMI · Kursdaten', go: () => world(() => $('[data-a=mk]') && $('[data-a=mk]').click()) },
     { k: 'gedaechtnis', t: 'Gedächtnis', s: 'Privater Tresor', go: () => window.VAULT && VAULT.open() },
     { k: 'welt', t: 'Welt', s: 'Erde · Weltlage · Flüge', go: () => world() },
     { k: 'briefing', t: 'Briefing', s: 'Morgen & Abend', go: () => window.VAULT && VAULT.open('brief') },
@@ -52,7 +52,7 @@
   /* ---------- Oberfläche ---------- */
   const ui = document.createElement('section'); ui.id = 'skyUI';
   ui.innerHTML = `
-    <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>LIVE</span></div></header>
+    <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>3D WELT</span></div></header>
     <div class="sk-hero" id="skHero"><div class="sk-kick" id="skKick">–</div><h1><span>${greet},</span> <em>Boss.</em></h1><p id="skSub">Anflug auf Bern …</p></div>
     <div class="sk-panels" id="skPanels"></div>
     <div class="sk-room" id="skRoom"><button id="skHome" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><small id="skRk">–</small><b id="skRt">–</b></div></div>
@@ -103,7 +103,7 @@
     V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: 2.4, complete: () => { if (mode === 'home') startOrbit(); } });
     CITY3D.live();
   }
-  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage };
+  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage, pause: () => {stopOrbit();clearTimeout(idleT);} };
   window.BLACK = { world, stage };
   const userTouch = () => { if (mode !== 'home') return; stopOrbit(); clearTimeout(idleT); idleT = setTimeout(() => mode === 'home' && startOrbitFromHere(), 9000); };
   function startOrbitFromHere() { try { const c = V.camera; heading = c.heading; } catch (e) {} home(); }
@@ -228,7 +228,7 @@
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `LIVE · ${licht}${planes.size ? ` · ${planes.size} Flugzeug${planes.size === 1 ? '' : 'e'} über Bern` : ''}`;
+    $('#skLive span').textContent = `3D · ${licht}${planes.size ? ` · ${planes.size} Flugpositionen` : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
