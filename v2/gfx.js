@@ -6,7 +6,7 @@
   const MODES = {
     CINEMATIC:   { name: 'Cinematic',   sse: 6,  sseSwiss: 8,  dpr: 2,   msaa: 4, fog: true,  planes: 60, panels: 8, sats: 400, cache: 512, trails: true,  intro: 11, fps: 0 },
     BALANCED:    { name: 'Balanced',    sse: 12, sseSwiss: 16, dpr: 1.5, msaa: 2, fog: true,  planes: 30, panels: 6, sats: 160, cache: 192, trails: true,  intro: 8,  fps: 0 },
-    PERFORMANCE: { name: 'Performance', sse: 24, sseSwiss: 28, dpr: 1,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40, cache: 80,  trails: false, intro: 4,  fps: 30 },
+    PERFORMANCE: { name: 'Performance', sse: 20, sseSwiss: 24, dpr: 1.5,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40, cache: 80,  trails: false, intro: 4,  fps: 30 },
   };
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   function detect() {

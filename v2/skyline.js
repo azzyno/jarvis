@@ -65,6 +65,17 @@
   if (cap) { cap.classList.remove('rv'); B.appendChild(cap); }
   const q = $('#q'); if (q) q.placeholder = 'Sprechen oder schreiben Sie, Boss …';
   const vb = $('#vaultBtn'); if (vb) $('.sk-top').appendChild(vb);
+  /* Alles wegräumen: freie Sicht und freie Steuerung der 3D-Welt (ziehen, zoomen, drehen) */
+  const freeBtn = document.createElement('button'); freeBtn.className = 'sk-freebtn'; freeBtn.type = 'button'; freeBtn.setAttribute('aria-label', 'Oberfläche wegräumen');
+  freeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  $('.sk-top').insertBefore(freeBtn, $('#skLive').nextSibling);
+  function setFree(on) {
+    B.classList.toggle('sk-free', on); freeBtn.classList.toggle('on', on);
+    freeBtn.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    if (on) { stopOrbit(); clearTimeout(idleT); mode = 'free'; window.APP && APP.toast && APP.toast('Freie Sicht – ziehen, zoomen, mit zwei Fingern drehen. Zurück: Symbol oben rechts.'); }
+    else if (ok3d) { mode = 'home'; home(); }
+  }
+  freeBtn.addEventListener('click', e => { e.stopPropagation(); setFree(!B.classList.contains('sk-free')); });
   const back = document.createElement('button'); back.id = 'bkBack'; back.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Bern 3D</span>'; back.onclick = () => stage(); B.appendChild(back);
   const step = (t, p) => { $('#skStep').textContent = t; if (p != null) $('#skBar').style.transform = `scaleX(${p})`; };
 
