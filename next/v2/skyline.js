@@ -12,7 +12,7 @@
   window.BLACK_HOLD = true;
   B.classList.add('black', 'sky');
 
-  const hour = +new Date().toLocaleString('de-CH', { hour: 'numeric', hour12: false, timeZone: 'Europe/Zurich' });
+  const hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Zurich' }).formatToParts(new Date()).find(p => p.type === 'hour').value;   // de-CH liefert teils „08 Uhr“ → NaN → fälschlich „Gute Nacht“
   const greet = hour < 5 ? 'Noch wach' : hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Guten Tag' : hour < 22 ? 'Guten Abend' : 'Gute Nacht';
   const HOME = { lon: 7.44410, lat: 46.94660, name: 'Bern' };        // Bundesplatz
 
@@ -186,7 +186,7 @@
   const planes = new Map();let flightStand=0;const flightCredit=document.createElement('a');flightCredit.id='skFlightCredit';flightCredit.target='_blank';flightCredit.rel='noopener noreferrer';flightCredit.style.cssText='position:fixed;left:14px;bottom:150px;z-index:51;color:#e5d3ae;background:#10151cb8;padding:4px 8px;border-radius:6px;font:11px sans-serif';flightCredit.hidden=true;document.body.appendChild(flightCredit);
   async function flights() {
     try {
-      const r=await fetch(API+`flights?lat=${HOME.lat.toFixed(2)}&lon=${HOME.lon.toFixed(2)}&nm=${mobile?35:50}`,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Flugquelle');const d=await r.json();flightStand=Date.parse(d.stand)||Date.now();flightCredit.href=d.quellenlink==='https://adsb.fi/'?d.quellenlink:'https://adsb.lol/';flightCredit.textContent=d.quelle+' · Positionen zwischen Abrufen geschätzt';flightCredit.hidden=false;
+      const r=await fetch(API+`flights?lat=${HOME.lat.toFixed(2)}&lon=${HOME.lon.toFixed(2)}&nm=${mobile?35:50}`,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Flugquelle');const d=await r.json();flightStand=Date.parse(d.stand)||Date.now();flightCredit.href=d.quellenlink==='https://adsb.fi/'?d.quellenlink:'https://adsb.lol/';flightCredit.textContent=(d.quelle||'ADS-B')+' · Positionen zwischen Abrufen geschätzt';flightCredit.hidden=false;
       const now = Date.now(), seen = new Set();
       (d.ac || []).filter(a => !a.g && a.al != null && a.gs).slice(0, window.GFX ? GFX.p.planes : (mobile ? 25 : 45)).forEach(a => {
         seen.add(a.h); let p = planes.get(a.h);
@@ -236,7 +236,7 @@
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':!ok3d&&B.classList.contains('sk-loading')?'3D lädt …':window.CITY3D?.source || '3D'} · ${licht}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}${window.ORBITS && ORBITS.count ? ` · ${ORBITS.count} Satelliten (berechnet)` : ''}`;
+    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':!ok3d&&B.classList.contains('sk-loading')?'3D lädt …':window.CITY3D?.source || '3D'} · ${licht}${window.CITY3D?.wx ? ' · ' + CITY3D.wx.label : ''}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}${window.ORBITS && ORBITS.count ? ` · ${ORBITS.count} Satelliten (berechnet)` : ''}${window.TRAFFIC && TRAFFIC.status==='aktiv' ? ' · Verkehr simuliert' : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
@@ -271,7 +271,7 @@
       ground = await elev(HOME.lat, HOME.lon); homeCenter = center = C.Cartesian3.fromDegrees(HOME.lon, HOME.lat, ground + 40);
       CITY3D.setHome(true); CITY3D.setHere(HOME.lon, HOME.lat, ground); CITY3D.live();
       ['pointerdown', 'wheel', 'touchstart'].forEach(e => V.canvas.addEventListener(e, userTouch, { passive: true }));
-      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V);
+      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V); setTimeout(() => window.TRAFFIC && TRAFFIC.start(V, HOME.lon, HOME.lat), 9000);
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       /* Anflug: Erde aus dem All (echter Sonnenstand) → Schweiz → über die Alpen (Jungfrau) → Bern */
