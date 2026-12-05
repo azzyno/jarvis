@@ -132,3 +132,49 @@ Grenze: Die Herkunftsprüfung hält Fremdseiten und einfache Skripte ab, ist abe
 - Raum-Rad mit 15 Räumen; geografische Sprachbefehle öffnen automatisch die Welt (adaptive Oberfläche).
 - Alle Fenster (Tresor, Zentralen, Mission Control, Blätter, 3D) im neuen Obsidian-Stil.
 - Vorherige Version gesichert als `omega.html`.
+
+## NEXT · Live Intelligence (04.12.2026, lokal implementiert, nicht deployed)
+- Neue Live-Zentrale mit fünf Bereichen, echten Provider-Adaptern und animierter Routengeometrie. Cesium-Routenüberlagerung gebaut, Live-Rendering ungeprüft.
+- Einstellbare Briefings mit verschlüsselter Route, Google Calendar und Gmail-Leseadaptern (OAuth-Freigabe erforderlich); keine privaten Einträge in der KI-Zusammenfassung. Cron nur noch mit `CRON_SECRET`, Not-Aus berücksichtigt.
+- Märkte: verzögerbare Kursdaten, Diagramme, externe Broker-Links; Immobilien: externe Anbieter-Links und Rechner. Keine echte Order-Integration oder Live-Inserate.
+- 8/8 Node-Tests bestanden, isolierte UI-Tests mit Mock-Daten bei zwei Viewports bestanden. Produktivstatus nicht verifiziert. Siehe `NEXT-SETUP.md` für Voraussetzungen und offene Punkte.
+
+## COMMAND CORE — Ausbau nach NEXT (lokaler Entwicklungsstand)
+Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenansicht, serverseitige Verkehrswache mit Push, dedizierter optionaler Worker, serialisierte Takt-Ausführung, abgesicherte Erstregistrierung und getrennte Saxo-Portfolio-Abrufe (nur Lesen). 15 automatisierte Tests grün, isolierte Browser-Oberflächentests grün. Kein Produktionsdeployment, kein dauerhaft gestarteter Worker, keine echten Konto-/Broker-Tests, kein LIVE-Handel. WebGL im Testbrowser nicht verfügbar; Canvas-Ersatz getestet. Die übrigen Grenzen aus NEXT bleiben bestehen, ausser explizit als umgesetzt gekennzeichnet.
+
+
+### 3D preview hotfix
+- Added public Swiss building models, terrain and aerial imagery. No ion credential required on preview. Explicit 2D aerial fallback when WebGL/3D fails; source label distinguishes 3D from raster. Original ion integration retained on the existing allowed GitHub Pages host.
+- Main preview frontend routes to its own API. Private OS rejects shared database credentials in preview unless a separate JARVIS_STAGING_DB_URL is configured. Do not use production data to test the preview.
+- Rendering on real iOS hardware, production passkeys and external live services remain to be verified. No live trades or changes to production.
+
+
+### Live-Update (04.12.2026)
+- Geschützte Vercel-Vorschau: vorhandene Gemini-, TomTom- und Windy-Konfigurationen aktiviert. Keine neue kostenpflichtige Integration angelegt.
+- Offizielle Schweizer Adresssuche, Routenrate begrenzt pro Instanz, Quellenanzeige und freier Verkehrsvergleich ergänzt.
+- Live Intelligence: öffentliches Lage-Briefing vorlesen, Systemprüfung mit tatsächlichen lesenden Abrufen. Private Datenbank, Passkey und OAuth weiterhin getrennte Freigabeschritte.
+- Mission-Takt nur auf main; HTTP-Fehler dürfen nicht als erfolgreiche Takt-Ausführung gelten. Kein zweiter Worker gestartet.
+
+## SINGULARITY OS · Phase 1–2 (Branch `omega-command`, 2026-12-05)
+
+| Punkt | Status | Belegt durch |
+|---|---|---|
+| Kein blockierender Start (Desktop): nach 1.4 s sind Sprachfeld + alle 14 Räume bedienbar, 3D lädt im Hintergrund | **umgesetzt · lokal getestet** | Playwright 1440×900, Cesium künstlich 6 s verzögert |
+| Intro-Ebene fängt keine Eingaben mehr ab (`pointer-events:none`) | **umgesetzt · getestet** | elementFromPoint → `#talk` |
+| Grafikmodi CINEMATIC / BALANCED / PERFORMANCE (`v2/gfx.js`), Automatik nach Gerät, manueller Schalter unter Mehr → Grafik, Laufzeit-Abstufung bei < 22 fps | **umgesetzt · lokal getestet** | resolutionScale ändert sich live, Wahl bleibt gespeichert |
+| Anflug Erde → Schweiz → über die Alpen (Jungfrau) → Bern, mit Begrüssung nach Sonnenstand | **umgesetzt** · Kamerafahrt lokal geprüft, echte Kacheln **nicht** (Sandbox ohne Kachelzugriff) | |
+| Satelliten in 3D (`v2/orbits.js`), SGP4 aus CelesTrak-Bahnelementen, Kennzeichnung „berechnet“, ISS-Bahnlinie | **umgesetzt · Ablauf getestet mit Testdaten** · echte CelesTrak-Daten **nicht getestet** | |
+| iPhone: schnelle Raster-Oberfläche, 3D auf Abruf (vom vorherigen Stand übernommen) | **unverändert live auf Branch** | |
+| Echte Darstellung auf iPhone / echter GPU | **nicht getestet** – braucht Prüfung auf dem Gerät | |
+
+## Phase 3 · Lebende Stadt (2026-12-05)
+
+| Punkt | Status |
+|---|---|
+| Fahrzeuge (Autos, Busse, Trams, Züge) und Fussgänger bewegen sich auf echten OSM-Strassen/Gleisen/Wegen (`v2/traffic.js`) | **umgesetzt · lokal mit Testdaten getestet** · Bewegung **simuliert** und so beschriftet |
+| Verkehrsdichte nach echter Tageszeit, Trams nur zu Betriebszeiten | umgesetzt |
+| Höhe der Fahrbahn aus der 3D-Oberfläche, Brücken über die Aare als Deck statt Flussbett | umgesetzt · mit echten Kacheln **nicht getestet** |
+| Nachts Scheinwerfer/Rücklichter | umgesetzt |
+| Wetter (Nebel, Regen, Schnee, Schneedecke, Bewölkung) aus Open-Meteo im 3D-Bild | war bereits vorhanden, unverändert |
+| Begrüssung „Gute Nacht“ am Morgen (Stundenformat de-CH → NaN) | **behoben** |
+| Echte Live-Positionen jedes Autos/Menschen | **nicht möglich** – solche öffentlichen Daten gibt es nicht |

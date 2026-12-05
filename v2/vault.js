@@ -1,6 +1,6 @@
 /* JARVIS OMEGA · Tresor: Anmeldung, verschlüsseltes Gedächtnis, Verbindungen, Protokoll */
 (() => {
-  const OS = 'https://jarvis-iota-weld.vercel.app/api/os';
+  const OS = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/os' : new URL('/api/os', location.origin).href);
   const SK = 'jv-tok';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let tok = null, kats = [], tab = 'mem', filt = '';
@@ -13,10 +13,10 @@
     const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'Fehler ' + r.status), { code: r.status, d }); return d;
   }
   async function passkeyRegister() {
-    const o = await post('reg-start', {}, true);
+    let setup=''; let o; try{o=await post('reg-start',{},true);}catch(e){if(!e.d?.setup_required)throw e;setup=window.prompt('Einrichtungsschlüssel aus der Server-Konfiguration eingeben:')||'';if(!setup)throw Error('Einrichtung abgebrochen');o=await post('reg-start',{setup},true);}
     const c = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64u(o.challenge), user: { ...o.user, id: unb64u(o.user.id) }, excludeCredentials: o.excludeCredentials.map(x => ({ ...x, id: unb64u(x.id) })) } });
     const geraet = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'Gerät';
-    const d = await post('reg-finish', { clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject), geraet }, true);
+    const d = await post('reg-finish', { clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject), geraet, setup }, true);
     setTok(d.token); eigner = true; setTimeout(() => paintBtn && paintBtn(), 0);
   }
   async function passkeyLogin() {
@@ -130,10 +130,10 @@
     const d = await call('briefing'); const B = body();
     const last = d.briefings[0];
     const pushState = !('serviceWorker' in navigator && 'PushManager' in window) ? (STANDALONE ? 'nein' : 'homescreen') : Notification.permission;
-    B.innerHTML = `<div class="vbadge" style="--c:#5fcf8f">LIVE · TÄGLICH CA. 06:00 & 20:00</div>
+    B.innerHTML = `<div class="vbadge" style="--c:#5fcf8f">ZEITPLAN · IM LIVE CENTER EINSTELLBAR</div>
       ${last ? `<div class="vitem"><div class="vih"><span class="vcat">${last.art === 'abend' ? 'Abend-Briefing' : 'Morgen-Briefing'}</span><span class="vs">${new Date(last.erstellt).toLocaleString('de-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><p>${esc(last.text)}</p>
         <p class="vs">Quellen: ${(last.quellen || []).map(x => `${esc(x.n)} (${esc(x.q)}${x.t && x.t.length > 5 ? ', ' + new Date(x.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : ''})`).join(' · ')}</p>
-        <button class="vbtn alt" id="vread">▶ Vorlesen</button></div>` : '<p class="vs">Noch kein Briefing – das erste kommt um 06:00, oder jetzt erstellen.</p>'}
+        <button class="vbtn alt" id="vread">▶ Vorlesen</button></div>` : '<p class="vs">Noch kein Briefing – Zeitplan im Live Center konfigurieren oder jetzt erstellen.</p>'}
       <div class="vrow"><button class="vbtn alt" id="vbm">Morgen-Briefing jetzt</button><button class="vbtn alt" id="vba">Abend-Briefing jetzt</button></div>
       <div class="vitem"><b>Mitteilungen aufs iPhone</b>
         ${pushState === 'homescreen' ? `<p class="vs">Apple erlaubt Mitteilungen nur, wenn JARVIS auf dem Home-Bildschirm liegt: unten in Safari auf <b>Teilen ⬆︎</b> → <b>Zum Home-Bildschirm</b> → <b>Hinzufügen</b>. Dann JARVIS dort öffnen, Tresor → Briefing → Mitteilungen aktivieren.</p>`
@@ -169,7 +169,7 @@
         <ol class="vs" style="padding-left:18px;line-height:1.6">
         <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → Name: <b>JARVIS</b></li>
         <li>Aktion <b>„Text diktieren“</b> (Sprache: Deutsch (Schweiz), Zuhören beenden: Nach Pause)</li>
-        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>https://jarvis-iota-weld.vercel.app/api/os?a=siri</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
+        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>${esc(OS + '?a=siri')}</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
         <li>Aktion <b>„Wörterbuchwert abrufen“</b>: Schlüssel <b>antwort</b></li>
         <li>Aktion <b>„Text sprechen“</b> (Wörterbuchwert) – Stimme z. B. Deutsch (Schweiz)</li>
         <li>Fertig. Sagen Sie: <b>„Hey Siri, JARVIS“</b></li></ol>

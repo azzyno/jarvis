@@ -1,5 +1,5 @@
 // Gemeinsame Helfer: Ortssuche (Open-Meteo Geocoding) und Wetter (Open-Meteo Forecast).
-export const ALLOWED = ['https://azzyno.github.io', ...(process.env.EXTRA_ORIGIN ? [process.env.EXTRA_ORIGIN] : [])];
+export const ALLOWED = ['https://azzyno.github.io', ...(process.env.EXTRA_ORIGIN ? [process.env.EXTRA_ORIGIN] : []), ...[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean).map(h=>'https://'+h)];
 export function cors(req, res) {
   const o = req.headers.origin || '';
   if (ALLOWED.includes(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); }

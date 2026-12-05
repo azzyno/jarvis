@@ -6,13 +6,13 @@
    Fällt 3D aus (kein WebGL / kein Token), startet automatisch die realistische Erde. */
 (() => {
   const B = document.body, $ = (s, r = document) => r.querySelector(s);
-  const mobile = matchMedia('(max-width:700px)').matches;
+  const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   window.BLACK_HOLD = true;
   B.classList.add('black', 'sky');
 
-  const hour = +new Date().toLocaleString('de-CH', { hour: 'numeric', hour12: false, timeZone: 'Europe/Zurich' });
+  const hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Zurich' }).formatToParts(new Date()).find(p => p.type === 'hour').value;   // de-CH liefert teils „08 Uhr“ → NaN → fälschlich „Gute Nacht“
   const greet = hour < 5 ? 'Noch wach' : hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Guten Tag' : hour < 22 ? 'Guten Abend' : 'Gute Nacht';
   const HOME = { lon: 7.44410, lat: 46.94660, name: 'Bern' };        // Bundesplatz
 
@@ -40,7 +40,7 @@
     { k: 'wetter', t: 'Wetter', s: 'Bern live', go: () => world(() => $('[data-a=wx]') && $('[data-a=wx]').click()) },
     { k: 'musik', t: 'AZZYNO', s: 'Musik · APOLLO', go: () => window.MC && MC.open('agt', 'APOLLO') },
     { k: 'kurdistan', t: 'Kurdistan', s: 'Flug nach Erbil', fly: { lon: 44.0092, lat: 36.1912, name: 'Zitadelle von Erbil' }, go: () => window.HUB && HUB.open('kurdistan') },
-    { k: 'maerkte', t: 'Märkte', s: 'SMI live', go: () => world(() => $('[data-a=mk]') && $('[data-a=mk]').click()) },
+    { k: 'maerkte', t: 'Märkte', s: 'SMI · Kursdaten', go: () => world(() => $('[data-a=mk]') && $('[data-a=mk]').click()) },
     { k: 'gedaechtnis', t: 'Gedächtnis', s: 'Privater Tresor', go: () => window.VAULT && VAULT.open() },
     { k: 'welt', t: 'Welt', s: 'Erde · Weltlage · Flüge', go: () => world() },
     { k: 'briefing', t: 'Briefing', s: 'Morgen & Abend', go: () => window.VAULT && VAULT.open('brief') },
@@ -50,9 +50,11 @@
   ];
 
   /* ---------- Oberfläche ---------- */
+  const bg = document.createElement('div'); bg.id = 'skBg'; document.body.appendChild(bg);
+  const aerial = () => { if (window.AERIAL && !AERIAL.map) AERIAL.start(bg); };
   const ui = document.createElement('section'); ui.id = 'skyUI';
   ui.innerHTML = `
-    <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>LIVE</span></div></header>
+    <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>3D WELT</span></div></header>
     <div class="sk-hero" id="skHero"><div class="sk-kick" id="skKick">–</div><h1><span>${greet},</span> <em>Boss.</em></h1><p id="skSub">Anflug auf Bern …</p></div>
     <div class="sk-panels" id="skPanels"></div>
     <div class="sk-room" id="skRoom"><button id="skHome" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><small id="skRk">–</small><b id="skRt">–</b></div></div>
@@ -63,6 +65,17 @@
   if (cap) { cap.classList.remove('rv'); B.appendChild(cap); }
   const q = $('#q'); if (q) q.placeholder = 'Sprechen oder schreiben Sie, Boss …';
   const vb = $('#vaultBtn'); if (vb) $('.sk-top').appendChild(vb);
+  /* Alles wegräumen: freie Sicht und freie Steuerung der 3D-Welt (ziehen, zoomen, drehen) */
+  const freeBtn = document.createElement('button'); freeBtn.className = 'sk-freebtn'; freeBtn.type = 'button'; freeBtn.setAttribute('aria-label', 'Oberfläche wegräumen');
+  freeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  $('.sk-top').insertBefore(freeBtn, $('#skLive').nextSibling);
+  function setFree(on) {
+    B.classList.toggle('sk-free', on); freeBtn.classList.toggle('on', on);
+    freeBtn.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    if (on) { stopOrbit(); clearTimeout(idleT); mode = 'free'; window.APP && APP.toast && APP.toast('Freie Sicht – ziehen, zoomen, mit zwei Fingern drehen. Zurück: Symbol oben rechts.'); }
+    else if (ok3d) { mode = 'home'; home(); }
+  }
+  freeBtn.addEventListener('click', e => { e.stopPropagation(); setFree(!B.classList.contains('sk-free')); });
   const back = document.createElement('button'); back.id = 'bkBack'; back.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Bern 3D</span>'; back.onclick = () => stage(); B.appendChild(back);
   const step = (t, p) => { $('#skStep').textContent = t; if (p != null) $('#skBar').style.transform = `scaleX(${p})`; };
 
@@ -70,12 +83,13 @@
   let entered = false, C = null, V = null, ok3d = false;
   function world(after) {
     if (ok3d) { stopOrbit(); V.useDefaultRenderLoop = false; $('#city3d').classList.remove('on'); }
-    window.BLACK_HOLD = false; B.classList.add('inworld'); B.classList.remove('onstage');
-    if (!entered) { entered = true; window.COSMOS && COSMOS.enter(); after && setTimeout(after, 4600); }
+    window.BLACK_HOLD = false; B.classList.add('inworld'); B.classList.remove('onstage'); window.AERIAL && AERIAL.pause(true);
+    if (!entered) { entered = true; if(window.COSMOS&&!mobile){COSMOS.enter();after&&setTimeout(after,4600);}else{window.APP?.open();after&&setTimeout(after,200);} }
     else { window.APP && APP.open(); after && setTimeout(after, 250); }
   }
   function stage() {
-    if (!ok3d) return;
+    window.AERIAL && AERIAL.pause(false);
+    if (!ok3d) { if(mobile||window.AERIAL?.map){B.classList.remove('inworld','sky-off','open','cosmos');B.classList.add('onstage','sky','sk-ready',mobile?'mobile-fast':'sk-loading');window.BLACK_HOLD=true;}return; }
     B.classList.remove('inworld'); B.classList.add('onstage'); window.BLACK_HOLD = true;
     $('#city3d').classList.add('on'); V.useDefaultRenderLoop = true; home();
   }
@@ -89,7 +103,7 @@
 
   /* ---------- Kamera ---------- */
   let center = null, homeCenter = null, ground = 540, orbitOn = false, heading = 0.6, idleT = 0, mode = 'intro', room = null;
-  const RANGE = mobile ? 2100 : 1700, PITCH = -24;
+  const RANGE = mobile ? 980 : 1150, PITCH = -21;   // nah genug, dass man Trams, Autos und Lichter sieht
   function startOrbit() { if (!ok3d || reduce) return; orbitOn = true; }
   function stopOrbit() { orbitOn = false; try { V && V.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch (e) {} }
   function orbitFrame(dt) {
@@ -103,13 +117,19 @@
     V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: 2.4, complete: () => { if (mode === 'home') startOrbit(); } });
     CITY3D.live();
   }
-  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage };
+  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage, pause: () => {stopOrbit();clearTimeout(idleT);} };
   window.BLACK = { world, stage };
   const userTouch = () => { if (mode !== 'home') return; stopOrbit(); clearTimeout(idleT); idleT = setTimeout(() => mode === 'home' && startOrbitFromHere(), 9000); };
   function startOrbitFromHere() { try { const c = V.camera; heading = c.heading; } catch (e) {} home(); }
 
   /* ---------- Schwebende Bereiche ---------- */
   const pane = $('#skPanels'); let panels = [];
+  pane.addEventListener('click', e => { const b = e.target.closest('.sk-p'); if (!b) return; const i = +b.dataset.i; if (ok3d && panels.length) openRoom(i); else ROOMS[i]?.go(); });
+  /* Raster-Ansicht der Räume: sofort bedienbar, solange (oder falls) die 3D-Welt nicht da ist */
+  function gridPanels() {
+    if (panels.length) return;
+    pane.innerHTML = ROOMS.map((r, i) => `<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
+  }
   function buildPanels() {
     const enu = C.Transforms.eastNorthUpToFixedFrame(homeCenter), N = ROOMS.length;
     pane.innerHTML = ROOMS.map((r, i) => `<button class="sk-p" data-i="${i}"><i class="ln"></i><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
@@ -118,14 +138,13 @@
       const base = C.Matrix4.multiplyByPoint(enu, new C.Cartesian3(Math.cos(a) * R, Math.sin(a) * R, 0), new C.Cartesian3());
       return { r, el: pane.children[i], a, R, up, base, enu, ph: i * 1.7, pos: new C.Cartesian3() };
     });
-    pane.addEventListener('click', e => { const b = e.target.closest('.sk-p'); if (b) openRoom(+b.dataset.i); });
   }
   const s2w = (p, out) => (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates)(V.scene, p, out);
   const wa = {}, tv = {};
   function panelFrame(t) {
-    if (!panels.length) return;
+    if (!panels.length || B.classList.contains('sk-dock')) return;
     const cam = V.camera, cp = cam.positionWC, dir = cam.directionWC, H = innerHeight, far = mode === 'room' && room && room.r.fly;
-    const MAXV = mobile ? 6 : 8; const heroB = (panelFrame.hb && t - panelFrame.ht < 1) ? panelFrame.hb : (panelFrame.ht = t, panelFrame.hb = ($('#skHero').getBoundingClientRect().bottom || 0) + 6);
+    const MAXV = window.GFX ? GFX.p.panels : (mobile ? 6 : 8); const heroB = (panelFrame.hb && t - panelFrame.ht < 1) ? panelFrame.hb : (panelFrame.ht = t, panelFrame.hb = ($('#skHero').getBoundingClientRect().bottom || 0) + 6);
     panels.forEach(P => { P.dd = C.Cartesian3.distance(P.base, cp); });
     const near = new Set(panels.filter(P => C.Cartesian3.dot(C.Cartesian3.subtract(P.base, cp, tv.e || (tv.e = new C.Cartesian3())), dir) > 0).sort((a, b) => a.dd - b.dd).slice(0, MAXV));
     panels.forEach(P => {
@@ -175,12 +194,12 @@
   $('#skHome').onclick = () => { ['#hub', '#vault', '#mc'].forEach(s => { const x = $(s); x && x.classList.remove('on'); }); clearInterval(watchClose.t); home(); };
 
   /* ---------- Echte Flugzeuge (ADS-B) ---------- */
-  const planes = new Map();
+  const planes = new Map();let flightStand=0;const flightCredit=document.createElement('a');flightCredit.id='skFlightCredit';flightCredit.target='_blank';flightCredit.rel='noopener noreferrer';flightCredit.style.cssText='position:fixed;left:14px;bottom:150px;z-index:51;color:#e5d3ae;background:#10151cb8;padding:4px 8px;border-radius:6px;font:11px sans-serif';flightCredit.hidden=true;document.body.appendChild(flightCredit);
   async function flights() {
     try {
-      const d = await (await fetch(API + `flights?lat=${HOME.lat}&lon=${HOME.lon}&nm=${mobile ? 35 : 50}`)).json();
+      const r=await fetch(API+`flights?lat=${HOME.lat.toFixed(2)}&lon=${HOME.lon.toFixed(2)}&nm=${mobile?35:50}`,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Flugquelle');const d=await r.json();flightStand=Date.parse(d.stand)||Date.now();flightCredit.href=d.quellenlink==='https://adsb.fi/'?d.quellenlink:'https://adsb.lol/';flightCredit.textContent=(d.quelle||'ADS-B')+' · Positionen zwischen Abrufen geschätzt';flightCredit.hidden=false;
       const now = Date.now(), seen = new Set();
-      (d.ac || []).filter(a => !a.g && a.al != null && a.gs).slice(0, mobile ? 25 : 45).forEach(a => {
+      (d.ac || []).filter(a => !a.g && a.al != null && a.gs).slice(0, window.GFX ? GFX.p.planes : (mobile ? 25 : 45)).forEach(a => {
         seen.add(a.h); let p = planes.get(a.h);
         const st = { la: a.la, lo: a.lo, alt: a.al * .3048, v: a.gs * .5144, tr: a.tr * Math.PI / 180, vr: (a.vr || 0) * .00508, t0: now };
         if (!p) {
@@ -194,7 +213,7 @@
       });
       [...planes.keys()].forEach(h => { if (!seen.has(h)) { V.entities.remove(planes.get(h).e); planes.delete(h); } });
       clock();
-    } catch (e) {}
+    } catch (e) {for(const p of planes.values())V?.entities.remove(p.e);planes.clear();flightStand=0;flightCredit.hidden=true;clock();}
   }
   function planePos(p) {
     const s = p.st, dt = Math.min(60, (Date.now() - s.t0) / 1000), dist = s.v * dt, R = 6371000;
@@ -209,7 +228,7 @@
   let lastT = performance.now(); const T0 = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!ok3d || document.hidden || B.classList.contains('inworld')) { lastT = now; return; }
+    if (!ok3d || document.hidden || B.classList.contains('inworld') || document.querySelector('#hub.on,#vault.on,#mc.on,#sheet.on')) { lastT = now; return; }
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     try { orbitFrame(dt); panelFrame((now - T0) / 1000); } catch (e) {}
     V.scene.requestRender();
@@ -226,49 +245,73 @@
   function clock() {
     const d = new Date(), wx = $('#skKick').dataset.wx;
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
-    const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
+    const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? (hour < 12 ? 'Morgenlicht' : 'Abendlicht') : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `LIVE · ${licht}${planes.size ? ` · ${planes.size} Flugzeug${planes.size === 1 ? '' : 'e'} über Bern` : ''}`;
+    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':!ok3d&&B.classList.contains('sk-loading')?'3D lädt …':window.CITY3D?.source || '3D'} · ${licht}${window.CITY3D?.wx ? ' · ' + CITY3D.wx.label : ''}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}${window.ORBITS && ORBITS.count ? ` · ${ORBITS.count} Satelliten (berechnet)` : ''}${window.TRAFFIC && TRAFFIC.status ? (TRAFFIC.status==='aktiv' ? ' · Verkehr simuliert' : TRAFFIC.status==='lädt' ? ' · Verkehr lädt' : ' · Verkehr: keine OSM-Daten') : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
 
+  /* Persönliche Begrüssung nach der Landung – nur Text + (falls die Stimme schon freigegeben ist) gesprochen */
+  function hello() {
+    const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20;
+    const line = `${greet}, Boss. Bern liegt unter uns${alt < -6 ? ', die Stadt ist bereits beleuchtet' : alt < 6 ? ', die Sonne steht tief' : ''}.`;
+    $('#skSub').textContent = line + ' · ' + (CITY3D.source || 'Kartenansicht');
+    try { if (window.VOICE && VOICE.unlocked && VOICE.say) VOICE.say(line); } catch (e) {}
+  }
   /* ---------- Start ---------- */
   async function start() {
     B.classList.add('onstage'); clock();
+    const qs=new URLSearchParams(location.search);
+    if(mobile && qs.get('full3d')!=='1' && (qs.get('lite')==='1' || location.hostname!=='azzyno.github.io')){
+      B.classList.add('mobile-fast','sk-ready','sk-calm');aerial();B.classList.remove('cosmos');$('#skIntro').classList.add('gone');$('#skSub').textContent='System bereit · 3D-Welt auf Abruf';
+      $('#skLive span').textContent='MOBIL · PERFORMANCE';
+      const hero=$('#skHero');const fit=()=>pane.style.setProperty('--jv-grid-top',Math.ceil(hero.getBoundingClientRect().bottom+12)+'px');fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(hero);window.addEventListener('resize',fit);pane.innerHTML=ROOMS.map((r,i)=>`<button class="sk-p" data-i="${i}"><span class="ic"><svg viewBox="0 0 24 24">${I[r.k]}</svg></span><span class="tx"><b>${r.t}</b><small data-s="${r.k}">${r.s}</small></span></button>`).join('');
+      pane.addEventListener('click',e=>{const b=e.target.closest('.sk-p');if(b)ROOMS[+b.dataset.i]?.go();});data();setInterval(()=>{if(!document.hidden)data()},120000);return;
+    }
     step('Verbinde mit der 3D-Welt …', .15);
+    /* Keine blockierende Startanimation: nach 1.4 s sind Sprache und Räume bedienbar, 3D lädt im Hintergrund weiter */
+    const softT = setTimeout(() => { if (ok3d) return; gridPanels(); aerial(); B.classList.add('sk-ready', 'sk-loading'); $('#skIntro').classList.add('gone'); $('#skSub').textContent = 'System bereit · 3D-Welt lädt im Hintergrund …'; clock(); data(); }, 1400);
     try {
       if (!window.CITY3D) throw new Error('3D-Modul fehlt');
-      const t = setTimeout(() => step('Lade fotorealistische 3D-Kacheln …', .45), 1500);
-      await Promise.race([CITY3D.boot(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 25000))]);
+      const t = setTimeout(() => step('Lade geografische 3D-Daten …', .45), 1500);
+      await Promise.race([CITY3D.boot(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 45000))]);
       clearTimeout(t);
       C = window.Cesium; V = CITY3D.viewer; if (!V) throw new Error('kein Viewer');
-      ok3d = true; step('Anflug auf Bern …', .85);
+      ok3d = true; clearTimeout(softT); step('Anflug auf Bern …', .85);
       ground = await elev(HOME.lat, HOME.lon); homeCenter = center = C.Cartesian3.fromDegrees(HOME.lon, HOME.lat, ground + 40);
       CITY3D.setHome(true); CITY3D.setHere(HOME.lon, HOME.lat, ground); CITY3D.live();
       ['pointerdown', 'wheel', 'touchstart'].forEach(e => V.canvas.addEventListener(e, userTouch, { passive: true }));
-      buildPanels(); requestAnimationFrame(frame);
+      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V); setTimeout(() => window.TRAFFIC && TRAFFIC.start(V, HOME.lon, HOME.lat), 2500);
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
-      V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: reduce ? 1 : 8.5, maximumHeight: 9.5e6,
-        easingFunction: C.EasingFunction.QUINTIC_IN_OUT, complete: () => { mode = 'home'; startOrbit(); $('#skSub').textContent = 'Live über Bern.'; } });
-      flights(); setInterval(() => !document.hidden && !B.classList.contains('inworld') && flights(), 15000);
+      /* Anflug: Erde aus dem All (echter Sonnenstand) → Schweiz → über die Alpen (Jungfrau) → Bern */
+      const P = window.GFX ? GFX.p : { intro: 8.5 }, toBern = () => {
+        $('#skSub').textContent = 'Anflug auf Bern …';
+        V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: reduce ? 1 : P.intro * .45,
+          easingFunction: C.EasingFunction.QUADRATIC_IN_OUT, complete: () => { mode = 'home'; startOrbit(); $('#skSub').textContent = 'Bern · ' + (CITY3D.source || 'Kartenansicht'); hello(); } });
+      };
+      if (reduce || P.intro < 5) toBern();
+      else { $('#skSub').textContent = 'Schweiz · Anflug über die Alpen …';
+        V.camera.flyTo({ destination: C.Cartesian3.fromDegrees(7.96, 46.33, 52000), orientation: { heading: C.Math.toRadians(-8), pitch: C.Math.toRadians(-28), roll: 0 },
+          duration: P.intro * .55, maximumHeight: 9.5e6, easingFunction: C.EasingFunction.QUINTIC_IN_OUT, complete: toBern }); }
+      flights(); setInterval(() => !document.hidden && !B.classList.contains('inworld') && flights(), 60000);
       data(); setInterval(data, 120000);
     } catch (e) {
       console.warn('JARVIS 3D aus:', e && e.message); ok3d = false; B.classList.remove('sky'); B.classList.add('sky-off');
       step('3D nicht verfügbar – starte die Erde …', 1);
       try { $('#city3d').classList.remove('on'); } catch (er) {}
-      setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); world(); }, 700);
+      setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); if (window.AERIAL && window.maplibregl) { gridPanels(); aerial(); B.classList.add('sk-loading'); B.classList.remove('sky-off'); B.classList.add('sky'); $('#skSub').textContent = 'Luftbild Bern · ' + AERIAL.quelle; } else world(); }, 700);
     }
   }
   start();
 
   let greeted = false;
-  addEventListener('pointerdown', function first() {
-    if (greeted) return; greeted = true; removeEventListener('pointerdown', first, true);
+  addEventListener('click', function first(event) {
+    if (greeted) return; greeted = true; removeEventListener('click', first, true);
     if (!window.VOICE) return; VOICE.unlock();
     if (sessionStorage.getItem('jv-greet')) return; sessionStorage.setItem('jv-greet', 1);
-    setTimeout(() => VOICE.say(`${greet}, Boss. Black Intelligence ist einsatzbereit. Was kann ich heute für Sie tun?`), 250);
+    if(!event.target.closest('#mic,#jvReplay,#ask,button,input,a')) VOICE.say(`${greet}, Boss. Ich bin bereit.`);
   }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ok3d) { data(); CITY3D.live(); } });
   setTimeout(() => B.classList.add('sk-calm'), 10000);

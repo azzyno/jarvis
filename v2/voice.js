@@ -2,7 +2,7 @@
    Mikrofon antippen → sprechen → nach kurzer Pause hört er auf → Antwort mit Stimme.
    Genau der Ablauf, der im Selbsttest auf dem iPhone funktioniert hat. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const $ = s => document.querySelector(s);
   const B = document.body;
   let state = 'idle', hist = [], level = 0, turn = 0;
@@ -11,51 +11,73 @@
   set('idle', 'Mikrofon aus · tippen zum Einschalten');
 
   /* ---------- Ton ausgeben: ein einziges <audio>, beim ersten Tippen freigeschaltet ---------- */
-  const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', '');
-  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-  let unlocked = false;
-  const unlock = () => { if (unlocked) return; unlocked = true; try { player.src = SILENT; player.play().catch(() => {}); } catch (e) {} };
+  const player = new Audio(); player.playsInline = true; player.setAttribute('playsinline', ''); player.preload='auto'; player.hidden=true; document.body.appendChild(player);
+  const silentPCM=new Uint8Array(1644),silentView=new DataView(silentPCM.buffer); for(const [at,str] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let i=0;i<str.length;i++)silentPCM[at+i]=str.charCodeAt(i); silentView.setUint32(4,1636,true);silentView.setUint32(16,16,true);silentView.setUint16(20,1,true);silentView.setUint16(22,1,true);silentView.setUint32(24,8000,true);silentView.setUint32(28,16000,true);silentView.setUint16(32,2,true);silentView.setUint16(34,16,true);silentView.setUint32(40,1600,true);
+  const SILENT='data:audio/wav;base64,'+btoa(String.fromCharCode(...silentPCM));
+  let lastText='',lastBlob=null,voiceRequest=null;
+  const replay=document.createElement('button');replay.id='jvReplay';replay.type='button';replay.textContent='▶ Stimme testen';replay.setAttribute('aria-label','JARVIS Stimme testen oder letzte Antwort anhören');replay.hidden=true;document.body.appendChild(replay);   // nur sichtbar, wenn Safari den Ton blockiert hat
+  let unlocked = false, nativeUtterance = null, recognition = null, networkVoice = null, nativeDone = null;
+  const timedFetch = async (url,opts={},ms=8000) => { const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(url,{...opts,signal:ac.signal});}finally{clearTimeout(t);} };
+  const isMobile = /iPhone|iPad|Android/.test(navigator.userAgent)||matchMedia('(max-width:700px)').matches;
+  function nativeSpeak(text) { return new Promise(resolve=>{ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){resolve(false);return;} let finished=false,t; const finish=ok=>{if(finished)return;finished=true;clearTimeout(t);nativeDone=null;nativeUtterance=null;resolve(ok);};nativeDone=()=>finish(false);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);nativeUtterance=u;u.lang='de-DE';u.rate=.94;u.pitch=.82;const voices=speechSynthesis.getVoices();const v=voices.find(v=>/^de/i.test(v.lang)&&/markus|martin|daniel|hans|male|yannick/i.test(v.name))||voices.find(v=>v.lang==='de-CH')||voices.find(v=>/^de/i.test(v.lang));if(v)u.voice=v;u.onend=()=>finish(true);u.onerror=()=>finish(false);t=setTimeout(()=>{speechSynthesis.cancel();finish(false)},Math.max(8000,text.length*130));speechSynthesis.resume();speechSynthesis.speak(u);}catch{finish(false)}}); }
+  function cancelNative(){try{recognition?.abort();}catch{}recognition=null;try{window.speechSynthesis?.cancel();}catch{}if(nativeDone)nativeDone();}
+  const unlock = () => { if (unlocked||stopPlay) return; try {player.src=SILENT; const p=player.play();unlocked=true;p?.catch(()=>{unlocked=false});}catch{unlocked=false} };
   let stopPlay = null;
   function play(blob) {
-    return new Promise(res => {
-      const url = URL.createObjectURL(blob); let done = false, iv;
-      const fin = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(g); level = 0; stopPlay = null; URL.revokeObjectURL(url); res(); };
-      let g = setTimeout(fin, 40000);
-      player.onended = fin; player.onerror = fin;
-      player.onloadedmetadata = () => { if (isFinite(player.duration)) { clearTimeout(g); g = setTimeout(fin, player.duration * 1000 + 2000); } };
-      iv = setInterval(() => { level = .25 + Math.random() * .5; }, 90);
-      stopPlay = () => { try { player.pause(); } catch (e) {} fin(); };
-      player.src = url;
-      player.play().catch(() => { window.APP && APP.toast('Ton blockiert – bitte einmal aufs Mikrofon tippen.'); fin(); });
+    return new Promise(resolve=>{
+      if(stopPlay)stopPlay();
+      const url=URL.createObjectURL(blob);let done=false,t;
+      const fin=ok=>{if(done)return;done=true;clearTimeout(t);player.onended=player.onerror=player.onloadedmetadata=null;level=0;stopPlay=null;URL.revokeObjectURL(url);resolve(ok);};
+      t=setTimeout(()=>{player.pause();fin(false)},60000);
+      player.onended=()=>fin(true);player.onerror=()=>fin(false);player.onloadedmetadata=()=>{if(Number.isFinite(player.duration)){clearTimeout(t);t=setTimeout(()=>{player.pause();fin(false)},Math.max(4000,player.duration*1000+3500));}};
+      stopPlay=()=>{player.pause();fin(false)};
+      player.src=url;player.volume=1;player.muted=false;
+      try{player.play().then(()=>{unlocked=true;level=.4}).catch(()=>{unlocked=false;fin(false)})}catch{fin(false)}
     });
   }
-  async function speak(text, id) {
-    say(text);
-    try {
-      const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: text.slice(0, 900) }) });
-      if (!r.ok) throw new Error('Stimme ' + r.status);
-      const b = await r.blob(); if (id !== turn) return;
-      if (rec && rec.state !== 'inactive') { state = 'speaking'; try { rec.stop(); } catch (e) {} }
-      if (!phones) closeMic(); set('speaking'); await play(new Blob([b], { type: 'audio/wav' }));
-    } catch (e) { window.APP && APP.toast('Stimme gerade ausgelastet – Antwort steht unten.'); }
-    if (id === turn) { if (hands) afterTurn(); else set('idle', 'Tippen zum Sprechen'); }
+  async function speak(text,id,preferGesture=false) {
+    if(!text||id!==turn)return;
+    say(text);lastText=text;lastBlob=null;replay.hidden=true;replay.disabled=true;
+    if(rec&&rec.state!=='inactive'){state='speaking';try{rec.stop()}catch{}}closeMic();set('speaking');
+    let spoken=false,reason='';
+    try{
+      // Safari requires a user gesture for its device voice; cloud audio uses the unlocked element.
+      if(preferGesture&&networkVoice===false)spoken=await nativeSpeak(text);
+      if(id!==turn||spoken)return;
+      if(networkVoice!==false){
+        const ac=new AbortController();voiceRequest=ac;const timeout=setTimeout(()=>ac.abort(),22000);
+        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900)}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
+      }
+      if(id===turn&&!spoken&&!preferGesture&&!lastBlob)spoken=await nativeSpeak(text);
+    }catch(e){reason=e.name==='AbortError'?'Sprachserver antwortet zu langsam':e.message;if(id===turn&&!lastBlob)spoken=await nativeSpeak(text);}
+    finally{if(id===turn){replay.disabled=false;replay.textContent='▶ Antwort anhören';replay.hidden=!!spoken;if(!spoken){set('idle',reason||'Ton blockiert – „Antwort anhören“ tippen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
   }
+  replay.addEventListener('click',()=>{
+    const blob=lastBlob,text=lastText||'Guten Tag, Boss. JARVIS ist bereit.';
+    stopAll();
+    const id=++turn;
+    if(blob){say(text);set('speaking');replay.disabled=true;play(blob).then(ok=>{if(id!==turn)return;replay.disabled=false;replay.hidden=!!ok;set('idle',ok?'Bereit':'Safari blockiert Audio – Ton prüfen');});}
+    else{unlock();speak(text,id,true);}
+  });
 
   /* ---------- Agenten: wer arbeitet gerade (sichtbar, mit Protokoll) ---------- */
   const AGENT = { jarvis_weather: 'ATLAS', jarvis_world_briefing: 'ATLAS', jarvis_news_search: 'ATLAS', jarvis_cameras: 'ATLAS', jarvis_flights: 'ATLAS', jarvis_satellites: 'ATLAS', jarvis_city_3d: 'ATLAS', jarvis_planet: 'ATLAS',
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
-  window.VOICE = { get phones() { return phones; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
+  window.VOICE = { get phones() { return phones; }, get unlocked() { return unlocked; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+  async function localAnswer(text){const t=text.toLowerCase();if(/^(hallo|hey|hi|guten (morgen|abend|tag)|jarvis)[!. ]*$/i.test(t))return 'Hallo, Boss. Ich bin bereit.';if(/wie spät|uhrzeit|welcher tag|datum/.test(t))return 'Boss, es ist '+new Date().toLocaleString('de-CH',{timeZone:'Europe/Zurich',weekday:'long',hour:'2-digit',minute:'2-digit'})+'.';if(/wetter/.test(t)){const r=await timedFetch(API+'weather?lat=46.948&lon=7.4474',{},6000);const d=await r.json();if(r.ok&&Number.isFinite(d.jetzt?.temp))return 'Boss, in Bern sind es '+Math.round(d.jetzt.temp)+' Grad, '+d.jetzt.wetter+'.';}return null;}
   async function think(text) {
     const id = ++turn; set('thinking'); if (!/^\[/.test(text)) say('„' + text + '“');
+    closeMic();
+    try{const answer=await localAnswer(text);if(id!==turn)return;if(answer)return speak(answer,id);}catch{}
     hist.push({ role: 'user', content: text });
     try {
       for (let round = 0; round < 5; round++) {
-        const r = await fetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: hist.slice(-20) }) });
+        const r = await timedFetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: hist.slice(-20) }) },12000);
         const d = await r.json(); if (!r.ok || !d.message) throw new Error(d.error || 'keine Antwort');
         if (id !== turn) return;
         const m = d.message; hist.push(m);
@@ -75,7 +97,7 @@
       }
       return speak('Das war mir zu verschachtelt, Boss. Bitte kürzer.', id);
     } catch (e) {
-      hist.pop(); if (id === turn) { say('Mein Gehirn ist kurz nicht erreichbar, Boss. Bitte nochmals.'); if (hands) afterTurn(); else set('idle', 'Fehler – nochmals tippen'); }
+      hist=[]; if (id === turn) { setHands(false);return speak('Boss, das KI-Modell ist nicht verbunden oder nicht erreichbar. Uhrzeit und Wetter in Bern kann ich bereits abrufen.',id); }
     } finally { if (hist.length > 40) hist = hist.slice(-30); }
   }
 
@@ -91,7 +113,7 @@
   /* Freihändig: JARVIS hört dauernd zu. Das Mikrofon bleibt offen, solange er zuhört und denkt,
      und wird nur geschlossen, während er spricht (sonst schaltet das iPhone auf leisen Hörer). */
   let phones = (() => { try { return localStorage.getItem('jv-phones') === '1'; } catch (e) { return false; } })();
-  let hands = (() => { try { return localStorage.getItem('jv-hands') !== '0'; } catch (e) { return true; } })();
+  let hands = false; // explicit opt-in, never restart microphone after a greeting
   let an = null, src = null, vadD = new Float32Array(1024);
   const MIME = () => ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
   async function openMic() {
@@ -108,6 +130,8 @@
   }
   function closeMic() { clearInterval(vadT); try { src && src.disconnect(); } catch (e) {} try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; src = null; an = null; level = 0; }
   async function listen() {
+    if(document.hidden)return;
+    if(isMobile && networkVoice!==true){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){try{const n=new SR();recognition=n;n.lang='de-CH';n.interimResults=false;n.continuous=false;set('listening','JARVIS hört zu');n.onresult=e=>{if(recognition!==n)return;recognition=null;const t=e.results?.[0]?.[0]?.transcript;if(t)think(t);else set('idle','Nicht verstanden');};n.onerror=()=>{if(recognition===n){recognition=null;setHands(false);set('idle','Spracherkennung nicht verfügbar – bitte schreiben');}};n.onend=()=>{if(recognition===n){recognition=null;setHands(false);set('idle','Tippen zum Sprechen');}};n.start();return;}catch{recognition=null;}}if(networkVoice===false){setHands(false);set('idle','Bitte schreiben – Cloud-Spracherkennung fehlt');return;}}
     if (!(await openMic())) return;
     if (rec && rec.state !== 'inactive') return;
     const mime = MIME(), chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -125,12 +149,12 @@
         const blob = new Blob(chunks, { type: me.mimeType || mime }); let audio, m = 'audio/wav';
         try { audio = wav16(await ctx.decodeAudioData(await blob.arrayBuffer())); }
         catch (e) { m = blob.type; audio = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); }); }
-        const r = await fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ audio, mime: m }) });
+        const r = await timedFetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ audio, mime: m }) },12000); if(!r.ok)throw new Error('Spracherkennung nicht verfügbar');
         const j = await r.json().catch(() => ({}));
         if (j.text && j.text.replace(/\W/g, '').length > 1) think(j.text);
         else if (hands) { set('listening'); listen(); }
         else { closeMic(); set('idle', 'Nicht verstanden'); say('Ich habe Sie nicht verstanden, Boss.'); }
-      } catch (e) { if (hands) { set('listening'); setTimeout(listen, 1500); } else { closeMic(); set('idle', 'Verbindung gestört'); } }
+      } catch (e) { setHands(false);closeMic();set('idle','Spracherkennung nicht erreichbar – bitte schreiben'); }
     };
     rec.start(); set('listening', hands ? 'JARVIS hört zu · freihändig' : 'JARVIS hört zu'); if (!hands) say('Ich höre, Boss …');
     vadT = setInterval(() => {
@@ -145,16 +169,18 @@
   }
   function afterTurn() { if (hands) { set('listening'); setTimeout(() => { if (hands && state === 'listening') listen(); }, 350); } }
   function setHands(on) { hands = on; try { localStorage.setItem('jv-hands', on ? '1' : '0'); } catch (e) {} }
-  function stopAll() { turn++; if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
+  function stopAll() { turn++; if(voiceRequest){voiceRequest.abort();voiceRequest=null;} replay.disabled=false;replay.hidden=true;cancelNative(); if (stopPlay) stopPlay(); setHands(false); if (rec && rec.state !== 'inactive') { state = 'idle'; try { rec.stop(); } catch (e) {} } closeMic(); set('idle', 'Mikrofon aus · tippen zum Einschalten'); }
 
   $('#mic').addEventListener('click', () => {
-    unlock(); window.APP && APP.open();
-    if (state === 'speaking' || state === 'thinking') { turn++; if (stopPlay) stopPlay(); afterTurn(); if (!hands) set('idle', 'Tippen zum Sprechen'); return; }   // unterbrechen
+    unlock();
+    if (state === 'speaking' || state === 'thinking') { stopAll(); return; }   // unterbrechen
     if (state === 'listening') { stopAll(); return; }                       // Mikrofon aus
-    setHands(true); listen();
+    setHands(false); listen();
   });
-  $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state === 'speaking') stopAll(); think(t); });
+  $('#ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#q'); const t = q.value.trim(); if (!t) return; unlock(); q.value = ''; q.blur(); if (state !== 'idle') stopAll(); think(t); });
 
+  timedFetch(API+'chat',{},8000).then(r=>r.json()).then(d=>{networkVoice=!!d.gemini;}).catch(()=>{networkVoice=false;});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
   /* ---------- Welle um das Mikrofon ---------- */
   const cv = $('#wave'), g = cv.getContext('2d'); let ph = 0, sm = 0;
   (function draw() {
@@ -166,6 +192,6 @@
         g.strokeStyle = `rgba(168,134,74,${.5 - k * .14})`; g.lineWidth = 1.2; g.stroke();
       }
     }
-    requestAnimationFrame(draw);
+    setTimeout(()=>requestAnimationFrame(draw), state==='idle'?220:40);
   })();
 })();

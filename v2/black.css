@@ -203,7 +203,7 @@ body.sk-inroom .sk-room{opacity:1;transform:none;pointer-events:auto}
 .sk-room b{display:block;margin-top:4px;font:400 26px/1 'Instrument Serif',serif;color:#fff;text-shadow:0 2px 20px #000}
 
 /* Intro */
-.sk-intro{position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity 1.6s ease;pointer-events:auto;z-index:5}
+.sk-intro{position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity 1.6s ease;pointer-events:none;z-index:5}
 .sk-intro.gone{opacity:0;pointer-events:none}
 .sk-word{display:flex;gap:.5em;font:300 22px/1 Inter,sans-serif;color:#f4efe6}
 .sk-word i{font-style:normal;opacity:0;filter:blur(8px);animation:skIn 1s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * .12s + .2s)}
@@ -249,3 +249,68 @@ body.sky:not(.inworld) #hud{display:none}
 #hub .fc .vs{margin:6px 0 0}#hub .fc .hrs{font-size:11px;color:#8d93a0}
 #hub .fa{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 #hub .fa a,#hub .fa button{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#e7c98d;font-size:11.5px;text-decoration:none}
+
+/* Fast mobile shell; heavyweight 3D loaded only on demand. */
+body.mobile-fast:not(.inworld){background:radial-gradient(ellipse at 70% 15%,#233039 0%,#10151c 35%,#07090e 75%)}body.mobile-fast:not(.inworld) #cosmos,body.mobile-fast:not(.inworld) #orbit,body.mobile-fast:not(.inworld) #halo{visibility:hidden}body.mobile-fast .sk-hero{top:calc(env(safe-area-inset-top) + 60px);transition:none}body.mobile-fast .sk-hero h1{font-size:clamp(32px,8vw,54px);line-height:1.08}body.mobile-fast .sk-hero h1 em{animation:none}body.mobile-fast .sk-panels{inset:calc(env(safe-area-inset-top) + 190px) 14px calc(env(safe-area-inset-bottom) + 125px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start;overflow:auto;pointer-events:auto}body.mobile-fast .sk-p{position:relative;transform:none!important;opacity:1!important;min-width:0;min-height:60px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 4px 12px #0003;will-change:auto}body.mobile-fast .sk-p .tx{min-width:0}body.mobile-fast .sk-p small{white-space:normal}body.mobile-fast .sk-p .ln{display:none}
+
+/* Mobile layout: place the grid after the actual greeting, not over it. */
+#jvReplay{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:56;max-width:58vw;min-height:36px;padding:8px 12px;color:#f0dca8;background:#15171d;border:1px solid #b69a5d88;border-radius:12px;font:500 12px Inter,sans-serif;pointer-events:auto}#jvReplay:disabled{opacity:.65}body:has(#hub.on,#vault.on,#mc.on,#sheet.on,#city3d.on:not(.home)) #jvReplay{display:none}body.mobile-fast:not(.inworld) .sk-hero{position:absolute;top:calc(env(safe-area-inset-top) + 56px);left:18px;right:18px;height:auto}body.mobile-fast:not(.inworld) .sk-hero h1{font-size:clamp(31px,8vw,48px);line-height:1.04;margin:8px 0 0}body.mobile-fast:not(.inworld) .sk-hero p{margin:7px 0 0}body.mobile-fast:not(.inworld) .sk-panels{top:var(--jv-grid-top,240px);bottom:calc(env(safe-area-inset-bottom) + 145px);padding:2px 0 8px}body.mobile-fast #cap{max-height:64px;overflow:auto}body.mobile-fast #jvReplay{bottom:calc(env(safe-area-inset-bottom) + 89px)}
+
+/* SINGULARITY OS · 3D lädt im Hintergrund – Räume sofort bedienbar (Desktop) */
+body.sk-loading:not(.inworld){background:radial-gradient(ellipse at 70% 15%,#233039 0%,#10151c 35%,#07090e 75%)}
+body.sk-loading .sk-panels{position:absolute;inset:auto 22px calc(env(safe-area-inset-bottom) + 150px) auto;width:min(560px,calc(100vw - 44px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;pointer-events:auto;max-height:60vh;overflow:auto}
+body.sk-loading .sk-p{position:relative;transform:none!important;opacity:1!important;min-height:58px;left:auto;top:auto}
+body.sk-loading .sk-p .ln{display:none}
+body.sk-loading #skLive i{animation:skPulse 1.2s ease-in-out infinite}
+@keyframes skPulse{50%{opacity:.25}}
+@media (max-width:700px){body.sk-loading .sk-panels{inset:calc(env(safe-area-inset-top) + 190px) 14px calc(env(safe-area-inset-bottom) + 125px);width:auto;max-height:none}}
+#gfxBox .gm{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#gfxBox .gm button{flex:1;min-width:92px;padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#e9e4da;font:500 12px Inter,sans-serif}
+#gfxBox .gm button.on{border-color:#d9b46a;color:#f3d79c;background:rgba(217,180,106,.12)}
+
+/* ===== SINGULARITY OS · echte Luftansicht + Glas ===== */
+#skBg{position:fixed;inset:0;z-index:1;opacity:0;transition:opacity 1.8s ease;pointer-events:none;background:#05070c}
+#skBg.on{opacity:1}
+body.inworld #skBg,body:not(.mobile-fast):not(.sk-loading) #skBg{opacity:0!important;visibility:hidden}
+#skBg .maplibregl-ctrl-attrib{font-size:9px;opacity:.55;background:transparent!important}
+#skBg .maplibregl-ctrl-attrib a{color:#cbd3dd}
+#skBg::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,5,9,.78) 0%,rgba(3,5,9,.25) 34%,rgba(3,5,9,0) 55%,rgba(3,5,9,.55) 100%),
+             radial-gradient(120% 70% at 50% 110%,rgba(0,0,0,.6),transparent 60%)}
+body.mobile-fast:not(.inworld),body.sk-loading:not(.inworld){background:#05070c}
+/* Glas: echtes Milchglas über dem Luftbild, feine Lichtkante, goldener Rand bei Berührung */
+body.mobile-fast .sk-p,body.sk-loading .sk-p{
+  background:linear-gradient(155deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 42%,rgba(255,255,255,.02) 100%)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.7) brightness(.85)!important;backdrop-filter:blur(18px) saturate(1.7) brightness(.85)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.35)!important;
+  border-radius:18px!important;overflow:hidden;transition:transform .25s ease,border-color .25s ease}
+body.mobile-fast .sk-p::before,body.sk-loading .sk-p::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.10) 45%,transparent 60%);background-size:250% 100%;animation:skSheen 9s ease-in-out infinite}
+body.mobile-fast .sk-p:nth-child(2n)::before,body.sk-loading .sk-p:nth-child(2n)::before{animation-delay:-4.5s}
+@keyframes skSheen{0%,60%{background-position:120% 0}100%{background-position:-120% 0}}
+body.mobile-fast .sk-p:active,body.sk-loading .sk-p:active{transform:scale(.97)!important;border-color:rgba(226,190,120,.7)!important}
+body.mobile-fast .sk-p b,body.sk-loading .sk-p b{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+body.mobile-fast .sk-hero,body.sk-loading .sk-hero{text-shadow:0 2px 24px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){body .sk-p::before{animation:none!important}}
+/* iPhone in 3D: alle Bereiche als Glas-Leiste unten, Stadt bleibt frei */
+body.sk-dock .sk-panels{position:absolute;left:0;right:0;top:auto;bottom:calc(env(safe-area-inset-bottom) + 140px);height:132px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,60px);grid-auto-columns:44%;gap:8px;padding:0 14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent)}
+body.sk-dock .sk-panels::-webkit-scrollbar{display:none}
+body.sk-dock .sk-p{position:relative!important;left:auto!important;top:auto!important;transform:none!important;opacity:1!important;scroll-snap-align:start;min-width:0;
+  background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(255,255,255,.02))!important;border:1px solid rgba(255,255,255,.16)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.6)!important;backdrop-filter:blur(16px) saturate(1.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 24px rgba(0,0,0,.35)!important;border-radius:16px!important}
+body.sk-dock .sk-p .ln{display:none}
+body.sk-dock .sk-p small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sk-dock.sk-inroom .sk-panels{display:none}
+body.sk-dock #skFlightCredit{bottom:calc(env(safe-area-inset-bottom) + 282px)!important;font-size:10px!important;opacity:.8}
+#jvReplay[hidden]{display:none!important}
+#jvReplay[hidden]{display:none!important}
+/* Oberfläche wegräumen → freie 3D-Sicht */
+.sk-freebtn{pointer-events:auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:8px;
+  background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f0dca8}
+.sk-freebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sk-freebtn.on{background:rgba(217,180,106,.22);border-color:#d9b46a}
+body.sk-free .sk-hero,body.sk-free .sk-panels,body.sk-free #skFlightCredit,body.sk-free #liveLaunch,body.sk-free .sk-mark{opacity:0!important;pointer-events:none!important;transition:opacity .35s ease}
+body.sk-free #skBg::after,body.sk-free #skyUI::before{opacity:0}
+/* iPhone-Leiste: Live-Knopf nicht über den Räumen */
+body.sk-dock #liveLaunch{top:calc(env(safe-area-inset-top) + 62px);bottom:auto;left:auto;right:14px;transform:scale(.82);transform-origin:right top}
