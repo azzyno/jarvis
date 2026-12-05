@@ -10,10 +10,16 @@
 
   /* ---------- echte Daten: Strassen, Gleise, Wege ---------- */
   async function overpass(q) {
-    for (const h of OVERPASS) {
-      try { const r = await fetch(h + '/api/interpreter?data=' + encodeURIComponent(q), { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) {}
-    }
-    throw new Error('OpenStreetMap nicht erreichbar');
+    // Auf dem Gerät zwischenspeichern (Strassennetz ändert sich kaum) → zweiter Start sofort
+    const ck = 'https://jarvis.cache/osm/' + q.length + '-' + [...q].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
+    let cache = null; try { cache = await caches.open('jv-osm-1'); const hit = await cache.match(ck); if (hit && Date.now() - +(hit.headers.get('x-at') || 0) < 7 * 864e5) return await hit.json(); } catch (e) {}
+    const one = h => fetch(h + '/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(45000) })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+    let txt;
+    try { txt = await Promise.any([one(OVERPASS[0]), new Promise(r => setTimeout(r, 2500)).then(() => one(OVERPASS[1]))]); }
+    catch (e) { try { txt = await one(OVERPASS[2]); } catch (e2) { throw new Error('OpenStreetMap nicht erreichbar'); } }
+    try { cache && await cache.put(ck, new Response(txt, { headers: { 'content-type': 'application/json', 'x-at': String(Date.now()) } })); } catch (e) {}
+    return JSON.parse(txt);
   }
   function kindOf(t) {
     if (t.railway === 'tram') return 'tram';
@@ -241,8 +247,8 @@
     const k = lon.toFixed(3) + ',' + lat.toFixed(3); V = viewer; active = true;
     if (k === key || loading) return; loading = true; status = 'lädt';
     clear(); key = k;
-    try { await load(lon, lat); populate(); status = 'aktiv'; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
-    catch (e) { status = 'aus: ' + (e.message || e); key = ''; console.warn('Verkehr:', e); }
+    try { await load(lon, lat); populate(); status = 'aktiv'; const n = vehicles.length; window.APP && APP.toast && APP.toast(`Lebende Stadt aktiv: ${n} Fahrzeuge, ${pedList.length} Menschen unterwegs (simuliert)`); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+    catch (e) { status = 'aus: ' + (e.message || e); key = ''; console.warn('Verkehr:', e); window.APP && APP.toast && APP.toast('Verkehr: Strassendaten nicht erreichbar – neuer Versuch in 30 s'); setTimeout(() => active && start(V, lon, lat), 30000); }
     finally { loading = false; }
   }
   function clear() {

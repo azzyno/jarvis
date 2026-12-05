@@ -282,7 +282,7 @@
   let backT = null;
   map.on('zoomend', () => { if (window.GLOBE && GLOBE.on && GLOBE.map && map.getZoom() < GLOBE.BACK_Z) { clearTimeout(backT); backT = setTimeout(() => { const c = map.getCenter(); GLOBE.fromMap(c.lng, c.lat, map.getZoom()); }, 120); } });
   { const b = document.getElementById('b3d'); if (b) b.onclick = () => { const c = map.getCenter(); window.CITY3D && CITY3D.open({ lon: c.lng, lat: c.lat, range: Math.max(400, Math.min(6000, 2 ** (17.5 - map.getZoom()) * 400)) }).catch(() => {}); }; }
-  window.APP = {
+  window.APP = { toast,
     syncMap,
     open, close, toast, showSheet,
     tools: {
