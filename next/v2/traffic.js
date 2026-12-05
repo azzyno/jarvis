@@ -36,7 +36,7 @@
   }
   async function load(lon, lat) {
     const c = C(), r = GFXp().radius;
-    const q = `[out:json][timeout:25];(way(around:${r},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|residential|unclassified|living_street|pedestrian|footway)$"];way(around:${r + 600},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
+    const q = `[out:json][timeout:30];(way(around:${r * 2},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link)$"];way(around:${r},${lat},${lon})[highway~"^(residential|unclassified|living_street|pedestrian)$"];way(around:${Math.round(r * .7)},${lat},${lon})[highway=footway];way(around:${r * 2.5},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
     const d = await overpass(q);
     ways = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => ({ id: w.id, k: kindOf(w.tags || {}), t: w.tags || {}, n: w.nodes || [], g: w.geometry.map(p => [p.lon, p.lat]) })).filter(w => w.k);
     // Schnellstart: eine Höhe für alle (Stadtmitte), Feinabgleich mit der echten Oberfläche läuft danach im Hintergrund
@@ -81,10 +81,10 @@
     });
   }
 
-  /* ---------- Fahrzeuge ---------- */
+  /* ---------- Fahrzeuge: viele als Lichtpunkte (ein Zeichenaufruf), die nächsten als echte 3D-Körper ---------- */
   const GFXp = () => {
     const m = window.GFX ? GFX.mode : 'BALANCED';
-    return { CINEMATIC: { cars: 140, peds: 260, radius: 1300, fps: 60 }, BALANCED: { cars: 70, peds: 140, radius: 1000, fps: 30 }, PERFORMANCE: { cars: 30, peds: 50, radius: 750, fps: 20 } }[m];
+    return { CINEMATIC: { cars: 1400, near: 110, peds: 900, radius: 1300, fps: 60 }, BALANCED: { cars: 800, near: 60, peds: 500, radius: 1100, fps: 30 }, PERFORMANCE: { cars: 450, near: 32, peds: 260, radius: 900, fps: 24 } }[m];
   };
   function zurich() { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' })); return d.getHours() + d.getMinutes() / 60; }
   function density() { // echtes Tagesprofil Stadtverkehr
@@ -92,48 +92,58 @@
     return P[Math.floor(h) % 24];
   }
   function tramsRun() { const h = zurich(), wd = new Date().getDay(); return (h >= 5.5 && h < 24.5) || ((wd === 6 || wd === 0) && h < 3.5); }
-  function boxes(spec) { // mehrere Quader zu einem Fahrzeug (Karosserie, Kabine …)
+  function boxes(spec) { // mehrere Quader zu einem Fahrzeug (Karosserie, Kabine, Fenster …)
     const c = C();
     return new c.Primitive({
       geometryInstances: spec.map(s => new c.GeometryInstance({
         geometry: c.BoxGeometry.fromDimensions({ dimensions: new c.Cartesian3(s[0], s[1], s[2]), vertexFormat: c.PerInstanceColorAppearance.VERTEX_FORMAT }),
         modelMatrix: c.Matrix4.fromTranslation(new c.Cartesian3(s[3] || 0, 0, (s[4] || 0) + s[2] / 2)),
         attributes: { color: c.ColorGeometryInstanceAttribute.fromColor(c.Color.fromCssColorString(s[5])) } })),
-      appearance: new c.PerInstanceColorAppearance({ flat: false, translucent: false }), asynchronous: false, modelMatrix: c.Matrix4.IDENTITY.clone(),
+      appearance: new c.PerInstanceColorAppearance({ flat: false, translucent: false }), asynchronous: false, modelMatrix: c.Matrix4.IDENTITY.clone(), show: false,
     });
   }
-  function make(type) {
-    const col = CAR_COL[Math.random() * CAR_COL.length | 0];
-    if (type === 'car') { const l = 4.2 + Math.random() * .7; return { len: l, spd: 9 + Math.random() * 5, off: 1.7, p: boxes([[l, 1.8, .75, 0, .25, col], [l * .55, 1.62, .55, -.15, 1, '#1d2328']]) }; }
-    if (type === 'bus') return { len: 12, spd: 8.5, off: 1.9, stops: true, p: boxes([[12, 2.5, 2.7, 0, .3, '#c8102e'], [11.2, 2.52, .9, 0, 1.5, '#20262c']]) };
-    if (type === 'tram') return { len: 42, spd: 7, off: 0, stops: true, cars: 4, p: boxes([[10, 2.3, 2.9, 15.5, .35, '#c8102e'], [10, 2.3, 2.9, 5.2, .35, '#c8102e'], [10, 2.3, 2.9, -5.2, .35, '#c8102e'], [10, 2.3, 2.9, -15.5, .35, '#c8102e'], [41, 2.32, .85, 0, 1.6, '#262b31']]) };
-    if (type === 'train') { const n = 6, s = []; for (let i = 0; i < n; i++) { s.push([25.5, 2.9, 4.2, (i - (n - 1) / 2) * 26.5, .5, i === 0 || i === n - 1 ? '#e1251b' : '#e8e8e6']); s.push([25, 2.92, .8, (i - (n - 1) / 2) * 26.5, 2.2, '#2a2f35']); } return { len: n * 26.5, spd: 11, off: 0, p: boxes(s) }; }
+  const SHAPE = {
+    car: col => [[4.5, 1.82, .78, 0, .22, col], [2.5, 1.66, .6, -.25, 1, '#1a1f24'], [2.3, 1.7, .08, -.25, 1.6, col]],
+    bus: () => [[12, 2.55, 2.4, 0, .3, '#c8102e'], [11.4, 2.57, 1, 0, 1.4, '#1c2228'], [12, 2.5, .25, 0, 2.95, '#e9e6e0']],
+    tram: () => { const s = []; [-15.6, -5.2, 5.2, 15.6].forEach(x => { s.push([10.1, 2.3, 2.1, x, .35, '#c8102e']); s.push([9.6, 2.32, 1, x, 1.45, '#1c2228']); }); s.push([41.5, 2.25, .3, 0, 3.15, '#d9d6d0']); return s; },
+    train: () => { const n = 6, s = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 26.6; s.push([26, 2.95, 3.2, x, .5, i === 0 || i === n - 1 ? '#e1251b' : '#ecebe8']); s.push([24, 2.97, .9, x, 2.2, '#22282e']); } return s; },
+  };
+  const LEN = { car: 4.5, bus: 12, tram: 42, train: 160 }, SPD = { car: [9, 14], bus: [7, 9], tram: [6, 8], train: [10, 14] }, OFF = { car: 1.7, bus: 1.9, tram: 0, train: 0 };
+  const pool = { car: [], bus: [], tram: [], train: [] };
+  function body(type) { // Fahrzeugkörper aus dem Vorrat holen
+    const free = pool[type].find(p => !p.owner); if (free) return free;
+    const p = { prim: boxes(SHAPE[type](CAR_COL[pool[type].length % CAR_COL.length])), owner: null }; V.scene.primitives.add(p.prim); pool[type].push(p); return p;
   }
+  let dots = null, DOT = {};
   function spawn(type, net) {
     const list = nets[net]; if (!list || !list.length) return null;
-    const weighted = list.flatMap(w => Array(w.k === 'major' ? 4 : 1).fill(w));
+    const weighted = list.flatMap(w => Array(Math.max(1, Math.round(w.L / 80) * (w.k === 'major' ? 3 : 1))).fill(w));
     const w = weighted[Math.random() * weighted.length | 0];
-    const v = make(type); v.type = type; v.w = w; v.dir = Math.random() < .5 ? 1 : -1; v.s = Math.random() * w.L; v.wait = 0;
-    v.spd *= w.k === 'major' ? 1.25 : w.k === 'minor' ? .75 : 1;
-    V.scene.primitives.add(v.p); v.head = null; return v;
+    const v = { type, w, len: LEN[type], off: OFF[type], stops: type === 'bus' || type === 'tram', dir: Math.random() < .5 ? 1 : -1, s: Math.random() * w.L, wait: 0, box: null,
+      spd: (SPD[type][0] + Math.random() * (SPD[type][1] - SPD[type][0])) * (w.k === 'major' ? 1.3 : w.k === 'minor' ? .7 : 1) };
+    v.dot = dots.add({ position: w.pos[0], pixelSize: type === 'car' ? 3.2 : 5, color: DOT[type], scaleByDistance: new (C().NearFarScalar)(150, 1.6, 6000, .55), distanceDisplayCondition: new (C().DistanceDisplayCondition)(0, 9000) });
+    return v;
   }
-  function at(w, s) { // Position + Richtung auf einem Weg
+  function at(w, s, out) { // Position + Richtung auf einem Weg
     const c = C(); s = Math.max(0, Math.min(w.L - .01, s));
-    let j = 1; while (j < w.len.length - 1 && w.len[j] < s) j++;
+    let j = w._j || 1; if (w.len[j - 1] > s) j = 1; while (j < w.len.length - 1 && w.len[j] < s) j++;
     const t = (s - w.len[j - 1]) / Math.max(.01, w.len[j] - w.len[j - 1]);
-    const p = c.Cartesian3.lerp(w.pos[j - 1], w.pos[j], t, new c.Cartesian3());
-    const d = c.Cartesian3.normalize(c.Cartesian3.subtract(w.pos[j], w.pos[j - 1], new c.Cartesian3()), new c.Cartesian3());
-    return [p, d];
+    out.p = c.Cartesian3.lerp(w.pos[j - 1], w.pos[j], t, out.p || new c.Cartesian3());
+    if (!out.d) out.d = new c.Cartesian3();
+    c.Cartesian3.normalize(c.Cartesian3.subtract(w.pos[j], w.pos[j - 1], out.d), out.d); w._j = j;
+    return out;
   }
-  const M = () => C().Matrix4;
-  function place(v) {
-    const c = C(); const [p, d0] = at(v.w, v.s); const d = v.dir > 0 ? d0 : c.Cartesian3.negate(d0, new c.Cartesian3());
-    const up = c.Cartesian3.normalize(p, new c.Cartesian3());
-    const right = c.Cartesian3.normalize(c.Cartesian3.cross(d, up, new c.Cartesian3()), new c.Cartesian3());
-    const fwd = c.Cartesian3.cross(up, right, new c.Cartesian3());
-    const pos = c.Cartesian3.add(p, c.Cartesian3.multiplyByScalar(right, v.off, new c.Cartesian3()), new c.Cartesian3());
-    const m = new c.Matrix4(fwd.x, -right.x, up.x, pos.x, fwd.y, -right.y, up.y, pos.y, fwd.z, -right.z, up.z, pos.z, 0, 0, 0, 1);
-    v.p.modelMatrix = m; v.pos = pos; v.fwd = fwd;
+  const T = {};
+  function place(v, full) {
+    const c = C(); at(v.w, v.s, T); if (v.dir < 0) c.Cartesian3.negate(T.d, T.d);
+    const up = c.Cartesian3.normalize(T.p, T.up || (T.up = new c.Cartesian3()));
+    const right = c.Cartesian3.normalize(c.Cartesian3.cross(T.d, up, T.r || (T.r = new c.Cartesian3())), T.r);
+    v.pos = c.Cartesian3.add(T.p, c.Cartesian3.multiplyByScalar(right, v.off, T.o || (T.o = new c.Cartesian3())), v.pos || new c.Cartesian3());
+    if (!full) return;
+    const fwd = c.Cartesian3.cross(up, right, v.fwd || (v.fwd = new c.Cartesian3()));
+    const m = v.m || (v.m = new c.Matrix4());
+    c.Matrix4.fromArray([fwd.x, fwd.y, fwd.z, 0, -right.x, -right.y, -right.z, 0, up.x, up.y, up.z, 0, v.pos.x, v.pos.y, v.pos.z, 1], 0, m);
+    v.box.prim.modelMatrix = m;
   }
   function advance(v, dt) {
     if (v.wait > 0) { v.wait -= dt; return; }
@@ -156,63 +166,74 @@
     for (let i = 0; i < n; i++) {
       const w = foot[Math.random() * foot.length | 0];
       pedList.push({ w, s: Math.random() * w.L, dir: Math.random() < .5 ? 1 : -1, spd: 1 + Math.random() * .6, off: (Math.random() - .5) * 3,
-        pt: peds.add({ pixelSize: 4.5, color: c.Color.fromCssColorString(COL[i % COL.length]), outlineColor: c.Color.BLACK.withAlpha(.35), outlineWidth: 1, distanceDisplayCondition: new c.DistanceDisplayCondition(0, 900), position: c.Cartesian3.ZERO }) });
+        pt: peds.add({ pixelSize: 4, scaleByDistance: new c.NearFarScalar(60, 1.8, 2000, .6), color: c.Color.fromCssColorString(COL[i % COL.length]), outlineColor: c.Color.BLACK.withAlpha(.35), outlineWidth: 1, distanceDisplayCondition: new c.DistanceDisplayCondition(0, 2200), position: c.Cartesian3.ZERO }) });
     }
   }
   function pedsStep(dt) {
     const c = C();
     pedList.forEach(p => {
       p.s += p.dir * p.spd * dt; if (p.s > p.w.L || p.s < 0) { p.dir *= -1; p.s = Math.max(0, Math.min(p.w.L, p.s)); }
-      const [pos, d] = at(p.w, p.s), up = c.Cartesian3.normalize(pos, new c.Cartesian3()), r = c.Cartesian3.normalize(c.Cartesian3.cross(d, up, new c.Cartesian3()), new c.Cartesian3());
+      const o = at(p.w, p.s, {}), pos = o.p, d = o.d, up = c.Cartesian3.normalize(pos, new c.Cartesian3()), r = c.Cartesian3.normalize(c.Cartesian3.cross(d, up, new c.Cartesian3()), new c.Cartesian3());
       p.pt.position = c.Cartesian3.add(c.Cartesian3.add(pos, c.Cartesian3.multiplyByScalar(r, p.off, new c.Cartesian3()), new c.Cartesian3()), c.Cartesian3.multiplyByScalar(up, .9, new c.Cartesian3()), new c.Cartesian3());
     });
   }
 
-  /* ---------- Licht bei Nacht: Scheinwerfer, Rücklichter, beleuchtete Trams ---------- */
+  /* ---------- Licht bei Nacht: Scheinwerfer + Rücklichter an den nahen 3D-Fahrzeugen ---------- */
   let WARM, WHITE, RED;
-  function lightsStep(nightv) {
-    if (!WARM) { WARM = C().Color.fromCssColorString('#fff1c9'); WHITE = C().Color.fromCssColorString('#fffbe8'); RED = C().Color.fromCssColorString('#ff2a1a'); }
-    const c = C(); if (!lightsCol) lightsCol = V.scene.primitives.add(new c.PointPrimitiveCollection());
-    const on = nightv > .7; lightsCol.show = on; if (!on) return;
-    let i = 0; const need = vehicles.length * 2;
-    while (lightsCol.length < need) lightsCol.add({ pixelSize: 5, color: c.Color.WHITE, distanceDisplayCondition: new c.DistanceDisplayCondition(0, 3500) });
-    vehicles.forEach(v => {
-      if (!v.pos) return; const h = v.len / 2, up = c.Cartesian3.normalize(v.pos, new c.Cartesian3());
-      const f = c.Cartesian3.add(c.Cartesian3.add(v.pos, c.Cartesian3.multiplyByScalar(v.fwd, h, new c.Cartesian3()), new c.Cartesian3()), c.Cartesian3.multiplyByScalar(up, .7, new c.Cartesian3()), new c.Cartesian3());
-      const b = c.Cartesian3.add(c.Cartesian3.add(v.pos, c.Cartesian3.multiplyByScalar(v.fwd, -h, new c.Cartesian3()), new c.Cartesian3()), c.Cartesian3.multiplyByScalar(up, .8, new c.Cartesian3()), new c.Cartesian3());
+  function lightsStep(nightv, near) {
+    const c = C(); if (!WARM) { WARM = c.Color.fromCssColorString('#fff1c9'); WHITE = c.Color.fromCssColorString('#fffbe8'); RED = c.Color.fromCssColorString('#ff2a1a'); }
+    if (!lightsCol) lightsCol = V.scene.primitives.add(new c.PointPrimitiveCollection());
+    const on = nightv > .7 || (window.CITY3D && CITY3D.fog); lightsCol.show = !!on; if (!on) return;
+    while (lightsCol.length < near.length * 2) lightsCol.add({ pixelSize: 5, color: WHITE, distanceDisplayCondition: new c.DistanceDisplayCondition(0, 3500) });
+    let i = 0; const S = c.Cartesian3, tmp = new S(), up = new S();
+    near.forEach(v => {
+      const h = v.len / 2; S.normalize(v.pos, up);
       const A = lightsCol.get(i++), B = lightsCol.get(i++);
-      A.position = f; A.color = v.type === 'tram' || v.type === 'train' ? WARM : WHITE; A.pixelSize = v.type === 'car' ? 5 : 7;
-      B.position = b; B.color = RED; B.pixelSize = 4;
+      A.position = S.add(S.add(v.pos, S.multiplyByScalar(v.fwd, h, tmp), new S()), S.multiplyByScalar(up, .7, tmp), new S()); A.color = v.type === 'car' ? WHITE : WARM; A.pixelSize = v.type === 'car' ? 5 : 7; A.show = true;
+      B.position = S.add(S.add(v.pos, S.multiplyByScalar(v.fwd, -h, tmp), new S()), S.multiplyByScalar(up, .8, tmp), new S()); B.color = RED; B.pixelSize = 4; B.show = true;
     });
     for (let k = i; k < lightsCol.length; k++) lightsCol.get(k).show = false;
-    for (let k = 0; k < i; k++) lightsCol.get(k).show = true;
   }
 
   function populate() {
-    const P = GFXp(), dens = density();
-    const want = { car: Math.round(P.cars * dens), bus: Math.round(6 * dens), tram: tramsRun() ? Math.min(8, (nets.tram || []).length ? 8 : 0) : 0, train: (nets.rail || []).length ? 3 : 0 };
+    const P = GFXp(), dens = density(), c = C();
+    if (!dots) { dots = V.scene.primitives.add(new c.PointPrimitiveCollection()); }
+    const night = window.CITY3D ? CITY3D.night > .7 : false;
+    DOT = { car: c.Color.fromCssColorString(night ? '#ffe6b0' : '#e9e7e2'), bus: c.Color.fromCssColorString('#e0283c'), tram: c.Color.fromCssColorString('#e0283c'), train: c.Color.fromCssColorString('#f4f4f2') };
+    const roadKm = (nets.road || []).reduce((a, w) => a + w.L * (w.k === 'major' ? 1 : .35), 0) / 1000;
+    const want = { car: Math.min(P.cars, Math.round(roadKm * 26 * dens)), bus: Math.round(Math.min(24, roadKm * .6) * dens), tram: tramsRun() && (nets.tram || []).length ? Math.min(14, Math.round((nets.tram.reduce((a, w) => a + w.L, 0) / 1000) * 1.2) + 2) : 0, train: (nets.rail || []).length ? 5 : 0 };
     const have = t => vehicles.filter(v => v.type === t).length;
     for (const [t, n] of Object.entries(want)) {
       const net = t === 'car' || t === 'bus' ? 'road' : t === 'tram' ? 'tram' : 'rail';
       while (have(t) < n) { const v = spawn(t, net); if (!v) break; vehicles.push(v); }
-      while (have(t) > n) { const k = vehicles.findIndex(v => v.type === t); V.scene.primitives.remove(vehicles[k].p); vehicles.splice(k, 1); }
+      while (have(t) > n) { const k = vehicles.findIndex(v => v.type === t); const v = vehicles[k]; if (v.box) v.box.owner = null, v.box.prim.show = false; dots.remove(v.dot); vehicles.splice(k, 1); }
     }
+    vehicles.forEach(v => { v.dot.color = DOT[v.type]; });
     if (!peds) pedsBuild(Math.round(P.peds * Math.max(.15, dens)));
   }
-  let lastPop = 0;
+  let lastPop = 0, lastLod = 0, near = [];
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (!V || V.isDestroyed()) return stop();
     const camH = V.camera.positionCartographic.height;
-    const vis = active && camH < 9000 && !document.hidden;
-    vehicles.forEach(v => { v.p.show = vis; }); if (peds) peds.show = vis; if (lightsCol) lightsCol.show = vis && lightsCol.show;
-    if (!vis) { lastT = now; return; }
-    const minDt = 1000 / GFXp().fps; if (now - lastT < minDt) return;
+    const vis = active && camH < 12000 && !document.hidden;
+    if (dots) dots.show = vis; if (peds) peds.show = vis && camH < 2500;
+    if (!vis) { near.forEach(v => { v.box.prim.show = false; }); if (lightsCol) lightsCol.show = false; lastT = now; return; }
+    const P = GFXp(), minDt = 1000 / P.fps; if (now - lastT < minDt) return;
     const dt = Math.min(.25, (now - (lastT || now)) / 1000); lastT = now;
     if (now - lastPop > 60000) { lastPop = now; populate(); }
-    vehicles.forEach(v => { advance(v, dt); place(v); });
-    if (camH < 1500) pedsStep(dt);
-    lightsStep(window.CITY3D ? CITY3D.night : 0);
+    const cam = V.camera.positionWC, S = C().Cartesian3;
+    vehicles.forEach(v => { advance(v, dt); place(v, false); v.dot.position = v.pos; });
+    if (now - lastLod > 400) { // die nächsten Fahrzeuge bekommen einen echten 3D-Körper
+      lastLod = now;
+      const cand = vehicles.map(v => [S.distanceSquared(cam, v.pos), v]).filter(x => x[0] < 900 * 900).sort((a, b) => a[0] - b[0]).slice(0, P.near).map(x => x[1]);
+      near.forEach(v => { if (!cand.includes(v)) { v.box.prim.show = false; v.box.owner = null; v.box = null; v.dot.show = true; } });
+      cand.forEach(v => { if (!v.box) { v.box = body(v.type); v.box.owner = v; } v.dot.show = false; });
+      near = cand;
+    }
+    near.forEach(v => { place(v, true); v.box.prim.show = true; });
+    if (camH < 2500) pedsStep(dt);
+    lightsStep(window.CITY3D ? CITY3D.night : 0, near);
     V.scene.requestRender();
   }
   async function start(viewer, lon, lat) {
@@ -225,12 +246,13 @@
     finally { loading = false; }
   }
   function clear() {
-    vehicles.forEach(v => { try { V.scene.primitives.remove(v.p); } catch (e) {} }); vehicles = [];
-    try { peds && V.scene.primitives.remove(peds); lightsCol && V.scene.primitives.remove(lightsCol); } catch (e) {}
-    peds = null; pedList = []; lightsCol = null;
+    vehicles = []; near = [];
+    Object.values(pool).forEach(list => list.forEach(p => { p.owner = null; p.prim.show = false; }));
+    try { dots && V.scene.primitives.remove(dots); peds && V.scene.primitives.remove(peds); lightsCol && V.scene.primitives.remove(lightsCol); } catch (e) {}
+    dots = null; peds = null; pedList = []; lightsCol = null;
   }
   function stop() { cancelAnimationFrame(raf); active = false; }
   window.TRAFFIC = { start, stop, pause: () => { active = false; }, resume: () => { active = true; },
-    get status() { return status; }, get counts() { const c = {}; vehicles.forEach(v => c[v.type] = (c[v.type] || 0) + 1); c.menschen = pedList.length; return c; },
+    get status() { return status; }, get counts() { const c = {}; vehicles.forEach(v => c[v.type] = (c[v.type] || 0) + 1); c.menschen = pedList.length; c.nah3d = near.length; return c; },
     label: 'Bewegung simuliert auf echten Strassen, Gleisen und Wegen (OpenStreetMap) · Dichte nach Tageszeit' };
 })();
