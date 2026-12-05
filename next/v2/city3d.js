@@ -89,7 +89,7 @@
       /* Bewölkt: weiches, flaches Licht */
       col = mix(col, mix(vec3(l), col, .55) * .9 + .02, u_over * .55);
       /* Nebel/Dunst nach Sichtweite (m) – mit Tiefe, Lichter glühen im Nebel */
-      float f = clamp(1. - exp(-dist / max(u_vis, 40.) * 2.3), 0., 1.) * u_fog;
+      float f = clamp(1. - exp(-dist / max(u_vis, 260.) * 2.3), 0., 1.) * min(u_fog, .8);   // echter Nebel, aber die Stadt bleibt erkennbar
       vec3 fogc = mix(vec3(.80, .82, .84), vec3(.10, .10, .12), nt) + col * nt * .35;
       col = mix(col, fogc, f);
       /* Regen und Schnee vor der Kamera */
@@ -231,7 +231,7 @@
     const sa = viewer.scene.skyAtmosphere; sa.brightnessShift = -0.9 * Math.min(1, night * .6); sa.saturationShift = -0.2 * Math.min(1, night);
     viewer.scene.skyBox.show = night > 1.2;
     viewer.clock.currentTime = C.JulianDate.now();
-    const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
+    const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? (new Date().getHours() < 12 ? 'Morgenlicht' : 'Abendlicht') : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
     const label=source==='Google 3D'?'Google 3D':tileset&&inSwiss(here.lon,here.lat)?'3D · swisstopo':'Satellitenkarte';
     $('#c3live').textContent = `${label} · ${word}${wx ? ' · ' + wx.label : ''} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
     weather();
