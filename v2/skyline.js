@@ -92,7 +92,7 @@
 
   /* ---------- Kamera ---------- */
   let center = null, homeCenter = null, ground = 540, orbitOn = false, heading = 0.6, idleT = 0, mode = 'intro', room = null;
-  const RANGE = mobile ? 2100 : 1700, PITCH = -24;
+  const RANGE = mobile ? 980 : 1150, PITCH = -21;   // nah genug, dass man Trams, Autos und Lichter sieht
   function startOrbit() { if (!ok3d || reduce) return; orbitOn = true; }
   function stopOrbit() { orbitOn = false; try { V && V.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch (e) {} }
   function orbitFrame(dt) {
@@ -234,9 +234,9 @@
   function clock() {
     const d = new Date(), wx = $('#skKick').dataset.wx;
     const alt = window.SUNALT ? SUNALT(HOME.lat, HOME.lon) : 20, n = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
-    const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
+    const licht = n < .15 ? 'Tag' : n < 1 ? (alt > 0 ? (hour < 12 ? 'Morgenlicht' : 'Abendlicht') : 'Dämmerung') : n < 1.6 ? 'Blaue Stunde' : 'Nacht';
     $('#skKick').textContent = `${d.toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'Europe/Zurich' }).toUpperCase()} · ${d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}${wx ? ' · BERN ' + wx : ''}`;
-    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':!ok3d&&B.classList.contains('sk-loading')?'3D lädt …':window.CITY3D?.source || '3D'} · ${licht}${window.CITY3D?.wx ? ' · ' + CITY3D.wx.label : ''}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}${window.ORBITS && ORBITS.count ? ` · ${ORBITS.count} Satelliten (berechnet)` : ''}${window.TRAFFIC && TRAFFIC.status==='aktiv' ? ' · Verkehr simuliert' : ''}`;
+    $('#skLive span').textContent = `${mobile&&!ok3d?'MOBIL':!ok3d&&B.classList.contains('sk-loading')?'3D lädt …':window.CITY3D?.source || '3D'} · ${licht}${window.CITY3D?.wx ? ' · ' + CITY3D.wx.label : ''}${planes.size && Date.now()-flightStand<90000 ? ` · ${planes.size} Flugpositionen` : ''}${window.ORBITS && ORBITS.count ? ` · ${ORBITS.count} Satelliten (berechnet)` : ''}${window.TRAFFIC && TRAFFIC.status ? (TRAFFIC.status==='aktiv' ? ' · Verkehr simuliert' : TRAFFIC.status==='lädt' ? ' · Verkehr lädt' : ' · Verkehr: keine OSM-Daten') : ''}`;
   }
   setInterval(clock, 20000);
   async function elev(lat, lon) { try { const d = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json(); return (d.elevation && d.elevation[0]) || 0; } catch (e) { return 0; } }
@@ -271,7 +271,7 @@
       ground = await elev(HOME.lat, HOME.lon); homeCenter = center = C.Cartesian3.fromDegrees(HOME.lon, HOME.lat, ground + 40);
       CITY3D.setHome(true); CITY3D.setHere(HOME.lon, HOME.lat, ground); CITY3D.live();
       ['pointerdown', 'wheel', 'touchstart'].forEach(e => V.canvas.addEventListener(e, userTouch, { passive: true }));
-      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V); setTimeout(() => window.TRAFFIC && TRAFFIC.start(V, HOME.lon, HOME.lat), 9000);
+      B.classList.remove('sk-loading'); if (mobile) B.classList.add('sk-dock'); window.AERIAL && AERIAL.stop(); buildPanels(); requestAnimationFrame(frame); window.ORBITS && ORBITS.start(V); setTimeout(() => window.TRAFFIC && TRAFFIC.start(V, HOME.lon, HOME.lat), 2500);
       V.camera.setView({ destination: C.Cartesian3.fromDegrees(HOME.lon - 2, HOME.lat - 9, 9.5e6), orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 } });
       setTimeout(() => { $('#skIntro').classList.add('gone'); B.classList.add('sk-ready'); }, 700);
       /* Anflug: Erde aus dem All (echter Sonnenstand) → Schweiz → über die Alpen (Jungfrau) → Bern */

@@ -26,10 +26,10 @@
   }
   async function heights(list) {
     const c = C(), sc = V.scene, out = [];
-    for (let i = 0; i < list.length; i += 300) {
-      const chunk = list.slice(i, i + 300).map(p => c.Cartographic.fromDegrees(p[0], p[1]));
+    for (let i = 0; i < list.length; i += 512) {
+      const chunk = list.slice(i, i + 512).map(p => c.Cartographic.fromDegrees(p[0], p[1]));
       let res = chunk;
-      try { res = await Promise.race([sc.sampleHeightMostDetailed(chunk), new Promise((_, x) => setTimeout(() => x(0), 12000))]); } catch (e) { res = chunk.map(() => null); }
+      try { res = await Promise.race([sc.sampleHeightMostDetailed(chunk), new Promise((_, x) => setTimeout(() => x(0), 15000))]); } catch (e) { res = chunk.map(() => null); }
       out.push(...res.map(r => (r && isFinite(r.height) ? r.height : null)));
     }
     return out;
@@ -39,8 +39,22 @@
     const q = `[out:json][timeout:25];(way(around:${r},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|residential|unclassified|living_street|pedestrian|footway)$"];way(around:${r + 600},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
     const d = await overpass(q);
     ways = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => ({ id: w.id, k: kindOf(w.tags || {}), t: w.tags || {}, n: w.nodes || [], g: w.geometry.map(p => [p.lon, p.lat]) })).filter(w => w.k);
+    // Schnellstart: eine Höhe für alle (Stadtmitte), Feinabgleich mit der echten Oberfläche läuft danach im Hintergrund
+    const h0 = (await heights([[lon, lat], [lon + .002, lat], [lon - .002, lat], [lon, lat + .0015], [lon, lat - .0015]])).filter(h => h != null).sort((a, b) => a - b);
+    const flat = h0.length ? h0[0] : 540;
+    ways.forEach(w => { w.pos = w.g.map(p => c.Cartesian3.fromDegrees(p[0], p[1], flat + .3)); w.len = [0]; for (let j = 1; j < w.pos.length; j++) w.len.push(w.len[j - 1] + c.Cartesian3.distance(w.pos[j - 1], w.pos[j])); w.L = w.len[w.len.length - 1]; });
+    setTimeout(() => refine(lon, lat, r).catch(e => console.warn('Verkehr Höhen:', e)), 500);
+    ways = ways.filter(w => w.L > 15);
+    nets = {}; ways.forEach(w => { const net = w.k === 'major' || w.k === 'minor' ? 'road' : w.k; (nets[net] = nets[net] || []).push(w); });
+    // Verbindungen über gemeinsame Knoten → Fahrzeuge biegen realistisch ab statt am Ende zu verschwinden
+    const ends = {}; ways.forEach(w => { [w.n[0], w.n[w.n.length - 1]].forEach(id => { if (id) (ends[id] = ends[id] || []).push(w); }); });
+    ways.forEach(w => { w.next = [ends[w.n[w.n.length - 1]] || [], ends[w.n[0]] || []]; });
+  }
+
+  async function refine(lon, lat, r) {
+    const c = C(), all = ways;
     // Höhe der echten Oberfläche: Raster über die Stadt abtasten, je Zelle den tiefsten Nachbarn nehmen (Strassen liegen unter Dächern und Bäumen)
-    const N = 48, dLat = r / 111320, dLon = r / (111320 * Math.cos(lat * Math.PI / 180));
+    const N = 32, dLat = r / 111320, dLon = r / (111320 * Math.cos(lat * Math.PI / 180));
     const grid = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) grid.push([lon - dLon + 2 * dLon * x / (N - 1), lat - dLat + 2 * dLat * y / (N - 1)]);
     const raw = await heights(grid);
     const ok = raw.filter(h => h != null).sort((a, b) => a - b), med = ok.length ? ok[ok.length >> 1] : 540;
@@ -51,10 +65,10 @@
       const a = lo[y0 * N + x0], b = lo[y0 * N + x0 + 1], c2 = lo[(y0 + 1) * N + x0], d2 = lo[(y0 + 1) * N + x0 + 1];
       return (a * (1 - tx) + b * tx) * (1 - ty) + (c2 * (1 - tx) + d2 * tx) * ty; };
     const isBr = w => w.t.bridge && w.t.bridge !== 'no';
-    const bp = []; ways.filter(isBr).forEach(w => w.g.forEach(p => bp.push(p)));
+    const bp = []; all.filter(isBr).forEach(w => w.g.forEach(p => bp.push(p)));
     const bh = bp.length ? await heights(bp) : []; let bi = 0;
-    ways.filter(isBr).forEach(w => { const h = w.g.map(() => bh[bi++]); w.deck = h.map((v, j) => { const n = [h[j - 1], v, h[j + 1]].filter(x => x != null).sort((a, b) => a - b); return n.length ? n[n.length >> 1] : null; }); });
-    ways.forEach(w => {
+    all.filter(isBr).forEach(w => { const h = w.g.map(() => bh[bi++]); w.deck = h.map((v, j) => { const n = [h[j - 1], v, h[j + 1]].filter(x => x != null).sort((a, b) => a - b); return n.length ? n[n.length >> 1] : null; }); });
+    all.forEach(w => {
       if (isBr(w) && w.deck && w.deck.filter(x => x != null).length >= w.deck.length / 2) { // Brückendeck direkt aus der 3D-Oberfläche
         let last = w.deck.find(x => x != null); w.pos = w.g.map((p, j) => { if (w.deck[j] != null) last = w.deck[j]; return c.Cartesian3.fromDegrees(p[0], p[1], last + .3); });
       } else if (isBr(w)) { // Brücke: Fahrbahn verläuft von Widerlager zu Widerlager, nicht im Flussbett
@@ -65,11 +79,6 @@
       w.len = [0]; for (let j = 1; j < w.pos.length; j++) w.len.push(w.len[j - 1] + c.Cartesian3.distance(w.pos[j - 1], w.pos[j]));
       w.L = w.len[w.len.length - 1];
     });
-    ways = ways.filter(w => w.L > 15);
-    nets = {}; ways.forEach(w => { const net = w.k === 'major' || w.k === 'minor' ? 'road' : w.k; (nets[net] = nets[net] || []).push(w); });
-    // Verbindungen über gemeinsame Knoten → Fahrzeuge biegen realistisch ab statt am Ende zu verschwinden
-    const ends = {}; ways.forEach(w => { [w.n[0], w.n[w.n.length - 1]].forEach(id => { if (id) (ends[id] = ends[id] || []).push(w); }); });
-    ways.forEach(w => { w.next = [ends[w.n[w.n.length - 1]] || [], ends[w.n[0]] || []]; });
   }
 
   /* ---------- Fahrzeuge ---------- */
