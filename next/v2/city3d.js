@@ -58,16 +58,83 @@
       float l = dot(col, vec3(.299, .587, .114));
       vec3 dusk = mix(col, col * vec3(1.14, .86, .70), .55) * .86;
       vec3 grey = mix(vec3(l), col, .45);
-      vec3 nite = grey * vec3(.20, .24, .33) + vec3(.008, .012, .022);
+      vec3 nite = grey * vec3(.34, .36, .44) + vec3(.012, .014, .024);
       vec3 o = u_n < 1. ? mix(col, dusk, u_n) : mix(dusk, nite, clamp(u_n - 1., 0., 1.));
       float lamp = lampAt(v_textureCoordinates), glow = 0.;
       vec2 px = 1. / czm_viewport.zw;
       for (int i = 1; i <= 3; i++) { float r = float(i) * 3.; glow += lampAt(v_textureCoordinates + vec2(r, 0.) * px) + lampAt(v_textureCoordinates - vec2(r, 0.) * px) + lampAt(v_textureCoordinates + vec2(0., r) * px) + lampAt(v_textureCoordinates - vec2(0., r) * px); }
       float k = clamp(u_n - .9, 0., 1.);
-      o += vec3(1., .62, .28) * glow * .045 * k;
+      o += vec3(1., .62, .28) * glow * .07 * k;
       o = mix(o, vec3(1., .86, .62) * 1.25, lamp * k);
       out_FragColor = vec4(o, c.a);
     }`;
+  /* Echtes Wetter über der Stadt (Open-Meteo, live): Nebel mit Tiefe nach gemessener Sichtweite, Bewölkung, Regen, Schnee.
+     Die Messwerte sind live; die Darstellung von Regen/Schnee ist eine Simulation darauf. */
+  const WX = `
+    uniform sampler2D colorTexture; uniform sampler2D depthTexture;
+    uniform float u_fog, u_vis, u_over, u_rain, u_snow, u_cover, u_t, u_n, u_wind; in vec2 v_textureCoordinates;
+    float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main() {
+      vec4 c = texture(colorTexture, v_textureCoordinates); vec3 col = c.rgb;
+      float depth = czm_readDepth(depthTexture, v_textureCoordinates);
+      vec4 ec = czm_windowToEyeCoordinates(gl_FragCoord.xy, depth);
+      float dist = depth >= 1. ? 2e5 : length(ec.xyz / ec.w);
+      float l = dot(col, vec3(.299, .587, .114));
+      float nt = clamp(u_n / 2., 0., 1.);
+      /* Schneedecke (Messung: Schneehöhe > 0) – helle Flächen am Boden weiss, Dunkles bleibt */
+      float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+      float ground = step(depth, .9999) * smoothstep(.06, .22, l) * (1. - smoothstep(.25, .5, sat));
+      vec3 snowc = mix(vec3(.93, .95, .98), vec3(.16, .17, .22), nt) * (.75 + l * .5);
+      col = mix(col, snowc, u_cover * ground * .7);
+      /* Bewölkt: weiches, flaches Licht */
+      col = mix(col, mix(vec3(l), col, .55) * .9 + .02, u_over * .55);
+      /* Nebel/Dunst nach Sichtweite (m) – mit Tiefe, Lichter glühen im Nebel */
+      float f = clamp(1. - exp(-dist / max(u_vis, 40.) * 2.3), 0., 1.) * u_fog;
+      vec3 fogc = mix(vec3(.80, .82, .84), vec3(.10, .10, .12), nt) + col * nt * .35;
+      col = mix(col, fogc, f);
+      /* Regen und Schnee vor der Kamera */
+      vec2 uv = v_textureCoordinates * vec2(czm_viewport.z / czm_viewport.w, 1.);
+      float r = 0., sn = 0.;
+      for (int i = 1; i <= 3; i++) {
+        float s = float(i);
+        vec2 p = uv * vec2(70. * s, 5. * s); p.y += u_t * (3.5 + s * 1.7); p.x += p.y * (.08 + u_wind * .04);
+        vec2 id = floor(p), g = fract(p);
+        r += step(.92, h(id)) * smoothstep(.07, 0., abs(g.x - .5)) * smoothstep(1., .1, g.y) / s;
+        vec2 q = uv * 7. * s; q.y += u_t * .22 * s; q.x += sin(u_t * .6 + q.y * 1.7) * .25 + u_t * u_wind * .05;
+        vec2 qi = floor(q), qg = fract(q) - .5, o = vec2(h(qi + 3.1), h(qi + 7.7)) - .5;
+        sn += step(.45, h(qi)) * smoothstep(.09 / s + .02, 0., length(qg - o * .7)) * (1.2 - s * .25);
+      }
+      col += r * u_rain * mix(vec3(.55, .6, .65), vec3(.35, .3, .25), nt) * .5;
+      col = mix(col, mix(vec3(.95), vec3(.6, .58, .55), nt), clamp(sn * u_snow, 0., 1.) * .85);
+      out_FragColor = vec4(col, c.a);
+    }`;
+  let wx = null, wxStage = null, wxKey = '', wxAt = 0;
+  async function weather() {
+    if (!here || !viewer) return;
+    const key = here.lat.toFixed(2) + ',' + here.lon.toFixed(2);
+    if (key === wxKey && Date.now() - wxAt < 9 * 60000) return; wxKey = key; wxAt = Date.now();
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=weather_code,cloud_cover,visibility,precipitation,rain,showers,snowfall,snow_depth,is_day,temperature_2m,wind_speed_10m&timezone=auto`;
+      const d = (await (await fetch(u, { signal: AbortSignal.timeout(10000) })).json()).current;
+      const code = d.weather_code, vis = d.visibility ?? 30000;
+      const fog = code === 45 || code === 48 || vis < 1500;
+      const snowing = (code >= 71 && code <= 77) || code === 85 || code === 86 || d.snowfall > 0;
+      const raining = !snowing && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 || d.rain > 0 || d.showers > 0);
+      const word = fog ? 'Nebel' : snowing ? 'Schneefall' : code >= 95 ? 'Gewitter' : raining ? (code <= 57 ? 'Nieselregen' : 'Regen') : d.cloud_cover > 85 ? 'Bedeckt' : d.cloud_cover > 40 ? 'Bewölkt' : 'Klar';
+      wx = { code, word, temp: d.temperature_2m, vis, cloud: d.cloud_cover, snowDepth: d.snow_depth || 0, at: d.time,
+        fog: fog ? Math.min(1, .55 + (1500 - Math.min(vis, 1500)) / 1500 * .45) : Math.max(0, Math.min(.5, (20000 - vis) / 40000)),
+        visM: fog ? Math.max(60, vis) : Math.max(4000, vis),
+        over: Math.max(0, (d.cloud_cover - 50) / 50),
+        rain: raining ? Math.min(1, .45 + (d.rain + d.showers + d.precipitation) / 4) : 0,
+        snow: snowing ? Math.min(1, .5 + d.snowfall / 2) : 0,
+        cover: d.snow_depth > 0.01 ? Math.min(1, .5 + d.snow_depth * 4) : 0,
+        wind: Math.min(1, (d.wind_speed_10m || 0) / 40),
+        label: `${word}${fog || vis < 5000 ? ' · Sicht ' + (vis < 1000 ? Math.round(vis) + ' m' : (vis / 1000).toFixed(1) + ' km') : ''} · ${Math.round(d.temperature_2m)}°` };
+      viewer.scene.fog.density = fog ? 6e-4 : 2e-4 + wx.over * 1e-4;
+      viewer.requestRenderMode = !(wx.rain || wx.snow);   // Niederschlag braucht laufende Bilder
+      viewer.scene.requestRender();
+    } catch (e) { wxKey = ''; }
+  }
   const LAMP = [1, .56, .04];
 
   async function boot() {
@@ -105,6 +172,10 @@
       if(window.GFX){ GFX.apply(viewer, tileset, !!google); GFX.on(()=>GFX.apply(viewer, tileset, source==='Google 3D')); }
       $('#c3live').textContent = source;
       grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
+      const W = k => () => (wx ? wx[k] : 0);
+      wxStage = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: WX, uniforms: {
+        u_fog: W('fog'), u_vis: () => (wx ? wx.visM : 30000), u_over: W('over'), u_rain: W('rain'), u_snow: W('snow'), u_cover: W('cover'), u_wind: W('wind'),
+        u_t: () => performance.now() / 1000, u_n: () => night } }));
       viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
       try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
       sc.sun.show = true; sc.moon.show = true;
@@ -137,6 +208,7 @@
     stopOrbit();
     viewer.camera.flyToBoundingSphere(new C.BoundingSphere(center, 60), { offset: new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(pitch), range), duration: dur });
     viewer.scene.requestRender();
+    if (window.TRAFFIC) setTimeout(() => TRAFFIC.start(viewer, lon, lat), dur * 1000 + 800);
   }
 
   function stopOrbit() { if (orbit) { cancelAnimationFrame(orbit); orbit = null; $('#c3orb').classList.remove('on'); try { viewer.camera.lookAtTransform(window.Cesium.Matrix4.IDENTITY); } catch (e) {} } }
@@ -161,7 +233,8 @@
     viewer.clock.currentTime = C.JulianDate.now();
     const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? 'Abendlicht' : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
     const label=source==='Google 3D'?'Google 3D':tileset&&inSwiss(here.lon,here.lat)?'3D · swisstopo':'Satellitenkarte';
-    $('#c3live').textContent = `${label} · ${word} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
+    $('#c3live').textContent = `${label} · ${word}${wx ? ' · ' + wx.label : ''} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
+    weather();
     if(source==='Google 3D' && night > 1) streetLights(); if (lights) lights.show = night > 1;
     viewer.scene.requestRender();
   }
@@ -255,7 +328,7 @@
     msg('Routen-Geometrie · '+(d.verkehr?'TomTom (Verkehr berücksichtigt)':'OSRM (ohne Live-Verkehr)')+' · keine Live-Fahrzeugposition');
     return d;
   }
-  window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; }, get tileset() { return tileset; },
+  window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; }, get wx() { return wx; }, get tileset() { return tileset; },
     get source() { return flat?'2D Luftbild':source; }, setHere: (lon, lat, h) => { here = { lon, lat, h: h || 0, range: 900, pitch: -30, heading: 0 }; },
     setHome: on => { if(on)clearRoute(); el.classList.toggle('home', !!on); el.classList.add('on'); if (on) { clearInterval(liveT); liveT = setInterval(live, 60000); } } };
   if (window.APP && APP.tools) APP.tools.jarvis_city_3d = async ({ ort } = {}) => {
