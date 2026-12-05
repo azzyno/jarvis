@@ -166,3 +166,15 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Satelliten in 3D (`v2/orbits.js`), SGP4 aus CelesTrak-Bahnelementen, Kennzeichnung „berechnet“, ISS-Bahnlinie | **umgesetzt · Ablauf getestet mit Testdaten** · echte CelesTrak-Daten **nicht getestet** | |
 | iPhone: schnelle Raster-Oberfläche, 3D auf Abruf (vom vorherigen Stand übernommen) | **unverändert live auf Branch** | |
 | Echte Darstellung auf iPhone / echter GPU | **nicht getestet** – braucht Prüfung auf dem Gerät | |
+
+## Phase 3 · Lebende Stadt (2026-12-05)
+
+| Punkt | Status |
+|---|---|
+| Fahrzeuge (Autos, Busse, Trams, Züge) und Fussgänger bewegen sich auf echten OSM-Strassen/Gleisen/Wegen (`v2/traffic.js`) | **umgesetzt · lokal mit Testdaten getestet** · Bewegung **simuliert** und so beschriftet |
+| Verkehrsdichte nach echter Tageszeit, Trams nur zu Betriebszeiten | umgesetzt |
+| Höhe der Fahrbahn aus der 3D-Oberfläche, Brücken über die Aare als Deck statt Flussbett | umgesetzt · mit echten Kacheln **nicht getestet** |
+| Nachts Scheinwerfer/Rücklichter | umgesetzt |
+| Wetter (Nebel, Regen, Schnee, Schneedecke, Bewölkung) aus Open-Meteo im 3D-Bild | war bereits vorhanden, unverändert |
+| Begrüssung „Gute Nacht“ am Morgen (Stundenformat de-CH → NaN) | **behoben** |
+| Echte Live-Positionen jedes Autos/Menschen | **nicht möglich** – solche öffentlichen Daten gibt es nicht |
