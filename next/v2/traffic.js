@@ -89,7 +89,7 @@
       const rr = await fetch(`${API}os?a=osm&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&r=${r}`, { signal: AbortSignal.timeout(50000) });
       if (rr.ok) { d = await rr.json(); if (!d.elements || !d.elements.length) d = null; }
     } catch (e) {}
-    if (!d) { try { d = await fromTiles(lon, lat, r); } catch (e) { console.warn('Vektorkacheln:', e); } }   // 2. OpenFreeMap-Vektorkacheln (OSM) direkt im Browser
+    if (!d) { try { d = await fromTiles(lon, lat, r); } catch (e) { console.warn('Vektorkacheln:', e); window.AE_WHY = 'Kacheln: ' + (e && e.message || e); } }   // 2. OpenFreeMap-Vektorkacheln (OSM) direkt im Browser
     if (!d) d = await overpass(q);   // 3. direkt bei OpenStreetMap (Overpass)
     ways = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => ({ id: w.id, k: kindOf(w.tags || {}), t: w.tags || {}, n: w.nodes || [], g: w.geometry.map(p => [p.lon, p.lat]) })).filter(w => w.k);
     // Schnellstart: eine Höhe für alle (Stadtmitte), Feinabgleich mit der echten Oberfläche läuft danach im Hintergrund
@@ -295,7 +295,7 @@
     if (k === key || loading) return; loading = true; status = 'lädt';
     clear(); key = k;
     try { await load(lon, lat); populate(); status = 'aktiv'; const n = vehicles.length; window.APP && APP.toast && APP.toast(`Lebende Stadt aktiv: ${n} Fahrzeuge, ${pedList.length} Menschen unterwegs (simuliert)`); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
-    catch (e) { status = 'aus: ' + (e.message || e); key = ''; console.warn('Verkehr:', e); window.APP && APP.toast && APP.toast('Verkehr: Strassendaten nicht erreichbar – neuer Versuch in 30 s'); setTimeout(() => active && start(V, lon, lat), 30000); }
+    catch (e) { status = 'aus: ' + (e.message || e); key = ''; console.warn('Verkehr:', e); window.APP && APP.toast && APP.toast('Verkehr: Strassendaten nicht erreichbar (' + (window.AE_WHY || e.message || '?') + ') – neuer Versuch in 30 s'); setTimeout(() => active && start(V, lon, lat), 30000); }
     finally { loading = false; }
   }
   function clear() {
