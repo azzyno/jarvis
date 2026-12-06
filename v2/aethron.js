@@ -87,12 +87,12 @@
     return `<div class="ae-rail">
       <button class="ae-ri ae-logo" data-open="1" aria-label="Navigation öffnen">${svg('logo')}</button>
       <button class="ae-ri" data-open="search" aria-label="Suchen">${svg('search')}</button>
+      <button class="ae-ri ae-hidebtn" data-hide aria-label="Leiste ausblenden">${svg('hide')}<em>Leiste ausblenden</em></button>
       <i class="ae-sep"></i>
       ${NAV.filter(n => n.k).map(n => `<button class="ae-ri" data-k="${n.k}" aria-label="${n.t}">${svg(n.ic)}<em>${n.t}</em></button>`).join('')}
       <i class="ae-grow"></i>
       <button class="ae-ri ae-time" data-open="time" aria-label="Time Explorer">${svg('clock')}</button>
       <button class="ae-ri ae-boss" data-open="1" aria-label="Boss">B</button>
-      <button class="ae-ri ae-hidebtn" data-hide aria-label="Leiste ausblenden">${svg('hide')}<em>Leiste ausblenden</em></button>
     </div>
     <button class="ae-handle" data-unhide aria-label="Leiste einblenden">${svg('show')}</button>`;
   }
