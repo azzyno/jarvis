@@ -59,7 +59,7 @@
   window.MAP = map;
 
   /* ---------- Echtzeit Tag & Nacht (Sonnenstand am gezeigten Ort) ---------- */
-  function sunAlt(lat, lon, d = new Date()) {
+  function sunAlt(lat, lon, d = (window.AE ? AE.now() : new Date())) {
     const r = Math.PI / 180, n = d / 864e5 + 2440587.5 - 2451545;
     const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * r;
     const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, eps = (23.439 - 4e-7 * n) * r;
@@ -282,7 +282,7 @@
   let backT = null;
   map.on('zoomend', () => { if (window.GLOBE && GLOBE.on && GLOBE.map && map.getZoom() < GLOBE.BACK_Z) { clearTimeout(backT); backT = setTimeout(() => { const c = map.getCenter(); GLOBE.fromMap(c.lng, c.lat, map.getZoom()); }, 120); } });
   { const b = document.getElementById('b3d'); if (b) b.onclick = () => { const c = map.getCenter(); window.CITY3D && CITY3D.open({ lon: c.lng, lat: c.lat, range: Math.max(400, Math.min(6000, 2 ** (17.5 - map.getZoom()) * 400)) }).catch(() => {}); }; }
-  window.APP = { toast,
+  window.APP = { toast, gfx: () => gfxSheet(),
     syncMap,
     open, close, toast, showSheet,
     tools: {
