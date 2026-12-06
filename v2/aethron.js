@@ -87,14 +87,14 @@
     return `<div class="ae-rail">
       <button class="ae-ri ae-logo" data-open="1" aria-label="Navigation öffnen">${svg('logo')}</button>
       <button class="ae-ri" data-open="search" aria-label="Suchen">${svg('search')}</button>
-      <button class="ae-ri ae-hidebtn" data-hide aria-label="Leiste ausblenden">${svg('hide')}<em>Leiste ausblenden</em></button>
+      <button class="ae-ri ae-hidebtn" data-hide aria-label="Alles wegräumen">${svg('hide')}<em>Alles wegräumen</em></button>
       <i class="ae-sep"></i>
       ${NAV.filter(n => n.k).map(n => `<button class="ae-ri" data-k="${n.k}" aria-label="${n.t}">${svg(n.ic)}<em>${n.t}</em></button>`).join('')}
       <i class="ae-grow"></i>
       <button class="ae-ri ae-time" data-open="time" aria-label="Time Explorer">${svg('clock')}</button>
       <button class="ae-ri ae-boss" data-open="1" aria-label="Boss">B</button>
     </div>
-    <button class="ae-handle" data-unhide aria-label="Leiste einblenden">${svg('show')}</button>`;
+    <button class="ae-handle" data-unhide aria-label="Alles zurückholen">${svg('show')}</button>`;
   }
   function panel() {
     const t = AE.now(), ex = mode === 'explore';
@@ -120,7 +120,7 @@
     </div>`;
   }
   let openState = false, hidden = false; try { hidden = localStorage.getItem('ae_nav_hidden') === '1'; } catch (e) {}
-  function setHidden(v) { hidden = v; try { localStorage.setItem('ae_nav_hidden', v ? '1' : '0'); } catch (e) {} close(); el.classList.toggle('hid', v); document.body.classList.toggle('ae-navhid', v); }
+  function setHidden(v, quiet) { hidden = v; try { localStorage.setItem('ae_nav_hidden', v ? '1' : '0'); } catch (e) {} close(); el.classList.toggle('hid', v); document.body.classList.toggle('ae-navhid', v); if (!quiet && window.SKY && SKY.free) SKY.free(v); }
   function render() { el.innerHTML = rail() + (openState ? panel() : ''); el.classList.toggle('open', openState); }
   function open(focus) { openState = true; render(); if (focus === 'search') setTimeout(() => el.querySelector('#aeQ')?.focus(), 60); if (focus === 'time') el.querySelector('.ae-time-box')?.scrollIntoView({ block: 'center' }); }
   function close() { if (!openState) return; openState = false; render(); }
@@ -166,7 +166,7 @@
   document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openState ? close() : open('search'); } });
   setInterval(() => { if (openState && !el.matches(':focus-within')) { const tb = el.querySelector('.ae-src'); if (tb) tb.innerHTML = sources().map(s => `<div><span>${s[0]}<small>${s[2]}</small></span>${badge(s[1])}</div>`).join(''); } }, 5000);
 
-  const mount = () => { document.body.appendChild(el); document.body.classList.add('ae'); render(); setHidden(hidden); document.title = 'AETHRON OS · Autonomous Intelligence'; };
+  const mount = () => { document.body.appendChild(el); document.body.classList.add('ae'); render(); setHidden(hidden, true); document.title = 'AETHRON OS · Autonomous Intelligence'; };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', mount) : mount();
   window.AENAV = { open, close, hide: setHidden };
 

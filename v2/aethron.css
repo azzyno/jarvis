@@ -102,3 +102,7 @@ body.ae #skFlightCredit{display:none!important}
 #aeHalo i{position:absolute;inset:0;border-radius:50%}
 #aeHalo .h1{box-shadow:0 0 calc(var(--g)*.5) calc(var(--g)*.12) rgba(110,205,255,.95),0 0 calc(var(--g)*2.2) calc(var(--g)*.5) rgba(40,130,255,.45),inset 0 0 calc(var(--g)*.9) calc(var(--g)*.18) rgba(120,215,255,.7)}
 #aeHalo .h2{box-shadow:var(--sx) var(--sy) calc(var(--g)*.9) calc(var(--g)*.12) rgba(255,150,50,.85),inset var(--sx) var(--sy) calc(var(--g)*.8) calc(var(--g)*-.05) rgba(255,190,90,.55);mix-blend-mode:screen}
+/* Alles wegräumen: nur noch Welt + kleiner Griff + Mikrofon */
+body.sk-free .sk-top,body.sk-free #liveLaunch,body.sk-free #ask{opacity:0!important;pointer-events:none!important;transition:opacity .3s}
+body.sk-free #talk{pointer-events:none}
+body.sk-free #talk button:not(#ask button){pointer-events:auto}
