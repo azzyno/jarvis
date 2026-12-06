@@ -72,7 +72,8 @@
   function setFree(on) {
     B.classList.toggle('sk-free', on); freeBtn.classList.toggle('on', on);
     freeBtn.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-    if (on) { stopOrbit(); clearTimeout(idleT); mode = 'free'; window.APP && APP.toast && APP.toast('Freie Sicht – ziehen, zoomen, mit zwei Fingern drehen. Zurück: Symbol oben rechts.'); }
+    if (window.AENAV && AENAV.hide && !setFree.inner) { setFree.inner = 1; AENAV.hide(on, true); setFree.inner = 0; }
+    if (on) { stopOrbit(); clearTimeout(idleT); mode = 'free'; window.APP && APP.toast && APP.toast('Freie Sicht – ziehen, zoomen, mit zwei Fingern drehen. Alles zurück: Griff am linken Rand.'); }
     else if (ok3d) { mode = 'home'; home(); }
   }
   freeBtn.addEventListener('click', e => { e.stopPropagation(); setFree(!B.classList.contains('sk-free')); });
