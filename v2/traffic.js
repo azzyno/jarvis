@@ -90,9 +90,9 @@
   /* ---------- Fahrzeuge: viele als Lichtpunkte (ein Zeichenaufruf), die nächsten als echte 3D-Körper ---------- */
   const GFXp = () => {
     const m = window.GFX ? GFX.mode : 'BALANCED';
-    return { CINEMATIC: { cars: 1400, near: 110, peds: 900, radius: 1300, fps: 60 }, BALANCED: { cars: 800, near: 60, peds: 500, radius: 1100, fps: 30 }, PERFORMANCE: { cars: 450, near: 32, peds: 260, radius: 900, fps: 24 } }[m];
+    return { CINEMATIC: { cars: 1400, near: 110, peds: 900, radius: 1300, fps: 60 }, BALANCED: { cars: 800, near: 60, peds: 500, radius: 1100, fps: 30 }, PERFORMANCE: { cars: 450, near: 32, peds: 260, radius: 900, fps: 24 }, BATTERY: { cars: 160, near: 12, peds: 60, radius: 700, fps: 12 } }[m];
   };
-  function zurich() { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' })); return d.getHours() + d.getMinutes() / 60; }
+  function zurich() { const d = new Date((window.AE ? AE.now() : new Date()).toLocaleString('en-US', { timeZone: 'Europe/Zurich' })); return d.getHours() + d.getMinutes() / 60; }
   function density() { // echtes Tagesprofil Stadtverkehr
     const h = zurich(); const P = [.12, .07, .05, .05, .08, .25, .6, .95, 1, .8, .7, .75, .85, .8, .75, .8, .95, 1, .9, .7, .55, .45, .35, .2];
     return P[Math.floor(h) % 24];
