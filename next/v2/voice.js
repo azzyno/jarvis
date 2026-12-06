@@ -46,11 +46,11 @@
       if(id!==turn||spoken)return;
       if(networkVoice!==false){
         const ac=new AbortController();voiceRequest=ac;const timeout=setTimeout(()=>ac.abort(),22000);
-        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900)}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
+        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900)}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');window.AE_VOICE_MODEL=r.headers.get('X-Model')||'';const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
       }
       if(id===turn&&!spoken&&!preferGesture&&!lastBlob)spoken=await nativeSpeak(text);
     }catch(e){reason=e.name==='AbortError'?'Sprachserver antwortet zu langsam':e.message;if(id===turn&&!lastBlob)spoken=await nativeSpeak(text);}
-    finally{if(id===turn){replay.disabled=false;replay.textContent='▶ Antwort anhören';replay.hidden=!!spoken;if(!spoken){set('idle',reason||'Ton blockiert – „Antwort anhören“ tippen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
+    finally{window.AE_VOICE={spoken,reason,at:Date.now(),model:window.AE_VOICE_MODEL||'',device:!lastBlob&&spoken};if(id===turn){replay.disabled=false;replay.textContent='▶ Antwort anhören';replay.hidden=!!spoken;if(!spoken){set('idle',reason||'Ton blockiert – „Antwort anhören“ tippen');}else if(hands)afterTurn();else set('idle','Tippen zum Sprechen');}}
   }
   replay.addEventListener('click',()=>{
     const blob=lastBlob,text=lastText||'Guten Tag, Boss. JARVIS ist bereit.';
