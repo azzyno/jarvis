@@ -327,6 +327,27 @@ export default async function handler(req, res) {
 
   if (!guard(req, res, { perMin: 60 })) return;
   if (a === 'cesium') return res.status(200).json({ token: String(E.CESIUM_TOKEN || '').trim() || null });   // öffentlicher Browser-Token (in Cesium auf azzyno.github.io beschränkt)
+  if (a === 'osm') {   // Strassen/Gleise/Wege für die simulierte Stadt – OpenStreetMap via Overpass, serverseitig 30 Tage zwischengespeichert
+    const lat = +req.query.lat, lon = +req.query.lon, r = Math.min(2500, Math.max(200, Math.round(+req.query.r || 900)));
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85) return res.status(400).json({ error: 'lat/lon fehlt' });
+    const key = `osm:${lat.toFixed(3)},${lon.toFixed(3)},${r}`;
+    try { if (DBURL) { await q('CREATE TABLE IF NOT EXISTS jv_geocache (k text PRIMARY KEY, v jsonb, at timestamptz DEFAULT now())'); const hit = await q("SELECT v FROM jv_geocache WHERE k=$1 AND at > now() - interval '30 days'", [key]); if (hit[0]) { res.setHeader('Cache-Control', 'public, max-age=86400'); return res.status(200).json(hit[0].v); } } } catch (e) {}
+    const QL = `[out:json][timeout:40];(way(around:${r * 2},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link)$"];way(around:${r},${lat},${lon})[highway~"^(residential|unclassified|living_street|pedestrian)$"];way(around:${Math.round(r * .7)},${lat},${lon})[highway=footway];way(around:${Math.round(r * 2.5)},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
+    const KEEP = ['highway', 'railway', 'bridge', 'layer', 'service', 'footway', 'oneway', 'lanes'];
+    for (const h of ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://maps.mail.ru/osm/tools/overpass', 'https://overpass.private.coffee']) {
+      try {
+        const rr = await fetch(h + '/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(QL), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'AETHRON/1.0 (https://azzyno.github.io/jarvis/)' }, signal: AbortSignal.timeout(40000) });
+        if (!rr.ok) continue;
+        const d = await rr.json();
+        const slim = { quelle: '© OpenStreetMap-Mitwirkende (ODbL) via Overpass', stand: new Date().toISOString(),
+          elements: (d.elements || []).filter(e => e.type === 'way' && e.geometry).map(e => ({ type: 'way', id: e.id, nodes: e.nodes, tags: Object.fromEntries(Object.entries(e.tags || {}).filter(([k]) => KEEP.includes(k))), geometry: e.geometry.map(p => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) })) })) };
+        if (!slim.elements.length) continue;
+        try { if (DBURL) await q('INSERT INTO jv_geocache (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, at = now()', [key, JSON.stringify(slim)]); } catch (e) {}
+        res.setHeader('Cache-Control', 'public, max-age=86400'); return res.status(200).json(slim);
+      } catch (e) {}
+    }
+    return res.status(502).json({ error: 'OpenStreetMap (Overpass) gerade nicht erreichbar' });
+  }
   if (!DBURL) return res.status(503).json({ error: 'Gedächtnis ist noch nicht eingerichtet.' });
   let b = req.body; if (typeof b === 'string') try { b = JSON.parse(b); } catch (e) { b = {}; } b = b || {};
 

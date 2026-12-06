@@ -86,3 +86,19 @@ body.ae.ae-explore .sk-live{box-shadow:inset 0 0 0 1px rgba(214,168,255,.55)}
 }
 @media (max-width:700px){.ae-panel{background:linear-gradient(165deg,rgba(40,42,48,.86),rgba(14,16,20,.9))}
   body.ae #skFlightCredit{left:62px!important;max-width:calc(100vw - 76px)}}
+/* Leiste aus- und einblenden */
+.ae-hidebtn{margin-top:2px;opacity:.75}
+.ae-handle{display:none;pointer-events:auto;width:30px;height:64px;border-radius:0 16px 16px 0;margin-left:calc(-1 * max(12px,env(safe-area-inset-left)));place-items:center;color:#e2c48a;
+  background:linear-gradient(170deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.16);border-left:0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#aeNav.hid .ae-rail{display:none}
+#aeNav.hid .ae-handle{display:grid}
+@media (max-width:700px){#aeNav.hid{bottom:auto;top:46%}}
+body.ae-navhid .sk-hero{padding-left:0}
+body.ae-navhid .sk-top{padding-left:16px}
+/* ADS-B-Quelle steht in „Datenquellen“ – kein grosser Link über der Stadt */
+body.ae #skFlightCredit{display:none!important}
+/* Erde aus dem All */
+#aeHalo{position:fixed;z-index:3;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .4s}
+#aeHalo i{position:absolute;inset:0;border-radius:50%}
+#aeHalo .h1{box-shadow:0 0 calc(var(--g)*.5) calc(var(--g)*.12) rgba(110,205,255,.95),0 0 calc(var(--g)*2.2) calc(var(--g)*.5) rgba(40,130,255,.45),inset 0 0 calc(var(--g)*.9) calc(var(--g)*.18) rgba(120,215,255,.7)}
+#aeHalo .h2{box-shadow:var(--sx) var(--sy) calc(var(--g)*.9) calc(var(--g)*.12) rgba(255,150,50,.85),inset var(--sx) var(--sy) calc(var(--g)*.8) calc(var(--g)*-.05) rgba(255,190,90,.55);mix-blend-mode:screen}
