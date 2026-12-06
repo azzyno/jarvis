@@ -111,6 +111,8 @@
   let wx = null, wxStage = null, wxKey = '', wxAt = 0;
   async function weather() {
     if (!here || !viewer) return;
+    if (window.AE && AE.wx) { wx = AE.wx; wxKey = ''; viewer.scene.fog.density = wx.fog > .5 ? 6e-4 : 2e-4; viewer.requestRenderMode = !(wx.rain || wx.snow); viewer.scene.requestRender(); return; }
+    if (wx && wx.sim) { wx = null; wxKey = ''; }
     const key = here.lat.toFixed(2) + ',' + here.lon.toFixed(2);
     if (key === wxKey && Date.now() - wxAt < 9 * 60000) return; wxKey = key; wxAt = Date.now();
     try {
@@ -176,7 +178,7 @@
       wxStage = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: WX, uniforms: {
         u_fog: W('fog'), u_vis: () => (wx ? wx.visM : 30000), u_over: W('over'), u_rain: W('rain'), u_snow: W('snow'), u_cover: W('cover'), u_wind: W('wind'),
         u_t: () => performance.now() / 1000, u_n: () => night } }));
-      viewer.clock.currentTime = C.JulianDate.now(); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
+    viewer.clock.currentTime = C.JulianDate.fromDate(window.AE ? AE.now() : new Date()); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
       try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
       sc.sun.show = true; sc.moon.show = true;
       ['mousedown', 'touchstart', 'wheel'].forEach(e => viewer.canvas.addEventListener(e, () => stopOrbit(), { passive: true }));
@@ -230,11 +232,12 @@
     night = window.NIGHTNESS ? NIGHTNESS(alt) : 0;
     const sa = viewer.scene.skyAtmosphere; sa.brightnessShift = -0.9 * Math.min(1, night * .6); sa.saturationShift = -0.2 * Math.min(1, night);
     viewer.scene.skyBox.show = night > 1.2;
-    viewer.clock.currentTime = C.JulianDate.now();
-    const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? (new Date().getHours() < 12 ? 'Morgenlicht' : 'Abendlicht') : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
-    const label=source==='Google 3D'?'Google 3D':tileset&&inSwiss(here.lon,here.lat)?'3D · swisstopo':'Satellitenkarte';
-    $('#c3live').textContent = `${label} · ${word}${wx ? ' · ' + wx.label : ''} · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
     weather();
+    const NOW = window.AE ? AE.now() : new Date();
+    viewer.clock.currentTime = C.JulianDate.fromDate(NOW);
+    const word = night < .15 ? 'Tag' : night < 1 ? (alt > 0 ? (NOW.getHours() < 12 ? 'Morgenlicht' : 'Abendlicht') : 'Dämmerung') : night < 1.6 ? 'Blaue Stunde' : 'Nacht';
+    const label=source==='Google 3D'?'Google 3D':tileset&&inSwiss(here.lon,here.lat)?'3D · swisstopo':'Satellitenkarte';
+    $('#c3live').textContent = `${label} · ${word}${wx ? ' · ' + wx.label : ''} · ${NOW.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}${window.AE && AE.mode === 'explore' ? ' · TIME EXPLORER' : ''}`;
     if(source==='Google 3D' && night > 1) streetLights(); if (lights) lights.show = night > 1;
     viewer.scene.requestRender();
   }

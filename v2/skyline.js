@@ -54,11 +54,11 @@
   const aerial = () => { if (window.AERIAL && !AERIAL.map) AERIAL.start(bg); };
   const ui = document.createElement('section'); ui.id = 'skyUI';
   ui.innerHTML = `
-    <header class="sk-top"><div class="sk-mark"><b>JARVIS</b><span>Black Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>3D WELT</span></div></header>
+    <header class="sk-top"><div class="sk-mark"><b>AETHRON</b><span>Autonomous Intelligence</span></div><div class="sk-live" id="skLive"><i></i><span>3D WELT</span></div></header>
     <div class="sk-hero" id="skHero"><div class="sk-kick" id="skKick">–</div><h1><span>${greet},</span> <em>Boss.</em></h1><p id="skSub">Anflug auf Bern …</p></div>
     <div class="sk-panels" id="skPanels"></div>
     <div class="sk-room" id="skRoom"><button id="skHome" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><small id="skRk">–</small><b id="skRt">–</b></div></div>
-    <div class="sk-intro" id="skIntro"><div class="sk-word">${'JARVIS'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</div><div class="sk-load"><i id="skBar"></i></div><div class="sk-step" id="skStep">Verbinde mit der 3D-Welt …</div></div>`;
+    <div class="sk-intro" id="skIntro"><div class="sk-word">${'AETHRON'.split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</div><div class="sk-load"><i id="skBar"></i></div><div class="sk-step" id="skStep">Verbinde mit der 3D-Welt …</div></div>`;
   B.appendChild(ui);
   const talk = $('#talk'), cap = $('#cap');
   if (talk) { talk.classList.remove('rv'); B.appendChild(talk); }
@@ -117,7 +117,7 @@
     V.camera.flyToBoundingSphere(new C.BoundingSphere(center, 120), { offset: new C.HeadingPitchRange(heading, C.Math.toRadians(PITCH), RANGE), duration: 2.4, complete: () => { if (mode === 'home') startOrbit(); } });
     CITY3D.live();
   }
-  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage, pause: () => {stopOrbit();clearTimeout(idleT);} };
+  window.SKY = { get active() { return ok3d && !B.classList.contains('inworld'); }, home, world, stage, room: k => { const i = ROOMS.findIndex(r => r.k === k); if (i < 0) return; if (ok3d && panels.length) openRoom(i); else ROOMS[i].go(); }, free: on => setFree(on), get ok3d() { return ok3d; }, pause: () => {stopOrbit();clearTimeout(idleT);} };
   window.BLACK = { world, stage };
   const userTouch = () => { if (mode !== 'home') return; stopOrbit(); clearTimeout(idleT); idleT = setTimeout(() => mode === 'home' && startOrbitFromHere(), 9000); };
   function startOrbitFromHere() { try { const c = V.camera; heading = c.heading; } catch (e) {} home(); }

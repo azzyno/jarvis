@@ -178,3 +178,16 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Wetter (Nebel, Regen, Schnee, Schneedecke, Bewölkung) aus Open-Meteo im 3D-Bild | war bereits vorhanden, unverändert |
 | Begrüssung „Gute Nacht“ am Morgen (Stundenformat de-CH → NaN) | **behoben** |
 | Echte Live-Positionen jedes Autos/Menschen | **nicht möglich** – solche öffentlichen Daten gibt es nicht |
+
+## AETHRON OS · Phase A (2026-12-06, Branch `omega-command`, Test unter /jarvis/next/)
+
+| Punkt | Status |
+|---|---|
+| Branding AETHRON · Autonomous Intelligence (Titel, Startwort, Navigation) | umgesetzt · Sprachpersona im Server (chat.js) heisst noch JARVIS – Siri-Kurzbefehl bleibt unverändert |
+| Glas-Navigation: einklappbare Leiste → Panel mit Suche/Befehl (⌘K), Main/Workspace/System, Untermenüs | umgesetzt · lokal getestet (iPhone 390 px, Desktop 1440 px) |
+| Hauptbereiche HOME · WORLD · INTELLIGENCE · MISSIONS · FINANCE · BUSINESS · MOBILITY · VAULT · SETTINGS | umgesetzt, an bestehende Module gebunden; NEXORA/HEVRA ehrlich „NOT CONFIGURED“ |
+| Datenstatus LIVE / DELAYED / ESTIMATED / SIMULATION / OFFLINE / NOT CONFIGURED pro Quelle | umgesetzt (Panel „Datenquellen“) |
+| LIVE WORLD ↔ TIME EXPLORER (Uhrzeit, Tag, simuliertes Wetter; Rückkehr synchronisiert) | umgesetzt · lokal getestet (23:00 + Schnee) |
+| Grafikmodus BATTERY SAVER | umgesetzt |
+| iPhone: Raumkacheln entfernt – Welt frei, alles über die Navigation | umgesetzt |
+| Universe Engine (Sonnensystem), Realtime-Stimme (OpenAI, kostenpflichtig), SUMO, CarPlay/SwiftUI (Apple-Developer-Konto nötig), NEXORA/HEVRA/Kalender-Anbindung | **nicht entwickelt** |
