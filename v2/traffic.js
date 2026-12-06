@@ -21,6 +21,46 @@
     try { cache && await cache.put(ck, new Response(txt, { headers: { 'content-type': 'application/json', 'x-at': String(Date.now()) } })); } catch (e) {}
     return JSON.parse(txt);
   }
+  /* Strassennetz aus OpenFreeMap-Vektorkacheln (OpenStreetMap-Daten) – braucht keinen Overpass-Server */
+  function fromTiles(lon, lat, r) {
+    return new Promise((resolve, reject) => {
+      if (!window.maplibregl) return reject(new Error('maplibre fehlt'));
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-3000px;top:0;width:1024px;height:1024px;visibility:hidden;pointer-events:none';
+      document.body.appendChild(box);
+      let m; const done = (v, err) => { clearTimeout(to); try { m && m.remove(); } catch (e) {} box.remove(); err ? reject(err) : resolve(v); };
+      const to = setTimeout(() => done(null, new Error('Vektorkacheln: Zeitüberschreitung')), 30000);
+      try {
+        m = new maplibregl.Map({ container: box, interactive: false, attributionControl: false, center: [lon, lat], zoom: 14, pixelRatio: 1, fadeDuration: 0,
+          style: { version: 8, sources: { osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 't', type: 'line', source: 'osm', 'source-layer': 'transportation', paint: { 'line-opacity': 0 } }] } });
+      } catch (e) { return done(null, e); }
+      m.on('error', () => {});
+      m.once('idle', () => {
+        try {
+          const fs = m.querySourceFeatures('osm', { sourceLayer: 'transportation' });
+          const key = c => c[0].toFixed(6) + ',' + c[1].toFixed(6), seen = new Set(), els = [];
+          const dist = c => Math.hypot((c[0] - lon) * 111320 * Math.cos(lat * Math.PI / 180), (c[1] - lat) * 111320);
+          fs.forEach(f => {
+            const p = f.properties || {}, cl = p.class, sub = p.subclass;
+            let tags = null, lim = r;
+            if (/^(motorway|trunk|primary|secondary|tertiary)$/.test(cl)) { tags = { highway: cl }; lim = r * 2; }
+            else if (cl === 'minor') tags = { highway: 'residential' };
+            else if (cl === 'path' && /^(footway|pedestrian|path)$/.test(sub || 'footway')) { tags = { highway: sub === 'pedestrian' ? 'pedestrian' : 'footway' }; lim = r * .7; }
+            else if ((cl === 'transit' || cl === 'rail') && /^(tram|light_rail)$/.test(sub)) { tags = { railway: 'tram' }; lim = r * 2.5; }
+            else if (cl === 'rail' && (!sub || sub === 'rail') && !p.service) { tags = { railway: 'rail' }; lim = r * 2.5; }
+            if (!tags) return;
+            if (p.brunnel === 'bridge') tags.bridge = 'yes';
+            const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
+            lines.forEach(cs => {
+              if (cs.length < 2 || !cs.some(c => dist(c) < lim)) return;
+              const id = key(cs[0]) + '|' + key(cs[cs.length - 1]); if (seen.has(id)) return; seen.add(id);
+              els.push({ type: 'way', id, nodes: [key(cs[0]), ...cs.slice(1, -1).map(() => 0), key(cs[cs.length - 1])], tags, geometry: cs.map(c => ({ lon: c[0], lat: c[1] })) });
+            });
+          });
+          done(els.length ? { elements: els, quelle: '© OpenStreetMap-Mitwirkende · OpenFreeMap' } : null, els.length ? null : new Error('keine Strassen in den Kacheln'));
+        } catch (e) { done(null, e); }
+      });
+    });
+  }
   function kindOf(t) {
     if (t.railway === 'tram') return 'tram';
     if (t.railway === 'rail' || t.railway === 'light_rail') return t.service ? null : 'rail';
@@ -49,7 +89,8 @@
       const rr = await fetch(`${API}os?a=osm&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&r=${r}`, { signal: AbortSignal.timeout(50000) });
       if (rr.ok) { d = await rr.json(); if (!d.elements || !d.elements.length) d = null; }
     } catch (e) {}
-    if (!d) d = await overpass(q);   // 2. direkt bei OpenStreetMap
+    if (!d) { try { d = await fromTiles(lon, lat, r); } catch (e) { console.warn('Vektorkacheln:', e); } }   // 2. OpenFreeMap-Vektorkacheln (OSM) direkt im Browser
+    if (!d) d = await overpass(q);   // 3. direkt bei OpenStreetMap (Overpass)
     ways = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => ({ id: w.id, k: kindOf(w.tags || {}), t: w.tags || {}, n: w.nodes || [], g: w.geometry.map(p => [p.lon, p.lat]) })).filter(w => w.k);
     // Schnellstart: eine Höhe für alle (Stadtmitte), Feinabgleich mit der echten Oberfläche läuft danach im Hintergrund
     const h0 = (await heights([[lon, lat], [lon + .002, lat], [lon - .002, lat], [lon, lat + .0015], [lon, lat - .0015]])).filter(h => h != null).sort((a, b) => a - b);
