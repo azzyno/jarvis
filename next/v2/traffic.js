@@ -43,7 +43,13 @@
   async function load(lon, lat) {
     const c = C(), r = GFXp().radius;
     const q = `[out:json][timeout:30];(way(around:${r * 2},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link)$"];way(around:${r},${lat},${lon})[highway~"^(residential|unclassified|living_street|pedestrian)$"];way(around:${Math.round(r * .7)},${lat},${lon})[highway=footway];way(around:${r * 2.5},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
-    const d = await overpass(q);
+    let d = null;
+    try { // 1. eigener AETHRON-Server (zwischengespeichert, zuverlässig)
+      const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
+      const rr = await fetch(`${API}os?a=osm&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&r=${r}`, { signal: AbortSignal.timeout(50000) });
+      if (rr.ok) { d = await rr.json(); if (!d.elements || !d.elements.length) d = null; }
+    } catch (e) {}
+    if (!d) d = await overpass(q);   // 2. direkt bei OpenStreetMap
     ways = (d.elements || []).filter(w => w.geometry && w.geometry.length > 1).map(w => ({ id: w.id, k: kindOf(w.tags || {}), t: w.tags || {}, n: w.nodes || [], g: w.geometry.map(p => [p.lon, p.lat]) })).filter(w => w.k);
     // Schnellstart: eine Höhe für alle (Stadtmitte), Feinabgleich mit der echten Oberfläche läuft danach im Hintergrund
     const h0 = (await heights([[lon, lat], [lon + .002, lat], [lon - .002, lat], [lon, lat + .0015], [lon, lat - .0015]])).filter(h => h != null).sort((a, b) => a - b);

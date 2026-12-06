@@ -62,7 +62,7 @@
     vault: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 018 0V10"/><circle cx="12" cy="15" r="1.4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
-    chev: '<path d="M9 6l6 6-6 6"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', free: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>', hide: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9 4.5v15M15.5 10l-2 2 2 2"/>', show: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9 4.5v15M13.5 10l2 2-2 2"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', free: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   };
   const svg = k => `<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
   const room = k => () => { close(); window.SKY && SKY.room(k); };
@@ -92,7 +92,9 @@
       <i class="ae-grow"></i>
       <button class="ae-ri ae-time" data-open="time" aria-label="Time Explorer">${svg('clock')}</button>
       <button class="ae-ri ae-boss" data-open="1" aria-label="Boss">B</button>
-    </div>`;
+      <button class="ae-ri ae-hidebtn" data-hide aria-label="Leiste ausblenden">${svg('hide')}<em>Leiste ausblenden</em></button>
+    </div>
+    <button class="ae-handle" data-unhide aria-label="Leiste einblenden">${svg('show')}</button>`;
   }
   function panel() {
     const t = AE.now(), ex = mode === 'explore';
@@ -117,7 +119,8 @@
       <div class="ae-foot"><span class="ae-av">B</span><div><b>Boss</b><small>${window.GFX ? 'Grafik: ' + GFX.p.name : ''}</small></div><button data-free>${svg('free')}<span>Sicht frei</span></button></div>
     </div>`;
   }
-  let openState = false;
+  let openState = false, hidden = false; try { hidden = localStorage.getItem('ae_nav_hidden') === '1'; } catch (e) {}
+  function setHidden(v) { hidden = v; try { localStorage.setItem('ae_nav_hidden', v ? '1' : '0'); } catch (e) {} close(); el.classList.toggle('hid', v); document.body.classList.toggle('ae-navhid', v); }
   function render() { el.innerHTML = rail() + (openState ? panel() : ''); el.classList.toggle('open', openState); }
   function open(focus) { openState = true; render(); if (focus === 'search') setTimeout(() => el.querySelector('#aeQ')?.focus(), 60); if (focus === 'time') el.querySelector('.ae-time-box')?.scrollIntoView({ block: 'center' }); }
   function close() { if (!openState) return; openState = false; render(); }
@@ -128,6 +131,8 @@
     e.stopPropagation();
     if (t.dataset.open) return openState && t.dataset.open === '1' ? close() : open(t.dataset.open);
     if (t.dataset.close !== undefined) return close();
+    if (t.dataset.hide !== undefined) { setHidden(true); return; }
+    if (t.dataset.unhide !== undefined) { setHidden(false); return; }
     if (t.dataset.k && !openState) { const n = find(t.dataset.k); n.sub ? (open(), el.querySelector(`.ae-item[data-k="${n.k}"]`)?.classList.add('x')) : n.go(); return; }
     const tog = e.target.closest('[data-tog]'); if (tog) { el.querySelector(`.ae-item[data-k="${tog.dataset.tog}"]`)?.classList.toggle('x'); return; }
     if (t.dataset.go) return find(t.dataset.go).go();
@@ -161,7 +166,41 @@
   document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openState ? close() : open('search'); } });
   setInterval(() => { if (openState && !el.matches(':focus-within')) { const tb = el.querySelector('.ae-src'); if (tb) tb.innerHTML = sources().map(s => `<div><span>${s[0]}<small>${s[2]}</small></span>${badge(s[1])}</div>`).join(''); } }, 5000);
 
-  const mount = () => { document.body.appendChild(el); document.body.classList.add('ae'); render(); document.title = 'AETHRON OS · Autonomous Intelligence'; };
+  const mount = () => { document.body.appendChild(el); document.body.classList.add('ae'); render(); setHidden(hidden); document.title = 'AETHRON OS · Autonomous Intelligence'; };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', mount) : mount();
-  window.AENAV = { open, close };
+  window.AENAV = { open, close, hide: setHidden };
+
+  /* ---------- Erde aus dem All: leuchtender Atmosphärenrand (blau) + Sonnenseite (warm), kräftigere Farben ---------- */
+  const halo = document.createElement('div'); halo.id = 'aeHalo'; halo.innerHTML = '<i class="h1"></i><i class="h2"></i>';
+  let grade = null, hooked = false;
+  function sunDir(d) { // Richtung zur Sonne im erdfesten System (berechnet)
+    const r = Math.PI / 180, n = d / 864e5 + 2440587.5 - 2451545;
+    const L = (280.46 + .9856474 * n) % 360, g = ((357.528 + .9856003 * n) % 360) * r;
+    const lam = (L + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * r, eps = (23.439 - 4e-7 * n) * r;
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const gmst = ((280.46061837 + 360.98564736629 * n) % 360) * r, lon = ra - gmst;
+    return [Math.cos(dec) * Math.cos(lon), Math.cos(dec) * Math.sin(lon), Math.sin(dec)];
+  }
+  function hook() {
+    const V = window.CITY3D && CITY3D.viewer, C = window.Cesium; if (!V || !C || hooked) return; hooked = true;
+    document.body.appendChild(halo);
+    grade = V.scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: `
+      uniform sampler2D colorTexture; uniform float u_far; in vec2 v_textureCoordinates;
+      void main(){ vec4 c = texture(colorTexture, v_textureCoordinates); float l = dot(c.rgb, vec3(.299,.587,.114));
+        vec3 s = mix(vec3(l), c.rgb, 1. + .75 * u_far); s = (s - .5) * (1. + .22 * u_far) + .5; s += vec3(-.01, .01, .05) * u_far;
+        out_FragColor = vec4(clamp(s, 0., 1.), c.a); }`, uniforms: { u_far: () => farK } }));
+    const R = 6371000, S = C.SceneTransforms;
+    V.scene.postRender.addEventListener(() => {
+      const d = C.Cartesian3.magnitude(V.camera.positionWC);
+      farK = Math.max(0, Math.min(1, (d - R - 900000) / 2600000));
+      if (farK <= 0 || document.body.classList.contains('inworld')) { halo.style.opacity = 0; return; }
+      const cv = V.scene.canvas, H = cv.clientHeight, fov = V.camera.frustum.fovy || 1;
+      const c = S.worldToWindowCoordinates(V.scene, C.Cartesian3.ZERO); if (!c) { halo.style.opacity = 0; return; }
+      const rad = Math.tan(Math.asin(R / d)) / Math.tan(fov / 2) * (H / 2);
+      const sd = sunDir(window.AE ? AE.now() : new Date()), sp = S.worldToWindowCoordinates(V.scene, new C.Cartesian3(sd[0] * R, sd[1] * R, sd[2] * R));
+      let dx = 0, dy = 0; if (sp) { dx = sp.x - c.x; dy = sp.y - c.y; const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m; }
+      halo.style.cssText = `opacity:${farK};width:${2 * rad}px;height:${2 * rad}px;left:${c.x - rad}px;top:${c.y - rad}px;--sx:${(dx * rad * .07).toFixed(1)}px;--sy:${(dy * rad * .07).toFixed(1)}px;--g:${Math.max(10, rad * .09).toFixed(0)}px`;
+    });
+  }
+  let farK = 0; setInterval(hook, 1500);
 })();
