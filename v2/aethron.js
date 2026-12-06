@@ -42,6 +42,8 @@
       ['Flugzeuge', fl ? 'LIVE' : 'OFFLINE', fl ? 'adsb.lol (ADS-B) · zwischen Abrufen geschätzt' : 'keine Positionen empfangen'],
       ['Satelliten', window.ORBITS && ORBITS.count ? 'ESTIMATED' : 'OFFLINE', window.ORBITS && ORBITS.count ? ORBITS.count + ' Bahnen aus CelesTrak, SGP4 berechnet' : 'nicht geladen'],
       ['Verkehr · Menschen', tr === 'aktiv' ? 'SIMULATION' : tr === 'lädt' ? 'OFFLINE' : 'OFFLINE', tr === 'aktiv' ? 'simuliert auf echten OSM-Strassen' : tr === 'lädt' ? 'Strassendaten laden …' : 'Strassendaten nicht erreichbar'],
+      (() => { const v = window.AE_VOICE; if (!v) return ['Stimme', 'OFFLINE', 'noch keine Antwort gesprochen']; const t = new Date(v.at).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+        return v.spoken ? ['Stimme', 'LIVE', (v.device ? 'iPhone-Stimme (Notfall)' : 'Gemini ' + (v.model || 'TTS')) + ' · zuletzt ' + t] : ['Stimme', 'OFFLINE', (v.reason || 'Ton blockiert') + ' · ' + t]; })(),
       ['Märkte', 'DELAYED', 'Yahoo Finance, verzögert'],
       ['Kalender · E-Mail', 'NOT CONFIGURED', 'Google-Verbindung noch nicht eingerichtet'],
       ['NEXORA · HEVRA', 'NOT CONFIGURED', 'eigene Verbindungen noch nicht eingerichtet'],
