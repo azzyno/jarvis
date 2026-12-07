@@ -2,7 +2,7 @@
    LIVE WORLD = echte Zeit + echte Daten · TIME EXPLORER = frei gewählte Zeit und simuliertes Wetter (klar gekennzeichnet). */
 (() => {
   /* ---------- Gemeinsame Zeit für alle Engines ---------- */
-  let offset = 0, mode = 'live', simWx = null;
+  let offset = 0, mode = 'live', simWx = null, look = .4; try { const v = localStorage.getItem('ae_wxk'); if (v !== null) look = +v; } catch (e) {}
   const subs = new Set();
   const emit = () => subs.forEach(f => { try { f(); } catch (e) {} });
   const WX = {
@@ -15,7 +15,8 @@
   };
   window.AE = {
     now: () => new Date(Date.now() + offset),
-    get mode() { return mode; }, get wx() { return simWx; },
+    get mode() { return mode; }, get wx() { return simWx; }, get wxLook() { return look; },
+    setLook(v) { look = v; try { localStorage.setItem('ae_wxk', String(v)); } catch (e) {} const V = window.CITY3D && CITY3D.viewer; V && V.scene.requestRender(); },
     explore(atDate, wxKey) {
       mode = 'explore'; offset = atDate ? atDate - Date.now() : offset;
       simWx = wxKey && WX[wxKey] ? Object.assign({ sim: true, code: -1, temp: null, label: WX[wxKey].word }, WX[wxKey]) : simWx;
@@ -114,6 +115,7 @@
         <div class="ae-tx"><span id="aeTime">${t.toLocaleString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>${ex ? badge('SIMULATION') : badge('LIVE')}</div>
         <input type="range" id="aeSlider" min="0" max="24" step="0.25" value="${hrs.toFixed(2)}" aria-label="Uhrzeit">
         <div class="ae-days">${[-1, 0, 1, 2].map(d => `<button data-day="${d}">${d === 0 ? 'Heute' : d === -1 ? 'Gestern' : d === 1 ? 'Morgen' : '+2 Tage'}</button>`).join('')}</div>
+        <div class="ae-look"><span>Wetter im Bild</span>${[[1, 'Echt'], [.4, 'Dezent'], [0, 'Aus']].map(([v, t]) => `<button data-look="${v}" class="${Math.abs(look - v) < .01 ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="ae-wx">${['klar', 'wolken', 'regen', 'schnee', 'nebel', 'gewitter'].map(k => `<button data-wx="${k}" class="${simWx && simWx.word === WX[k].word ? 'on' : ''}">${{ klar: 'Klar', wolken: 'Bedeckt', regen: 'Regen', schnee: 'Schnee', nebel: 'Nebel', gewitter: 'Gewitter' }[k]}</button>`).join('')}</div>
       </div>
       <div class="ae-sec">Datenquellen</div>
@@ -143,6 +145,7 @@
     if (t.dataset.explore !== undefined) { AE.explore(); return render(); }
     if (t.dataset.day !== undefined) { const d = AE.now(); const base = new Date(); base.setHours(d.getHours(), d.getMinutes(), 0, 0); base.setDate(base.getDate() + +t.dataset.day); AE.explore(base); return render(); }
     if (t.dataset.wx) { AE.setWx(t.dataset.wx); return render(); }
+    if (t.dataset.look !== undefined) { AE.setLook(+t.dataset.look); return render(); }
     if (t.dataset.free !== undefined) { close(); window.SKY && SKY.free(true); }
   });
   el.addEventListener('input', e => {
