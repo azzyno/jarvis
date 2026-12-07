@@ -106,3 +106,6 @@ body.ae #skFlightCredit{display:none!important}
 body.sk-free .sk-top,body.sk-free #liveLaunch,body.sk-free #ask{opacity:0!important;pointer-events:none!important;transition:opacity .3s}
 body.sk-free #talk{pointer-events:none}
 body.sk-free #talk button:not(#ask button){pointer-events:auto}
+#aeBrief{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font:500 12px Inter,sans-serif;color:rgba(233,231,226,.85);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#aeBrief span{display:inline-flex;align-items:center;gap:6px}
+#aeBrief .ae-st{font-size:8px;padding:3px 6px;text-shadow:none}

@@ -191,3 +191,14 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Grafikmodus BATTERY SAVER | umgesetzt |
 | iPhone: Raumkacheln entfernt – Welt frei, alles über die Navigation | umgesetzt |
 | Universe Engine (Sonnensystem), Realtime-Stimme (OpenAI, kostenpflichtig), SUMO, CarPlay/SwiftUI (Apple-Developer-Konto nötig), NEXORA/HEVRA/Kalender-Anbindung | **nicht entwickelt** |
+
+## AETHRON · Optimierung 2026-12-07
+
+| Punkt | Status |
+|---|---|
+| Fehlersuche: alle Navigationspunkte geklickt (iPhone-Grösse), keine Seitenfehler | getestet lokal |
+| Schnellstart: Service Worker hält Cesium 1.124, Schriften und lib/ auf dem Gerät; eigene Skripte sofort aus Speicher, Aktualisierung im Hintergrund | umgesetzt (nur Testseite /next/) · auf iPhone nicht gemessen |
+| Einheitliche Versionsnummer für alle Skripte + automatisches Neuladen bei neuer Version | umgesetzt |
+| Preconnect zu Cesium, Google-Kacheln, AETHRON-Server | umgesetzt |
+| Universe: Planeten (JPL-Näherungsbahnelemente, Richtung berechnet, Abstand cinematisch), Mond mit Beleuchtungsanteil (Simon 1994), Sonne, Sternenhimmel beim Herauszoomen | umgesetzt · Planetenpositionen gegengeprüft (Jupiter 9.9 h RA, Saturn 0.5 h RA am 7.12.2026) |
+| Lagebild unter der Begrüssung (Wetter, Missionen, Verkehr, Satelliten – nur wenn Daten vorliegen, mit Status) | umgesetzt |
