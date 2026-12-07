@@ -5,6 +5,7 @@
   const T = window.THREE; if (!T) return;
   const $ = s => document.querySelector(s);
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
+  if(mobile && new URLSearchParams(location.search).get('full3d')!=='1')return; // no second WebGL renderer on mobile startup
   const cv = $('#cosmos');
   let R;
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: !mobile, powerPreference: 'high-performance' }); } catch (e) { document.body.classList.remove('cosmos'); return; }
@@ -320,7 +321,7 @@
   const chip = k => `<span class="stc" style="--c:${ST[k][1]}">${ST[k][0]}</span>`;
   const modHTML = n => { const m = MOD[n]; if (!m) return ''; return `<div class="pmod"><div class="pk">Bereich</div><div class="pmt">${m.t}</div>${m.parts.map(([a, k]) => `<div class="pr"><span>${a}</span>${chip(k)}</div>`).join('')}</div>`; };
   // echte Systemprüfung: ruft jeden Dienst wirklich auf
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const CHECKS = [
     ['Gehirn (Gemini)', () => fetch(API + 'chat').then(r => r.json()).then(d => d.gemini || d.groq)],
     ['Stimme & Ohr', () => fetch(API + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' }).then(r => r.status === 400)],

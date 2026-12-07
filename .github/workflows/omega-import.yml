@@ -1,0 +1,23 @@
+name: OMEGA command checks
+on:
+  push:
+    branches: [omega-command]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check JavaScript and run isolated tests
+        run: |
+          node --version
+          find api v2 worker tests -name '*.js' -type f -print0 | xargs -0 -n 1 node --check
+          npm test

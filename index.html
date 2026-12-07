@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<meta name="ae-build" content="ae8">
+<script>(function(){try{var B='ae8';fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="ae-build" content="([^"]+)"/);if(m&&m[1]!==B&&sessionStorage.getItem('ae_rl')!==m[1]){sessionStorage.setItem('ae_rl',m[1]);location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#000000">
 <meta name="description" content="JARVIS Black Intelligence – privates Betriebssystem">
-<title>JARVIS · BLACK INTELLIGENCE</title>
+<title>AETHRON OS · Autonomous Intelligence</title>
+<link rel="preconnect" href="https://cesium.com" crossorigin>
+<link rel="preconnect" href="https://tile.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://jarvis-iota-weld.vercel.app" crossorigin>
+<link rel="preconnect" href="https://api.cesium.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@200;300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -14,8 +20,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="v2/app.css?v=14">
-<link rel="stylesheet" href="v2/black.css?v=5">
+<link rel="stylesheet" href="v2/app.css?v=ae8">
+<link rel="stylesheet" href="v2/black.css?v=ae8">
+<link rel="stylesheet" href="v2/aethron.css?v=ae8">
+<link rel="stylesheet" href="v2/live.css?v=ae8">
 </head>
 <body class="stage cosmos dark black sky onstage">
 <canvas id="cosmos"></canvas>
@@ -68,14 +76,21 @@
 <script src="lib/three/three.min.js"></script>
 <script src="lib/three/CopyShader.js"></script><script src="lib/three/LuminosityHighPassShader.js"></script><script src="lib/three/EffectComposer.js"></script><script src="lib/three/RenderPass.js"></script><script src="lib/three/ShaderPass.js"></script><script src="lib/three/MaskPass.js"></script><script src="lib/three/UnrealBloomPass.js"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="v2/app.js?v=16"></script>
-<script src="v2/city3d.js?v=3"></script>
-<script src="v2/mission.js?v=2"></script>
-<script src="v2/vault.js?v=8"></script>
-<script src="v2/hub.js?v=4"></script>
-<script src="v2/voice.js?v=8"></script>
-<script src="v2/cosmos.js?v=10"></script>
-<script src="v2/skyline.js?v=1"></script>
+<script src="v2/app.js?v=ae8"></script>
+<script src="v2/aethron.js?v=ae8"></script>
+<script src="v2/gfx.js?v=ae8"></script>
+<script src="v2/city3d.js?v=ae8"></script>
+<script src="v2/orbits.js?v=ae8"></script>
+<script src="v2/traffic.js?v=ae8"></script>
+<script src="v2/aerial.js?v=ae8"></script>
+<script src="v2/mission.js?v=ae8"></script>
+<script src="v2/vault.js?v=ae8"></script>
+<script src="v2/hub.js?v=ae8"></script>
+<script src="v2/voice.js?v=ae8"></script>
+<script src="v2/cosmos.js?v=ae8"></script>
+<script src="v2/skyline.js?v=ae8"></script>
+<script src="v2/command.js?v=ae8"></script>
+<script src="v2/live.js?v=ae8"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

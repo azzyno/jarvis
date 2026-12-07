@@ -6,7 +6,7 @@ function cleanKey(v) {
   const m = v.match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/);
   return m ? m[0] : v.replace(/[\s"'`]/g, '');
 }
-const MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts'];
 const VOICES = ['Charon', 'Orus', 'Iapetus', 'Algenib', 'Fenrir', 'Rasalgethi', 'Sadaltager', 'Alnilam'];
 
 function wav(pcm, rate = 24000) {
@@ -68,17 +68,17 @@ export default async function handler(req, res) {
   if (!text) return res.status(400).json({ error: 'kein Text' });
   const voice = VOICES.includes((body && body.voice) || q.voice) ? ((body && body.voice) || q.voice) : 'Charon';
   const prompt = text;   // Stilanweisungen würden mitgesprochen – die Stimme Charon ist von Natur aus tief und ruhig
-  const errs = [];
+  const errs = []; const deadline=Date.now()+19000;
   for (const model of goodModel ? [goodModel, ...MODELS.filter(m => m !== goodModel)] : MODELS) {
     try {
-      const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 25000);
+      const left=deadline-Date.now(); if(left<1000)break; const ac = new AbortController(); const to = setTimeout(() => ac.abort(), Math.min(left,12000));
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }),
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
+      if (!r.ok) { errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
       const part = d.candidates && d.candidates[0] && d.candidates[0].content && (d.candidates[0].content.parts || []).find(p => p.inlineData);
       if (!part) { errs.push(model + ': kein Audio'); continue; }
       const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;

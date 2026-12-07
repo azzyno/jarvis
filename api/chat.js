@@ -30,7 +30,7 @@ const TOOLS = [
   fn('jarvis_satellites', 'Live-Satelliten: wie viele verfolgt, welche gerade über Bern, wo die ISS ist.'),
   fn('jarvis_flights', 'Live-Flugzeuge in der Nähe eines Ortes (ADS-B).', { ort: s('Ort, leer = aktuelle Kartenansicht') }),
   fn('jarvis_cameras', 'Öffentliche Live-Webcams an einem Ort zeigen.', { ort: s('Ort oder Stadt, leer = Bern') }),
-  fn('jarvis_route', 'Route mit Live-Verkehr, nächster Zugverbindung und Wetter am Ziel.', { ziel: s('Zielort'), start: s('Startort, leer = Bern') }, ['ziel']),
+  fn('jarvis_route', 'Route mit Live-Verkehr, nächster Zugverbindung und Wetter am Ziel.', { ziel: s('Zielort'), start: s('Startort, leer = hinterlegter Ort in Live Intelligence (sonst Rückfrage)') }, ['ziel']),
   fn('jarvis_weather', 'Detailliertes Wetter jetzt, stündlich und für die Woche.', { ort: s('Ort, leer = Bern') }),
   fn('jarvis_market_lookup', 'Aktueller Kurs und Infos zu Aktie, Index, Krypto oder Firma.', { query: s('Name oder Ticker') }, ['query']),
   fn('jarvis_get_portfolio', 'Saxo-Konto: Vermögen, Positionen, Gewinn/Verlust.'),
@@ -82,7 +82,6 @@ export default async function handler(req, res) {
       catch (e) { errs.push('gemini ' + model + ': ' + e.message); }
     }
   }
-  try { return res.status(200).json({ message: await call('https://text.pollinations.ai/openai', '', 'openai', messages), quelle: 'pollinations' }); }
-  catch (e) { errs.push('pollinations: ' + e.message); }
+  // No silent forwarding of private conversation to an unconfigured third-party provider.
   return res.status(502).json({ error: 'Kein Sprachmodell erreichbar', details: errs });
 }
