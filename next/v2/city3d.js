@@ -72,7 +72,7 @@
      Die Messwerte sind live; die Darstellung von Regen/Schnee ist eine Simulation darauf. */
   const WX = `
     uniform sampler2D colorTexture; uniform sampler2D depthTexture;
-    uniform float u_fog, u_vis, u_over, u_rain, u_snow, u_cover, u_t, u_n, u_wind; in vec2 v_textureCoordinates;
+    uniform float u_fog, u_vis, u_over, u_rain, u_snow, u_cover, u_t, u_n, u_wind, u_k; in vec2 v_textureCoordinates;
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
       vec4 c = texture(colorTexture, v_textureCoordinates); vec3 col = c.rgb;
@@ -85,11 +85,11 @@
       float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
       float ground = step(depth, .9999) * smoothstep(.06, .22, l) * (1. - smoothstep(.25, .5, sat));
       vec3 snowc = mix(vec3(.93, .95, .98), vec3(.16, .17, .22), nt) * (.75 + l * .5);
-      col = mix(col, snowc, u_cover * ground * .7);
+      col = mix(col, snowc, u_cover * ground * .7 * min(1., u_k * 1.5));
       /* Bewölkt: weiches, flaches Licht */
-      col = mix(col, mix(vec3(l), col, .55) * .9 + .02, u_over * .55);
+      col = mix(col, mix(vec3(l), col, .55) * .9 + .02, u_over * .55 * u_k);
       /* Nebel/Dunst nach Sichtweite (m) – mit Tiefe, Lichter glühen im Nebel */
-      float f = clamp(1. - exp(-dist / max(u_vis, 260.) * 2.3), 0., 1.) * min(u_fog, .8);   // echter Nebel, aber die Stadt bleibt erkennbar
+      float f = clamp(1. - exp(-dist / max(u_vis, 260.) * 2.3), 0., 1.) * min(u_fog, .8) * u_k;   // Nebel; Stärke im Bild einstellbar (echt / dezent / aus)
       vec3 fogc = mix(vec3(.80, .82, .84), vec3(.10, .10, .12), nt) + col * nt * .35;
       col = mix(col, fogc, f);
       /* Regen und Schnee vor der Kamera */
@@ -104,14 +104,14 @@
         vec2 qi = floor(q), qg = fract(q) - .5, o = vec2(h(qi + 3.1), h(qi + 7.7)) - .5;
         sn += step(.45, h(qi)) * smoothstep(.09 / s + .02, 0., length(qg - o * .7)) * (1.2 - s * .25);
       }
-      col += r * u_rain * mix(vec3(.55, .6, .65), vec3(.35, .3, .25), nt) * .5;
-      col = mix(col, mix(vec3(.95), vec3(.6, .58, .55), nt), clamp(sn * u_snow, 0., 1.) * .85);
+      col += r * u_rain * u_k * mix(vec3(.55, .6, .65), vec3(.35, .3, .25), nt) * .5;
+      col = mix(col, mix(vec3(.95), vec3(.6, .58, .55), nt), clamp(sn * u_snow, 0., 1.) * .85 * u_k);
       out_FragColor = vec4(col, c.a);
     }`;
   let wx = null, wxStage = null, wxKey = '', wxAt = 0;
   async function weather() {
     if (!here || !viewer) return;
-    if (window.AE && AE.wx) { wx = AE.wx; wxKey = ''; viewer.scene.fog.density = wx.fog > .5 ? 6e-4 : 2e-4; viewer.requestRenderMode = !(wx.rain || wx.snow); viewer.scene.requestRender(); return; }
+    if (window.AE && AE.wx) { wx = AE.wx; wxKey = ''; viewer.scene.fog.density = 2e-4 + (wx.fog > .5 ? 4e-4 : 0) * AE.wxLook; viewer.requestRenderMode = !(wx.rain || wx.snow); viewer.scene.requestRender(); return; }
     if (wx && wx.sim) { wx = null; wxKey = ''; }
     const key = here.lat.toFixed(2) + ',' + here.lon.toFixed(2);
     if (key === wxKey && Date.now() - wxAt < 9 * 60000) return; wxKey = key; wxAt = Date.now();
@@ -132,7 +132,7 @@
         cover: d.snow_depth > 0.01 ? Math.min(1, .5 + d.snow_depth * 4) : 0,
         wind: Math.min(1, (d.wind_speed_10m || 0) / 40),
         label: `${word}${fog || vis < 5000 ? ' · Sicht ' + (vis < 1000 ? Math.round(vis) + ' m' : (vis / 1000).toFixed(1) + ' km') : ''} · ${Math.round(d.temperature_2m)}°` };
-      viewer.scene.fog.density = fog ? 6e-4 : 2e-4 + wx.over * 1e-4;
+      viewer.scene.fog.density = 2e-4 + (fog ? 4e-4 : wx.over * 1e-4) * (window.AE ? AE.wxLook : .4);
       viewer.requestRenderMode = !(wx.rain || wx.snow);   // Niederschlag braucht laufende Bilder
       viewer.scene.requestRender();
     } catch (e) { wxKey = ''; }
@@ -176,7 +176,7 @@
       grade = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: GRADE, uniforms: { u_n: () => night } }));
       const W = k => () => (wx ? wx[k] : 0);
       wxStage = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: WX, uniforms: {
-        u_fog: W('fog'), u_vis: () => (wx ? wx.visM : 30000), u_over: W('over'), u_rain: W('rain'), u_snow: W('snow'), u_cover: W('cover'), u_wind: W('wind'),
+        u_fog: W('fog'), u_vis: () => (wx ? wx.visM : 30000), u_over: W('over'), u_rain: W('rain'), u_snow: W('snow'), u_cover: W('cover'), u_wind: W('wind'), u_k: () => (window.AE ? AE.wxLook : .4),
         u_t: () => performance.now() / 1000, u_n: () => night } }));
     viewer.clock.currentTime = C.JulianDate.fromDate(window.AE ? AE.now() : new Date()); viewer.clock.shouldAnimate = true; viewer.clock.multiplier = 1;   // echte Uhrzeit: Sonne, Mond, Sterne
       try { sc.atmosphere.dynamicLighting = C.DynamicAtmosphereLightingType.SUNLIGHT; } catch (e) {}
