@@ -205,4 +205,74 @@
     });
   }
   let farK = 0; setInterval(hook, 1500);
+
+  /* ---------- Universe: Planeten (JPL-Näherungsbahnelemente, Standish), Mond mit Phase, Sonne, Sternenhimmel ---------- */
+  const EL = { // a, e, I, L, ϖ, Ω  |  Änderung pro Jahrhundert
+    Merkur: [[.38709927, .20563593, 7.00497902, 252.2503235, 77.45779628, 48.33076593], [.00000037, .00001906, -.00594749, 149472.67411175, .16047689, -.12534081], '#c9c1b6'],
+    Venus: [[.72333566, .00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255], [.0000039, -.00004107, -.0007889, 58517.81538729, .00268329, -.27769418], '#f3e3b8'],
+    Erde: [[1.00000261, .01671123, -.00001531, 100.46457166, 102.93768193, 0], [.00000562, -.00004392, -.01294668, 35999.37244981, .32327364, 0]],
+    Mars: [[1.52371034, .0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891], [.00001847, .00007882, -.00813131, 19140.30268499, .44441088, -.29257343], '#ff8a5c'],
+    Jupiter: [[5.202887, .04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909], [-.00011607, -.00013253, -.00183714, 3034.74612775, .21252668, .20469106], '#f0d2a8'],
+    Saturn: [[9.53667594, .05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448], [-.0012506, -.00050991, .00193609, 1222.49362201, -.41897216, -.28867794], '#e8d29a'],
+    Uranus: [[19.18916464, .04725744, .77263783, 313.23810451, 170.9542763, 74.01692503], [-.00196176, -.00004397, -.00242939, 428.48202785, .40805281, .04240589], '#9fe3e8'],
+    Neptun: [[30.06992276, .00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574], [.00026291, .00005105, .00035372, 218.45945325, -.32241464, -.01262724], '#7fa6ff'],
+  };
+  function helio(k, T) {
+    const r = Math.PI / 180, [b, d] = EL[k], [a, e, I, L, w, O] = b.map((v, i) => v + d[i] * T);
+    let M = ((L - w) % 360) * r; const om = (w - O) * r, Ir = I * r, Or = O * r;
+    let E = M + e * Math.sin(M); for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+    const co = Math.cos(om), so = Math.sin(om), cO = Math.cos(Or), sO = Math.sin(Or), cI = Math.cos(Ir), sI = Math.sin(Ir);
+    return [(co * cO - so * sO * cI) * xp + (-so * cO - co * sO * cI) * yp, (co * sO + so * cO * cI) * xp + (-so * sO + co * cO * cI) * yp, so * sI * xp + co * sI * yp];
+  }
+  function planetsECEF(date) { // Richtung im erdfesten System + Entfernung in AE
+    const jd = date / 864e5 + 2440587.5, T = (jd - 2451545) / 36525, r = Math.PI / 180, eps = 23.43928 * r;
+    const earth = helio('Erde', T), gmst = ((280.46061837 + 360.98564736629 * (jd - 2451545)) % 360) * r, out = [];
+    Object.keys(EL).filter(k => k !== 'Erde').forEach(k => {
+      const h = helio(k, T), x = h[0] - earth[0], y = h[1] - earth[1], z = h[2] - earth[2];
+      const yq = y * Math.cos(eps) - z * Math.sin(eps), zq = y * Math.sin(eps) + z * Math.cos(eps);
+      const ra = Math.atan2(yq, x), dec = Math.atan2(zq, Math.hypot(x, yq)), lon = ra - gmst;
+      out.push({ k, au: Math.hypot(x, y, z), dir: [Math.cos(dec) * Math.cos(lon), Math.cos(dec) * Math.sin(lon), Math.sin(dec)], col: EL[k][2] });
+    });
+    return out;
+  }
+  let uni = null;
+  function universe() {
+    const V = window.CITY3D && CITY3D.viewer, C = window.Cesium; if (!V || !C) return;
+    const sc = V.scene;
+    if (!uni) {
+      uni = { pts: sc.primitives.add(new C.PointPrimitiveCollection()), lbs: sc.primitives.add(new C.LabelCollection()), list: [] };
+      Object.keys(EL).filter(k => k !== 'Erde').forEach(k => uni.list.push({ k, p: uni.pts.add({ pixelSize: k === 'Jupiter' || k === 'Venus' ? 7 : 5, color: C.Color.fromCssColorString(EL[k][2]) }),
+        l: uni.lbs.add({ text: k, font: '500 12px Inter,sans-serif', fillColor: C.Color.fromCssColorString('#e9e7e2'), pixelOffset: new C.Cartesian2(10, -6), showBackground: true, backgroundColor: C.Color.fromCssColorString('#0b0e14').withAlpha(.6) }) }));
+      uni.moon = uni.lbs.add({ text: 'Mond', font: '500 12px Inter,sans-serif', fillColor: C.Color.fromCssColorString('#f3ecdc'), pixelOffset: new C.Cartesian2(14, -10), showBackground: true, backgroundColor: C.Color.fromCssColorString('#0b0e14').withAlpha(.6) });
+    }
+    const on = farK > .05 && !document.body.classList.contains('inworld');
+    uni.pts.show = uni.lbs.show = on;
+    try { if (on) { sc.skyBox.show = true; if (sc.moon) sc.moon.show = true; if (sc.sun) { sc.sun.show = true; sc.sun.glowFactor = 1.6; } } } catch (e) {}
+    if (!on) return;
+    const now = window.AE ? AE.now() : new Date(), D = 3.6e8;   // Darstellungsabstand (cinematisch, Richtung astronomisch berechnet)
+    const pl = planetsECEF(+now);
+    pl.forEach((q, i) => { const u = uni.list[i]; const pos = new C.Cartesian3(q.dir[0] * D, q.dir[1] * D, q.dir[2] * D); u.p.position = pos; u.l.position = pos; u.l.text = `${q.k} · ${q.au.toFixed(2)} AE · berechnet`; });
+    try { // Mond: Position (Simon 1994) + beleuchteter Anteil aus Winkel Sonne–Mond
+      const jd = C.JulianDate.fromDate(now), mi = C.Simon1994PlanetaryPositions.computeMoonPositionInEarthInertialFrame(jd);
+      const m3 = C.Transforms.computeTemeToPseudoFixedMatrix(jd), mf = C.Matrix3.multiplyByVector(m3, mi, new C.Cartesian3());
+      const md = C.Cartesian3.normalize(mf, new C.Cartesian3()), sd = sunDir(now), cosE = md.x * sd[0] + md.y * sd[1] + md.z * sd[2];
+      uni.moon.position = mf; uni.moon.text = `Mond · ${Math.round((1 - cosE) / 2 * 100)} % beleuchtet · ${Math.round(C.Cartesian3.magnitude(mf) / 1000).toLocaleString('de-CH')} km`;
+    } catch (e) { uni.moon.show = false; }
+    sc.requestRender();
+  }
+  setInterval(universe, 2000);
+
+  /* ---------- Lagebild unter der Begrüssung: nur was tatsächlich vorliegt ---------- */
+  function brief() {
+    const hero = document.getElementById('skHero'); if (!hero) return;
+    let b = document.getElementById('aeBrief'); if (!b) { b = document.createElement('div'); b.id = 'aeBrief'; hero.appendChild(b); }
+    const parts = [], w = window.CITY3D && CITY3D.weather;
+    if (w && w.label) parts.push(`<span>${badge(w.sim ? 'SIMULATION' : 'LIVE')} ${w.label}</span>`);
+    const mc = document.querySelector('[data-s=kommando]'); if (mc && /\d/.test(mc.textContent)) parts.push(`<span>${mc.textContent}</span>`);
+    if (window.TRAFFIC && TRAFFIC.status === 'aktiv') { const c = TRAFFIC.counts; parts.push(`<span>${badge('SIMULATION')} ${(c.car || 0) + (c.bus || 0) + (c.tram || 0) + (c.train || 0)} Fahrzeuge · ${c.menschen || 0} Menschen</span>`); }
+    if (window.ORBITS && ORBITS.count) parts.push(`<span>${badge('ESTIMATED')} ${ORBITS.count} Satelliten</span>`);
+    b.innerHTML = parts.join('');
+  }
+  setInterval(brief, 5000); setTimeout(brief, 2500);
 })();
