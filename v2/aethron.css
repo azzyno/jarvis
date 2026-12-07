@@ -109,3 +109,7 @@ body.sk-free #talk button:not(#ask button){pointer-events:auto}
 #aeBrief{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font:500 12px Inter,sans-serif;color:rgba(233,231,226,.85);text-shadow:0 1px 8px rgba(0,0,0,.7)}
 #aeBrief span{display:inline-flex;align-items:center;gap:6px}
 #aeBrief .ae-st{font-size:8px;padding:3px 6px;text-shadow:none}
+.ae-look{display:flex;align-items:center;gap:5px;margin-top:10px;font:500 11.5px Inter,sans-serif;color:rgba(233,231,226,.7)}
+.ae-look span{flex:1}
+.ae-look button{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(233,231,226,.85);font:500 11.5px Inter,sans-serif}
+.ae-look button.on{border-color:#e2c48a;color:#e2c48a;background:rgba(226,196,138,.12)}
