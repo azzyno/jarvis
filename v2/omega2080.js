@@ -50,6 +50,8 @@
   const btn = (act, label, extra = '') => `<button class="ox-btn" data-act="${act}" ${extra}>${label}</button>`;
   const WORLDS = {
     intel: { k: 'INTELLIGENCE', t: 'JARVIS denkt mit.', html: () => `
+      <section class="px-stage" id="pxStage"><div class="px-txt"><small>JARVIS · OMEGA 2080</small><b>${greet()}</b><span id="pxSub">${presenceSub()}</span></div>
+        <div class="px-acts"><button class="ox-btn" data-act="talk">Sprechen</button><button class="ox-btn" data-open-panel="control">Control Room</button><button class="ox-btn" data-open-panel="setup">Einrichten</button></div></section>
       ${card('conv', 'Gespräch', `<div id="oxConv">${convHtml()}</div>`, btn('talk', 'Sprechen') + btn('replay', 'Letzte Antwort wiederholen'))}
       ${card('avatar', 'Erscheinungsform', `<div class="ox-avsel">${[['core', 'OMEGA CORE', 'Dreidimensionaler Energiekern'], ['sentinel', 'SENTINEL', 'Holografische humanoide Intelligenz'], ['neural', 'NEURAL FORM', 'Neuronale Struktur aus Licht'], ['minimal', 'MINIMAL', 'Dezent für den Alltag']].map(([k, n, d]) => `<button data-av="${k}" class="${AV.form === k ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`)}
       ${card('mem', 'Gedächtnis', 'Was JARVIS über Sie weiss: Arbeitsplan, Projekte, Interessen, Gewohnheiten, Ziele. Einsehen, korrigieren, löschen – nur mit Ihrer Zustimmung.', '<button class="ox-btn" data-open-panel="memory">Gedächtnis öffnen</button>')}
@@ -73,11 +75,11 @@
       ${card('time', 'Zeitachse', 'Vergangenheit und Zukunft: Tageslicht, Wetter und Ereignisse zu jeder Uhrzeit.', btn('time', 'Zeitachse öffnen'))}
       ${card('places', 'Meine Orte', placesHtml(), btn('places', 'Orte festlegen'))}` },
     ops: { k: 'OPERATIONS', t: 'Unternehmen & Projekte.', html: () => `
-      ${card('oh', 'Onlyhair · 4 Filialen', `<ul class="ox-list">${(window.HUB && HUB.FILIALEN || []).map(f => `<li><b>${esc(f.k)}</b><span>${esc(f.n)}</span><button class="ox-mini" data-fly="${esc(f.a)}">In 3D</button></li>`).join('')}</ul>`, btn('hub:onlyhair', 'Business Intelligence'))}
+      ${card('oh', 'Onlyhair · 4 Filialen', `<canvas class="pj-art" data-art="onlyhair"></canvas><ul class="ox-list">${(window.HUB && HUB.FILIALEN || []).map(f => `<li><b>${esc(f.k)}</b><span>${esc(f.n)}</span><button class="ox-mini" data-fly="${esc(f.a)}">In 3D</button></li>`).join('')}</ul>`, btn('hub:onlyhair', 'Business Intelligence'))}
       ${card('mc', 'Mission Control', 'Missionen, Opportunity Radar, Budget, Agenten-Team.', btn('mc', 'Öffnen'))}
-      ${card('nexora', 'NEXORA · Webdesign-Agentur', `<p>Website V3 (eine Datei, Demos, Rechtstexte) im privaten Repository. Kundenanfragen kommen als E-Mail an nexora.swiss@gmail.com – mit Gmail-Freigabe erkennt JARVIS neue Anfragen automatisch. ${tag('NICHT EINGERICHTET')}</p><p class="ox-dim">Offen laut Repository: Geschäftsadresse, Unternehmensform, Hosting vor Livegang.</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
-      ${card('hevra', 'HEVRA · The Kurdish Connection', `<p>App für Liebe, Freundschaft und Community (Expo SDK 58, React Native, Supabase) mit automatischen Tests (GitHub Actions). Fehlschläge meldet JARVIS, sobald ein GitHub-Lese-Token als Server-Secret hinterlegt ist. ${tag('NICHT EINGERICHTET')}</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
-      ${card('azzyno', 'AZZYNO · Musik', `<p>Spotify for Artists bietet keine öffentliche Schnittstelle → CSV-Export möglich. YouTube/Instagram per OAuth. ${tag('NICHT EINGERICHTET')}</p>`, btn('hub:onlyhair', 'Import-Bereich'))}` },
+      ${card('nexora', 'NEXORA · Webdesign-Agentur', `<canvas class="pj-art" data-art="nexora"></canvas><p>Website V3 (eine Datei, Demos, Rechtstexte) im privaten Repository. Kundenanfragen kommen als E-Mail an nexora.swiss@gmail.com – mit Gmail-Freigabe erkennt JARVIS neue Anfragen automatisch. ${tag('NICHT EINGERICHTET')}</p><p class="ox-dim">Offen laut Repository: Geschäftsadresse, Unternehmensform, Hosting vor Livegang.</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
+      ${card('hevra', 'HEVRA · The Kurdish Connection', `<canvas class="pj-art" data-art="hevra"></canvas><p>App für Liebe, Freundschaft und Community (Expo SDK 58, React Native, Supabase) mit automatischen Tests (GitHub Actions). Fehlschläge meldet der Engineer-Agent, sobald GitHub im Einrichtungszentrum verbunden ist. ${tag('NICHT EINGERICHTET')}</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
+      ${card('azzyno', 'AZZYNO · Musik', `<canvas class="pj-art" data-art="azzyno"></canvas><p>Spotify for Artists bietet keine öffentliche Schnittstelle → CSV-Export möglich. YouTube/Instagram per OAuth. ${tag('NICHT EINGERICHTET')}</p>`, btn('hub:onlyhair', 'Import-Bereich'))}` },
     fin: { k: 'FINANCE', t: 'Vermögen & Märkte.', html: () => `
       ${card('tick', 'Märkte', `<div id="oxTick" class="ox-tick">lädt …</div>`, btn('live:markets', 'Alle Märkte') + btn('refreshTick', 'Aktualisieren'))}
       ${card('wealth', 'Vermögensübersicht', 'Konten, Fixkosten, Budget in CHF – mit Face ID geschützt.', btn('hub:finanzen', 'Finance Omega'))}
@@ -95,12 +97,15 @@
       ${card('traffic', 'Live-Verkehr', 'Strecken beobachten, Fahrzeit zu den Filialen.', btn('live:traffic', 'Öffnen'))}
       ${card('connect', 'Fahrzeugdaten (Audi connect)', `<p>${tag('NICHT EINGERICHTET')} Tankstand, Kilometer, Standort des Fahrzeugs gibt es nur mit offizieller Audi-Schnittstelle. Nichts wird simuliert.</p>`)}` },
   };
+  function greet() { const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Zurich' }); return (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht') + ', Boss.'; }
+  function presenceSub() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
   function openWorld(w) {
     world = w; B.dataset.world = w; shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
     const room = $('#oxRoom'); if (w !== 'garage') carStop();
-    if (w === 'earth') { room.hidden = true; carStop(); return; }
+    if (w === 'earth') { room.hidden = true; carStop(); if (window.PRESENCE) PRESENCE.unmount(); return; }
     const W = WORLDS[w]; $('#oxRk').textContent = W.k; $('#oxRt').textContent = W.t; $('#oxRb').innerHTML = W.html(); room.hidden = false; room.scrollTop = 0;
     room.querySelectorAll('.ox-card').forEach((c, i) => c.style.setProperty('--i', i));
+    if (window.PRESENCE) { PRESENCE.scanArt($('#oxRb')); if (w === 'intel') PRESENCE.mount($('#pxStage')); else PRESENCE.unmount(); }
     if (w === 'fin') ticker(); if (w === 'garage') carStart(); if (w === 'life') { lifeLive(); if (window.OXI) OXI.nowCard().then(h => { const n = $('#oxNow'); if (n) n.innerHTML = h; }); }
     if (window.OXI) OXI.closePanel();
   }
