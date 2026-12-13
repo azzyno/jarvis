@@ -515,13 +515,13 @@
     map.on('sourcedata', e => { if (e.sourceId === 'osm' && e.tile) DG.tiles.ok++; });
     let fr = 0, t0 = performance.now(); const cnt = t => { fr++; if (t - t0 > 1000) { DG.fps = fr; fr = 0; t0 = t; } requestAnimationFrame(cnt); }; requestAnimationFrame(cnt);
     let bld = 0, foot = 0, withH = 0, sample = '';
-    const scan = () => { try { const z = map.getZoom();
+    let bldRaw = 0; const scan = () => { try { const z = map.getZoom();
       const src = z >= 12 ? map.querySourceFeatures('osm', { sourceLayer: 'building' }) : []; foot = src.length; const hs = src.map(f => f.properties.render_height).filter(v => v != null); withH = hs.length; sample = hs.slice(0, 5).join('/');
-      bld = z >= 13 ? new Set(map.queryRenderedFeatures({ layers: ['bld'] }).map(f => f.id ?? JSON.stringify(f.geometry.coordinates[0][0]))).size : 0; } catch (e) { bld = -1; DG.errs.unshift('Scan: ' + e.message); } };
+      if (z >= 13) { const rf = map.queryRenderedFeatures({ layers: ['bld'] }); bldRaw = rf.length; bld = new Set(rf.map(f => { const g = f.geometry, c = g.type === 'Polygon' ? g.coordinates[0][0] : g.type === 'MultiPolygon' ? g.coordinates[0][0][0] : g.coordinates; return (c && c.map(v => v.toFixed(6)).join(',')) + ':' + (f.properties.render_height || ''); })).size; } else { bld = 0; bldRaw = 0; } } catch (e) { bld = -1; DG.errs.unshift('Scan: ' + e.message); } };
     setInterval(scan, 2000);
     const objs = () => life.M ? Object.values(life.M).reduce((a, m) => a + m.count, 0) : 0;
     const lstat = () => ['bld', 'roof', 'walk', 'road', 'life'].map(id => id + ':' + (map.getLayer(id) ? (map.getLayoutProperty(id, 'visibility') === 'none' ? 'aus' : (id === 'bld' || id === 'roof') && map.getZoom() < 13 ? 'zu weit' : 'an') : 'FEHLT')).join(' ');
-    window.GEN.diag = () => { scan(); const c = map.getCenter(); return { build: BUILD, gl: DG.gl, lon: +c.lng.toFixed(5), lat: +c.lat.toFixed(5), zoom: +map.getZoom().toFixed(2), pitch: Math.round(map.getPitch()), bearing: Math.round(map.getBearing()), footprints: foot, withHeight: withH, heightSample: sample, buildingsRendered: bld, objects3d: objs(), vehicles: L.ready ? L.veh.filter(v => !v.parked).length : 0, peds: L.peds.length, tilesOk: DG.tiles.ok, tilesErr: DG.tiles.err, lastErr: DG.tiles.last, layers: lstat(), fps: DG.fps, errors: DG.errs, holo: HOLO, weatherPlace: wxPlace, weather: wx && { t: wx.t, code: wx.code } }; };
+    window.GEN.diag = () => { scan(); const c = map.getCenter(); return { build: BUILD, gl: DG.gl, lon: +c.lng.toFixed(5), lat: +c.lat.toFixed(5), zoom: +map.getZoom().toFixed(2), pitch: Math.round(map.getPitch()), bearing: Math.round(map.getBearing()), footprints: foot, withHeight: withH, heightSample: sample, buildingsRendered: bld, renderedRaw: bldRaw, objects3d: objs(), vehicles: L.ready ? L.veh.filter(v => !v.parked).length : 0, peds: L.peds.length, tilesOk: DG.tiles.ok, tilesErr: DG.tiles.err, lastErr: DG.tiles.last, layers: lstat(), fps: DG.fps, errors: DG.errs, holo: HOLO, weatherPlace: wxPlace, weather: wx && { t: wx.t, code: wx.code } }; };
     const dim = z => z < 3.5 ? 'SPACE' : z < 6 ? 'PLANET' : z < 11 ? 'REGION' : z < 15.5 ? 'CITY' : 'STREET';
     setInterval(() => {
       el.hidden = !diagOn(); if (el.hidden) return;

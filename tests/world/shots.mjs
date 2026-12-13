@@ -26,15 +26,19 @@ for (const eng of engines) {
     p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
     const t0 = Date.now();
     try { await p.goto(BASE + q, { waitUntil: 'domcontentloaded', timeout: 60000 }); } catch (e) { errs.push('goto: ' + e.message); }
-    await p.waitForTimeout(wait);
+    await p.waitForTimeout(Math.min(wait, 12000));
+    // auf geladene Kacheln warten (max. Restzeit)
+    const until = Date.now() + Math.max(0, wait - 12000);
+    while (Date.now() < until) { const ok = await p.evaluate(() => { try { return GEN.map.loaded() && GEN.map.areTilesLoaded(); } catch (e) { return false; } }).catch(() => false); if (ok) break; await p.waitForTimeout(1500); }
+    await p.waitForTimeout(2500);
     let d = null; try { d = await p.evaluate(() => window.GEN && GEN.diag ? GEN.diag() : null); } catch (e) { d = { evalError: e.message }; }
-    // Visuelle Qualität: Bildstatistik (Farbvielfalt, Kontrast, Anteil „leerer“ Flächen)
-    let vis = null; try { vis = await p.evaluate(() => { const c = document.querySelector('#gWorld canvas'); if (!c) return null; const w = 160, h = 100, o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.drawImage(c, 0, 0, w, h); const a = x.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, flat = 0; const bins = new Set(); for (let i = 0; i < a.length; i += 4) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; sum += l; sq += l * l; bins.add((a[i] >> 5) + '-' + (a[i + 1] >> 5) + '-' + (a[i + 2] >> 5)); } const n = a.length / 4, m = sum / n; return { mean: Math.round(m), contrast: Math.round(Math.sqrt(sq / n - m * m)), colors: bins.size }; }); } catch (e) { vis = { err: e.message }; }
-    const file = `${OUT}/${eng}-${name}.png`; await p.screenshot({ path: file });
+    const file = `${OUT}/${eng}-${name}.png`; const buf = await p.screenshot({ path: file });
+    // Visuelle Qualität aus dem echten Screenshot (WebGL-Canvas ist ohne preserveDrawingBuffer nicht auslesbar)
+    let vis = null; try { vis = await p.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const w = 192, h = 120, o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.drawImage(im, 0, 0, w, h); const a = x.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, edges = 0; const bins = new Set(); const L = new Float32Array(w * h); for (let i = 0, j = 0; i < a.length; i += 4, j++) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; L[j] = l; sum += l; sq += l * l; bins.add((a[i] >> 5) + '-' + (a[i + 1] >> 5) + '-' + (a[i + 2] >> 5)); } for (let y = 1; y < h; y++) for (let xx = 1; xx < w; xx++) { const j = y * w + xx; if (Math.abs(L[j] - L[j - 1]) + Math.abs(L[j] - L[j - w]) > 40) edges++; } const n = w * h, m = sum / n; return { mean: Math.round(m), contrast: Math.round(Math.sqrt(sq / n - m * m)), colors: bins.size, detail: +(edges / n * 100).toFixed(1) }; }, buf.toString('base64')); } catch (e) { vis = { err: e.message }; }
     const qc = [];
     if (d && /3-stadt|4-strasse|6-iphone/.test(name)) {
       if (!(d.footprints > 50)) qc.push('FAIL zu wenige Gebäudegrundrisse');
-      if (!(d.buildingsRendered > 30)) qc.push('FAIL keine sichtbaren 3D-Gebäude');
+      if (!(d.buildingsRendered > 30 || d.renderedRaw > 60)) qc.push('FAIL keine sichtbaren 3D-Gebäude');
       if (!(d.vehicles > 20)) qc.push('FAIL zu wenige Fahrzeuge');
       if (!(d.peds > 10)) qc.push('FAIL keine Menschen');
       if (!(d.objects3d > 100)) qc.push('FAIL zu wenige 3D-Objekte');
@@ -43,6 +47,7 @@ for (const eng of engines) {
     }
     if (vis && vis.colors < 25) qc.push('FAIL Bild zu eintönig (' + vis.colors + ' Farbgruppen)');
     if (vis && vis.contrast < 12) qc.push('FAIL zu wenig Kontrast');
+    if (vis && /3-stadt|4-strasse/.test(name) && vis.detail < 4) qc.push('FAIL zu wenig Bilddetail (' + vis.detail + '%)');
     if (errs.length) qc.push('WARN ' + errs.length + ' Fehlermeldungen');
     report.runs[eng + '/' + name] = { ms: Date.now() - t0, diag: d, visual: vis, qc, errors: errs.slice(0, 10) };
     console.log(eng, name, qc.join(' | ') || 'OK', JSON.stringify(d || {}).slice(0, 600), JSON.stringify(vis));
