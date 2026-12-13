@@ -15,6 +15,7 @@
   const authed = () => !!(window.VAULT && VAULT.tok);
   const home = () => ((window.DRIVE && DRIVE.places) || {}).home || null;
   const FIL = () => (window.HUB && HUB.FILIALEN) || [];
+  const deg0 = v => { const r = Math.round(v); return String(r === 0 ? 0 : r); };
   const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
   /* ================= Gemeinsame Datenbasis (2 Minuten zwischengespeichert) ================= */
@@ -117,7 +118,7 @@
     const atLocal = (iso, hhmm) => { const g = new Date(iso + 'T' + hhmm + ':00'), z = new Date(g.toLocaleString('en-US', { timeZone: 'Europe/Zurich' })), l = new Date(g.toLocaleString('en-US')); return new Date(g.getTime() - (z - l)); };
     async function tick() { const D = await gather(); const wds = workdays(D, 3);
       if (S.on.glatt) for (const w of wds.slice(0, 2)) { const m = morningCold(D, w.iso); if (m && (m.tmin <= .5 || m.snow >= .3)) { const [h, mi] = w.beginn.split(':').map(Number), at = atLocal(w.iso, String(h - 1).padStart(2, '0') + ':' + String(mi).padStart(2, '0'));
-        once('glatt' + w.iso, () => { if (remind(m.snow >= .3 ? 'Schnee: früher los und Scheiben räumen' : 'Scheiben enteisen (Frost)', at, `${m.tmin.toFixed(0)}° am Morgen, ${w.k}`)) log('Glätte-Wächter', `Erinnerung für ${WD[w.wd]} ${zh(at, { hour: '2-digit', minute: '2-digit' })} gesetzt (${m.tmin.toFixed(0)}°${m.snow >= .3 ? ', ' + m.snow.toFixed(1) + ' cm Schnee' : ''}).`); }); } }
+        once('glatt' + w.iso, () => { if (remind(m.snow >= .3 ? 'Schnee: früher los und Scheiben räumen' : 'Scheiben enteisen (Frost)', at, `${deg0(m.tmin)}° am Morgen, ${w.k}`)) log('Glätte-Wächter', `Erinnerung für ${WD[w.wd]} ${zh(at, { hour: '2-digit', minute: '2-digit' })} gesetzt (${deg0(m.tmin)}°${m.snow >= .3 ? ', ' + m.snow.toFixed(1) + ' cm Schnee' : ''}).`); }); } }
       if (S.on.abfahrt && home()) { const w = wds.find(x => x.iso !== dayISO() || atLocal(x.iso, x.beginn) > new Date()); if (w && w.fil) { const g = await geo(w.fil.a); const min = g ? await osrm(home(), g).catch(() => null) : null;
         if (min) { const puf = +D.prof.puffer || 10, [h, mi] = w.beginn.split(':').map(Number), start = new Date(atLocal(w.iso, String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0')).getTime() - (min + puf) * 6e4);
           once('abf' + w.iso, () => { if (remind(`Losfahren nach ${w.k}`, new Date(start.getTime() - 10 * 6e4), `${min} min Fahrt + ${puf} min Puffer`)) log('Abfahrts-Coach', `${WD[w.wd]}: Abfahrt ${zh(start, { hour: '2-digit', minute: '2-digit' })} nach ${w.k} (${min} min, OSRM ohne Live-Verkehr). Erinnerung 10 min vorher.`); }); } } }
@@ -172,11 +173,11 @@
     const gh = D.setup && D.setup.github; S.projekte.push({ t: 'NEXORA · HEVRA · JARVIS', s: gh && gh.ok ? 'GitHub verbunden – Engineer-Agent aktiv' : 'Tests und Status mit GitHub-Verbindung', st: gh && gh.ok ? 'LIVE' : authed() ? 'NICHT EINGERICHTET' : 'ANMELDUNG', a: gh && gh.ok ? null : { panel: 'setup' } });
     if (D.ctl && D.ctl.protokoll) { const f = D.ctl.protokoll.find(p => p.agent === 'Engineer'); if (f) S.projekte.push({ t: 'Engineer', s: f.aktion + ' · ' + f.ergebnis, st: 'LIVE' }); }
     S.projekte.push({ t: 'Onlyhair · 4 Filialen', s: 'Business Intelligence', st: authed() ? 'DEINE DATEN' : 'ANMELDUNG', a: { act: 'hub:onlyhair' } });
-    if (wds[0]) { const m = morningCold(D, wds[0].iso); if (m) S.mobil.push({ t: `Morgen früh ${m.tmin.toFixed(0)}°`, s: m.snow >= .3 ? m.snow.toFixed(1) + ' cm Schnee' : m.tmin <= .5 ? 'Frost/Glätte möglich' : 'trocken & frostfrei', st: 'LIVE' }); }
+    if (wds[0]) { const m = morningCold(D, wds[0].iso); if (m) S.mobil.push({ t: `Morgen früh ${deg0(m.tmin)}°`, s: m.snow >= .3 ? m.snow.toFixed(1) + ' cm Schnee' : m.tmin <= .5 ? 'Frost/Glätte möglich' : 'trocken & frostfrei', st: 'LIVE' }); }
     if (D.veh) (D.veh.eintraege || []).slice(0, 2).forEach(v => { const d = v.data || {}; S.mobil.push({ t: d.fahrzeug || 'Fahrzeug', s: [d.km ? d.km + ' km' : '', d.service_in_tagen != null ? 'Service in ' + d.service_in_tagen + ' Tagen' : ''].filter(Boolean).join(' · ') || 'keine Werte erfasst', st: 'DEINE DATEN' }); });
     else S.mobil.push({ t: 'Audi S3 Sportback', s: 'Fahrzeugdaten mit Face ID', st: 'ANMELDUNG', a: { act: 'hub:fahrzeuge' } });
     // Zusammenhänge: konkrete, begründete Verknüpfungen
-    for (const w of wds.slice(0, 2)) { const m = morningCold(D, w.iso); if (m && (m.tmin <= .5 || m.snow >= .3)) L.push({ a: 'arbeit', b: 'mobil', t: `${w.iso === dayISO() ? 'Heute' : WD[w.wd]} arbeitest du in ${w.k} – am Morgen ${m.tmin.toFixed(0)}°${m.snow >= .3 ? ' und Schnee' : ''}. Plane 10–15 Minuten mehr ein.`, w: 3 }); }
+    for (const w of wds.slice(0, 2)) { const m = morningCold(D, w.iso); if (m && (m.tmin <= .5 || m.snow >= .3)) L.push({ a: 'arbeit', b: 'mobil', t: `${w.iso === dayISO() ? 'Heute' : WD[w.wd]} arbeitest du in ${w.k} – am Morgen ${deg0(m.tmin)}°${m.snow >= .3 ? ' und Schnee' : ''}. Plane 10–15 Minuten mehr ein.`, w: 3 }); }
     if (D.fin) (D.fin.eintraege || []).filter(x => x.typ === 'rechnung' && !x.data.bezahlt && x.data.faellig).forEach(x => { const d = (new Date(x.data.faellig) - new Date(dayISO())) / 864e5; if (d >= 0 && d <= 7) L.push({ a: 'finanzen', b: 'termine', t: `${x.data.name || 'Rechnung'} ist in ${Math.round(d)} Tag${Math.round(d) === 1 ? '' : 'en'} fällig${x.data.betrag ? ' (CHF ' + x.data.betrag + ')' : ''}.`, w: 2 }); });
     if (free) L.push({ a: 'freizeit', b: 'arbeit', t: `Dein bester freier Tag diese Woche: ${free.txt}.`, w: 2 });
     if (D.veh) (D.veh.eintraege || []).forEach(v => { const t = v.data && v.data.service_in_tagen; if (t != null && t <= 45 && free) L.push({ a: 'mobil', b: 'freizeit', t: `Service in ${t} Tagen – ${free.txt.split(',')[0]} wäre frei.`, w: 2 }); });
