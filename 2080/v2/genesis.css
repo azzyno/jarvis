@@ -1,0 +1,126 @@
+/* JARVIS OMEGA – GENESIS 2080 · Spatial Intelligence
+   Schwarzes Titan · Rauchglas · präzise weisse Lichtlinien · Eisblau · dezentes Violett. Systemschrift (SF Pro auf dem iPhone). */
+body.genesis{--ice:#bfe6ff;--ice2:#7fd2ff;--vio:#b9a2ff;--ti:#0a0d12;--line:rgba(220,240,255,.22);--txt:#eef6ff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;background:#02040a;color:var(--txt);overscroll-behavior:none}
+/* alte Oberfläche ausblenden – Module (Finanzen, Missionen, Tresor, Live) bleiben als Fenster nutzbar */
+body.genesis #orbit,body.genesis #cosmos,body.genesis #cosmoUI,body.genesis #etag,body.genesis #vaultBtn,body.genesis #pcard,body.genesis #sky,body.genesis #halo,body.genesis #mark,body.genesis #hint,body.genesis #hello,body.genesis #chips,body.genesis #dock,body.genesis #toast,body.genesis #b3d,body.genesis #aeNav,body.genesis #aeBrief,body.genesis #aeHalo,body.genesis #city3d.home,body.genesis nav:not(#gRing),body.genesis #liveLaunch,body.genesis .sk-top,body.genesis #skyUI,body.genesis #cosmos,body.genesis canvas#cos{display:none!important}
+body.genesis #hud{position:static!important}
+body.genesis #talk{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 112px)!important;z-index:45!important;opacity:0;pointer-events:none;transform:translateY(12px);transition:.25s}
+body.genesis.g-typing #talk{opacity:1;pointer-events:auto;transform:none}
+body.genesis #talk #mic{display:none!important}
+body.genesis #talk form{display:flex;width:100%;padding:6px 6px 6px 16px;border-radius:22px;background:rgba(14,18,26,.78);border:1px solid var(--line);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
+body.genesis #talk input{flex:1;min-width:0;background:none;border:0;color:var(--txt);font:400 16px -apple-system,system-ui,sans-serif;outline:none}
+body.genesis #talk form button{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(160deg,#eaf6ff,#8fbbe0);color:#06121f;font-size:18px}
+body.genesis #cap{display:none!important}
+#gen{position:fixed;inset:0;z-index:20}
+#gWorld{position:absolute;inset:0}
+#gWorld .maplibregl-ctrl-attrib{background:rgba(6,10,16,.55)!important;color:rgba(230,240,255,.7);font-size:9px;border-radius:8px}
+#gWorld .maplibregl-ctrl-attrib a{color:rgba(230,240,255,.8)}
+#gWorld .maplibregl-ctrl-bottom-right{bottom:calc(env(safe-area-inset-bottom) + 2px)}
+/* Miniatur-Tiefenschärfe (Tilt-Shift) auf Strassenebene */
+#gTilt{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s}
+body.g-near #gTilt{opacity:1}
+#gTilt i{position:absolute;left:0;right:0;height:26%;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#gTilt i:first-child{top:0;-webkit-mask:linear-gradient(#000 35%,transparent);mask:linear-gradient(#000 35%,transparent)}
+#gTilt i:last-child{bottom:0;-webkit-mask:linear-gradient(transparent,#000 65%);mask:linear-gradient(transparent,#000 65%)}
+body.g-fog #gWorld::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(200,210,222,.32),rgba(200,210,222,.12) 60%,rgba(200,210,222,.22))}
+#gWx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Kopf: kompaktes Lagebild unter der Dynamic Island */
+#gTop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#gStat{pointer-events:auto;max-width:100%;display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);color:var(--txt);
+  background:linear-gradient(160deg,rgba(40,48,62,.62),rgba(8,11,16,.72));-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);font:500 13px -apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+#gStat b{font-weight:650;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
+#gLine{color:rgba(238,246,255,.78);overflow:hidden;text-overflow:ellipsis}
+#gLine small{margin-left:5px;color:rgba(238,246,255,.5);font-size:11px}
+#gTop i,#gCard i,#gLayer i{font:700 8.5px -apple-system,system-ui,sans-serif;letter-spacing:.12em;font-style:normal;padding:3px 6px;border-radius:999px;border:1px solid;vertical-align:1px}
+i.live{color:#8ff0bf;border-color:rgba(143,240,191,.45)} i.sim{color:#d1bdff;border-color:rgba(209,189,255,.5)} i.est{color:#9fd8ff;border-color:rgba(159,216,255,.5)} i.off{color:#ff9d92;border-color:rgba(255,157,146,.45)} i.nc{color:rgba(238,246,255,.6);border-color:rgba(238,246,255,.3)}
+#gLayer{font:500 11px -apple-system,system-ui,sans-serif;color:rgba(238,246,255,.75);padding:5px 12px;border-radius:999px;background:rgba(8,11,16,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .4s}
+body.g-near #gLayer,#gLayer.show{opacity:1}
+/* schwebende Info-Fläche */
+#gCard{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 62px);width:min(380px,calc(100vw - 24px));padding:14px 16px 12px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(44,52,66,.66),rgba(8,11,16,.8));border:1px solid var(--line);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 20px 50px rgba(0,0,0,.45);animation:gIn .35s cubic-bezier(.2,.9,.2,1.1)}
+#gCard h3{margin:0 0 4px;font:650 12px -apple-system,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ice)}
+#gCard p{margin:2px 0 6px;font:500 15px -apple-system,system-ui,sans-serif}
+#gCard small{display:block;font-size:11px;color:rgba(238,246,255,.5)}
+#gCard .gx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:16px;line-height:1}
+#gCard input[type=range]{width:100%;accent-color:#bfe6ff;margin:8px 0}
+.gchart{width:100%;height:auto;margin:4px 0}
+.gchart text{fill:rgba(238,246,255,.6);font:500 10px -apple-system,system-ui,sans-serif}.gchart text.t{fill:#eaf6ff;font-weight:650}
+@keyframes gIn{from{opacity:0;transform:translate(-50%,-8px) scale(.97)}to{opacity:1;transform:translate(-50%,0)}}
+/* Untertitel (was JARVIS sagt / Meldungen) */
+#gCap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 122px);max-width:min(420px,calc(100vw - 32px));padding:8px 14px;border-radius:16px;font:500 13px/1.35 -apple-system,system-ui,sans-serif;text-align:center;
+  background:rgba(8,11,16,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;transition:opacity .35s;pointer-events:none}
+#gCap.on{opacity:1}
+/* Dock: Kern in der Mitte, einhändig erreichbar */
+#gDock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;align-items:center;gap:18px}
+#gDock>button{border:0;background:none;padding:0;color:var(--txt)}
+#gMenu,#gType{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,rgba(60,70,88,.55),rgba(8,11,16,.75))!important;border:1px solid var(--line)!important;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.4)}
+#gMenu svg,#gType svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#gCoreBtn{width:96px;height:96px;border-radius:50%;position:relative;background:radial-gradient(circle,rgba(127,210,255,.12),rgba(0,0,0,0) 65%)!important}
+#gCoreBtn::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(191,230,255,.18);box-shadow:0 0 40px rgba(127,210,255,.18)}
+#gCore{width:96px;height:96px;display:block}
+body[data-v=listening] #gCoreBtn::before{border-color:rgba(191,230,255,.7);animation:gPulse 1.2s ease-in-out infinite}
+@keyframes gPulse{50%{transform:scale(1.07);opacity:.5}}
+@media (min-width:761px){#gCoreBtn,#gCore{width:112px;height:112px}}
+/* Radialmenü */
+#gRing{position:absolute;inset:0;z-index:2}
+#gRing .gr-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(2,4,10,.8),rgba(2,4,10,.35) 60%,rgba(2,4,10,.15));opacity:0;transition:opacity .25s}
+#gRing.on .gr-bg{opacity:1}
+#gRing .gr-c{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 118px);width:0;height:0}
+#gRing button{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;display:grid;place-items:center;align-content:center;gap:1px;
+  background:linear-gradient(160deg,rgba(70,82,104,.6),rgba(8,11,16,.82));border:1px solid var(--line);color:var(--txt);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.4);transform:translate(0,0) scale(.3);opacity:0;transition:transform .38s cubic-bezier(.2,1.2,.3,1),opacity .25s;transition-delay:var(--d)}
+#gRing.on button{transform:translate(var(--x),var(--y)) scale(1);opacity:1}
+#gRing button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#gRing button span{font:600 8.5px -apple-system,system-ui,sans-serif;letter-spacing:.02em;color:rgba(238,246,255,.85);white-space:nowrap}
+#gRing button[data-l]{border-color:rgba(127,210,255,.35)}
+#gRing button.on{background:linear-gradient(160deg,rgba(191,230,255,.9),rgba(127,180,230,.75));color:#06121f;border-color:#fff}
+#gRing button.on span{color:#06121f}
+#gRing .gr-h{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 350px);text-align:center;font:500 10px -apple-system,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(238,246,255,.45);opacity:0;transition:opacity .3s .2s}
+#gRing.on .gr-h{opacity:1}
+@media (min-width:761px){#gRing button{width:64px;height:64px;margin:-32px 0 0 -32px}#gRing .gr-h{bottom:330px}}
+/* Fahrmodus-Karte im neuen Stil */
+body.genesis #aeDrive{font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(160deg,rgba(40,48,62,.78),rgba(6,9,14,.9));bottom:calc(env(safe-area-inset-bottom) + 124px);z-index:30}
+body.genesis #aeDrive .dv-big>b{font:200 48px/1 -apple-system,system-ui,sans-serif;color:#eaf6ff;letter-spacing:-.02em}
+body.genesis #aeDrive .dv-big small{color:var(--ice)}
+body.genesis #aeDrive .dv-btns a.dv-go{background:linear-gradient(160deg,#f2fbff,#9cc6ea);color:#06121f}
+body.genesis #aeDrive .ae-st{font-size:8.5px}
+@media (prefers-reduced-motion:reduce){#gRing button,#gCard{transition:none;animation:none}}
+
+body.g-ring #gType,body.g-ring #gCoreBtn{opacity:.25;pointer-events:none}
+body.g-ring #gMenu{background:linear-gradient(160deg,#eaf6ff,#8fbbe0)!important;color:#06121f}
+@media (min-width:761px){#gRing .gr-h{bottom:400px}}
+
+/* ===== GENESIS v2: Kontextleiste statt Menü ===== */
+body.genesis #talk{display:none!important}
+#gBar{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 6px;border-radius:30px;
+  background:linear-gradient(160deg,rgba(46,54,70,.62),rgba(6,9,14,.82));border:1px solid var(--line);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 40px rgba(0,0,0,.45);max-width:560px;margin:0 auto}
+#gBar #gCoreBtn{flex:none;width:56px;height:56px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,rgba(127,210,255,.18),rgba(0,0,0,0) 70%)}
+#gBar #gCoreBtn::before{inset:-2px}
+#gBar #gCore{width:56px;height:56px}
+#gBarIn{flex:1;min-width:0}
+#gBarIn form{display:flex;align-items:center;gap:6px;margin:0}
+#gBarIn input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--txt);font:400 16px -apple-system,system-ui,sans-serif;padding:8px 2px}
+#gBarIn input::placeholder{color:rgba(238,246,255,.45)}
+#gBarIn button{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(160deg,#f2fbff,#9cc6ea);color:#06121f;font-size:18px}
+#gSug{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 86px);display:flex;gap:8px;padding:0 14px;overflow-x:auto;scrollbar-width:none;justify-content:center;flex-wrap:nowrap}
+#gSug::-webkit-scrollbar{display:none}
+#gSug button{flex:none;padding:9px 14px;border-radius:999px;border:1px solid var(--line);color:var(--txt);font:500 13px -apple-system,system-ui,sans-serif;
+  background:linear-gradient(160deg,rgba(46,54,70,.5),rgba(6,9,14,.7));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+@media (max-width:760px){#gSug{justify-content:flex-start}}
+#gCap{bottom:calc(env(safe-area-inset-bottom) + 136px)}
+body.genesis #aeDrive{bottom:calc(env(safe-area-inset-bottom) + 136px)}
+/* ===== Design-Richtungen ===== */
+body.g-a #gStat{background:linear-gradient(160deg,rgba(30,50,90,.55),rgba(4,8,20,.75))}
+body.g-c{--ice:#7fe3ff;--line:rgba(127,227,255,.35)}
+body.g-c #gBar,body.g-c #gStat,body.g-c #gCard,body.g-c #gSug button{background:linear-gradient(160deg,rgba(10,40,60,.55),rgba(2,8,14,.85));box-shadow:0 0 0 1px rgba(127,227,255,.25),0 0 30px rgba(63,184,255,.18)}
+body.g-c #gWorld::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(127,227,255,.035) 0 1px,transparent 1px 3px)}
+body.g-b #gTilt i{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#gLayer:empty{display:none}
+#gDiag{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:5;padding:6px 9px;border-radius:10px;font:500 10px/1.45 ui-monospace,Menlo,monospace;color:#cfe9ff;background:rgba(0,0,0,.62);pointer-events:auto;max-width:520px}
+#gDiag b{color:#fff}#gDiag i{color:#ff9d92;font-style:normal}
+body.genesis:not(.g-diagoff) #gCard{top:calc(env(safe-area-inset-top) + 128px)}
