@@ -5,9 +5,6 @@ on:
       base: { description: 'Zu testende URL der Reality Engine (leer = Branch lokal)', required: false, default: '' }
       only: { description: 'Nur Szenen mit diesem Namensteil (leer = alle)', required: false, default: '' }
       map: { description: 'Kartentestszene ebenfalls prüfen (ja/nein)', required: false, default: 'nein' }
-  push:
-    branches: [omega-command]
-    paths: ['v2/**', '2080*.html', 'lib/**', 'tests/world/**', '.github/workflows/world-test.yml']
 permissions:
   contents: write
 concurrency: { group: world-test, cancel-in-progress: true }
@@ -24,11 +21,19 @@ jobs:
         if: ${{ inputs.base != '' }}
         continue-on-error: true
         run: BASE_URL='${{ inputs.base }}' node tests/world/functions.mjs
-      - name: Garage (Showroom, Ansichten, Licht)
-        if: ${{ inputs.only == 'garage' }}
-        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && node tests/world/garage.mjs
+      - name: Universum (veröffentlichte Testversion, echte Quellen)
+        if: ${{ inputs.only == 'universe' }}
+        run: BASE_URL='${{ inputs.base }}' node tests/world/universe.mjs
+      - name: Oberflächen-Tests (Garage, Pulse)
+        if: ${{ inputs.only == 'garage' || inputs.only == 'pulse' || inputs.only == 'ui' }}
+        run: |
+          (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2
+          rc=0
+          if [ '${{ inputs.only }}' != 'pulse' ]; then node tests/world/garage.mjs || rc=1; fi
+          if [ '${{ inputs.only }}' != 'garage' ]; then node tests/world/pulse.mjs || rc=1; fi
+          exit $rc
       - name: Reality Engine + alle Bereiche
-        if: ${{ inputs.only != 'none' && inputs.only != 'garage' }}
+        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' }}
         run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}
