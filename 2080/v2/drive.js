@@ -32,7 +32,7 @@
   }
   const here = () => new Promise(res => {
     if (!navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition(p => res({ name: 'Ihr Standort', lat: p.coords.latitude, lon: p.coords.longitude, gps: true }), () => res(null), { enableHighAccuracy: false, timeout: 7000, maximumAge: 120000 });
+    navigator.geolocation.getCurrentPosition(p => res({ name: 'Dein Standort', lat: p.coords.latitude, lon: p.coords.longitude, gps: true }), () => res(null), { enableHighAccuracy: false, timeout: 7000, maximumAge: 120000 });
   });
 
   /* ---------- Wetter + Prognose (Open-Meteo) ---------- */
@@ -101,7 +101,7 @@
   async function recheck() {
     if (!last || document.hidden) return;
     try { const n = await route(last.ziel.name); const gain = last.min - n.min;
-      if (n.live && n.stau > (last.stau || 0) + 4) say(`Boss, auf Ihrer Strecke hat sich ein Stau gebildet: plus ${n.stau} Minuten. Neue Ankunft ${hhmm(n.arrive)}.`);
+      if (n.live && n.stau > (last.stau || 0) + 4) say(`Boss, auf deiner Strecke hat sich ein Stau gebildet: plus ${n.stau} Minuten. Neue Ankunft ${hhmm(n.arrive)}.`);
       else if (gain >= 5) say(`Boss, die Fahrzeit nach ${n.ziel.name.split(',')[0]} ist um ${gain} Minuten gesunken.`);
       show(n);
     } catch (e) {}
@@ -113,10 +113,10 @@
   async function briefing() {
     const pos = (await here()) || P.home || { name: 'Bern', lat: 46.948, lon: 7.4474 };
     const parts = [], h = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Zurich' }).format(new Date());
-    parts.push(h < 5 ? 'Boss, Ihr Lagebild.' : h < 11 ? 'Guten Morgen, Boss.' : h < 17 ? 'Guten Tag, Boss.' : 'Guten Abend, Boss.');
+    parts.push(h < 5 ? 'Boss, dein Lagebild.' : h < 11 ? 'Guten Morgen, Boss.' : h < 17 ? 'Guten Tag, Boss.' : 'Guten Abend, Boss.');
     try {
       const w = dayFacts(await forecast(pos.lat, pos.lon));
-      parts.push(`${pos.gps ? 'Bei Ihnen' : pos.name.split(',')[0]}: ${w.word}, ${w.now} Grad, gefühlt ${w.feels}.`);
+      parts.push(`${pos.gps ? 'Bei dir' : pos.name.split(',')[0]}: ${w.word}, ${w.now} Grad, gefühlt ${w.feels}.`);
       const tl = [[w.t7, 'morgens'], [w.t12, 'mittags'], [w.t18, 'abends']].filter(x => x[0] != null && h < { morgens: 9, mittags: 13, abends: 19 }[x[1]]);
       if (tl.length) parts.push('Prognose: ' + tl.map(x => `${x[1]} ${x[0]} Grad`).join(', ') + '.');
       if (w.nowWet && w.rainEnd) parts.push(`Der Niederschlag hört laut Prognose gegen ${w.rainEnd} Uhr auf.`);
@@ -128,8 +128,8 @@
     } catch (e) { parts.push('Das Wetter konnte ich gerade nicht abrufen.'); }
     const k = todayWork();
     if (k) { try { const r = await route(filialen().find(f => f.k === k).a); show(r);
-      parts.push(`Heute arbeiten Sie in ${k}. Fahrzeit ${r.min} Minuten${r.live ? ' mit aktuellem Verkehr' : ', ohne Live-Verkehrsdaten'}, Ankunft ${hhmm(r.arrive)}.${r.stau ? ` Derzeit ${r.stau} Minuten Stau.` : ''}`); } catch (e) { parts.push(`Die Route nach ${k} konnte ich nicht berechnen.`); } }
-    else parts.push('In welcher Filiale arbeiten Sie heute? Sagen Sie zum Beispiel: Heute arbeite ich in Köniz.');
+      parts.push(`Heute arbeitest du in ${k}. Fahrzeit ${r.min} Minuten${r.live ? ' mit aktuellem Verkehr' : ', ohne Live-Verkehrsdaten'}, Ankunft ${hhmm(r.arrive)}.${r.stau ? ` Derzeit ${r.stau} Minuten Stau.` : ''}`); } catch (e) { parts.push(`Die Route nach ${k} konnte ich nicht berechnen.`); } }
+    else parts.push('In welcher Filiale arbeitest du heute? Sag zum Beispiel: Heute arbeite ich in Köniz.');
     const kc = document.querySelector('[data-s=kommando]'); if (kc && /\d/.test(kc.textContent)) parts.push('Mission Control: ' + kc.textContent + '.');
     return parts.join(' ');
   }
@@ -146,7 +146,7 @@
     let m;
     if ((m = t.match(/(?:heute )?arbeite ich (?:heute )?(?:in|im) (?:der filiale )?([a-zäöü]+)/))) {
       const f = filialen().find(x => x.k.toLowerCase().startsWith(m[1].slice(0, 4))); if (!f) return 'Diese Filiale kenne ich nicht. Ich kenne Köniz, Shoppyland, Thun und Münsingen.';
-      P.work = { k: f.k, day: new Date().toISOString().slice(0, 10) }; saveP(); return `Notiert, Boss: Heute arbeiten Sie in ${f.k}. Sagen Sie „Ich fahre zur Arbeit“, dann berechne ich die Route.`;
+      P.work = { k: f.k, day: new Date().toISOString().slice(0, 10) }; saveP(); return `Notiert, Boss: Heute arbeitest du in ${f.k}. Sag „Ich fahre zur Arbeit“, dann berechne ich die Route.`;
     }
     if ((m = t.match(/(?:mein zuhause|meine adresse|ich wohne)(?: ist| in| an der)?\s+(.{4,})/))) {
       try { const g = await geocode(m[1]); P.home = g; saveP(); return `Gespeichert, Boss: Zuhause ist ${g.name}. Nur auf diesem Gerät.`; } catch (e) { return 'Diese Adresse habe ich nicht gefunden.'; }
@@ -156,8 +156,8 @@
       try { const r = await route(m[1]); show(r);
         return `${r.ziel.name.split(',')[0]}: ${r.min} Minuten, ${r.km} Kilometer, Ankunft ${hhmm(r.arrive)}.${r.live ? (r.stau ? ` Mit ${r.stau} Minuten Stau.` : ' Verkehr fliessend.') : ' Live-Verkehrsdaten sind nicht verbunden; Apple Karten zeigt den aktuellen Verkehr.'}${r.wx && r.wx.ice ? ' Achtung, am Ziel Glättegefahr.' : ''}`;
       } catch (e) {
-        if (e.message === 'NOHOME') return 'Ich kenne Ihr Zuhause noch nicht, Boss. Sagen Sie: Meine Adresse ist … – ich speichere sie nur auf diesem Gerät.';
-        if (e.message === 'NOWORK') return 'In welcher Filiale arbeiten Sie heute, Boss? Köniz, Shoppyland, Thun oder Münsingen?';
+        if (e.message === 'NOHOME') return 'Ich kenne dein Zuhause noch nicht, Boss. Sag: Meine Adresse ist … – ich speichere sie nur auf diesem Gerät.';
+        if (e.message === 'NOWORK') return 'In welcher Filiale arbeitest du heute, Boss? Köniz, Shoppyland, Thun oder Münsingen?';
         return 'Die Route konnte ich nicht berechnen: ' + e.message;
       }
     }

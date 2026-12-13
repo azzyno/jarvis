@@ -1,5 +1,5 @@
 /* JARVIS OMEGA 2080 · GARAGE
-   Ihr Audi S3 Sportback 8Y (2021) als detailliertes Echtzeit-Modell in einem eigenen Showroom.
+   Dein Audi S3 Sportback 8Y (2021) als detailliertes Echtzeit-Modell in einem eigenen Showroom.
    Eigene Geometrie (keine fremden Modelle, keine Markenlogos): Karosserie aus Querschnitten mit Radhäusern,
    Singleframe-Grill, LED-Scheinwerfer mit animierter Lichtsignatur, vier Endrohre, schwarze Felgen, rote Bremssättel,
    Glasdach NICHT vorhanden (Blechdach). Spiegelnder Boden, Lichtdecke, Schatten, Bloom.
@@ -262,7 +262,7 @@
     function setNight(on) { st.night = on; if (on && !st.lights) setLights(true); }
     function paint() { st.sweep = 0; }
     function drive() { st.drive = performance.now(); }
-    // Hotspots (echte Fakten Ihres Fahrzeugs)
+    // Hotspots (echte Fakten deines Fahrzeugs)
     const HS = [['Rote Bremssättel', [1.27, .5, .9], 'wheel', [0, 0, 1]], ['Schwarze Felgen', [-1.36, .33, .92], 'wheel', [0, 0, 1]], ['Blechdach · kein Panoramadach', [-.6, 1.47, 0], 'top', [0, 1, 0]], ['LED-Lichtsignatur', [2.02, .66, .62], 'light', [.8, 0, .6]], ['Vier Endrohre', [-2.22, .3, .5], 'rear', [-1, 0, 0]]];
     const hsEl = HS.map(([t, p, v, nrm]) => { const b = document.createElement('button'); b.className = 'gx-hs'; b.innerHTML = `<i></i><span>${t}</span>`; b.onclick = () => { view(v); if (v === 'light') setLights(true); }; stage.append(b); return { b, p: new T3.Vector3(...p), n: new T3.Vector3(...nrm).normalize() }; });
     let alive = true, last = performance.now(), frames = 0, fpsT = last, fps = 0;
@@ -291,7 +291,7 @@
       if (comp) comp.render(); else R.render(S.sc, cam);
     };
     requestAnimationFrame(loop);
-    // Konfiguration an das echte Fahrzeug anpassen (Details, die nur Sie kennen)
+    // Konfiguration an das echte Fahrzeug anpassen (Details, die nur du kennst)
     const CFG = (() => { try { return JSON.parse(localStorage.getItem('gx_cfg') || '{}'); } catch (e) { return {}; } })();
     function applyCfg() { const m = { body: [0xe9ecee, .12, .42], alu: [0xb8bdc3, 1, .22], black: [0x0d0e10, .3, .25] }[CFG.mirror || 'alu']; C.M.mirror.color.setHex(m[0]); C.M.mirror.metalness = m[1]; C.M.mirror.roughness = m[2];
       const r = { gloss: [.65, .3], matt: [.2, .7] }[CFG.rim || 'gloss']; C.M.rim.metalness = r[0]; C.M.rim.roughness = r[1]; C.M.glass.color.setHex(CFG.tint ? 0x010101 : 0x020304); }
