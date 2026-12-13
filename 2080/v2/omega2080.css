@@ -331,3 +331,4 @@ body[data-world=uni] #oxRoom{background:radial-gradient(120% 60% at 50% 0%,rgba(
 .vi-shot{width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:rgba(127,227,196,.85);color:#032;font-size:20px;flex:none}.vi.scan .vi-shot{animation:oxPulse .8s infinite}
 .vi-file{font-size:11px;color:rgba(225,232,245,.6);text-align:center;text-decoration:underline}
 .vi-consent{position:absolute;inset:auto 16px 50% 16px;transform:translateY(50%);padding:18px;border-radius:22px;background:rgba(8,12,16,.92);border:1px solid rgba(127,227,196,.35);display:flex;flex-direction:column;gap:8px}.vi-consent p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(225,232,245,.85)}
+@media (max-width:600px){.nn-find{top:auto;bottom:calc(var(--sb) + 62px);right:14px;left:14px}.nn-find input{width:100%}.nn-legend{bottom:calc(var(--sb) + 112px)}}
