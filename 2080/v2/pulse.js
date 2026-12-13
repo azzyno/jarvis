@@ -110,6 +110,20 @@
   document.addEventListener('pointerout', e => { const c = e.target.closest && e.target.closest('.px-card'); if (c && !c.contains(e.relatedTarget)) c.style.transform = ''; });
   // Sprachbefehl
   const prev = window.AE_LOCAL; window.AE_LOCAL = async text => { const t = text.toLowerCase(); if (/(was gibt'?s|was gibt es) neues|was hast du (heute )?entdeckt|pulse|neuigkeiten für mich/.test(t)) { await run(); return speech(); } return prev ? prev(text) : null; };
+  /* ---------- Wetter im Glas: Regen, Schnee, Nebel oder Sternfunkeln über der Oberfläche (nur in den Räumen, nicht auf der Erde) ---------- */
+  (() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'); cv.id = 'pxAmb'; document.body.append(cv); const g = cv.getContext('2d'); let P = [], mode = '';
+    const size = () => { const q = Math.min(2, devicePixelRatio); cv.width = innerWidth * q; cv.height = innerHeight * q; g.setTransform(q, 0, 0, q, 0, 0); }; size(); addEventListener('resize', size);
+    const seed = m => { mode = m; const W = innerWidth, H = innerHeight, n = { regen: 90, schnee: 70, nebel: 7, nacht: 40, klar: 0, gold: 18, wolken: 0 }[m] || 0;
+      P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: m === 'regen' ? 9 + Math.random() * 7 : m === 'schnee' ? .5 + Math.random() * 1.1 : .15 + Math.random() * .3, r: m === 'nebel' ? 120 + Math.random() * 180 : m === 'schnee' ? 1 + Math.random() * 2.4 : 1 + Math.random() * 1.5, p: Math.random() * 6.3 })); };
+    const loop = t => { requestAnimationFrame(loop); const B = document.body, on = B.dataset.world && B.dataset.world !== 'earth' && B.dataset.world !== 'garage' && !document.hidden; cv.style.opacity = on ? 1 : 0; if (!on) return;
+      const m = B.dataset.mood || ''; if (m !== mode) seed(m); const W = innerWidth, H = innerHeight; g.clearRect(0, 0, W, H);
+      for (const q of P) {
+        if (mode === 'regen') { q.y += q.v; q.x -= q.v * .18; if (q.y > H) { q.y = -20; q.x = Math.random() * W * 1.2; } g.strokeStyle = 'rgba(190,220,255,.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + q.v * .18 * 1.6, q.y - q.v * 1.6); g.stroke(); }
+        else if (mode === 'schnee') { q.y += q.v; q.x += Math.sin(t / 1400 + q.p) * .4; if (q.y > H) { q.y = -5; q.x = Math.random() * W; } g.fillStyle = 'rgba(245,250,255,.75)'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+        else if (mode === 'nebel') { q.x += q.v; if (q.x - q.r > W) q.x = -q.r; const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); gr.addColorStop(0, 'rgba(220,226,234,.07)'); gr.addColorStop(1, 'rgba(220,226,234,0)'); g.fillStyle = gr; g.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); }
+        else { const a = .25 + .35 * Math.sin(t / 900 + q.p * 3); g.fillStyle = mode === 'gold' ? `rgba(255,200,130,${a * .6})` : `rgba(210,220,255,${a})`; g.beginPath(); g.arc(q.x, q.y * .55, q.r * .7, 0, 7); g.fill(); } } };
+    requestAnimationFrame(loop); })();
   if (last && last.mood) applyMood(last.mood);
   setTimeout(() => run(), 2500); setInterval(() => run(), 30 * 60e3);
   window.PULSE = { run, cardsHtml, speech, get last() { return last; }, moon, act };
