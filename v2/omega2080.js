@@ -64,6 +64,7 @@
       ${card('kurd', 'Kurdistan & internationale Ereignisse', 'Lagebild Kurdistan (Irak, Türkei, Syrien, Iran) und Diaspora, aus öffentlichen Nachrichtenquellen.', btn('hub:kurdistan', 'Öffnen') + btn('lage', 'Weltlage'))}
       ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}` },
     life: { k: 'LIFE', t: 'Ihr Tag, Boss.', html: () => `
+      <section class="px-wrap">${window.PULSE ? PULSE.cardsHtml() : ''}</section>
       ${card('now', '', '<div id="oxNow"><p class="ox-dim">Lade …</p></div>', '', 'ox-wide ox-nowcard')}
       ${card('hints', 'Hinweise', 'JARVIS prüft Wetter, Arbeitsweg, Rechnungen, Erinnerungen und Erdbeben – und meldet Veränderungen.', '<button class="ox-btn" data-open-panel="hints">Hinweise</button>')}
       ${card('rem', 'Erinnerungen', 'Aus dem Gespräch («Erinnere mich daran») oder per Text – übernehmbar in den iPhone-Kalender.', '<button class="ox-btn" data-open-panel="rem">Erinnerungen</button>')}
@@ -281,6 +282,7 @@
     const all = lines.flat(); if (all.length) { const lo = all.map(p => p[0]), la = all.map(p => p[1]); v.camera.flyTo({ destination: c.Rectangle.fromDegrees(Math.min(...lo) - .01, Math.min(...la) - .01, Math.max(...lo) + .01, Math.max(...la) + .01), duration: 3 }); openWorld('earth'); }
   } catch (e) { RX.err('Route', e); } } };
 
+  document.addEventListener('pulse', () => { const w = document.querySelector('.px-wrap'); if (w && window.PULSE) w.innerHTML = PULSE.cardsHtml(); });
   /* ---------- Start ---------- */
   openWorld(QS.get('world') || 'earth');
   stat();

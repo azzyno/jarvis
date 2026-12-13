@@ -208,3 +208,23 @@ body[data-v=speaking] .px-stage{box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 
 .gx-cfg{position:absolute;left:12px;bottom:160px;z-index:3;width:min(300px,calc(100% - 24px));padding:14px;border-radius:20px;background:rgba(10,13,18,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px;font-size:12px}
 .gx-cfg[hidden]{display:none}.gx-cfg small,.gx-cfg p{color:rgba(230,236,245,.6);margin:0;font-size:11px}.gx-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gx-row span{width:100%;color:rgba(230,236,245,.75)}
 .gx-row button{font:600 11px var(--ox-font);color:#e9eef5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 10px}.gx-row button.on{background:#fff;color:#0a0d12}
+/* PULSE · tägliche Entdeckungen + Systemstimmung */
+.px-wrap{grid-column:1/-1;position:relative;padding:18px 0 4px;margin:0 -12px;overflow:hidden}
+.px-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:0 16px 12px}.px-head small{display:block;font:700 10px var(--ox-font);letter-spacing:.3em;color:var(--mood1,#8fd3ff)}
+.px-head b{display:block;font:600 26px/1.1 var(--ox-font);letter-spacing:-.015em}.px-head span{display:block;font-size:12px;color:rgba(225,232,245,.65);margin-top:3px}
+.px-rail{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 18px;scroll-snap-type:x mandatory;scrollbar-width:none;perspective:900px}.px-rail::-webkit-scrollbar{display:none}
+.px-card{flex:0 0 min(78vw,300px);scroll-snap-align:start;position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:22px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--mood2,#3a7bd5) 34%,rgba(18,24,34,.9)),rgba(10,14,20,.92));border:1px solid color-mix(in srgb,var(--mood1,#8fd3ff) 26%,transparent);
+  box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .25s ease,opacity .35s,filter .35s;transform-style:preserve-3d;animation:pxIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n) * 70ms)}
+@keyframes pxIn{from{opacity:0;transform:translateY(22px) rotateX(14deg) scale(.96)}to{opacity:1;transform:none}}
+.px-card.gone{opacity:0;transform:scale(.9) translateY(-10px);filter:blur(6px)}
+.px-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mood1,#8fd3ff);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.px-ico svg{width:22px;height:22px}
+.px-card b{font:600 16px/1.25 var(--ox-font)}.px-card p{margin:0;font-size:13px;line-height:1.45;color:#d8e2ee;flex:1}
+.px-card footer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.px-card footer small{font-size:10.5px;color:rgba(220,228,240,.5)}
+.px-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.px-btns a.ox-btn{text-decoration:none}
+.px-src{padding:0 16px;margin:0;font-size:10.5px;color:rgba(220,228,240,.42)}
+/* Stimmung färbt das ganze System */
+body[data-mood] #oxRoom{background:radial-gradient(120% 50% at 50% -10%,color-mix(in srgb,var(--mood2) 30%,transparent),transparent 65%)}
+body[data-mood] #oxWorlds button.on{color:var(--mood1)}
+body[data-mood] .ox-card::before{background:radial-gradient(80% 60% at 0% 0%,color-mix(in srgb,var(--mood1) 14%,transparent),transparent 60%)}
+body[data-world=garage][data-mood] #oxRoom{background:radial-gradient(90% 40% at 50% 0%,rgba(255,60,60,.07),transparent 60%),linear-gradient(#05070a,#05070a)}
