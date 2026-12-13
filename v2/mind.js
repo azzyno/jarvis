@@ -165,7 +165,8 @@
     else if (dy > 140 && Math.abs(dy) > Math.abs(dx) * 2 && s.top <= 0 && w !== 'earth') window.RXUI && RXUI.openWorld('earth'); }, { passive: true });
   // Tiefe & Neigung: Ebenen reagieren auf Zeiger bzw. iPhone-Neigung (nach Freigabe)
   let tx = 0, ty = 0, gx = 0, gy = 0; const tilt = () => { gx += (tx - gx) * .08; gy += (ty - gy) * .08; B.style.setProperty('--tx', gx.toFixed(3)); B.style.setProperty('--ty', gy.toFixed(3)); requestAnimationFrame(tilt); }; tilt();
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
+  const noTilt = navigator.webdriver || /[?&](test|clean)=/.test(location.search);
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || noTilt) return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   const onOri = e => { if (e.gamma == null) return; tx = Math.max(-.5, Math.min(.5, e.gamma / 40)); ty = Math.max(-.5, Math.min(.5, (e.beta - 45) / 50)); };
   async function enableTilt() { try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; } addEventListener('deviceorientation', onOri); LS.set('mind_tilt', true); return true; } catch (e) { return false; } }
   if (LS.get('mind_tilt', false) && !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission)) addEventListener('deviceorientation', onOri);
