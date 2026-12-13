@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;height:100%}canvas{display:block;width:100vw;height:100vh}</style></head><body>
-<script src="lib/three/three.min.js"></script><script src="v2/rx-glb.js"></script><script>
+<script src="../lib/three/three.min.js"></script><script src="../v2/rx-glb.js"></script><script>
 const T=THREE, Q=new URLSearchParams(location.search);
 function glb(u8){const dv=new DataView(u8.buffer,u8.byteOffset);const jl=dv.getUint32(12,true);const json=JSON.parse(new TextDecoder().decode(u8.subarray(20,20+jl)));const bin=u8.subarray(20+jl+8);
  const acc=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],n={VEC3:3,SCALAR:1}[a.type];return new C(bin.buffer.slice(bin.byteOffset+bv.byteOffset,bin.byteOffset+bv.byteOffset+a.count*n*C.BYTES_PER_ELEMENT));};
