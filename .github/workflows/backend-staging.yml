@@ -1,0 +1,41 @@
+name: JARVIS Backend – isolierte Testumgebung
+# Eigene Wegwerf-Datenbank, eigener Tresor-Schlüssel. Keine Produktionsdaten, keine Produktions-Secrets.
+on:
+  workflow_dispatch:
+  push:
+    branches: [omega-command]
+    paths: ['api/**', 'tests/backend/**', '.github/workflows/backend-staging.yml']
+permissions:
+  contents: write
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: jarvis, POSTGRES_DB: jarvis }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
+      - name: Übergang von der Produktionsversion prüfen (Sicherung, Altdaten, alte Funktionen)
+        run: |
+          git fetch -q --depth 1 origin main && mkdir -p /tmp/oldapi && for f in $(git ls-tree --name-only origin/main api/); do git show origin/main:$f > /tmp/oldapi/$(basename $f); done
+          ln -s $PWD/node_modules /tmp/node_modules; cp package.json /tmp/package.json
+          PGPASSWORD=jarvis psql -h localhost -U postgres -c 'create database migr'
+          node tests/backend/migration.mjs
+      - name: Backend mit echten Abläufen prüfen
+        env: { TZ: UTC }
+        run: node tests/backend/staging.mjs
+      - name: Ergebnisse sichern
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name jarvis-test; git config user.email test@users.noreply.github.com
+          mkdir -p /tmp/out && cp -r world-test/. /tmp/out/ && git checkout -q --orphan res && git rm -rqf . && cp -r /tmp/out/. . && git add -A && git commit -qm "backend ${{ github.run_id }}" && git push -qf origin res:backend-test-results

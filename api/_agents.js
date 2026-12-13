@@ -136,15 +136,18 @@ export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, p
 
   async function run(m, { manuell } = {}) {
     const ag = AGENTS[m.agent] || AGENTS.PRIME;
-    if (ag.nicht_verbunden) throw new Error(ag.nicht_verbunden);
+    if (ag.nicht_verbunden) return {ok:false,fehler:ag.nicht_verbunden};
+    if(await getS('notaus',false))return {ok:false,fehler:'Not-Aus aktiv'};
+    if(m.art!=='system' && ((await monat()) >= await getS('budget_chf',5) || (ag.budget && await monatAgent(m.agent)>=ag.budget)))return {ok:false,fehler:'Geschätztes Budget erreicht'};
     const [r0] = await q("insert into jv_runs (mission_id, agent, status, versuch) values ($1, $2, 'läuft', $3) returning id", [m.id, m.agent, (m.fehler || 0) + 1]);
     try {
       const out = m.art === 'system' ? await runSystem() : m.art === 'scan' ? await runScan(m) : await runLLM(m, ag);
       if (out.fehler) throw new Error(out.text);
+      if(await getS('notaus',false)){await q("update jv_runs set status='fehler', ende=now(), kosten=$2, tokens=$3 where id=$1",[r0.id,out.kosten||0,out.tokens||0]);return {ok:false,fehler:'Not-Aus; Ergebnis verworfen'};}
       await q("update jv_runs set status = 'ok', ende = now(), ergebnis = $2, quellen = $3, kosten = $4, tokens = $5, wichtig = $6 where id = $1", [r0.id, enc(out.text), JSON.stringify(out.quellen || []).slice(0, 20000), out.kosten || 0, out.tokens || 0, !!out.wichtig]);
       const nx = naechste(m);
       await q("update jv_missions set letzte = now(), naechste = $2, laeufe = laeufe + 1, fehler = 0, kosten = kosten + $3 where id = $1", [m.id, nx, out.kosten || 0]);
-      if (out.wichtig && !manuell) { try { await pushAll(`${m.agent} · ${m.titel}`, out.text.slice(0, 140), './bi.html?mission'); } catch (e) {} }
+      if (out.wichtig && !manuell) { try { await pushAll('JARVIS · Mission', 'Ein wichtiges Missionsergebnis ist verfügbar.', './bi.html?mission'); } catch (e) {} }
       return { ok: true, run: +r0.id, ...out };
     } catch (e) {
       const f = (m.fehler || 0) + 1;
@@ -164,7 +167,7 @@ export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, p
     const due = await q("select * from jv_missions where status = 'aktiv' and naechste is not null and naechste <= now() order by prioritaet desc, naechste limit 3");
     const out = []; const t0 = Date.now(); let spent = await monat();
     for (const m of due) {
-      if (Date.now() - t0 > 40000) break;                         // Vercel-Zeitlimit einhalten
+      if (await getS('notaus',false) || Date.now() - t0 > 40000) break;                         // Vercel-Zeitlimit einhalten
       const ag = AGENTS[m.agent] || {};
       const teuer = m.art !== 'system';
       if (teuer && spent >= budget) { await q("insert into jv_runs (mission_id, agent, status, ende, ergebnis) values ($1, $2, 'übersprungen', now(), $3)", [m.id, m.agent, enc('Monatsbudget erreicht – pausiert bis zur Freigabe.')]); await q('update jv_missions set naechste = $2 where id = $1', [m.id, naechste(m)]); out.push({ id: +m.id, uebersprungen: 'Budget' }); continue; }
