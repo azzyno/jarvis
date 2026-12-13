@@ -1,8 +1,8 @@
 /* JARVIS OMEGA 2080 · PULSE
    Ein System, das sich täglich verändert und selbst Relevantes entdeckt – nur aus echten, abrufbaren Quellen.
    • Stimmung: Farben und Licht des ganzen Systems folgen dem echten Wetter, der Tageszeit und der Jahreszeit in Bern.
-   • Entdeckungen: Glätte/Schnee/Föhn/Nebel für Ihren Arbeitsweg, Sonnenuntergang mit klarer Sicht, Aare, Feiertage (Kanton Bern),
-     Mondphase und Himmel, neue Meldungen zu Ihren Interessen, starke Marktbewegungen, starke Erdbeben.
+   • Entdeckungen: Glätte/Schnee/Föhn/Nebel für deinen Arbeitsweg, Sonnenuntergang mit klarer Sicht, Aare, Feiertage (Kanton Bern),
+     Mondphase und Himmel, neue Meldungen zu deinen Interessen, starke Marktbewegungen, starke Erdbeben.
    • Jede Entdeckung nennt Quelle und Status (LIVE · VERZÖGERT · GESCHÄTZT) und bietet eine konkrete Handlung an.
    • Bereits Gesehenes wird nicht wiederholt – jeden Tag entsteht eine neue Auswahl. */
 (() => {
@@ -41,7 +41,7 @@
     const nowZ = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Zurich' }).slice(0, 13).replace(' ', 'T'), nowI = Math.max(0, H.time.findIndex(t => t.slice(0, 13) === nowZ));
     const tomorrow = d.daily.sunrise[1].slice(0, 10), mornIdx = H.time.map((t, i) => [t, i]).filter(([t]) => t.startsWith(tomorrow) && +t.slice(11, 13) >= 5 && +t.slice(11, 13) <= 9).map(([, i]) => i);
     if (mornIdx.length) { const tmin = Math.min(...mornIdx.map(i => H.temperature_2m[i])), wetBefore = H.precipitation.slice(Math.max(0, mornIdx[0] - 12), mornIdx[0]).reduce((a, b) => a + b, 0), spread = Math.min(...mornIdx.map(i => H.temperature_2m[i] - H.dew_point_2m[i])), snow = mornIdx.reduce((a, i) => a + H.snowfall[i], 0);
-      if (tmin <= 1 && (wetBefore > .2 || spread < 1.5)) out.push({ id: 'glatt' + tomorrow, prio: 95, ico: 'ice', titel: 'Glättegefahr morgen früh', text: `Zwischen 05 und 09 Uhr bis ${tmin.toFixed(0)}°, ${wetBefore > .2 ? 'nach Niederschlag in der Nacht' : 'mit hoher Luftfeuchtigkeit'}. Rechnen Sie Zeit fürs Enteisen ein.`, quelle: 'Open-Meteo', status: 'GESCHÄTZT', aktion: ['enteisen', 'Erinnerung: Scheiben enteisen'] });
+      if (tmin <= 1 && (wetBefore > .2 || spread < 1.5)) out.push({ id: 'glatt' + tomorrow, prio: 95, ico: 'ice', titel: 'Glättegefahr morgen früh', text: `Zwischen 05 und 09 Uhr bis ${tmin.toFixed(0)}°, ${wetBefore > .2 ? 'nach Niederschlag in der Nacht' : 'mit hoher Luftfeuchtigkeit'}. Rechne Zeit fürs Enteisen ein.`, quelle: 'Open-Meteo', status: 'GESCHÄTZT', aktion: ['enteisen', 'Erinnerung: Scheiben enteisen'] });
       else if (tmin <= 0) out.push({ id: 'frost' + tomorrow, prio: 70, ico: 'ice', titel: 'Frost am Morgen', text: `Morgen früh bis ${tmin.toFixed(0)}° – Scheiben vermutlich gefroren.`, quelle: 'Open-Meteo', status: 'LIVE', aktion: ['enteisen', 'Erinnerung: Scheiben enteisen'] });
       if (snow >= .5) out.push({ id: 'schnee' + tomorrow, prio: 90, ico: 'snow', titel: 'Schnee auf dem Arbeitsweg', text: `Morgen früh ${snow.toFixed(1)} cm Neuschnee erwartet. Längere Fahrzeit einplanen.`, quelle: 'Open-Meteo', status: 'LIVE', aktion: ['route', 'Arbeitsweg prüfen'] }); }
     const next24 = H.time.map((t, i) => i).filter(i => i > nowI && i <= nowI + 24);

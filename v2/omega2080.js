@@ -32,7 +32,7 @@
   if (QS.has('clean')) B.classList.add('ox-test');
   // Eingabe und Mikrofon des bestehenden Sprachsystems übernehmen (voice.js bleibt unverändert)
   const ask = $('#ask'), mic = $('#mic'), cap = $('#cap'); if (ask) $('#oxAsk').append(ask); if (mic) $('#oxAsk').append(mic); if (cap) $('#oxBar').append(cap);
-  if ($('#q')) $('#q').placeholder = 'Sagen oder schreiben Sie, Boss …';
+  if ($('#q')) $('#q').placeholder = 'Sag oder schreib, Boss …';
 
   /* ---------- Statuszeile ---------- */
   function stat() {
@@ -54,8 +54,8 @@
         <div class="px-acts"><button class="ox-btn" data-act="talk">Sprechen</button><button class="ox-btn" data-open-panel="control">Control Room</button><button class="ox-btn" data-open-panel="setup">Einrichten</button></div></section>
       ${card('conv', 'Gespräch', `<div id="oxConv">${convHtml()}</div>`, btn('talk', 'Sprechen') + btn('replay', 'Letzte Antwort wiederholen'))}
       ${card('avatar', 'Erscheinungsform', `<div class="ox-avsel">${[['core', 'OMEGA CORE', 'Dreidimensionaler Energiekern'], ['sentinel', 'SENTINEL', 'Holografische humanoide Intelligenz'], ['neural', 'NEURAL FORM', 'Neuronale Struktur aus Licht'], ['minimal', 'MINIMAL', 'Dezent für den Alltag']].map(([k, n, d]) => `<button data-av="${k}" class="${AV.form === k ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`)}
-      ${card('mem', 'Gedächtnis', 'Was JARVIS über Sie weiss: Arbeitsplan, Projekte, Interessen, Gewohnheiten, Ziele. Einsehen, korrigieren, löschen – nur mit Ihrer Zustimmung.', '<button class="ox-btn" data-open-panel="memory">Gedächtnis öffnen</button>')}
-      ${card('setup', 'Einrichtungszentrum', 'Alle persönlichen Freigaben Schritt für Schritt: Takt, Push, Google, GitHub, TomTom, Arbeitsplan. Sie tippen nur noch auf «Verbinden».', '<button class="ox-btn" data-open-panel="setup">Einrichten</button>')}
+      ${card('mem', 'Gedächtnis', 'Was JARVIS über dich weiss: Arbeitsplan, Projekte, Interessen, Gewohnheiten, Ziele. Einsehen, korrigieren, löschen – nur mit deiner Zustimmung.', '<button class="ox-btn" data-open-panel="memory">Gedächtnis öffnen</button>')}
+      ${card('setup', 'Einrichtungszentrum', 'Alle persönlichen Freigaben Schritt für Schritt: Takt, Push, Google, GitHub, TomTom, Arbeitsplan. Du tippst nur noch auf «Verbinden».', '<button class="ox-btn" data-open-panel="setup">Einrichten</button>')}
       ${card('ctl', 'JARVIS Control Room', 'Aktive Agenten, was tatsächlich geprüft und erledigt wurde, Probleme und offene Freigaben.', '<button class="ox-btn" data-open-panel="control">Control Room öffnen</button>')}
       ${card('use', 'Verbrauch & Kosten', 'Kontingente, Lizenzen und Warnungen, bevor Gratis-Grenzen erreicht sind. Geschäftlicher Modus ohne Google 3D.', '<button class="ox-btn" data-open-panel="usage">Verbrauch ansehen</button>')}
       ${card('conn', 'Universal Connection Center', 'Alle Dienste mit echter Statusprüfung und dem einen Schritt, der jeweils noch fehlt.', '<button class="ox-btn" data-open-panel="connect">Verbindungen prüfen</button>')}
@@ -63,14 +63,14 @@
       ${card('live', 'Live Intelligence', 'Weltlage, Nachrichten, Systemstatus, Agenten.', btn('live:overview', 'Öffnen') + btn('live:command', 'Agenten & Command'))}
       ${card('kurd', 'Kurdistan & internationale Ereignisse', 'Lagebild Kurdistan (Irak, Türkei, Syrien, Iran) und Diaspora, aus öffentlichen Nachrichtenquellen.', btn('hub:kurdistan', 'Öffnen') + btn('lage', 'Weltlage'))}
       ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}` },
-    life: { k: 'LIFE', t: 'Ihr Tag, Boss.', html: () => `
+    life: { k: 'LIFE', t: 'Dein Tag, Boss.', html: () => `
       <section class="px-wrap">${window.PULSE ? PULSE.cardsHtml() : ''}</section>
       ${card('now', '', '<div id="oxNow"><p class="ox-dim">Lade …</p></div>', '', 'ox-wide ox-nowcard')}
       ${card('hints', 'Hinweise', 'JARVIS prüft Wetter, Arbeitsweg, Rechnungen, Erinnerungen und Erdbeben – und meldet Veränderungen.', '<button class="ox-btn" data-open-panel="hints">Hinweise</button>')}
       ${card('rem', 'Erinnerungen', 'Aus dem Gespräch («Erinnere mich daran») oder per Text – übernehmbar in den iPhone-Kalender.', '<button class="ox-btn" data-open-panel="rem">Erinnerungen</button>')}
       ${card('brief', 'Morgenbriefing', `<div id="oxBrief">${briefHtml()}</div>`, btn('brief', 'Briefing sprechen') + btn('commute', 'Beste Abfahrtszeit'))}
       ${card('wx', 'Wetter & Radar', wxHtml(), btn('wx', 'Prognose & Radar') + btn('wxhere', 'Wetter an Kameraposition'))}
-      ${card('cal', 'Kalender & Gmail', `<p>Lesezugriff über Google (OAuth). ${tag('NICHT EINGERICHTET')} bis Sie die Freigabe im Bereich «Verbindungen» erteilen.</p>`, btn('live:connect', 'Verbindungen'))}
+      ${card('cal', 'Kalender & Gmail', `<p>Lesezugriff über Google (OAuth). ${tag('NICHT EINGERICHTET')} bis du die Freigabe im Einrichtungszentrum erteilst.</p>`, btn('live:connect', 'Verbindungen'))}
       ${card('tasks', 'Aufgaben & Missionen', 'Persönliche Aufgaben, wiederkehrende Missionen, Agenten-Takt.', btn('mc', 'Mission Control'))}
       ${card('vault', 'Tresor & Dokumente', 'Mit Face ID geschützt: Gedächtnis, Dokumente, Mitteilungen.', btn('vault', 'Tresor öffnen'))}
       ${card('time', 'Zeitachse', 'Vergangenheit und Zukunft: Tageslicht, Wetter und Ereignisse zu jeder Uhrzeit.', btn('time', 'Zeitachse öffnen'))}
@@ -86,12 +86,12 @@
       ${card('wealth', 'Vermögensübersicht', 'Konten, Fixkosten, Budget in CHF – mit Face ID geschützt.', btn('hub:finanzen', 'Finance Omega'))}
       ${card('crypto', 'Kryptowährungen', 'BTC, ETH und weitere – Kurse verzögert über Yahoo Finance.', btn('live:markets', 'Kurse'))}
       ${card('estate', 'Immobilien', 'Schweizer Immobilienportale, Beteiligungen, Rechner (Tragbarkeit, Rendite).', btn('live:estate', 'Öffnen'))}
-      ${card('port', 'Portfolio · Simulator · Order-Ticket', `<p>Aus der klassischen Ansicht. Handel ist ausschliesslich SIMULATION; echte Aufträge nur nach Ihrer ausdrücklichen Freigabe mit Betrag, Gebühren und Risiko.</p>`, btn('classic', 'Klassische Ansicht öffnen'))}` },
-    garage: { k: 'GARAGE', t: 'Ihre Garage.', html: () => `
+      ${card('port', 'Portfolio · Simulator · Order-Ticket', `<p>Aus der klassischen Ansicht. Handel ist ausschliesslich SIMULATION; echte Aufträge nur nach deiner ausdrücklichen Freigabe mit Betrag, Gebühren und Risiko.</p>`, btn('classic', 'Klassische Ansicht öffnen'))}` },
+    garage: { k: 'GARAGE', t: 'Deine Garage.', html: () => `
       <section class="gx-stage" id="gxStage"><div class="gx-head"><small>IHR FAHRZEUG</small><b>Audi S3 Sportback</b><span>8Y · 2021 · Weiss · schwarze Felgen · rote Bremssättel</span></div>
         <div class="gx-views">${[['hero', 'Showroom'], ['front', 'Front'], ['side', 'Seite'], ['rear', 'Heck'], ['wheel', 'Felge'], ['top', 'Dach']].map(([k, n]) => `<button data-gx="${k}">${n}</button>`).join('')}</div>
         <div class="gx-acts"><button data-gxa="lights">Licht</button><button data-gxa="night">Nacht</button><button data-gxa="paint">Lack</button><button data-gxa="drive">Räder</button><button data-gxa="cfg">Anpassen</button></div>
-        <div class="gx-cfg" hidden><b>An Ihr Fahrzeug anpassen</b><small>Details, die nur Sie kennen – gespeichert auf diesem Gerät.</small>${[["mirror", "Spiegelkappen", [["alu", "Aluminiumoptik (S3 Serie)"], ["body", "Wagenfarbe"], ["black", "Schwarz"]]], ["rim", "Felgen schwarz", [["gloss", "glänzend"], ["matt", "matt"]]], ["tint", "Scheiben hinten", [["", "Serie"], ["1", "abgedunkelt"]]]].map(([k, n, o]) => `<div class="gx-row"><span>${n}</span>${o.map(([v, l]) => `<button data-gxc="${k}" data-v="${v}">${l}</button>`).join("")}</div>`).join("")}<p>Ein Foto Ihres Audi hilft mir, Felgendesign und Details noch genauer nachzubilden.</p></div>
+        <div class="gx-cfg" hidden><b>An dein Fahrzeug anpassen</b><small>Details, die nur du kennst – gespeichert auf diesem Gerät.</small>${[["mirror", "Spiegelkappen", [["alu", "Aluminiumoptik (S3 Serie)"], ["body", "Wagenfarbe"], ["black", "Schwarz"]]], ["rim", "Felgen schwarz", [["gloss", "glänzend"], ["matt", "matt"]]], ["tint", "Scheiben hinten", [["", "Serie"], ["1", "abgedunkelt"]]]].map(([k, n, o]) => `<div class="gx-row"><span>${n}</span>${o.map(([v, l]) => `<button data-gxc="${k}" data-v="${v}">${l}</button>`).join("")}</div>`).join("")}<p>Ein Foto deines Audi hilft mir, Felgendesign und Details noch genauer nachzubilden.</p></div>
         <div class="gx-spec"><span><b>310</b>PS</span><span><b>400</b>Nm</span><span><b>4.8</b>s 0–100</span><span><b>quattro</b>Allrad</span><small>Werksangaben</small></div>
         <div class="gx-hint">Ziehen zum Drehen · zwei Finger zum Zoomen · Doppeltipp zurück</div></section>
       ${card('car', 'Fahrzeugzentrale', 'Service, Versicherung, Kosten, Dokumente.', btn('hub:fahrzeuge', 'Öffnen'))}
@@ -147,8 +147,8 @@
   function convHtml() { const t = ($('#capT') || {}).textContent || ''; return t ? `<p>${esc(t)}</p>` : '<p class="ox-dim">Noch kein Gespräch in dieser Sitzung.</p>'; }
   function wxHtml() { const w = window.RX && RX.S.wx; if (!w || w.temp == null) return `<p>${tag(w ? w.status : 'OFFLINE')} Wetterdaten werden geladen.</p>`;
     return `<div class="ox-wx"><b>${Math.round(w.temp)}°</b><span>${esc(WXT[w.code] || '')} · ${esc(w.place)}</span><span>Sicht ${w.vis >= 1000 ? (w.vis / 1000).toFixed(1) + ' km' : Math.round(w.vis) + ' m'} · Wind ${Math.round(w.wind || 0)} km/h${w.depth ? ' · Schnee ' + Math.round(w.depth * 100) + ' cm' : ''}</span>${tag(w.status)}</div>`; }
-  function briefHtml() { return `<p class="ox-dim">Wetter jetzt und bis zum Abend, Verkehr zur Arbeit und beste Abfahrtszeit. Quelle: Open-Meteo, Ihre Route ${tag('LIVE')}</p>`; }
-  function placesHtml() { const P = window.DRIVE && DRIVE.places || {}; const ks = Object.keys(P); return ks.length ? `<ul class="ox-list">${ks.map(k => `<li><b>${esc(k)}</b><span>${esc(P[k].name || '')}</span></li>`).join('')}</ul><p class="ox-dim">Nur auf diesem Gerät gespeichert.</p>` : '<p class="ox-dim">Noch keine Orte. Sagen Sie z. B. «Meine Adresse ist …» oder «Heute arbeite ich in Thun». Gespeichert nur auf diesem Gerät.</p>'; }
+  function briefHtml() { return `<p class="ox-dim">Wetter jetzt und bis zum Abend, Verkehr zur Arbeit und beste Abfahrtszeit. Quelle: Open-Meteo, deine Route ${tag('LIVE')}</p>`; }
+  function placesHtml() { const P = window.DRIVE && DRIVE.places || {}; const ks = Object.keys(P); return ks.length ? `<ul class="ox-list">${ks.map(k => `<li><b>${esc(k)}</b><span>${esc(P[k].name || '')}</span></li>`).join('')}</ul><p class="ox-dim">Nur auf diesem Gerät gespeichert.</p>` : '<p class="ox-dim">Noch keine Orte. Sag z. B. «Meine Adresse ist …» oder «Heute arbeite ich in Thun». Gespeichert nur auf diesem Gerät.</p>'; }
   async function lifeLive() { try { if (!window.DRIVE || !DRIVE.forecast) return; const P = DRIVE.places || {}, h = P.home || { name: 'Bern', lat: 46.948, lon: 7.4474 };
       const f = await DRIVE.forecast(h.lat, h.lon), d = DRIVE.dayFacts(f), el = $('#oxBrief'); if (!el || !d) return;
       el.innerHTML = `<div class="ox-wx"><b>${d.now}°</b><span>${esc(d.word || '')} · gefühlt ${d.feels}° · ${esc(h.name || 'Bern')}</span></div>
@@ -240,7 +240,7 @@
   })();
   B.dataset.av = AV.form;
 
-  /* ---------- GARAGE: Showroom mit Ihrem Audi (echtzeit 3D, PBR, Spiegelungen) ---------- */
+  /* ---------- GARAGE: Showroom mit deinem Audi (echtzeit 3D, PBR, Spiegelungen) ---------- */
   function carStart() { const st = $('#gxStage'); if (!st || !window.GARAGE) return; GARAGE.mount(st); }
   function carStop() { if (window.GARAGE) GARAGE.unmount(); }
   document.addEventListener('click', e => { const cb = e.target.closest('[data-gxc]'); if (cb && window.GARAGE && GARAGE.api) { GARAGE.api.config(cb.dataset.gxc, cb.dataset.gxc === 'tint' ? !!cb.dataset.v : cb.dataset.v); cb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === cb)); return; }
@@ -266,9 +266,9 @@
   window.AE_LOCAL = async text => {
     const t = text.toLowerCase().trim();
     const W = [[/^(erde|earth|welt|karte)\b/, 'earth'], [/intelligence|lage|nachrichten|kurdistan/, 'intel'], [/^(life|alltag|mein tag|termine|aufgaben|kalender)/, 'life'], [/operations|onlyhair|filiale|nexora|hevra|azzyno|mission/, 'ops'], [/financ|finanz|vermögen|börse|märkte|aktien|krypto|bitcoin|immobil/, 'fin'], [/garage|audi|mein auto|fahrzeug(zentrale)?$/, 'garage']];
-    for (const [re, w] of W) if (re.test(t) && t.split(' ').length <= 4) { openWorld(w); return { earth: 'Die Erde, Boss.', intel: 'Intelligence geöffnet.', life: 'Ihr Tag.', ops: 'Operations geöffnet.', fin: 'Finance geöffnet. Kurse sind verzögert.', garage: 'Ihr Audi, Boss.' }[w]; }
+    for (const [re, w] of W) if (re.test(t) && t.split(' ').length <= 4) { openWorld(w); return { earth: 'Die Erde, Boss.', intel: 'Intelligence geöffnet.', life: 'Dein Tag.', ops: 'Operations geöffnet.', fin: 'Finance geöffnet. Kurse sind verzögert.', garage: 'Dein Audi, Boss.' }[w]; }
     const CAMS = [[/fussgänger|zu fuss|strasse.*(ebene|perspektive)|augenhöhe|laufen/, 'walk'], [/drohne/, 'drone'], [/freiflug|frei fliegen/, 'orbit'], [/fahrzeugperspektive|im auto mitfahren|mitfahren/, 'vehicle'], [/verfolg/, 'chase'], [/stadtrundfahrt|stadtbesichtigung|tour/, 'tour'], [/kino|cinematic|kamerafahrt/, 'cine']];
-    for (const [re, m] of CAMS) if (re.test(t)) { openWorld('earth'); $(`[data-cam="${m}"]`).click(); return { walk: 'Sie stehen jetzt auf Augenhöhe auf der Strasse.', drone: 'Drohnenflug aktiv.', orbit: 'Freiflug.', vehicle: 'Ich setze Sie in ein simuliertes Fahrzeug.', chase: 'Ich folge einem simulierten Fahrzeug.', tour: 'Stadtrundfahrt durch Bern startet.', cine: 'Kinofahrt startet.' }[m]; }
+    for (const [re, m] of CAMS) if (re.test(t)) { openWorld('earth'); $(`[data-cam="${m}"]`).click(); return { walk: 'Du stehst jetzt auf Augenhöhe auf der Strasse.', drone: 'Drohnenflug aktiv.', orbit: 'Freiflug.', vehicle: 'Ich setze dich in ein simuliertes Fahrzeug.', chase: 'Ich folge einem simulierten Fahrzeug.', tour: 'Stadtrundfahrt durch Bern startet.', cine: 'Kinofahrt startet.' }[m]; }
     const g = /^(?:zeig(?:e)?(?: mir)?|flieg(?:e)? (?:nach|zu)|gehe? (?:nach|zu))\s+(.+)$/.exec(t); if (g && !/route|weg|wetter/.test(g[1])) { openWorld('earth'); const r = await flyTo(g[1]); return r ? r.name + '.' : 'Ort nicht gefunden.'; }
     const gm = /^(eco|balanced|ultra|omega)(?:[- ]?modus)?$/.exec(t) || /grafik(?:modus)? (eco|balanced|ultra|omega)/.exec(t); if (gm) { RX.setGfx(gm[1]); return 'Grafikmodus ' + gm[1].toUpperCase() + '.'; }
     if (/^diagnose/.test(t)) { localStorage.setItem('ox_diag', '1'); return 'Diagnose eingeblendet.'; }
