@@ -386,3 +386,17 @@ body[data-swipe=l] #oxRoom:not([hidden]){animation:swL .65s cubic-bezier(.2,.8,.
 .rp-leg{margin-top:22px;font-size:11px;color:rgba(225,232,245,.6);display:flex;gap:12px;flex-wrap:wrap}.rp-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.rp-leg .u{background:#ff9fc8}.rp-leg .n{background:#8fd3ff}.rp-leg .a{background:#7fe3c4}
 .uv-tile[data-uv=mind]{grid-column:1/-1;min-height:200px;background:linear-gradient(165deg,rgba(70,50,140,.85),rgba(10,8,22,.92))}.uv-tile[data-uv=replay]{background:linear-gradient(165deg,rgba(90,30,60,.8),rgba(14,6,10,.92))}
 .md-warn{padding:10px 12px;border-radius:14px;background:rgba(255,191,107,.12);border:1px solid rgba(255,191,107,.3);font-size:13px;margin:4px 0}.md-src{font-size:11px;color:rgba(225,232,245,.45);margin:14px 0 0}
+/* Gedankenstrom in Intelligenz */
+.md-stream{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;margin:0 0 6px}
+.md-st-h{display:flex;justify-content:space-between;align-items:center;padding:0 4px}.md-st-h small{font:700 10px var(--ox-font);letter-spacing:.3em;color:#b4a6ff}.md-st-h span{font-size:12.5px;color:rgba(225,232,245,.6)}
+.md-st{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px 12px 18px;border-radius:18px;background:linear-gradient(100deg,rgba(120,100,255,.14),rgba(255,255,255,.03));border:1px solid rgba(180,166,255,.18);animation:pxIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 90ms)}
+.md-st::before{content:"";position:absolute;left:7px;top:14px;bottom:14px;width:3px;border-radius:2px;background:#8fd3ff}.md-st.sev-hoch::before{background:#ff7b7b;box-shadow:0 0 10px #ff7b7b}.md-st.sev-mittel::before{background:#ffbf6b}.md-st.sev-info::before{background:rgba(255,255,255,.3)}
+.md-st em{font-style:normal;font:700 9.5px var(--ox-font);letter-spacing:.18em;text-transform:uppercase;color:rgba(225,232,245,.5);width:100%}.md-st p{flex:1;margin:0;font-size:13.5px;line-height:1.45;min-width:200px}
+/* System-Orbit: Karten als Glaskugeln, die sich beim Antippen entfalten */
+.ox-orbit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ox-orbit-k{width:100%;font:700 10px var(--ox-font);letter-spacing:.3em;color:rgba(225,232,245,.45);margin:4px 4px 2px}
+.ox-orbit>.ox-card{flex:0 0 auto;padding:0;min-height:0;border-radius:999px;transition:border-radius .4s,flex-basis .4s,background .3s;animation-delay:calc(var(--i) * 40ms)}
+.ox-orbit>.ox-card>h3{margin:0;padding:10px 16px 10px 34px;font-size:13px;cursor:pointer;position:relative;white-space:nowrap}
+.ox-orbit>.ox-card>h3::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--wa,#8fd3ff) 55%,transparent 72%);box-shadow:0 0 10px var(--wa,#8fd3ff)}
+.ox-orbit>.ox-card:not(.open)>:not(h3){display:none}
+.ox-orbit>.ox-card.open{flex:1 1 100%;border-radius:var(--ox-r);padding:0 16px 16px;animation:orbOpen .5s cubic-bezier(.2,.8,.2,1)}.ox-orbit>.ox-card.open>h3{padding-left:22px;font-size:15px}.ox-orbit>.ox-card.open>h3::before{left:0}
+@keyframes orbOpen{from{opacity:.4;transform:scale(.96)}to{opacity:1;transform:none}}

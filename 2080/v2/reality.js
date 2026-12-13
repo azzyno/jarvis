@@ -41,7 +41,8 @@
     const v = S.v; if (!v) return; const P = PROFILES[pick]; S.gfx = P;
     v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.45, P.res * adapt.scale);
     v.targetFrameRate = P.fps;
-    if (S.tiles) { S.tiles.maximumScreenSpaceError = P.sse / Math.max(.5, adapt.scale); S.tiles.cacheBytes = P.cache * 1048576; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
+    if (S.tiles) { S.tiles.maximumScreenSpaceError = (S.mode === 'walk' ? Math.min(P.sse, 6) : P.sse) / Math.max(.5, adapt.scale);   // auf Augenhöhe feinste Kachelstufe laden
+      S.tiles.cacheBytes = P.cache * 1048576; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
     try { v.scene.msaaSamples = P.msaa; } catch (e) {}
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
@@ -292,6 +293,7 @@
   function mode(m) {
     const c = C(), v = S.v; if (!v) return; S.mode = m; CAM.follow = null; CAM.tour && (CAM.tour.stop = true); CAM.tour = null; v.camera.lookAtTransform(c.Matrix4.IDENTITY);
     document.body.dataset.rxmode = m;
+    try { applyGfx(); } catch (e) {}
     if (m === 'orbit' || m === 'free') { setInputs(true); return; }
     if (m === 'walk' || m === 'drone') {
       setInputs(false); const cg = v.camera.positionCartographic.clone();

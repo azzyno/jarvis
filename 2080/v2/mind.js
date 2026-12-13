@@ -77,18 +77,18 @@
     void h; return P.sort((a, b) => b.sev - a.sev); }
 
   /* ================= DISCOVERY ================= */
-  async function discover(S, D) { const out = [], seen = LS.get('mind_seen', {}), day = iso(); const cache = LS.get('mind_disc', null); if (cache && cache.day === day) return cache.items;
+  async function discover(S, D) { const out = [], seen = LS.get('mind_seen', {}), day = iso(); const cache = LS.get('mind_disc', null); if (cache && cache.day === day && cache.items.length && Date.now() - (cache.at || 0) < 6 * 3600e3) return cache.items;
     const P = (window.DRIVE && DRIVE.places) || {}, spots = []; if (P.home) spots.push(['bei dir zuhause', P.home]);
     const nw = Object.entries(S.work)[0]; if (nw) { const f = U().workdays(D, 5).find(w => w.iso === nw[0]); const g = f && f.fil ? await U().geo(f.fil.a).catch(() => null) : null; if (g) spots.push([`nahe der Filiale ${nw[1].k}`, g]); }
     if (!spots.length) spots.push(['in Bern', { lat: 46.948, lon: 7.4474 }]);
-    for (const [where, p] of spots.slice(0, 2)) { try { const r = await J(`https://de.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${p.lat}|${p.lon}&gsradius=10000&gslimit=40&format=json&origin=*`, 9000);
+    for (const [where, p] of spots.slice(0, 2)) { try { const wu = `https://de.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${p.lat}|${p.lon}&gsradius=10000&gslimit=40&format=json&origin=*`; const r = await J(wu, 9000).catch(() => new Promise(res => setTimeout(res, 1200)).then(() => J(wu, 12000)));
         const cand = (r.query.geosearch || []).filter(x => !seen['w' + x.pageid] && !/^(Liste|Bahnhof|Haltestelle)/.test(x.title)); if (!cand.length) continue; const pick = cand[(+day.replace(/-/g, '') + where.length) % cand.length];
         const sm = await J('https://de.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(pick.title.replace(/ /g, '_')), 9000).catch(() => null);
         out.push({ id: 'w' + pick.pageid, kind: 'ort', title: pick.title, text: `${(pick.dist / 1000).toFixed(1)} km ${where}. ${sm && sm.extract ? sm.extract.split('. ').slice(0, 2).join('. ').slice(0, 260) + (sm.extract.length > 260 ? '…' : '') : ''}`, img: sm && sm.thumbnail ? sm.thumbnail.source : null, link: sm && sm.content_urls ? sm.content_urls.mobile.page : null, quelle: 'Wikipedia', lat: pick.lat, lon: pick.lon }); } catch (e) {} }
     if (D.mem) { const m = (D.mem.eintraege || []).filter(e => { const t = new Date(e.erstellt), n = new Date(); return t.getDate() === n.getDate() && t.getMonth() !== n.getMonth() || (t.getDate() === n.getDate() && t.getMonth() === n.getMonth() && t.getFullYear() < n.getFullYear()); })[0];
       if (m) out.push({ id: 'mem' + m.id + day, kind: 'erinnerung', title: `Heute vor ${Math.max(1, Math.round((Date.now() - new Date(m.erstellt)) / (30.4 * 864e5)))} Monat(en)`, text: `Du hast dir «${m.thema}» gemerkt: ${m.inhalt.slice(0, 140)}`, quelle: 'dein Gedächtnis' }); }
     const free = U().bestFreeDay(D); if (free && window.OXI && OXI.ausflug) { try { const a = await OXI.ausflug(); if (a && a.n) out.push({ id: 'aus' + free.iso + a.n, kind: 'moeglichkeit', title: `${free.txt.split(',')[0]}: ${a.n}`, text: `Am freien Tag ${a.sonne ?? free.w.sonne} h Sonne, bis ${Math.round(a.max ?? free.w.max)}°. Ausflugsziel nach Wetter ausgewählt.`, quelle: 'Open-Meteo, 8 Ziele', lat: a.lat, lon: a.lon }); } catch (e) {} }
-    LS.set('mind_disc', { day, items: out }); return out; }
+    if (out.length) LS.set('mind_disc', { day, at: Date.now(), items: out }); return out; }
 
   /* ================= Lagebild: alles zu einer Stimme verschmolzen ================= */
   let STATE = LS.get('mind_state', null), RUN = null;
@@ -165,7 +165,8 @@
     else if (dy > 140 && Math.abs(dy) > Math.abs(dx) * 2 && s.top <= 0 && w !== 'earth') window.RXUI && RXUI.openWorld('earth'); }, { passive: true });
   // Tiefe & Neigung: Ebenen reagieren auf Zeiger bzw. iPhone-Neigung (nach Freigabe)
   let tx = 0, ty = 0, gx = 0, gy = 0; const tilt = () => { gx += (tx - gx) * .08; gy += (ty - gy) * .08; B.style.setProperty('--tx', gx.toFixed(3)); B.style.setProperty('--ty', gy.toFixed(3)); requestAnimationFrame(tilt); }; tilt();
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
+  const noTilt = navigator.webdriver || /[?&](test|clean)=/.test(location.search);
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || noTilt) return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   const onOri = e => { if (e.gamma == null) return; tx = Math.max(-.5, Math.min(.5, e.gamma / 40)); ty = Math.max(-.5, Math.min(.5, (e.beta - 45) / 50)); };
   async function enableTilt() { try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; } addEventListener('deviceorientation', onOri); LS.set('mind_tilt', true); return true; } catch (e) { return false; } }
   if (LS.get('mind_tilt', false) && !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission)) addEventListener('deviceorientation', onOri);
@@ -186,5 +187,8 @@
     if (/replay|rückblick|was war gestern/.test(t)) { U().open('replay'); return 'Dein Rückblick.'; }
     return prev ? prev(text) : null; };
   setTimeout(() => think().then(capShow).catch(() => {}), 4000); setInterval(() => think(true).catch(() => {}), 15 * 60e3); document.addEventListener('pulse', () => setTimeout(() => think(true).catch(() => {}), 1500));
-  window.MIND = { think, observe, predict, speech, enableTilt, get state() { return STATE; } };
+  function streamHtml() { const S = STATE; if (!S) return '<div class="md-st-h"><small>JARVIS DENKT</small><span>Ich verbinde gerade alle Quellen …</span></div>';
+    const items = S.top.slice(0, 4); return `<div class="md-st-h"><small>JARVIS DENKT · ${esc(hm(S.at))}</small><button class="ox-mini" data-uv="mind">Ganzes Lagebild</button></div>${items.length ? items.map((x, i) => `<div class="md-st sev-${SEV(x.sev)}" style="--i:${i}"><em>${esc(x.k)}</em><p>${esc(x.t)}</p>${x.act ? `<button class="ox-mini" data-md-act='${esc(JSON.stringify(x.act.a))}'>${esc(x.act.label)}</button>` : ''}</div>`).join('') : '<div class="md-st sev-info"><em>Status</em><p>Alles ruhig, Boss – Wetter, Plan und Erinnerungen geprüft.</p></div>'}`; }
+  document.addEventListener('click', e => { const a = e.target.closest('.md-stream [data-md-act]'); if (a) doAct(JSON.parse(a.dataset.mdAct)); });
+  window.MIND = { streamHtml, think, observe, predict, speech, enableTilt, get state() { return STATE; } };
 })();
