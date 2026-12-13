@@ -2,23 +2,29 @@ name: JARVIS 2080 – Welt-Test mit echten Geodaten
 on:
   workflow_dispatch:
     inputs:
-      base: { description: 'Zu testende URL (leer = Branch lokal)', required: false, default: '' }
+      base: { description: 'Zu testende URL der Reality Engine (leer = Branch lokal)', required: false, default: '' }
+      only: { description: 'Nur Szenen mit diesem Namensteil (leer = alle)', required: false, default: '' }
+      map: { description: 'Kartentestszene ebenfalls prüfen (ja/nein)', required: false, default: 'nein' }
   push:
     branches: [omega-command]
-    paths: ['v2/genesis.*', '2080.html', 'tests/world/**', '.github/workflows/world-test.yml']
+    paths: ['v2/**', '2080*.html', 'lib/**', 'tests/world/**', '.github/workflows/world-test.yml']
 permissions:
   contents: write
 concurrency: { group: world-test, cancel-in-progress: true }
 jobs:
   world:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
-      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ENGINES=chromium,webkit node tests/world/shots.mjs
+      - name: Reality Engine + alle Bereiche
+        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
+      - name: Kartentestszene
+        if: ${{ inputs.map == 'ja' }}
+        run: ENGINES=chromium node tests/world/shots.mjs
       - name: Ergebnisse in Branch world-test-results ablegen
         if: always()
         run: |
@@ -26,6 +32,3 @@ jobs:
           cd /tmp/res && git init -q -b world-test-results && git add -A
           git -c user.name=world-test -c user.email=world-test@users.noreply.github.com commit -qm "Welt-Test ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-test-results
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: world-test, path: world-test, retention-days: 7 }
