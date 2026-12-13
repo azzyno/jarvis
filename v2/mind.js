@@ -95,15 +95,21 @@
   async function think(force) { if (RUN) return RUN; if (!force && STATE && Date.now() - STATE.at < 10 * 6e4 && STATE.v === 2) return STATE;
     RUN = (async () => { const O = await observe(), P = predict(O.S, O.D), Dc = await discover(O.S, O.D).catch(() => []); const pulse = window.PULSE && PULSE.last ? PULSE.last.items : [];
       const nw = O.D.ctl && O.D.ctl.nachtwache;
-      const top = [...O.changes.filter(c => c.sev >= 2).map(c => ({ k: 'Veränderung', t: c.text, sev: c.sev + .5 })), ...P.filter(p => p.sev >= 1).map(p => ({ k: 'Vorhersage', t: p.title + ' – ' + p.text, sev: p.sev, act: p.act })),
-        ...(nw && nw.aenderungen ? nw.aenderungen.map(a => ({ k: 'Nachtwache', t: a, sev: 2.5 })) : []), ...pulse.filter(i => i.prio >= 60).map(i => ({ k: 'Pulse', t: i.titel + ' – ' + i.text, sev: i.prio / 40 })), ...Dc.slice(0, 1).map(d => ({ k: 'Entdeckung', t: d.title + ' – ' + d.text, sev: .8 }))].sort((a, b) => b.sev - a.sev);
-      const src = O.D.src || {}; if (src.wx !== 'ok') top.unshift({ k: 'Hinweis', t: 'Wetterdaten gerade nicht erreichbar – Vorhersagen für deine Arbeitstage sind eingeschränkt.', sev: 1.5 });
+      const top = [...O.changes.filter(c => c.sev >= 2).map(c => ({ key: 'c:' + c.text, k: 'Veränderung', t: c.text, sev: c.sev + .5 })), ...P.filter(p => p.sev >= 1).map(p => ({ key: p.id, k: 'Vorhersage', t: p.title + ' – ' + p.text, sev: p.sev, act: p.act })),
+        ...(nw && nw.aenderungen ? nw.aenderungen.map(a => ({ key: 'nw:' + a, k: 'Nachtwache', t: a, sev: 2.5 })) : []), ...pulse.filter(i => i.prio >= 60).map(i => ({ key: 'p:' + i.id, k: 'Pulse', t: i.titel + ' – ' + i.text, sev: i.prio / 40 })), ...Dc.slice(0, 1).map(d => ({ key: 'd:' + d.id, k: 'Entdeckung', t: d.title + ' – ' + d.text, sev: .8 }))].sort((a, b) => b.sev - a.sev);
+      const src = O.D.src || {}; if (src.wx !== 'ok') top.unshift({ key: 'src:wx', k: 'Hinweis', t: 'Wetterdaten gerade nicht erreichbar – Vorhersagen für deine Arbeitstage sind eingeschränkt.', sev: 1.5 });
       STATE = { v: 2, src, at: Date.now(), since: O.since, changes: O.changes, pred: P, disc: Dc, top, nw, authed: O.S.authed }; LS.set('mind_state', STATE); LS.set('mind_pred', P); document.dispatchEvent(new CustomEvent('mind', { detail: STATE })); return STATE; })().finally(() => { RUN = null; });
     return RUN; }
   function doAct(a) { if (!a) return; if (a.rem && window.OXI) { OXI.addReminder(a.rem[0], new Date(a.rem[1]), 'JARVIS Predictor'); toast('Erinnerung gesetzt: ' + hm(a.rem[1]) + ' Uhr.'); return; }
     if (a.w && window.RXUI) RXUI.openWorld(a.w); if (a.uv) U().open(a.uv); if (a.fly && window.RXUI) { U().close(); RXUI.openWorld('earth'); setTimeout(() => window.RX && RX.look(a.fly[1], a.fly[0], 450, 0, -32, 4), 400); } }
-  function speech(S = STATE) { if (!S) return 'Ich denke noch nach, Boss.'; const t = S.top.slice(0, 3); if (!t.length) return 'Alles ruhig, Boss. Ich habe Wetter, Arbeitsplan und Erinnerungen geprüft: keine wichtigen Veränderungen, keine Risiken in den nächsten Tagen.'; return 'Boss, das ist mir wichtig: ' + t.map(x => x.t.replace(/ – /g, '. ')).join(' '); }
+  const KN = () => window.OMNI && OMNI.KNOW;
+  const fresh = (S = STATE) => S ? (KN() ? KN().sort(S.top.slice(), x => x.key || x.t, x => x.t).filter(x => x._k !== 'bekannt') : S.top) : [];
+  const known = (S = STATE) => S && KN() ? S.top.filter(x => KN().status(x.key || x.t, x.t) === 'bekannt') : [];
+  function speech0(S = STATE) { if (!S) return 'Ich denke noch nach, Boss.'; const t = S.top.slice(0, 3); if (!t.length) return 'Alles ruhig, Boss. Ich habe Wetter, Arbeitsplan und Erinnerungen geprüft: keine wichtigen Veränderungen, keine Risiken in den nächsten Tagen.'; return 'Boss, das ist mir wichtig: ' + t.map(x => x.t.replace(/ – /g, '. ')).join(' '); }
 
+  function speech(S = STATE) { if (!S) return speech0(S); const f = fresh(S).slice(0, 3), k = known(S).length;
+    if (!f.length) return k ? `Nichts Neues seit dem letzten Mal, Boss. ${k === 1 ? 'Ein bekannter Punkt ist' : k + ' bekannte Punkte sind'} unverändert.` : speech0(S);
+    f.forEach(x => KN() && KN().mark(x.key || x.t, x.t, 'gesprochen')); return (f.some(x => x._k === 'geändert') ? 'Es gibt Änderungen, Boss: ' : 'Neu für dich, Boss: ') + f.map(x => x.t.replace(/ – /g, '. ')).join(' ') + (k ? ` Dazu ${k === 1 ? 'ein bekannter Punkt' : k + ' bekannte Punkte'}, unverändert.` : ''); }
   /* ================= Ansichten ================= */
   const SEV = s => s >= 3 ? 'hoch' : s >= 2 ? 'mittel' : s >= 1 ? 'normal' : 'info';
   const V = U() ? U().VIEWS : {};
@@ -154,9 +160,10 @@
   /* ================= SPATIAL OS ================= */
   // Gedankenkapsel: die eine Stimme von JARVIS, auf allen Ebenen sichtbar
   const cap = document.createElement('button'); cap.id = 'mindCap'; cap.innerHTML = '<i></i><span>JARVIS denkt …</span>'; document.body.append(cap);
-  let capI = 0; const capShow = () => { if (!STATE || !STATE.top.length) { cap.querySelector('span').textContent = STATE ? 'Alles ruhig, Boss – alle Quellen geprüft.' : 'JARVIS denkt …'; cap.dataset.sev = 'info'; return; } const x = STATE.top[capI % STATE.top.length]; capI++;
+  let capI = 0, capCur = null; const capShow = () => { const L = fresh(); if (STATE && STATE.top.length && !L.length) { cap.querySelector('span').textContent = `Nichts Neues, Boss · ${known().length === 1 ? '1 bekannter Punkt' : known().length + ' bekannte Punkte'}`; cap.dataset.sev = 'info'; capCur = null; return; }
+    if (!STATE || !STATE.top.length) { cap.querySelector('span').textContent = STATE ? 'Alles ruhig, Boss – alle Quellen geprüft.' : 'JARVIS denkt …'; cap.dataset.sev = 'info'; return; } const x = L[capI % L.length]; capI++; capCur = x; if (KN()) KN().mark(x.key || x.t, x.t, 'gezeigt');
     const s = cap.querySelector('span'); s.classList.remove('in'); void s.offsetWidth; s.textContent = x.t; s.classList.add('in'); cap.dataset.sev = SEV(x.sev); cap.dataset.k = x.k; };
-  setInterval(capShow, 9000); document.addEventListener('mind', () => { capI = 0; capShow(); }); cap.onclick = () => U().open('mind', cap);
+  setInterval(capShow, 9000); document.addEventListener('mind', () => { capI = 0; capShow(); }); cap.onclick = () => { if (capCur && KN()) KN().mark(capCur.key || capCur.t, capCur.t, 'bestätigt'); U().open('mind', cap); };
   // Wischgesten: links/rechts = nächste Welt (räumlich gedreht), nach unten ziehen = zurück zur Erde
   const ORDER = ['earth', 'intel', 'life', 'ops', 'fin', 'garage', 'uni'];
   let sw = null; document.addEventListener('pointerdown', e => { const r = e.target.closest('#oxRoom'); if (!r || e.target.closest('canvas,input,textarea,.px-rail,.gx-stage,.uv-foryou>div,.vi,.lw,.nn,.tm-stage,.u360,[data-no-swipe]')) { sw = null; return; } sw = { x: e.clientX, y: e.clientY, t: Date.now(), top: r.scrollTop }; }, { passive: true });
@@ -188,7 +195,7 @@
     return prev ? prev(text) : null; };
   setTimeout(() => think().then(capShow).catch(() => {}), 4000); setInterval(() => think(true).catch(() => {}), 15 * 60e3); document.addEventListener('pulse', () => setTimeout(() => think(true).catch(() => {}), 1500));
   function streamHtml() { const S = STATE; if (!S) return '<div class="md-st-h"><small>JARVIS DENKT</small><span>Ich verbinde gerade alle Quellen …</span></div>';
-    const items = S.top.slice(0, 4); return `<div class="md-st-h"><small>JARVIS DENKT · ${esc(hm(S.at))}</small><button class="ox-mini" data-uv="mind">Ganzes Lagebild</button></div>${items.length ? items.map((x, i) => `<div class="md-st sev-${SEV(x.sev)}" style="--i:${i}"><em>${esc(x.k)}</em><p>${esc(x.t)}</p>${x.act ? `<button class="ox-mini" data-md-act='${esc(JSON.stringify(x.act.a))}'>${esc(x.act.label)}</button>` : ''}</div>`).join('') : '<div class="md-st sev-info"><em>Status</em><p>Alles ruhig, Boss – Wetter, Plan und Erinnerungen geprüft.</p></div>'}`; }
+    const all = KN() ? KN().sort(S.top.slice(), x => x.key || x.t, x => x.t) : S.top, items = all.filter(x => x._k !== 'bekannt').slice(0, 4), kn = all.filter(x => x._k === 'bekannt').length; items.forEach(x => KN() && KN().mark(x.key || x.t, x.t, 'gezeigt')); return `<div class="md-st-h"><small>JARVIS DENKT · ${esc(hm(S.at))}</small><button class="ox-mini" data-uv="mind">Ganzes Lagebild</button></div>${items.length ? items.map((x, i) => `<div class="md-st sev-${SEV(x.sev)}" style="--i:${i}"><em>${esc(x.k)}${x._k === 'neu' ? ' · <b class="kn-new">NEU</b>' : x._k === 'geändert' ? ' · <b class="kn-chg">GEÄNDERT</b>' : ''}</em><p>${esc(x.t)}</p>${x.act ? `<button class="ox-mini" data-md-act='${esc(JSON.stringify(x.act.a))}'>${esc(x.act.label)}</button>` : ''}</div>`).join('') : '<div class="md-st sev-info"><em>Status</em><p>Nichts Neues seit deinem letzten Blick, Boss.</p></div>'}${kn ? `<p class="md-known">${kn === 1 ? '1 bekannter Punkt' : kn + ' bekannte Punkte'} ausgeblendet – im <button class="ox-mini" data-uv="mind">Lagebild</button></p>` : ''}`; }
   document.addEventListener('click', e => { const a = e.target.closest('.md-stream [data-md-act]'); if (a) doAct(JSON.parse(a.dataset.mdAct)); });
   window.MIND = { streamHtml, think, observe, predict, speech, enableTilt, get state() { return STATE; } };
 })();
