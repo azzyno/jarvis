@@ -52,7 +52,7 @@ export function privateBrief(config, overview, route, art='morgen', now=new Date
   if(config.ziel) {
     if(route?.verkehr) lines.push(`Aktuelle Fahrtberechnung ${route.start.name} nach ${route.ziel.name}: ${route.verkehr.minuten_mit_verkehr} Minuten mit Verkehr${route.verkehr.stau_minuten!=null?', davon '+route.verkehr.stau_minuten+' Minuten Verzögerung':''}.`);
     else if(route?.auto) lines.push(`Aktuelle Fahrtberechnung ${route.start.name} nach ${route.ziel.name}: ungefähr ${route.auto.minuten_ohne_verkehr} Minuten ohne Live-Verkehr. Die aktuelle Staulage ist unbekannt.`);
-    else lines.push('Ihre hinterlegte Route konnte nicht abgerufen werden.');
+    else lines.push('Deine hinterlegte Route konnte nicht abgerufen werden.');
   }
   if(config.kalender) {const k=overview.kalender; const today=localParts(art==='abend'?new Date(+now+24*3600000):now).day; const events=(k.termine||[]).filter(e=>e.start&&(e.start.length===10?e.start===today:localParts(new Date(e.start)).day===today)); lines.push(k.status==='live'?(events.length?(art==='abend'?'Termine morgen: ':'Heutige verbleibende Termine: ')+events.slice(0,5).map(e=>`${e.start.length===10?'ganztägig':new Date(e.start).toLocaleTimeString('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'})} ${e.titel}`).join('; ')+'.':(art==='abend'?'Keine morgigen Termine im abgerufenen Kalender.':'Keine weiteren heutigen Termine im abgerufenen Kalender.')): 'Der Kalender konnte nicht gelesen werden.');}
   if(config.mail) lines.push(overview.mail.status==='live'&&overview.mail.ungelesen!=null?`Im Gmail-Posteingang sind ${overview.mail.ungelesen} ungelesene Nachrichten.`:'Gmail konnte nicht gelesen werden.');
