@@ -1,0 +1,106 @@
+/* JARVIS OMEGA 2080 · Command Center – eigene visuelle Identität: Rauchglas, Eisblau, Systemschrift, Tiefe statt Unschärfe */
+:root{--ox-ink:#eef4fb;--ox-dim:rgba(226,236,248,.62);--ox-ice:#8fd3ff;--ox-ice2:#4fb0ff;--ox-glass:rgba(14,19,27,.58);--ox-glass2:rgba(22,29,40,.72);--ox-line:rgba(190,225,255,.14);--ox-r:22px;
+  --ox-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+html,body{margin:0;height:100%;background:#05070b;overflow:hidden;font-family:var(--ox-font);color:var(--ox-ink);-webkit-font-smoothing:antialiased}
+/* bisherige Startoberfläche ausblenden – die Module selbst bleiben aktiv */
+#cosmos,#cosmoUI,#etag,#pcard,#flash,#sky,#orbit,#halo,#mark,#hint,#hud,#b3d,#liveLaunch,#aeHalo,#aeBrief,#vaultBtn,#gDiag{display:none!important}
+#aeNav:not(.open){display:none!important}
+#aeNav.open{z-index:70!important}
+#ox{position:fixed;inset:0}
+#rxWorld{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 20%,#0e1a2a,#03050a)}
+#rxWorld .cesium-viewer,#rxWorld .cesium-widget,#rxWorld canvas{width:100%!important;height:100%!important}
+#rxWorld .cesium-viewer-bottom{bottom:calc(var(--sb) + 118px)!important;left:8px!important;opacity:.55;transform:scale(.8);transform-origin:left bottom}
+#oxShade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 50% 40%,transparent 55%,rgba(2,4,8,.55));transition:background .6s}
+body:not([data-world=earth]) #oxShade{background:linear-gradient(180deg,rgba(3,6,11,.72),rgba(3,6,11,.6) 40%,rgba(3,6,11,.82))}
+/* Kopfzeile */
+#oxTop{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 10px) 14px 0;display:flex;align-items:center;gap:10px;z-index:40;pointer-events:none}
+.ox-brand{font-weight:700;letter-spacing:.32em;font-size:12px;opacity:.92;white-space:nowrap}.ox-brand i{font-style:normal;font-weight:500;letter-spacing:.24em;margin-left:8px;color:var(--ox-ice);font-size:10px}
+#oxStat{margin-left:auto;display:flex;gap:6px;flex-wrap:nowrap;min-width:0;overflow:hidden;justify-content:flex-end;font-size:12px;pointer-events:auto}
+#oxStat span{padding:6px 10px;border-radius:99px;background:var(--ox-glass);border:1px solid var(--ox-line);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);white-space:nowrap}
+#oxDiagBtn{pointer-events:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--ox-line);background:var(--ox-glass);color:var(--ox-ink);font-size:14px}
+.ox-tag{display:inline-block;font-size:9px;letter-spacing:.12em;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:4px;vertical-align:1px;background:rgba(255,255,255,.1);color:#cfe3f5}
+.ox-live{background:rgba(52,199,120,.18);color:#7ef0ad}.ox-verzgert,.ox-delayed{background:rgba(255,196,0,.14);color:#ffd66b}.ox-simulation{background:rgba(160,120,255,.18);color:#c8b4ff}
+.ox-offline{background:rgba(255,80,80,.16);color:#ff9d9d}.ox-nichteingerichtet{background:rgba(255,255,255,.08);color:#b8c4d0}.ox-geschtzt{background:rgba(120,190,255,.14);color:#a9d6ff}
+/* Untertitel */
+#oxCap{position:absolute;left:50%;top:calc(var(--st) + 58px);transform:translateX(-50%);z-index:41;max-width:min(560px,90vw);text-align:center;padding:10px 16px;border-radius:16px;background:var(--ox-glass2);border:1px solid var(--ox-line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#oxCap b{display:block;font-size:14px;letter-spacing:.02em}#oxCap span{display:block;font-size:12px;color:var(--ox-dim);margin-top:3px}
+/* EARTH-Steuerung */
+#oxEarth{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 132px);z-index:35;pointer-events:none}
+body:not([data-world=earth]) #oxEarth{opacity:0;visibility:hidden}
+.ox-modes{display:flex;gap:6px;overflow-x:auto;padding:0 12px;scrollbar-width:none;pointer-events:auto;-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+.ox-modes::-webkit-scrollbar{display:none}
+.ox-modes button{flex:none;font:500 12px var(--ox-font);color:var(--ox-ink);padding:8px 12px;border-radius:12px;border:1px solid var(--ox-line);background:var(--ox-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ox-modes button.on{background:rgba(143,211,255,.2);border-color:rgba(143,211,255,.5);color:#fff}
+#oxJoy{position:absolute;left:18px;bottom:52px;width:116px;height:116px;border-radius:50%;background:radial-gradient(circle,rgba(143,211,255,.12),rgba(10,16,24,.5));border:1px solid var(--ox-line);pointer-events:auto;touch-action:none}
+#oxJoy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(220,240,255,.85);box-shadow:0 0 24px rgba(143,211,255,.6)}
+#oxRun{position:absolute;left:126px;bottom:0;font:600 11px var(--ox-font);color:var(--ox-ink);padding:8px 10px;border-radius:10px;border:1px solid var(--ox-line);background:var(--ox-glass)}#oxRun.on{background:rgba(143,211,255,.25)}
+/* Welten-Leiste */
+#oxWorlds{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 76px);z-index:42;display:flex;gap:2px;padding:4px;border-radius:18px;background:var(--ox-glass2);border:1px solid var(--ox-line);backdrop-filter:saturate(1.5) blur(22px);-webkit-backdrop-filter:saturate(1.5) blur(22px);max-width:calc(100vw - 16px)}
+#oxWorlds button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 9px 6px;border:0;border-radius:14px;background:none;color:var(--ox-dim);font:600 9px var(--ox-font);letter-spacing:.08em;text-transform:uppercase}
+#oxWorlds button.on{color:#fff;background:linear-gradient(180deg,rgba(143,211,255,.22),rgba(143,211,255,.06))}
+.ox-ico{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;position:relative;opacity:.9}
+.ox-earth{background:radial-gradient(circle at 35% 35%,rgba(143,211,255,.6),transparent 60%)}.ox-intel{border-radius:5px;transform:rotate(45deg) scale(.82)}.ox-life{border-radius:50% 50% 50% 0;transform:rotate(-45deg) scale(.9)}
+.ox-ops{border-radius:3px}.ox-fin{border:0;border-bottom:2px solid currentColor;border-left:2px solid currentColor;border-radius:0}.ox-fin::after{content:"";position:absolute;left:2px;bottom:3px;width:13px;height:2px;background:currentColor;transform:rotate(-35deg);transform-origin:left}
+.ox-garage{border-radius:6px 6px 3px 3px;height:12px;margin-top:4px}
+/* JARVIS-Leiste */
+#oxBar{position:absolute;left:10px;right:10px;bottom:calc(var(--sb) + 12px);z-index:43;display:flex;align-items:center;gap:8px;padding:6px;border-radius:24px;background:var(--ox-glass2);border:1px solid var(--ox-line);backdrop-filter:saturate(1.5) blur(24px);-webkit-backdrop-filter:saturate(1.5) blur(24px);max-width:720px;margin:0 auto}
+#oxAv{width:52px;height:52px;flex:none;border-radius:50%;background:radial-gradient(circle,rgba(143,211,255,.12),transparent 70%)}
+#oxAsk{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+#oxAsk #ask{flex:1;display:flex;min-width:0;margin:0}
+#oxAsk #q{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ox-ink);font:400 16px var(--ox-font);padding:10px 4px}
+#oxAsk #q::placeholder{color:var(--ox-dim)}
+#oxAsk #ask button{width:38px;height:38px;border-radius:50%;border:0;background:linear-gradient(180deg,#eaf6ff,#a9d6ff);color:#06111c;font-size:18px}
+#oxAsk #mic{position:relative;width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--ox-line)!important;box-shadow:none!important;background:rgba(255,255,255,.06);color:var(--ox-ink);display:grid;place-items:center}
+#oxAsk #mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}#oxAsk #mic canvas{position:absolute;inset:-6px;width:54px;height:54px;pointer-events:none}
+body[data-v=listening] #oxAsk #mic{background:rgba(143,211,255,.3)}
+#oxBar #cap{position:absolute;left:0;right:0;bottom:calc(100% + 120px);text-align:center;pointer-events:none;display:block!important;opacity:1}
+#oxBar #cap #capS{display:none}#oxBar #cap #capT{display:inline-block;max-width:min(600px,92vw);margin:0;padding:10px 14px;border-radius:16px;background:var(--ox-glass2);border:1px solid var(--ox-line);font-size:14px;line-height:1.4;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#oxBar #cap #capT:empty{display:none}
+body:not([data-world=earth]) #oxBar #cap{display:none!important}
+/* Räume (Welten ausser EARTH): räumliche Karten, Erde bleibt sichtbar */
+#oxRoom{position:absolute;inset:0;z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch;perspective:1200px;padding:calc(var(--st) + 64px) 12px calc(var(--sb) + 150px)}
+#oxRoom[hidden]{display:none}
+.ox-room-in{max-width:1100px;margin:0 auto;transform-style:preserve-3d;animation:oxIn .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes oxIn{from{opacity:0;transform:translateY(24px) rotateX(8deg)}to{opacity:1;transform:none}}
+#oxRoom header{display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 10px;margin:6px 4px 14px}#oxRoom header small{grid-column:1}#oxRoom header h1{grid-column:1}#oxRx{grid-column:2;grid-row:1/3}
+#oxRoom header small{display:block;font-size:10px;letter-spacing:.32em;color:var(--ox-ice);font-weight:700}
+#oxRoom h1{margin:4px 0 0;font:600 30px/1.1 var(--ox-font);letter-spacing:-.01em;flex:1}
+#oxRx{width:36px;height:36px;border-radius:50%;border:1px solid var(--ox-line);background:var(--ox-glass);color:var(--ox-ink);font-size:14px}
+#oxRb{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ox-card{position:relative;padding:16px;border-radius:var(--ox-r);background:linear-gradient(160deg,rgba(28,38,52,.72),rgba(12,17,25,.7));border:1px solid var(--ox-line);
+  box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:saturate(1.4) blur(20px);-webkit-backdrop-filter:saturate(1.4) blur(20px);
+  animation:oxCard .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 45ms);transform-origin:50% 100%}
+@keyframes oxCard{from{opacity:0;transform:translateZ(-60px) translateY(18px)}to{opacity:1;transform:none}}
+.ox-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(80% 60% at 0% 0%,rgba(143,211,255,.10),transparent 60%)}
+.ox-card h3{margin:0 0 8px;font:600 15px var(--ox-font);letter-spacing:.01em}.ox-card h3:empty{display:none}
+.ox-cb{font-size:13.5px;line-height:1.5;color:#dbe6f2}.ox-cb p{margin:.3em 0}
+.ox-card footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ox-btn{font:600 12.5px var(--ox-font);color:#06111c;background:linear-gradient(180deg,#f2f9ff,#b9dfff);border:0;border-radius:11px;padding:9px 13px}
+.ox-btn+.ox-btn{background:rgba(255,255,255,.08);color:var(--ox-ink);border:1px solid var(--ox-line)}
+.ox-mini{font:600 11px var(--ox-font);color:var(--ox-ink);background:rgba(143,211,255,.14);border:1px solid rgba(143,211,255,.3);border-radius:8px;padding:5px 8px;margin-left:auto}
+.ox-dim{color:var(--ox-dim);font-size:12px}
+.ox-list{list-style:none;margin:0;padding:0}.ox-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.ox-list li b{min-width:86px}.ox-list li span{color:var(--ox-dim);font-size:12px}
+.ox-inline{display:flex;gap:8px}.ox-inline input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--ox-line);border-radius:11px;color:var(--ox-ink);padding:9px 11px;font:15px var(--ox-font)}.ox-inline button{border:0;border-radius:11px;padding:0 14px;font:600 13px var(--ox-font);background:#cfe9ff;color:#06111c}
+.ox-wx{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.ox-wx b{font:300 40px var(--ox-font)}.ox-wx span{color:#dbe6f2}
+.ox-day{display:flex;gap:8px;margin:8px 0}.ox-day span{flex:1;text-align:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.05)}.ox-day small{display:block;color:var(--ox-dim);font-size:11px}.ox-day b{font:500 18px var(--ox-font)}
+.ox-tick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ox-tick div{padding:9px;border-radius:12px;background:rgba(255,255,255,.045)}.ox-tick span{display:block;font-size:11px;color:var(--ox-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ox-tick b{font:500 15px var(--ox-font)}.ox-tick i{display:block;font-style:normal;font-size:11px}.ox-tick i.up{color:#7ef0ad}.ox-tick i.dn{color:#ff9d9d}.ox-tick p{grid-column:1/-1;margin:2px 0 0}
+.ox-avsel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ox-avsel button{text-align:left;padding:10px;border-radius:12px;border:1px solid var(--ox-line);background:rgba(255,255,255,.04);color:var(--ox-ink)}.ox-avsel button.on{border-color:rgba(143,211,255,.6);background:rgba(143,211,255,.14)}.ox-avsel b{display:block;font-size:12px;letter-spacing:.08em}.ox-avsel small{color:var(--ox-dim);font-size:11px}
+.ox-wide{grid-column:1/-1;padding:0;overflow:hidden}.ox-wide .ox-cb{position:relative}
+#oxCar{display:block;width:100%;height:min(46vh,360px);touch-action:pan-y}
+.ox-carinfo{position:absolute;left:16px;bottom:14px;right:16px;display:flex;flex-direction:column;gap:2px;pointer-events:none}.ox-carinfo b{font:600 17px var(--ox-font)}.ox-carinfo span{font-size:12px;color:var(--ox-dim)}
+/* Diagnose */
+#oxDiag{position:absolute;left:8px;right:8px;top:calc(var(--st) + 50px);z-index:44;margin:0;padding:10px 12px;border-radius:14px;background:rgba(2,6,10,.78);border:1px solid var(--ox-line);font:10.5px/1.45 ui-monospace,Menlo,monospace;color:#cfe6ff;white-space:pre-wrap;max-height:42vh;overflow:auto}
+body:not([data-world=earth]) #oxDiag{display:none}
+/* Klassische Ansicht eingebettet */
+#oxFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#000}
+body.ox-frame #oxBar,body.ox-frame #oxWorlds{display:none}
+.ox-fail{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:24px}.ox-fail span{color:var(--ox-dim);font-size:13px}.ox-fail a{color:var(--ox-ice)}
+/* Sheet/Overlays der bestehenden Module über den Räumen */
+#sheet{z-index:50!important}
+/* Testmodus: Oberfläche für saubere Welt-Screenshots ausblenden */
+body.ox-test #oxEarth,body.ox-test #oxWorlds,body.ox-test #oxBar,body.ox-test #oxTop{display:none}
+@media (min-width:900px){#oxWorlds{bottom:calc(var(--sb) + 84px)}#oxWorlds button{padding:8px 16px;font-size:10px}#oxRoom h1{font-size:40px}}
+@media (max-width:520px){#oxStat span:nth-child(3){display:none}.ox-brand i{display:none}}
+@media (max-width:420px){#oxWorlds button{padding:7px 5px 6px;font-size:8px;letter-spacing:.04em}}
+
+#oxAsk #mic::before,#oxAsk #mic::after{display:none!important}
