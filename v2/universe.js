@@ -237,7 +237,7 @@
   const CAT = { gedaechtnis: ['Gedächtnis', '#b4a6ff'], pulse: ['Pulse', '#8fd3ff'], termin: ['Termine', '#ffbf6b'], agent: ['Autopilot', '#7fe3c4'], briefing: ['Briefing', '#8fd3ff'], arbeit: ['Arbeit', '#e6c47a'], wetter: ['Wetter', '#9fc4ff'], finanzen: ['Finanzen', '#7fe3c4'], himmel: ['Himmel', '#d9a8ff'] };
   VIEWS.zeit = { kicker: 'ZEITMASCHINE', title: 'Deine Zeitachse', async mount(el) {
     const E = await timeline(); let scale = 'woche';
-    const SC = { tag: 2 * 864e5, woche: 10 * 864e5, monat: 45 * 864e5, jahr: 400 * 864e5 };
+    const SC = { tag: 1.3 * 864e5, woche: 5 * 864e5, monat: 24 * 864e5, jahr: 220 * 864e5 };
     el.innerHTML = `<div class="tm-ctl">${Object.keys(SC).map(k => `<button data-tm="${k}" class="${k === scale ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}<button data-tm="jetzt">Jetzt</button></div>
       <div class="tm-legend">${Object.entries(CAT).map(([k, [n, c]]) => `<span style="--c:${c}">${n}</span>`).join('')}</div>
       <div class="tm-stage"><div class="tm-track"></div><div class="tm-now"><span>JETZT</span></div></div>
@@ -246,10 +246,10 @@
     const lanes = Object.keys(CAT);
     tr.innerHTML = E.map((e, i) => `<article class="tm-e" data-i="${i}" style="--c:${CAT[e.cat][1]}"><small>${esc(zh(e.t, { weekday: 'short', day: 'numeric', month: 'short' }))}${new Date(e.t).getHours() ? ' · ' + esc(zh(e.t, { hour: '2-digit', minute: '2-digit' })) : ''}</small><b>${esc(e.title)}</b>${e.sub ? `<span>${esc(e.sub)}</span>` : ''}<em>${esc(e.st)}</em></article>`).join('');
     const els = [...tr.children];
-    const layout = () => { const W = st.clientWidth, H = st.clientHeight, span = SC[scale], ppx = W * .9 / span, now = Date.now(); const used = {};
-      els.forEach((n, i) => { const e = E[i], x = W / 2 + (e.t - now) * ppx + off, d = (x - W / 2) / W; const lane = lanes.indexOf(e.cat), key = lane + ':' + Math.round(x / 150); used[key] = (used[key] || 0) + 1;
-        const y = 40 + ((lane * 37 + (used[key] - 1) * 58) % Math.max(120, H - 160)); const vis = x > -260 && x < W + 260; n.style.display = vis ? '' : 'none'; if (!vis) return;
-        const z = -Math.abs(d) * 260, ry = -d * 28, fut = e.t > now; n.style.transform = `translate3d(${x - 110}px,${y}px,${z}px) rotateY(${ry}deg)`; n.style.opacity = Math.max(.15, 1 - Math.abs(d) * 1.1); n.classList.toggle('fut', fut); }); };
+    const layout = () => { const W = st.clientWidth, H = st.clientHeight, span = SC[scale], ppx = W * .9 / span, now = Date.now(), rows = [], RH = 96, CW = W < 600 ? 88 : 112, maxRows = Math.max(2, Math.floor((H - 40) / RH));
+      els.forEach((n, i) => { const e = E[i], x = W / 2 + (e.t - now) * ppx + off, d = (x - W / 2) / W; const vis = x > -260 && x < W + 260; n.style.display = vis ? '' : 'none'; if (!vis) return;
+        let r = rows.findIndex(end => end < x - CW); if (r < 0) { r = rows.length < maxRows ? rows.length : rows.indexOf(Math.min(...rows)); } rows[r] = x + CW; const y = 30 + r * RH;
+        const z = -Math.abs(d) * 260, ry = -d * 28, fut = e.t > now; n.style.transform = `translate3d(${x - CW}px,${y}px,${z}px) rotateY(${ry}deg)`; n.style.width = CW * 2 - 8 + 'px'; n.style.opacity = Math.max(.15, 1 - Math.abs(d) * 1.1); n.classList.toggle('fut', fut); }); };
     const loop = () => { if (!alive) return; requestAnimationFrame(loop); if (drag == null && Math.abs(vel) > .1) { off += vel; vel *= .93; } layout(); };
     st.onpointerdown = e => { drag = e.clientX; vel = 0; st.setPointerCapture(e.pointerId); }; st.onpointermove = e => { if (drag == null) return; vel = e.clientX - drag; off += vel; drag = e.clientX; }; st.onpointerup = () => { drag = null; };
     st.addEventListener('wheel', e => { e.preventDefault(); off -= (e.deltaX || e.deltaY); }, { passive: false });
@@ -283,5 +283,7 @@
   const prevL = window.AE_LOCAL; window.AE_LOCAL = async text => { const t = text.toLowerCase();
     const M = [[/vision|kamera|was siehst du/, 'vision', 'Vision aktiv. Richte die Kamera aus, Boss.'], [/zeitmaschine|zeitachse|zeitreise/, 'zeit', 'Deine Zeitachse.'], [/neuronal|mein netz|gedächtnis.*3d/, 'netz', 'Dein Netz.'], [/lebende welt|live.?welt|flugbewegungen|regenradar/, 'welt', 'Die Erde, jetzt.'], [/autopilot|agenten/, 'auto', 'Deine Agenten.'], [/evolution|was hast du gelernt/, 'evo', 'Das habe ich über deine Nutzung gelernt.'], [/360|überblick|mein leben/, 'u360', 'Dein Leben im Überblick.']];
     for (const [re, k, say] of M) if (re.test(t) && t.split(' ').length <= 6) { open(k); return say; } return prevL ? prevL(text) : null; };
+  // Welt neu zeichnen, falls sie schon vor dem Laden dieses Moduls geöffnet war
+  setTimeout(() => { const w = B.dataset.world; if (['uni', 'intel'].includes(w) && window.RXUI) RXUI.openWorld(w); }, 0);
   window.UNIVERSE = { open, close, hubHtml, forYouHtml, gather, EVO, AP, VIEWS, life360, timeline, workdays };
 })();
