@@ -130,6 +130,8 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
 
 /* ---------- Morgenbriefing: Wetterverlauf, Regen/Schnee-Beginn, Arbeitsweg, späteste Abfahrt ---------- */
 export async function dayPlanFacts({ plan, now = new Date(), tomtomRoute, J }) {
+  // Nach 18 Uhr bezieht sich ein Morgen-Briefing auf den nächsten Tag
+  { const h = +now.toLocaleString('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', hour12: false }); if (h >= 18) now = new Date(now.getTime() + (24 - h) * 3600e3 + 5 * 6e4); }
   const zDate = d => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' });
   const zhTime = d => d.toLocaleTimeString('de-CH', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit' });
   const wd = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zurich' })).getDay();
