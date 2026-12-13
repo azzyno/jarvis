@@ -78,8 +78,8 @@
     const N = night, z = (a, b) => ['interpolate', ['linear'], ['zoom'], ...a.flatMap((v, i) => [b[i], v])];
     const C3 = HOLO;
     const P = C3 ? { land: '#04070c', land2: '#070c14', water: '#020509', wline: '#3fb8ff', green: '#06110f', wood: '#071612', road: '#3fb8ff', roadMajor: '#9fe0ff', rail: '#2f6f9a', label: '#bff0ff', halo: '#000000' }
-      : N ? { land: '#1b2331', land2: '#222b3a', water: '#0b1626', wline: '#3d8fd1', green: '#1a2a2a', wood: '#162623', road: '#cfd9e8', roadMajor: '#eef4ff', rail: '#7d8ea3', label: '#e6f0ff', halo: '#0a0f17' }
-                 : { land: '#e4e8ec', land2: '#d7dde3', water: '#9fbfd6', wline: '#ffffff', green: '#c9d9c4', wood: '#a9c3a6', road: '#ffffff', roadMajor: '#ffffff', rail: '#8c97a3', label: '#1d2633', halo: '#f2f5f8' };
+      : N ? { land: '#1b2331', land2: '#222b3a', water: '#0b2a33', wline: '#3d8fd1', green: '#1a2a2a', wood: '#162623', road: '#cfd9e8', roadMajor: '#eef4ff', rail: '#7d8ea3', label: '#e6f0ff', halo: '#0a0f17' }
+                 : { land: '#dcdccd', land2: '#d3d3c4', water: '#4fa9b8', wline: '#b9e6ec', green: '#a9c98e', wood: '#7ea76c', road: '#6c727a', roadMajor: '#62686f', rail: '#7d746b', label: '#1d2633', halo: '#f2f5f8' };
     return {
       version: 8, projection: { type: 'globe' }, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {
@@ -108,13 +108,13 @@
         { id: 'border', type: 'line', source: 'osm', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 2], paint: { 'line-color': '#9fdcff', 'line-opacity': z([.55, .25], [1, 8]), 'line-width': .7, 'line-dasharray': [3, 2] } },
         { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 9, filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': P.rail, 'line-width': z([.6, 2.2], [10, 17]), 'line-dasharray': [2, 1] } },
         { id: 'road-glow', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 6, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': C3 ? '#3fb8ff' : N ? '#9fc4ff' : '#ffffff', 'line-blur': N || C3 ? 5 : 0, 'line-opacity': C3 ? .45 : N ? .22 : .9,
+          paint: { 'line-color': C3 ? '#3fb8ff' : N ? '#9fc4ff' : '#a7a9a3', 'line-blur': N || C3 ? 5 : 0, 'line-opacity': C3 ? .45 : N ? .22 : 1,
             'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], 1.4, .3], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 26, ['primary', 'secondary'], 20, 'service', 5, 12]] } },
         { id: 'road', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 7, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': C3 ? P.road : N ? ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#5b6577', '#4a5262'] : ['match', ['get', 'class'], ['motorway', 'trunk'], '#cfd8e2', '#f7f8fa'],
+          paint: { 'line-color': C3 ? P.road : N ? ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#5b6577', '#4a5262'] : ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], P.roadMajor, 'service', '#7b8087', P.road],
             'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], .8, .15], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 18, ['primary', 'secondary'], 13, 'service', 3, 8]] } },
         { id: 'walk', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 15, filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'minor']]], layout: { 'line-join': 'round' },
-          paint: { 'line-color': C3 ? '#0c2236' : N ? '#3a4352' : '#cfd4da', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 1.2, 18, 9], 'line-gap-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 3.5, 18, 24], 'line-opacity': .95 } },
+          paint: { 'line-color': C3 ? '#0c2236' : N ? '#3a4352' : '#c8c4b8', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 1.2, 18, 9], 'line-gap-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 3.5, 18, 24], 'line-opacity': .95 } },
         { id: 'mark', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 16, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]],
           paint: { 'line-color': C3 ? '#bff0ff' : '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .6, 18, 1.6], 'line-dasharray': [3, 3], 'line-opacity': N ? .55 : .9 } },
         { id: 'route-glow', type: 'line', source: 'route', paint: { 'line-color': '#7fd2ff', 'line-width': 14, 'line-blur': 8, 'line-opacity': .6 } },
@@ -176,7 +176,7 @@
   const TH = window.THREE;
   const L = { roads: [], foot: [], tram: [], rail: [], veh: [], peds: [], trees: [], origin: null, scale: 1, ready: false, at: null };
   const CAP = mobile ? { car: 260, ped: 220, bike: 30, bus: 10, tram: 8, train: 3, tree: 500, lamp: 260 } : { car: 520, ped: 420, bike: 60, bus: 16, tram: 12, train: 4, tree: 1200, lamp: 520 };
-  const CAR_COL = [0xf4f4f2, 0xf4f4f2, 0x1c1d20, 0x22252b, 0x8f949a, 0xbfc4ca, 0x1f3352, 0x6b1e22, 0x3a4c3d, 0xd8d0c2];
+  const CAR_COL = [0xeeeeec, 0x1c1d20, 0x9aa0a6, 0x2350a0, 0xb3202a, 0x2f6b40, 0xd9a82b, 0xe4dccd, 0x4a5563, 0x8a2a6a, 0x161a22, 0xc6ccd2];
   const life = { id: 'life', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { try { this._add(m, gl); } catch (e) { DG.errs.unshift('3D-Leben: ' + e.message); this.M = null; } },
     _add(m, gl) {
@@ -251,7 +251,7 @@
     add('train', 'rail', CAP.train, 13, 0);
     add('bike', N.cyc.length ? 'cyc' : 'road', Math.round(CAP.bike * d), 4.5, 2.6);
     L.veh = V; const P = [];
-    if (N.foot.length) for (let i = 0; i < Math.round(CAP.ped * Math.max(.15, d)); i++) { const w = pick(N.foot); P.push({ w, s: Math.random() * w.L, dir: Math.random() < .5 ? 1 : -1, v: 1 + Math.random() * .6, off: (Math.random() - .5) * 2.4, col: [0xe9e4da, 0x2b2f36, 0x6b4a35, 0x1f2f4a, 0x9a2b2b, 0xc7b08a, 0x3f5a3f][i % 7] }); }
+    if (N.foot.length) for (let i = 0; i < Math.round(CAP.ped * Math.max(.15, d)); i++) { const w = pick(N.foot); P.push({ w, s: Math.random() * w.L, dir: Math.random() < .5 ? 1 : -1, v: 1 + Math.random() * .6, off: (Math.random() - .5) * 2.4, col: [0xe9e4da, 0x2b2f36, 0xc0392b, 0x2e6fd1, 0xe0a326, 0x3f8f5a, 0x8e44ad, 0xf2f2f2, 0x1f2f4a][i % 9] }); }
     L.peds = P;
     $('#gLayer').innerHTML = `<i class="sim">SIMULATION</i> ${V.filter(v => !v.parked).length} Fahrzeuge · ${P.length} Menschen auf echten OSM-Wegen`;
   }
@@ -299,7 +299,7 @@
       else if (v.type === 'train') for (let k = 0; k < 6; k++) { const [x, y, r] = at(v.w, v.s - v.dir * k * 26.6, 0, v.dir); put('train', x, y, .4, r); put('trainr', x, y, (k === 0 || k === 5) ? 3.5 : .4, r); }
       else if (v.type === 'bike') { const [x, y, r] = at(v.w, v.s, v.off, v.dir); put('bike', x, y, 0, r); put('rider', x, y, 0, r, 0x5d7a9c); }
     }
-    for (const p of L.peds) { move(p, dt); const [x, y, r] = at(p.w, p.s, p.off, p.dir); const bob = Math.abs(Math.sin(t / 180 + p.s)) * .05; put('ped', x, y, bob, r, p.col); put('phead', x, y, bob, r); }
+    for (const p of L.peds) { move(p, dt); const [x, y, r] = at(p.w, p.s, p.off, p.dir); const bob = Math.abs(Math.sin(t / 180 + p.s)) * .05; const kp = Math.max(1.35, K); put('ped', x, y, bob, r, p.col, kp); put('phead', x, y, bob, r, null, kp); }
     for (const l of (L.lamps || [])) { put('pole', l[0], l[1], 0, 0, null, 1); put('bulb', l[0], l[1], 0, 0, null, 1); if (nt) put('pool', l[0], l[1], 0, 0, null, 1); }
     const sw = (wind * .06 + .015);
     for (const tr of L.trees) { const r = Math.sin(t / 900 + tr.ph) * sw; o.position.set(tr.p[0], tr.p[1], 0); o.rotation.set(r, r * .6, 0); o.scale.set(tr.s * Math.min(1.5, K), tr.s * Math.min(1.5, K), tr.s * Math.min(1.5, K)); o.updateMatrix(); M.tree.setMatrixAt(cnt.tree, o.matrix); M.trunk.setMatrixAt(cnt.trunk, o.matrix); cnt.tree++; cnt.trunk++; }
