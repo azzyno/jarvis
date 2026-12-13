@@ -123,7 +123,7 @@
   /* Wetter vor der Kamera: Regen, Schneefall, Nebel mit Tiefe (Darstellung = Simulation auf echten Messwerten) */
   const WX_FS = `
     uniform sampler2D colorTexture; uniform sampler2D depthTexture;
-    uniform float u_fog, u_vis, u_rain, u_fall, u_t, u_night, u_wind; in vec2 v_textureCoordinates;
+    uniform float u_fog, u_vis, u_rain, u_fall, u_t, u_night, u_wind, u_mist, u_waterR; in vec2 v_textureCoordinates;
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
       vec4 c = texture(colorTexture, v_textureCoordinates); vec3 col = c.rgb;
@@ -133,6 +133,9 @@
       float f = clamp(1. - exp(-dist / max(u_vis, 150.) * 2.6), 0., 1.) * u_fog;
       vec3 fogc = mix(vec3(.80, .83, .86), vec3(.09, .1, .13), u_night) + col * u_night * .3;
       col = mix(col, fogc, f);
+      /* Morgennebel über Flüssen und Senken: liegt flach über dem Wasserspiegel (echte Feuchte, Wind, Sonnenhöhe) */
+      if (u_mist > .01 && u_waterR > 1. && depth < 1.) { vec4 wc = czm_inverseView * vec4(ec.xyz / ec.w, 1.); float hh = length(wc.xyz) - u_waterR;
+        float m = u_mist * exp(-max(hh, 0.) / 24.) * (1. - exp(-dist / 350.)); col = mix(col, mix(vec3(.86, .87, .88), vec3(.98, .88, .76), clamp(1. - u_night, 0., 1.) * .35), clamp(m, 0., .85)); }
       vec2 uv = v_textureCoordinates * vec2(czm_viewport.z / czm_viewport.w, 1.);
       float r = 0., sn = 0.;
       for (int i = 1; i <= 3; i++) { float s = float(i);
@@ -153,10 +156,10 @@
       return S.wx = Object.assign({ status: 'SIMULATION', place: 'Testwetter', temp: WXQ === 'snow' ? -2 : 6, wind: 12, dir: 250, recentRain: T.rain || 0 }, T);
     }
     try {
-      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,cloud_cover,precipitation,rain,showers,snowfall,visibility,wind_speed_10m,wind_direction_10m,is_day,snow_depth&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=Europe%2FZurich`;
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,rain,showers,snowfall,visibility,wind_speed_10m,wind_direction_10m,is_day,snow_depth&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=Europe%2FZurich`;
       const d = await deadline(fetch(u).then(r => r.json()), 10000);
       const c = d.current || {}; const past = (d.hourly && d.hourly.precipitation || []).slice(0, 3).reduce((a, b) => a + (b || 0), 0);
-      return S.wx = { status: 'LIVE', place: S.wxPlace || 'Bern', at: c.time, code: c.weather_code, temp: c.temperature_2m, cloud: c.cloud_cover, rain: (c.rain || 0) + (c.showers || 0), snowfall: c.snowfall || 0, depth: c.snow_depth || 0, vis: c.visibility ?? 30000, wind: c.wind_speed_10m, dir: c.wind_direction_10m, recentRain: past };
+      return S.wx = { status: 'LIVE', place: S.wxPlace || 'Bern', at: c.time, code: c.weather_code, temp: c.temperature_2m, hum: c.relative_humidity_2m, cloud: c.cloud_cover, rain: (c.rain || 0) + (c.showers || 0), snowfall: c.snowfall || 0, depth: c.snow_depth || 0, vis: c.visibility ?? 30000, wind: c.wind_speed_10m, dir: c.wind_direction_10m, recentRain: past };
     } catch (e) { err('Wetter', e); return S.wx = { status: 'OFFLINE', place: 'Bern' }; }
   }
   function wxLook() {
@@ -164,6 +167,7 @@
     const night = 1 - Math.min(1, Math.max(0, (alt + 7) / 9)), dusk = Math.max(0, 1 - Math.abs(alt - 2) / 8) * (1 - night * .6);
     const fogCode = w.code === 45 || w.code === 48;
     return { night, dusk, over: Math.min(1, (w.cloud || 0) / 100) * .8, wet: Math.min(1, ((w.rain || 0) + (w.recentRain || 0) * .5) / 1.2), snow: Math.min(1, (w.depth || 0) / .06),
+      mist: (fogCode ? .8 : 0) || ((w.hum || 0) >= 88 && (w.wind || 0) < 14 && alt > -8 && alt < 14 && now().getHours() < 12 ? .6 * ((w.hum - 85) / 15) : 0) || (WXQ === 'mist' ? .7 : 0),
       fog: fogCode ? .85 : (w.vis != null && w.vis < 6000 ? .55 * (1 - w.vis / 6000) : 0), vis: w.vis || 30000, rain: Math.min(1, (w.rain || 0) / 2.5), fall: Math.min(1, (w.snowfall || 0) / 1.2), wind: Math.min(1.5, (w.wind || 0) / 30) };
   }
 
@@ -205,7 +209,7 @@
       // Wetter-Nachbearbeitung
       S.wxStage = sc.postProcessStages.add(new c.PostProcessStage({ fragmentShader: WX_FS, uniforms: {
         u_fog: () => S.look ? S.look.fog : 0, u_vis: () => S.look ? S.look.vis : 3e4, u_rain: () => S.look ? S.look.rain : 0, u_fall: () => S.look ? S.look.fall : 0,
-        u_t: () => performance.now() / 1000, u_night: () => S.look ? S.look.night : 0, u_wind: () => S.look ? S.look.wind : 0 } }));
+        u_t: () => performance.now() / 1000, u_night: () => S.look ? S.look.night : 0, u_wind: () => S.look ? S.look.wind : 0, u_mist: () => S.look ? S.look.mist : 0, u_waterR: () => (S.life && S.life.waterR) || 0 } }));
       // Wolken (echte Bewölkung steuert Menge)
       try { S.clouds = sc.primitives.add(new c.CloudCollection({ noiseDetail: 16 })); } catch (e) {}
       applyGfx();
