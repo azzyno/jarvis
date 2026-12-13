@@ -190,7 +190,7 @@
         google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: PROFILES[pick].cache * 1048576 }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
-      if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
+      if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); if (!QS.has('noshader')) google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
       else {
         if (!sc.globe) sc.globe = new c.Globe(c.Ellipsoid.WGS84);
         sc.globe.enableLighting = true; sc.globe.depthTestAgainstTerrain = true;
