@@ -1,0 +1,27 @@
+name: JARVIS Backend – isolierte Testumgebung
+# Eigene Wegwerf-Datenbank, eigener Tresor-Schlüssel. Keine Produktionsdaten, keine Produktions-Secrets.
+on:
+  workflow_dispatch:
+  push:
+    branches: [omega-command]
+    paths: ['api/**', 'tests/backend/**', '.github/workflows/backend-staging.yml']
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: jarvis, POSTGRES_DB: jarvis }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: Backend mit echten Abläufen prüfen
+        env: { TZ: UTC }
+        run: node tests/backend/staging.mjs
