@@ -74,8 +74,16 @@
   const smoothCar = (o) => {   // gemeinsame, glatte Karosserie für alle Personenwagen
     const { paint, glass, head, tail, metal, matte, c, L, W, H, wb, r, belt, hood, kind, rimCol, caliper } = o; const hl = L / 2;
     const deck = kind === 'sedan' ? belt + .04 : belt - .02, nose = hood - .18;
-    loft(paint, [ { x: hl, w: W - .26, b: .30, t: nose, n: 3 }, { x: hl - .08, w: W - .08, b: .24, t: hood - .06, n: 4 }, { x: hl - .45, w: W, b: .22, t: hood, n: 5 },
-      { x: hl - 1.15, w: W, b: .22, t: belt, n: 6 }, { x: 0, w: W, b: .22, t: belt + .01, n: 6 }, { x: -hl + .75, w: W - .02, b: .22, t: deck, n: 6 }, { x: -hl + .12, w: W - .12, b: .26, t: deck - .06, n: 4 }, { x: -hl, w: W - .3, b: .34, t: deck - .2, n: 3 } ], c, 24);
+    { // Karosserie aus feinen Querschnitten mit Radausschnitten über beiden Achsen
+      const base = [ { x: hl, w: W - .26, b: .30, t: nose, n: 3 }, { x: hl - .08, w: W - .08, b: .24, t: hood - .06, n: 4 }, { x: hl - .45, w: W, b: .22, t: hood, n: 5 },
+        { x: hl - 1.15, w: W, b: .22, t: belt, n: 6 }, { x: 0, w: W, b: .22, t: belt + .01, n: 6 }, { x: -hl + .75, w: W - .02, b: .22, t: deck, n: 6 }, { x: -hl + .12, w: W - .12, b: .26, t: deck - .06, n: 4 }, { x: -hl, w: W - .3, b: .34, t: deck - .2, n: 3 } ];
+      const at = (x, k) => { for (let i = 0; i < base.length - 1; i++) { const A = base[i], B = base[i + 1]; if (x <= A.x && x >= B.x) { const f = (A.x - x) / (A.x - B.x || 1); return A[k] + (B[k] - A[k]) * f; } } return base[x > 0 ? 0 : base.length - 1][k]; };
+      const ax = [wb / 2 - .02, -wb / 2 - .02], R0 = r + .06, arch = x => { let z = 0; for (const a of ax) { const d = Math.abs(x - a); if (d < R0) z = Math.max(z, r + Math.sqrt(R0 * R0 - d * d) * .98); } return z; };
+      const xs = new Set(base.map(q => q.x)); for (const a of ax) for (let i = -8; i <= 8; i++) xs.add(+(a + i / 8 * (R0 + .01)).toFixed(4));
+      const st = [...xs].filter(x => x <= hl && x >= -hl).sort((p, q) => q - p).map(x => ({ x, w: at(x, 'w'), t: at(x, 't'), n: at(x, 'n'), b: Math.max(at(x, 'b'), Math.min(at(x, 't') - .12, arch(x))) }));
+      loft(paint, st, c, 24);
+      for (const a of ax) for (const sg of [1, -1]) cyl(matte, a, sg * (W / 2 - .2), r, R0 - .02, .34, 'y', hex(0x0c0d0e), 18);   // dunkle Radhausschale
+    }
     const ws = hl - 1.12, rf = kind === 'sedan' ? -hl + 1.05 : -hl + .38, rt = kind === 'sedan' ? -hl + .3 : -hl + .2;
     loft(glass, [ { x: ws, w: W - .2, b: belt - .02, t: belt + .02, n: 4 }, { x: ws - .5, w: W - .26, b: belt - .02, t: H - .14, n: 5 }, { x: ws - .9, w: W - .3, b: belt - .02, t: H - .02, n: 6 },
       { x: rf + .4, w: W - .3, b: belt - .02, t: H - .03, n: 6 }, { x: rf, w: W - .34, b: belt - .02, t: kind === 'sedan' ? H - .25 : H - .1, n: 5 }, { x: rt, w: W - .4, b: belt - .02, t: belt + .06, n: 4 } ], GLASS, 20, H - .1, c);
@@ -84,11 +92,11 @@
       for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; box(metal, x + Math.cos(a) * r * .3 - .03, s * (W / 2 - .01) - .012, r + Math.sin(a) * r * .3 - .03, x + Math.cos(a) * r * .3 + .03, s * (W / 2 - .01) + .012, r + Math.sin(a) * r * .3 + .03, rimCol || RIM); }
       if (caliper) box(paint, x + .12, s * (W / 2 - .08) - .03, r + .02, x + .26, s * (W / 2 - .08) + .03, r + .18, caliper); }
     // Lichter: schmale LED-Leisten, Rückleuchten über die Breite (Sportback-Stil)
-    for (const s of [1, -1]) { box(head, hl - .1, s * (W / 2 - .42) - .2, hood - .16, hl - .02, s * (W / 2 - .42) + .2, hood - .1, [1, 1, 1]);
-      box(tail, -hl - .01, s * (W / 2 - .38) - .24, deck - .16, -hl + .06, s * (W / 2 - .38) + .24, deck - .1, [1, 1, 1]);
+    for (const s of [1, -1]) { box(head, hl - .16, s * (W / 2 - .36) - .18, hood - .2, hl - .1, s * (W / 2 - .36) + .18, hood - .15, [1, 1, 1]);
+      box(tail, -hl + .035, s * (W / 2 - .3) - .2, deck - .19, -hl + .085, s * (W / 2 - .3) + .2, deck - .13, [1, 1, 1]);
       box(paint, ws - .05, s * (W / 2 + .06) - .07, belt + .02, ws + .1, s * (W / 2 + .06) + .07, belt + .13, c); }
     box(matte, hl - .06, -.45, .3, hl + .01, .45, nose - .04, BLACK); box(matte, hl - .04, -.26, .27, hl + .02, .26, .38, PLATE); box(matte, -hl - .02, -.26, .46, -hl + .03, .26, .58, PLATE);
-    box(matte, -hl - .03, -W / 2 + .15, .24, -hl + .25, W / 2 - .15, .4, BLACK);
+    box(matte, -hl + .1, -W / 2 + .3, .24, -hl + .22, W / 2 - .3, .32, BLACK);
   };
   /* ---------- GLB schreiben ---------- */
   const MAT = {
@@ -209,21 +217,33 @@
     return write(one('train', { paint, glass, head, tail, matte, metal }));
   }
   /* Mensch: Körper + Kopf + zwei Gelenkgruppen (linkes Bein + rechter Arm / rechtes Bein + linker Arm) */
-  function person(top, bottom, skin, hair, h = 1.76, bag) {   // Körperform mit weichen Konturen, Gelenkgruppen schwingen beim Gehen
-    const tc = hex(top), b = hex(bottom), sk = hex(skin), hr = hex(hair), sh = hex(0x1d1d1f);
-    const k = h / 1.76, body = G(), A = G(), B = G(); const hip = .93 * k, sho = 1.44 * k;
-    loftZ(body, [{ z: hip - .08, w: .32, d: .2 }, { z: hip + .05, w: .34, d: .21 }, { z: hip + .22, w: .3, d: .19 }, { z: sho - .18, w: .36, d: .22 }, { z: sho - .03, w: .42, d: .2 }, { z: sho + .02, w: .3, d: .16 }], tc, 14);
-    loftZ(body, [{ z: hip - .1, w: .33, d: .21 }, { z: hip + .02, w: .34, d: .22 }], b, 12);
-    loftZ(body, [{ z: sho, w: .1, d: .1 }, { z: sho + .07, w: .1, d: .1 }], sk, 8);
-    sphere(body, .015, 0, sho + .19 * k, .095 * k, .085 * k, .115 * k, sk, 12); sphere(body, -.012, 0, sho + .235 * k, .1 * k, .09 * k, .085 * k, hr, 10);
-    if (bag) loftZ(body, [{ z: hip + .05, w: .26, d: .1, cx: -.18 }, { z: hip + .45, w: .26, d: .1, cx: -.18 }], hex(0x3a2c22), 8);
-    const leg = (g, y) => { loftZ(g, [{ z: -hip + .07, w: .1, d: .11 }, { z: -hip + .45, w: .12, d: .13 }, { z: -hip + .55, w: .13, d: .14 }, { z: -.04, w: .16, d: .17 }], b, 10); for (let i = 0; i < g.p.length; i += 3) if (g._o == null) {} ;
-      box(g, -.07, y - .055, -hip, .17, y + .055, -hip + .08, sh); };
-    const arm = (g, y) => { loftZ(g, [{ z: -.36 + (sho - hip), w: .07, d: .08 }, { z: -.1 + (sho - hip), w: .085, d: .09 }, { z: (sho - hip) - .02, w: .1, d: .1 }], tc, 8); sphere(g, 0, 0, (sho - hip) - .4, .04, .035, .06, sk, 6); };
-    const shift = (g, from, dy) => { for (let i = from; i < g.p.length; i += 3) g.p[i + 1] += dy; };
-    let m = A.p.length; leg(A, 0); shift(A, m, .1); m = A.p.length; arm(A, 0); shift(A, m, -.235);
-    m = B.p.length; leg(B, 0); shift(B, m, -.1); m = B.p.length; arm(B, 0); shift(B, m, .235);
-    return write([{ name: 'body', t: [0, 0, 0], prims: { matte: body } }, { name: 'ga', t: [0, 0, hip], prims: { matte: A } }, { name: 'gb', t: [0, 0, hip], prims: { matte: B } }]);
+  function person(top, bottom, skin, hair, h = 1.76, bag) {   // anatomisch: Becken, Taille, Brust, Schultern, Hals, Kopf mit Frisur; Beine (Knie, Schuhe) schwingen an der Hüfte, Arme (Ellbogen, Hände) an der Schulter
+    const tc = hex(top), b = hex(bottom), sk = hex(skin), hr = hex(hair), sh = hex(0x1b1b1d), sole = hex(0x3a3a3c);
+    const k = h / 1.76, seed = (top * 7 + hair * 3 + Math.round(h * 100)) % 97, slim = .9 + (seed % 5) * .045, longHair = seed % 3 === 0, jacket = seed % 4 === 1;
+    const body = G(), LA = G(), LB = G(), AA = G(), AB = G(); const hip = .92 * k, sho = 1.45 * k, w = slim;
+    // Rumpf (Kleidung oben), Becken (Hose)
+    loftZ(body, [{ z: hip - .06, w: .33 * w, d: .21, n: 2.2 }, { z: hip + .06, w: .335 * w, d: .21, n: 2.2 }], b, 16);
+    loftZ(body, [{ z: hip + .04, w: .325 * w, d: .205, n: 2.3 }, { z: hip + .2, w: .29 * w, d: .19, n: 2.3 }, { z: hip + .36, w: .32 * w, d: .21, n: 2.3 }, { z: sho - .12, w: .37 * w, d: .22, n: 2.4 }, { z: sho - .04, w: .4 * w, d: .2, n: 2.6 }, { z: sho + .02, w: .3 * w, d: .15, n: 2.2 }, { z: sho + .045, w: .13, d: .12, n: 2 }], tc, 18);
+    if (jacket) loftZ(body, [{ z: hip - .02, w: .345 * w, d: .225, n: 2.3 }, { z: hip + .2, w: .31 * w, d: .21, n: 2.3 }, { z: sho - .14, w: .385 * w, d: .235, n: 2.4 }], hex(0x23272d), 16);
+    // Hals, Kopf (Ei-Form), Nase, Ohren, Frisur
+    loftZ(body, [{ z: sho + .03, w: .1, d: .105, n: 2 }, { z: sho + .1 * k, w: .095, d: .1, n: 2 }], sk, 10);
+    const hz = sho + .2 * k; sphere(body, .012, 0, hz, .098 * k, .078 * k, .118 * k, sk, 16);
+    sphere(body, .1 * k, 0, hz - .005, .02, .014, .026, sk, 6); for (const sgn of [1, -1]) sphere(body, -.005, sgn * .078 * k, hz, .014, .01, .026, sk, 6);
+    sphere(body, -.012, 0, hz + .03 * k, .104 * k, .084 * k, .1 * k, hr, 14);
+    if (longHair) loftZ(body, [{ z: hz - .2 * k, w: .15 * k, d: .06, cx: -.06 * k, n: 2 }, { z: hz - .02, w: .17 * k, d: .1, cx: -.045 * k, n: 2 }], hr, 10);
+    if (bag) { loftZ(body, [{ z: hip + .08, w: .27, d: .11, cx: -.17, n: 3 }, { z: hip + .44, w: .26, d: .1, cx: -.16, n: 3 }], hex(0x3a2c22), 10); }
+    // Beine (Ursprung Hüftgelenk): Oberschenkel, Knie, Wade, Knöchel, Schuh
+    const leg = (g, y) => { const o = g.p.length; loftZ(g, [{ z: -.02, w: .15 * w, d: .16, n: 2 }, { z: -.24 * k, w: .13 * w, d: .14, n: 2 }, { z: -.46 * k, w: .105, d: .115, cx: .008, n: 2 }, { z: -.6 * k, w: .1, d: .115, cx: -.004, n: 2 }, { z: -hip + .1, w: .075, d: .08, n: 2 }], b, 12);
+      loftZ(g, [{ z: -hip + .005, w: .095, d: .27, cx: .05, n: 2.6 }, { z: -hip + .06, w: .09, d: .23, cx: .045, n: 2.4 }, { z: -hip + .1, w: .08, d: .1, cx: .005, n: 2 }], sh, 12);
+      loftZ(g, [{ z: -hip, w: .1, d: .28, cx: .05, n: 3 }, { z: -hip + .012, w: .1, d: .28, cx: .05, n: 3 }], sole, 10);
+      for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; };
+    // Arme (Ursprung Schultergelenk): Oberarm, Ellbogen leicht gebeugt, Unterarm, Hand
+    const arm = (g, y) => { const o = g.p.length; loftZ(g, [{ z: .02, w: .1 * w, d: .11, n: 2 }, { z: -.14 * k, w: .085 * w, d: .095, n: 2 }, { z: -.29 * k, w: .075, d: .08, cx: .01, n: 2 }], jacket ? hex(0x23272d) : tc, 10);
+      loftZ(g, [{ z: -.28 * k, w: .074, d: .078, cx: .012, n: 2 }, { z: -.43 * k, w: .062, d: .064, cx: .04, n: 2 }, { z: -.52 * k, w: .055, d: .058, cx: .05, n: 2 }], jacket ? hex(0x23272d) : seed % 2 ? tc : sk, 10);
+      sphere(g, .05, 0, -.565 * k, .04, .026, .06, sk, 8); for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; };
+    leg(LA, .095 * w); leg(LB, -.095 * w); arm(AA, .215 * w); arm(AB, -.215 * w);
+    return write([{ name: 'body', t: [0, 0, 0], prims: { matte: body } }, { name: 'ga', t: [0, 0, hip], prims: { matte: LA } }, { name: 'gb', t: [0, 0, hip], prims: { matte: LB } },
+      { name: 'aa', t: [0, 0, sho - .03], prims: { matte: AA } }, { name: 'ab', t: [0, 0, sho - .03], prims: { matte: AB } }]);
   }
   function bike(top) {
     const m = G(), body = G(), metal = G(); const fr = hex(0x2c3e50);

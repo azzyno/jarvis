@@ -59,11 +59,11 @@
   document.head.appendChild(css);
 
   const el = document.createElement('section'); el.id = 'mc';
-  el.innerHTML = `<div class="mch"><div class="mct"><small>Black Intelligence</small><b>Mission Control</b><em id="mcS">–</em></div>
+  el.innerHTML = `<div class="mch"><div class="mct"><small>JARVIS · Missionen</small><b>Missionszentrale</b><em id="mcS">–</em></div>
       <button class="kill" id="mcK">NOT-AUS</button><button class="mcx" id="mcX" aria-label="Schliessen">✕</button></div>
     <div class="net"><canvas id="mcN"></canvas></div>
     <div class="bud"><span id="mcB1">Budget</span><i><b id="mcB"></b></i><span id="mcB2">–</span></div>
-    <div class="pane"><div class="tabs"><button data-t="mis" class="on">Missionen</button><button data-t="rad">Radar</button><button data-t="arc">Archiv</button><button data-t="agt">Agenten</button><button data-t="set">Takt & Budget</button></div><div class="bd" id="mcD"></div></div>`;
+    <div class="pane"><div class="tabs"><button data-t="mis" class="on">Missionen</button><button data-t="rad">Chancen-Radar</button><button data-t="arc">Archiv</button><button data-t="agt">Agenten</button><button data-t="set">Takt & Budget</button></div><div class="bd" id="mcD"></div></div>`;
   document.body.appendChild(el);
 
   let D = null, tab = 'mis', sel = null, timer = null, raf = null;
@@ -169,7 +169,7 @@
       $('#nS').onclick = async () => { try { await call('m-save', { agent: $('#nA').value, takt: $('#nT').value, titel: $('#nN').value, auftrag: $('#nQ').value, zeit: $('#nZ').value, wochentag: +$('#nW').value }); say('Mission gestartet.'); load(); } catch (e) { say(e.message); } };
     }
     if (tab === 'rad') {
-      B.innerHTML = `<div class="radar"><canvas id="rdC"></canvas></div><div class="hint" style="text-align:center">Jeder Punkt ist eine gespeicherte Möglichkeit mit Quellen. Näher an der Mitte = besser bewertet.</div><div id="rdL">${D.opps.length ? '' : '<div class="cd"><h4>Radar leer</h4><div class="mt">Aktiviere die Mission „Geschäftsmöglichkeiten Schweiz“ (MIDAS). Nur belegte Funde erscheinen hier.</div></div>'}</div>`;
+      B.innerHTML = `<div class="radar"><canvas id="rdC"></canvas></div><div class="hint" style="text-align:center">Jeder Punkt ist eine gespeicherte Möglichkeit mit Quellen. Näher an der Mitte = besser bewertet.</div><div id="rdL">${D.opps.length ? '' : '<div class="cd"><h4>Chancen-Radar leer</h4><div class="mt">Aktiviere die Mission „Geschäftsmöglichkeiten Schweiz“ (MIDAS). Nur belegte Funde erscheinen hier.</div></div>'}</div>`;
       radar(); oppList(D.opps.slice(0, 12));
     }
     if (tab === 'arc') {
