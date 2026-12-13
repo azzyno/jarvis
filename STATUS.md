@@ -202,3 +202,17 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Preconnect zu Cesium, Google-Kacheln, AETHRON-Server | umgesetzt |
 | Universe: Planeten (JPL-Näherungsbahnelemente, Richtung berechnet, Abstand cinematisch), Mond mit Beleuchtungsanteil (Simon 1994), Sonne, Sternenhimmel beim Herauszoomen | umgesetzt · Planetenpositionen gegengeprüft (Jupiter 9.9 h RA, Saturn 0.5 h RA am 7.12.2026) |
 | Lagebild unter der Begrüssung (Wetter, Missionen, Verkehr, Satelliten – nur wenn Daten vorliegen, mit Status) | umgesetzt |
+
+## Tagesassistent (2026-12-13)
+
+| Punkt | Status |
+|---|---|
+| Sprachnavigation („Ich fahre nach Thun / nach Hause / zur Arbeit“), persönliche Orte (Zuhause, Filialen, Arbeitsort heute) – nur auf dem Gerät gespeichert | umgesetzt · lokal getestet mit Testdaten |
+| Routenvergleich (OSRM inkl. Alternativen), Fahrzeit/Ankunft, Live-Verkehr nur wenn TomTom auf dem Server eingerichtet (sonst klar „ohne Live-Verkehr“), ÖV live, Wetter am Ziel, Start in Apple Karten / Google Maps | umgesetzt |
+| Fahrmodus: reduzierte Karte, Neuprüfung alle 5 min mit Sprachhinweis bei Stau/Zeitgewinn | umgesetzt · Live-Stau nur mit TomTom-Schlüssel |
+| Tagesbriefing (gesprochen auf Tippen): Wetter jetzt/gefühlt, morgens/mittags/abends, Niederschlagsbeginn/-ende, Neuschnee, Glätte, Nebel, Böen, Fahrzeit zur Filiale, Missionen | umgesetzt · Quelle Open-Meteo-Prognose |
+| „Wann hört es auf zu regnen?“ | umgesetzt (Prognose) |
+| Time Explorer zeigt in den nächsten 47 h das prognostizierte Wetter statt Fantasie-Wetter | umgesetzt |
+| Grafikmodi heissen ECO · BALANCED · ULTRA · OMEGA | umgesetzt |
+| Automatisches Briefing zur Weckzeit ohne geöffnete App | **blockiert** – braucht den Takt (GitHub-Secret + Vercel) und Push; iOS spricht auf gesperrtem Gerät nicht von selbst |
+| CarPlay | **nicht möglich als Web-App** – nur native App mit Apple-Entitlement; Alternative: Apple Karten-Übergabe + Siri-Kurzbefehl |

@@ -24,6 +24,7 @@
     },
     setWx(k) { simWx = k && WX[k] ? Object.assign({ sim: true, code: -1, temp: null, label: WX[k].word }, WX[k]) : null; if (simWx) mode = 'explore'; emit(); },
     live() { mode = 'live'; offset = 0; simWx = null; emit(); },
+    setWxObj(w) { simWx = w; mode = 'explore'; emit(); },
     on: f => subs.add(f), WX,
   };
   AE.on(() => { document.body.classList.toggle('ae-explore', mode === 'explore'); try { window.CITY3D && CITY3D.live(); } catch (e) {} });
@@ -70,16 +71,22 @@
   const svg = k => `<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
   const room = k => () => { close(); window.SKY && SKY.room(k); };
   const notConfigured = (name, what) => () => { close(); window.APP && APP.toast && APP.toast(`${name}: NOT CONFIGURED – ${what}`); };
+  async function briefNow() {
+    if (!window.DRIVE) return; window.VOICE && VOICE.unlock && VOICE.unlock();
+    window.APP && APP.toast && APP.toast('Briefing wird erstellt …');
+    try { const t = await DRIVE.briefing(); window.VOICE ? VOICE.say(t) : APP.toast(t); } catch (e) { APP.toast('Briefing fehlgeschlagen: ' + e.message); }
+  }
+  function driveAsk() { const q = document.getElementById('q'); if (q) { q.value = 'Ich fahre nach '; q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   const NAV = [
     { sec: 'Main' },
-    { k: 'home', t: 'Home', ic: 'home', go: () => { close(); window.SKY && (SKY.free(false), SKY.ok3d && SKY.home()); } },
+    { k: 'home', t: 'Home', ic: 'home', go: () => { close(); window.SKY && (SKY.free(false), SKY.ok3d && SKY.home()); }, sub: [['Startansicht', () => { close(); window.SKY && (SKY.free(false), SKY.ok3d && SKY.home()); }], ['Tagesbriefing (gesprochen)', () => { close(); briefNow(); }]] },
     { k: 'world', t: 'World', ic: 'world', go: room('welt'), sub: [['Weltlage · Flüge', room('welt')], ['Wetter', room('wetter')], ['Kurdistan', room('kurdistan')], ['Ort anfliegen', room('fliegen')]] },
     { k: 'intel', t: 'Intelligence', ic: 'intel', go: () => { close(); const b = document.getElementById('liveLaunch'); b ? b.click() : window.SKY && SKY.room('welt'); }, sub: [['Live Intelligence', () => { close(); document.getElementById('liveLaunch')?.click(); }], ['Kurdistan · Quellenvergleich', room('kurdistan')], ['Briefing', room('briefing')]] },
     { k: 'missions', t: 'Missions', ic: 'missions', go: room('kommando'), sub: [['Mission Control', room('kommando')], ['Chancen-Radar', room('money')]] },
     { sec: 'Workspace' },
     { k: 'finance', t: 'Finance', ic: 'finance', go: room('finanzen'), sub: [['Privat · CHF', room('finanzen')], ['Märkte', room('maerkte')]] },
     { k: 'business', t: 'Business', ic: 'business', go: room('onlyhair'), sub: [['Onlyhair · 4 Filialen', room('onlyhair')], ['NEXORA', notConfigured('NEXORA', 'Kunden-Pipeline und E-Mail sind noch nicht verbunden')], ['HEVRA', notConfigured('HEVRA', 'Plattform-Zugang ist noch nicht verbunden')], ['AZZYNO · Musik', room('musik')]] },
-    { k: 'mobility', t: 'Mobility', ic: 'mobility', go: room('fahrzeuge'), sub: [['Garage · Audi S3 · BMW M235i', room('fahrzeuge')], ['Ort in 3D anfliegen', room('fliegen')]] },
+    { k: 'mobility', t: 'Mobility', ic: 'mobility', go: room('fahrzeuge'), sub: [['Fahren · Ziel sagen oder tippen', () => { close(); driveAsk(); }], ['Garage · Audi S3 · BMW M235i', room('fahrzeuge')], ['Ort in 3D anfliegen', room('fliegen')]] },
     { k: 'vault', t: 'Vault', ic: 'vault', go: room('gedaechtnis'), sub: [['Gedächtnis', room('gedaechtnis')], ['Briefing', room('briefing')]] },
     { sec: 'System' },
     { k: 'settings', t: 'Settings', ic: 'settings', go: () => { close(); window.APP && APP.gfx ? APP.gfx() : window.SKY && SKY.room('system'); }, sub: [['Grafik & Akku', () => { close(); window.APP && APP.gfx && APP.gfx(); }], ['Siri · Verbindungen', room('system')]] },
