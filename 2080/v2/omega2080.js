@@ -234,7 +234,7 @@
     const ring = new T.Mesh(new T.RingGeometry(3.15, 3.2, 96), new T.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: .5 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .005; sc.add(ring);
     sc.add(new T.HemisphereLight(0xdfe9ff, 0x111418, .6)); const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(4, 7, 3); sc.add(key);
     const g = parseGLB(RXGLB.audi(), T, true); g.rotation.x = -Math.PI / 2; const hold = new T.Group(); hold.add(g); sc.add(hold);
-    const cam = new T.PerspectiveCamera(30, w / h, .1, 100); const fit = Math.max(6.4, 5.6 / Math.min(1, (w / h) * .9)); cam.position.set(fit * .72, 1.5, fit * .72); cam.lookAt(0, .5, 0);
+    const cam = new T.PerspectiveCamera(30, w / h, .1, 100); const fit = 9.2 / Math.min(1, (w / h) * .85); cam.position.set(fit * .72, 1.9, fit * .72); cam.lookAt(0, .55, 0);
     let yaw = .6, drag = null, alive = true;
     cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag != null) { yaw += (e.clientX - drag) * .01; drag = e.clientX; } }; cv.onpointerup = () => { drag = null; };
     const loop = () => { if (!alive) return; requestAnimationFrame(loop); if (drag == null) yaw += .004; hold.rotation.y = yaw; R.render(sc, cam); };
