@@ -248,7 +248,8 @@
   }
   function groundNow(carto) {   // sichtbare Oberfläche, plausibel gegen das Gelände geprüft
     const v = S.v; let g; try { g = v.scene.sampleHeightSupported ? v.scene.sampleHeight(carto, RXLIFE_EXCL()) : undefined; } catch (e) {}
-    const t = S.camGround; if (g != null && Number.isFinite(g) && (t != null ? (g > t - 3 && g < t + 60) : (g > -100 && g < 5000))) return g; return t;
+    const t = S.camGround; if (g != null && Number.isFinite(g) && (t != null ? (g > t - 3 && g < t + 60) : (g > -100 && g < 5000))) { S.gSrc = 'Geometrie'; return g; }
+    S.gSrc = 'Gelände'; return t != null ? t + (S.source.startsWith('Google') ? 2.5 : 0) : t;   // ohne sichtbare Oberfläche: etwas höher, nie unter die Strasse
   }
   function clouds() {
     const c = C(); if (!S.clouds) return; S.clouds.removeAll();
