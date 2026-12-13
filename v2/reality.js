@@ -74,7 +74,7 @@
       vec3 col = material.diffuse;
       vec3 pe = fsInput.attributes.positionEC;
       vec3 n = normalize(cross(dFdx(pe), dFdy(pe))); if (dot(n, -pe) < 0.) n = -n;
-      vec3 upE = normalize(czm_normal3D * u_up);
+      vec3 upE = normalize((czm_view * vec4(u_up, 0.)).xyz);
       float up = dot(n, upE);
       float lum = dot(col, vec3(.299, .587, .114));
       float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), sat = mx - mn;
