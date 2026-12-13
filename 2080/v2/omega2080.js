@@ -80,12 +80,15 @@
       ${card('time', 'Zeitachse', 'Vergangenheit und Zukunft: Tageslicht, Wetter und Ereignisse zu jeder Uhrzeit.', btn('time', 'Zeitachse öffnen'))}
       ${card('places', 'Meine Orte', placesHtml(), btn('places', 'Orte festlegen'))}` },
     ops: { k: 'PROJEKTE', t: 'Unternehmen & Projekte.', html: () => `
+      ${window.HOLO ? `<div class="hs-wrap">${HOLO.opsHtml()}</div>` : ''}
       ${card('oh', 'Onlyhair · 4 Filialen', `<canvas class="pj-art" data-art="onlyhair"></canvas><ul class="ox-list">${(window.HUB && HUB.FILIALEN || []).map(f => `<li><b>${esc(f.k)}</b><span>${esc(f.n)}</span><button class="ox-mini" data-fly="${esc(f.a)}">In 3D</button></li>`).join('')}</ul>`, btn('hub:onlyhair', 'Geschäftszahlen'))}
       ${card('mc', 'Missionszentrale', 'Missionen, Chancen-Radar, Budget, Agenten-Team.', btn('mc', 'Öffnen'))}
       ${card('nexora', 'NEXORA · Webdesign-Agentur', `<canvas class="pj-art" data-art="nexora"></canvas><p>Website V3 (eine Datei, Demos, Rechtstexte) im privaten Repository. Kundenanfragen kommen als E-Mail an nexora.swiss@gmail.com – mit Gmail-Freigabe erkennt JARVIS neue Anfragen automatisch. ${tag('NICHT EINGERICHTET')}</p><p class="ox-dim">Offen laut Repository: Geschäftsadresse, Unternehmensform, Hosting vor Livegang.</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
       ${card('hevra', 'HEVRA · The Kurdish Connection', `<canvas class="pj-art" data-art="hevra"></canvas><p>App für Liebe, Freundschaft und Community (Expo SDK 58, React Native, Supabase) mit automatischen Tests (GitHub Actions). Fehlschläge meldet der Engineer-Agent, sobald GitHub im Einrichtungszentrum verbunden ist. ${tag('NICHT EINGERICHTET')}</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
       ${card('azzyno', 'AZZYNO · Musik', `<canvas class="pj-art" data-art="azzyno"></canvas><p>Spotify for Artists bietet keine öffentliche Schnittstelle → CSV-Export möglich. YouTube/Instagram per OAuth. ${tag('NICHT EINGERICHTET')}</p>`, btn('hub:onlyhair', 'Import-Bereich'))}` },
     fin: { k: 'FINANZEN', t: 'Vermögen & Märkte.', html: () => `
+      ${window.HOLO ? HOLO.stage('fin') : ''}
+      ${window.UNIVERSE ? `<button class="hs-cta" data-uv="sim"><b>Simulationslabor</b><span>Anschaffung, Sparen, Umzug durchrechnen – als Prognose</span></button>` : ''}
       ${card('tick', 'Märkte', `<div id="oxTick" class="ox-tick">lädt …</div>`, btn('live:markets', 'Alle Märkte') + btn('refreshTick', 'Aktualisieren'))}
       ${card('wealth', 'Vermögensübersicht', 'Konten, Fixkosten, Budget in CHF – mit Face ID geschützt.', btn('hub:finanzen', 'Finance Omega'))}
       ${card('crypto', 'Kryptowährungen', 'BTC, ETH und weitere – Kurse verzögert über Yahoo Finance.', btn('live:markets', 'Kurse'))}
@@ -109,7 +112,7 @@
     return presenceSub0(); }
   function presenceSub0() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
   function openWorld(w) {
-    world = w; B.dataset.world = w; if (window.RX && RX.pause) RX.pause(w !== 'earth' && !TEST); shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
+    world = w; B.dataset.world = w; setTimeout(() => document.dispatchEvent(new CustomEvent('ox-world', { detail: w })), 0); if (window.RX && RX.pause) RX.pause(w !== 'earth' && !TEST); shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
     const room = $('#oxRoom'); if (w !== 'garage') carStop();
     if (w === 'earth') { room.hidden = true; carStop(); if (window.PRESENCE) PRESENCE.unmount(); return; }
     const W = WORLDS[w]; $('#oxRk').textContent = W.k; $('#oxRt').textContent = W.t; $('#oxRb').innerHTML = W.html(); room.hidden = false; room.scrollTop = 0;
