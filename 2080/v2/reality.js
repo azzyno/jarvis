@@ -36,6 +36,7 @@
   };
   let pick = QS.get('gfx') || localStorage.getItem('rx_gfx') || (mobile ? 'balanced' : 'ultra'); if (!PROFILES[pick]) pick = 'balanced';
   let adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' };
+  { const lk = +new URLSearchParams(location.search).get('lifek'); if (lk > 0 && lk <= 1) { adapt.lifeK = lk; adapt.fixed = 1; } }
   function applyGfx() {
     const v = S.v; if (!v) return; const P = PROFILES[pick]; S.gfx = P;
     v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.45, P.res * adapt.scale);
@@ -52,6 +53,7 @@
     const P = PROFILES[pick]; if (!P || document.hidden) return;
     const target = P.fps * .82;
     if (fps < target) { adapt.low++; adapt.high = 0; } else if (fps > P.fps * .95) { adapt.high++; adapt.low = 0; } else { adapt.low = adapt.high = 0; }
+    if (adapt.fixed) { adapt.low = adapt.high = 0; }
     if (adapt.low >= 3) { adapt.low = 0; if (adapt.scale > .6) adapt.scale = +(adapt.scale - .1).toFixed(2); else if (adapt.lifeK > .4) adapt.lifeK = +(adapt.lifeK - .2).toFixed(2); adapt.note = 'gedrosselt (Leistung)'; applyGfx(); }
     if (adapt.high >= 8) { adapt.high = 0; if (adapt.lifeK < 1) adapt.lifeK = +(adapt.lifeK + .2).toFixed(2); else if (adapt.scale < 1) adapt.scale = +(adapt.scale + .1).toFixed(2); else adapt.note = ''; applyGfx(); }
     if (performance.memory && performance.memory.usedJSHeapSize > performance.memory.jsHeapSizeLimit * .8 && S.tiles) { S.tiles.cacheBytes = Math.max(48, PROFILES[pick].cache / 2) * 1048576; adapt.note = 'Speicher knapp – Cache reduziert'; }

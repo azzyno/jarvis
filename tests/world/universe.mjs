@@ -10,7 +10,7 @@ for (const [eng, dev] of [['webkit', 'iPhone 15 Pro Max'], ['chromium', null]]) 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 240)));
   await p.goto(BASE + '?no3d=1&test=1&world=uni', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(8000);
   const tag = eng + (dev ? '-iphone' : '-desktop');
-  check(`${tag}: Universum-Kacheln`, await p.locator('.uv-tile').count() === 7, await p.locator('.uv-tile').count()); await p.screenshot({ path: `${OUT}/${tag}-hub.png` });
+  check(`${tag}: Universum-Kacheln`, await p.locator('.uv-tile').count() === 9, await p.locator('.uv-tile').count()); await p.screenshot({ path: `${OUT}/${tag}-hub.png` });
   // 360
   await p.evaluate(() => UNIVERSE.open('u360')); await p.waitForTimeout(9000); await p.screenshot({ path: `${OUT}/${tag}-360.png` });
   const s360 = await p.evaluate(() => [...document.querySelectorAll('.u360-l p')].map(x => x.textContent)); check(`${tag}: 360 Zusammenhänge`, await p.locator('.u360-sects section').count() === 6, s360);
@@ -29,6 +29,15 @@ for (const [eng, dev] of [['webkit', 'iPhone 15 Pro Max'], ['chromium', null]]) 
   await p.evaluate(() => UNIVERSE.open('netz')); await p.waitForTimeout(6000); await p.screenshot({ path: `${OUT}/${tag}-netz.png` });
   check(`${tag}: Neuronales Netz`, /Knoten/.test(await p.locator('.nn-info b').innerText().catch(() => '')), await p.locator('.nn-info b').innerText().catch(() => ''));
   await p.evaluate(() => UNIVERSE.close()); await p.waitForTimeout(700);
+  // Lagebild (Observer, Predictor, Discovery) und Replay
+  await p.evaluate(() => UNIVERSE.open('mind')); await p.waitForTimeout(16000); await p.screenshot({ path: `${OUT}/${tag}-mind.png` });
+  const md = await p.evaluate(() => ({ top: MIND.state && MIND.state.top.map(x => x.k + ': ' + x.t), pred: MIND.state && MIND.state.pred.map(x => x.title + ' [' + x.basis + ']'), disc: MIND.state && MIND.state.disc.map(x => x.title + ' (' + x.quelle + ')'), src: MIND.state && MIND.state.src }));
+  check(`${tag}: Lagebild mit Vorhersagen, Entdeckungen und Quellen`, md.src && md.src.wx === 'ok' && md.disc && md.disc.length >= 1 && md.pred && md.pred.length >= 1, md);
+  await p.evaluate(() => UNIVERSE.close()); await p.waitForTimeout(700);
+  await p.evaluate(() => UNIVERSE.open('replay')); await p.waitForTimeout(5000); await p.screenshot({ path: `${OUT}/${tag}-replay.png` });
+  check(`${tag}: Replay mit Tagen und Entwicklung`, await p.locator('.rp-chart > div').count() === 8, await p.locator('.rp-days button').count());
+  await p.evaluate(() => UNIVERSE.close()); await p.waitForTimeout(700);
+  const cap = await p.locator('#mindCap span').innerText().catch(() => ''); check(`${tag}: Gedankenkapsel spricht`, cap && cap !== 'JARVIS denkt …', cap);
   // Vision: Testbild mit Zahl, Frage über die echte KI
   if (eng === 'chromium') {
     const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 500; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 500); g.fillStyle = '#c00'; g.beginPath(); g.arc(200, 250, 120, 0, 7); g.fill(); g.fillStyle = '#000'; g.font = 'bold 150px Arial'; g.fillText('42', 420, 310); return c.toDataURL('image/png').split(',')[1]; });
