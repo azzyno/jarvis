@@ -7,6 +7,9 @@ const BASE = (process.env.BASE_URL || 'https://azzyno.github.io/jarvis/2080/');
 const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 15 Pro Max'] }); const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
 const R = { when: new Date().toISOString(), base: BASE, checks: [] };
+const NUM = ['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn']; const TENS = { 2: 'zwanzig', 3: 'dreissig', 4: 'vierzig', 5: 'fünfzig' };
+const word = n => n < 20 ? NUM[n] : (n % 10 ? (n % 10 === 1 ? 'ein' : NUM[n % 10]) + 'und' : '') + TENS[Math.floor(n / 10)];
+const spokenTime = (txt, hhmm) => { if (!/^\d{2}:\d{2}$/.test(hhmm)) return false; const t = txt.toLowerCase().replace(/ß/g, 'ss'); const [h, m] = hhmm.split(':').map(Number); return txt.includes(hhmm) || txt.includes(h + ':' + hhmm.slice(3)) || txt.includes(h + '.' + hhmm.slice(3)) || (t.includes(word(h).replace('eins', 'ein') + ' uhr') && t.includes(word(m))); };
 const check = (name, ok, detail) => { R.checks.push({ name, ok: !!ok, detail }); console.log(ok ? 'OK  ' : 'FAIL', name, '·', typeof detail === 'string' ? detail.slice(0, 300) : JSON.stringify(detail).slice(0, 300)); };
 await p.goto(BASE + (BASE.includes('?') ? '&' : '?') + 'no3d=1', { waitUntil: 'domcontentloaded' });
 // Testprofil (nur in diesem Test-Browser): Zuhause Bern, morgen Arbeit in Thun
@@ -24,7 +27,7 @@ const api = await p.evaluate(() => location.hostname === 'azzyno.github.io' ? 'h
 const conv = await p.evaluate(async api => { const ctx = await JV_CONTEXT(); const h = []; const ask = async q => { h.push({ role: 'user', content: q }); const r = await fetch(api + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: [{ role: 'system', content: ctx }, ...h] }) }); const d = await r.json(); const m = d.message || {}; h.push({ role: 'assistant', content: m.content || '' }); return { status: r.status, text: m.content || '', tools: (m.tool_calls || []).map(t => t.function.name), quelle: d.quelle }; };
   const m = /ABFAHRT[^:]*: (\d{2}:\d{2})/.exec(ctx); const a = await ask('Wie sieht mein Tag morgen aus?'); const b = await ask('Wann sollte ich dann losfahren?'); return { a, b, expect: m ? m[1] : '??' }; }, api).catch(e => ({ error: e.message }));
 check('KI antwortet auf «Wie sieht mein Tag morgen aus?»', conv.a && conv.a.status === 200 && (conv.a.text.length > 20 || conv.a.tools.length), conv.a || conv);
-check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» und nennt die korrekt berechnete Abfahrtszeit', conv.b && conv.b.status === 200 && conv.b.text.includes(conv.expect), { antwort: conv.b, erwartet: conv.expect });
+check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» und nennt die korrekt berechnete Abfahrtszeit', conv.b && conv.b.status === 200 && spokenTime(conv.b.text, conv.expect), { antwort: conv.b, erwartet: conv.expect });
 // 4) Erinnerung per KI aus Text
 const rem = await p.evaluate(async () => { try { const r = await OXI.reminderFromConversation('Erinnere mich morgen um 7 Uhr an den Reifenwechsel beim Audi'); return r.r ? { titel: r.r.titel, at: r.r.at } : r; } catch (e) { return { error: e.message }; } });
 const t = new Date(Date.now() + 864e5), want = t.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }) + ' 07:00';
