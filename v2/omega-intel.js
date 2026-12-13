@@ -95,8 +95,9 @@
   }
   function speak(t) { try { if (window.VOICE && VOICE.say) VOICE.say(t); } catch (e) {} }
   const W = { last: LS.get('ox_watch', {}), running: false };
-  async function watch() {
-    if (W.running) return; W.running = true; const out = [];
+  function watch() { if (W.running) return W.running; W.running = watchRun().finally(() => { W.running = false; }); return W.running; }
+  async function watchRun() {
+    const out = [];
     const job = async (name, f) => { try { await f(); out.push([name, 'ok']); } catch (e) { out.push([name, e.message]); } };
     const h = home() || { name: 'Bern', lat: 46.948, lon: 7.4474 };
     await job('Wetter morgen', async () => { const fc = await forecast(h.lat, h.lon); const m = dayOf(fc, 1);
@@ -118,7 +119,7 @@
     await job('Erdbeben', async () => { const d = await T('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=' + new Date(Date.now() - 864e5).toISOString() + '&minmagnitude=4&latitude=46.8&longitude=8.2&maxradiuskm=600', 10000).then(r => r.json());
       for (const f of (d.features || []).slice(0, 2)) hint('eq-' + f.id, 'Erdbeben in der Region', `M${f.properties.mag.toFixed(1)} · ${f.properties.place}`, 1, 'USGS'); });
     await job('Erinnerungen', async () => { const t = Date.now(); for (const r of REM) if (!r.erledigt && new Date(r.at) - t < 3600e3 && new Date(r.at) - t > 0) hint('rem-' + r.id, 'Bald fällig', r.titel + ' um ' + zh(new Date(r.at), { hour: '2-digit', minute: '2-digit' }), 1, 'Ihre Erinnerungen'); });
-    W.last = { at: new Date().toISOString(), jobs: out }; LS.set('ox_watch', W.last); W.running = false; paintBadge(); refreshOpenRoom();
+    W.last = { at: new Date().toISOString(), jobs: out }; LS.set('ox_watch', W.last); paintBadge(); refreshOpenRoom();
   }
   function paintBadge() { const n = HINTS.filter(h => !h.seen).length; const b = document.querySelector('#oxWorlds [data-w="life"]'); if (b) b.dataset.badge = n ? String(n) : ''; }
 
