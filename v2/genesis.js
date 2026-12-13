@@ -7,7 +7,14 @@
   window.BLACK_HOLD = true;
   const HOME = [7.4474, 46.948], mobile = matchMedia('(max-width:760px)').matches;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const THEME = (new URLSearchParams(location.search).get('d') || 'b').toLowerCase(); B.classList.add('g-' + THEME);
+  const BUILD = (document.querySelector('meta[name=ae-build]') || {}).content || 'dev';
+  let HOLO = false;   // OMEGA REALITY: holografischer Analysemodus (Wetter, Verkehr, Ereignisse, Persönliches)
+  const THEME = 'b';
+  /* ---------- Diagnose (Entwicklung): Build, Renderer, Modus, Kamerahöhe, Gebäude, Geodaten, FPS, Fehler ---------- */
+  const DG = { errs: [], tiles: { ok: 0, err: 0, last: '' }, fps: 0, gl: '?' };
+  const diagOn = () => { try { return localStorage.getItem('g_diag') !== '0'; } catch (e) { return true; } };
+  window.addEventListener('error', e => { DG.errs.unshift((e.message || 'Fehler') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); DG.errs.length = Math.min(DG.errs.length, 4); });
+  window.addEventListener('unhandledrejection', e => { DG.errs.unshift('Promise: ' + String(e.reason && e.reason.message || e.reason).slice(0, 120)); DG.errs.length = Math.min(DG.errs.length, 4); });
   const T = (u, ms = 9000) => fetch(u, { signal: AbortSignal.timeout(ms) });
   const now = () => (window.AE ? AE.now() : new Date());
   const hhmm = d => d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });
@@ -59,7 +66,7 @@
   }
   function style(night) {
     const N = night, z = (a, b) => ['interpolate', ['linear'], ['zoom'], ...a.flatMap((v, i) => [b[i], v])];
-    const C3 = THEME === 'c';
+    const C3 = HOLO;
     const P = C3 ? { land: '#04070c', land2: '#070c14', water: '#020509', wline: '#3fb8ff', green: '#06110f', wood: '#071612', road: '#3fb8ff', roadMajor: '#9fe0ff', rail: '#2f6f9a', label: '#bff0ff', halo: '#000000' }
       : N ? { land: '#1b2331', land2: '#222b3a', water: '#0b1626', wline: '#3d8fd1', green: '#1a2a2a', wood: '#162623', road: '#cfd9e8', roadMajor: '#eef4ff', rail: '#7d8ea3', label: '#e6f0ff', halo: '#0a0f17' }
                  : { land: '#e4e8ec', land2: '#d7dde3', water: '#9fbfd6', wline: '#ffffff', green: '#c9d9c4', wood: '#a9c3a6', road: '#ffffff', roadMajor: '#ffffff', rail: '#8c97a3', label: '#1d2633', halo: '#f2f5f8' };
@@ -86,7 +93,7 @@
         { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': z([N ? '#03070d' : '#0a2a4a', P.water], [0, 7]) } },
         { id: 'coast', type: 'line', source: 'osm', 'source-layer': 'water', maxzoom: 9, paint: { 'line-color': '#7fd2ff', 'line-blur': 2.5, 'line-width': z([1.6, .6], [0, 9]), 'line-opacity': z([.95, 0], [2, 9]) } },
         { id: 'river', type: 'line', source: 'osm', 'source-layer': 'waterway', minzoom: 8, paint: { 'line-color': P.water, 'line-width': z([.8, 6], [8, 16]) } },
-        { id: 'clouds', type: 'raster', source: 'clouds', maxzoom: 8, paint: { 'raster-opacity': z([THEME === 'a' ? .9 : .6, .35, 0], [0, 4, 7.5]), 'raster-brightness-min': .0, 'raster-contrast': .15 } },
+        { id: 'clouds', type: 'raster', source: 'clouds', maxzoom: 8, paint: { 'raster-opacity': z([.9, .45, 0], [0, 4, 7.5]), 'raster-brightness-min': .0, 'raster-contrast': .15 } },
         { id: 'nl', type: 'raster', source: 'nl', maxzoom: 9.5, paint: { 'raster-opacity': z([.95, N ? .7 : 0, 0], [0, 6, 9.5]), 'raster-saturation': -.2, 'raster-contrast': .2 } },
         { id: 'border', type: 'line', source: 'osm', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 2], paint: { 'line-color': '#9fdcff', 'line-opacity': z([.55, .25], [1, 8]), 'line-width': .7, 'line-dasharray': [3, 2] } },
         { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 9, filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': P.rail, 'line-width': z([.6, 2.2], [10, 17]), 'line-dasharray': [2, 1] } },
@@ -136,11 +143,10 @@
   const S0 = STARTS[new Date().getDate() % STARTS.length];
   let touched = false, orbitOn = false;
   map.once('load', () => {
-    if (!reduce) { let t0 = performance.now(); const spin = t => { if (touched || map.getZoom() > 3) return; map.setCenter([-20 + (t - t0) * (THEME === 'a' ? .0025 : .004), 30]); requestAnimationFrame(spin); }; requestAnimationFrame(spin); }
-    if (THEME === 'a') { place('Erde · Celestial'); return; }   // CELESTIAL bleibt im All, bis Sie zoomen oder einen Ort nennen
-    setTimeout(() => { if (touched) return;
+    if (!reduce) { let t0 = performance.now(); const spin = t => { if (touched || map.getZoom() > 3) return; map.setCenter([-20 + (t - t0) * .003, 30]); requestAnimationFrame(spin); }; requestAnimationFrame(spin); }
+    place('Erde'); setTimeout(() => { if (touched) return;
       map.flyTo({ center: S0.c, zoom: mobile ? 16.2 : 16.6, pitch: 62, bearing: S0.b, duration: reduce ? 0 : 9500, curve: 1.6, essential: true });
-      map.once('moveend', () => { if (!touched) startOrbit(); place(S0.n + ', Bern'); }); }, 1800);
+      map.once('moveend', () => { if (!touched) startOrbit(); place(S0.n + ', Bern'); }); }, 3500);
   });
   ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach(ev => map.on(ev, e => { if (e.originalEvent) { touched = true; orbitOn = false; } }));
   function startOrbit() { if (reduce) return; orbitOn = true; let last = performance.now(); const step = t => { if (!orbitOn) return; map.setBearing(map.getBearing() + (t - last) * .004); last = t; requestAnimationFrame(step); }; requestAnimationFrame(step); }
@@ -152,7 +158,8 @@
   const CAP = mobile ? { car: 260, ped: 220, bike: 30, bus: 10, tram: 8, train: 3, tree: 500 } : { car: 520, ped: 420, bike: 60, bus: 16, tram: 12, train: 4, tree: 1200 };
   const CAR_COL = [0xf4f4f2, 0xf4f4f2, 0x1c1d20, 0x22252b, 0x8f949a, 0xbfc4ca, 0x1f3352, 0x6b1e22, 0x3a4c3d, 0xd8d0c2];
   const life = { id: 'life', type: 'custom', renderingMode: '3d',
-    onAdd(m, gl) {
+    onAdd(m, gl) { try { this._add(m, gl); } catch (e) { DG.errs.unshift('3D-Leben: ' + e.message); this.M = null; } },
+    _add(m, gl) {
       this.cam = new TH.Camera(); this.scene = new TH.Scene();
       this.scene.add(new TH.AmbientLight(0xffffff, .55)); this.sun = new TH.DirectionalLight(0xffffff, .8); this.sun.position.set(.4, -.6, 1); this.scene.add(this.sun);
       const lam = c => new TH.MeshLambertMaterial({ color: c }), basic = c => new TH.MeshBasicMaterial({ color: c });
@@ -173,8 +180,9 @@
       this.renderer = new TH.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); this.renderer.autoClear = false;
       this.tmp = new TH.Object3D(); this.col = new TH.Color();
     },
-    render(gl, args) {
-      if (!L.ready || map.getZoom() < 13.2) return;
+    render(gl, args) { try { this._render(gl, args); } catch (e) { if (!this._err) DG.errs.unshift('3D-Leben render: ' + e.message); this._err = 1; } },
+    _render(gl, args) {
+      if (!this.M || !L.ready || map.getZoom() < 13.2) return;
       const mm = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
       const o = L.origin, s = L.scale;
       const m = new TH.Matrix4().fromArray(mm).multiply(new TH.Matrix4().makeTranslation(o.x, o.y, o.z)).multiply(new TH.Matrix4().makeScale(s, -s, s));
@@ -375,9 +383,10 @@
   $('#gCoreBtn').onclick = () => { const m = $('#mic'); m && m.click(); };
   const SUG = () => {
     const zm = map.getZoom(), n = night > 0, out = [];
+    if (HOLO) return ['Lebendige Welt', 'Regenradar', 'Erdbeben heute', 'Meine Orte'];
     if (zm < 6) out.push('Zeig mir Bern', 'Wolken und Wetter', 'Erdbeben heute', 'Erkunde die Schweiz');
     else if (zm < 13) out.push('Regenradar', 'Zeig mir Thun', 'Erkunde die Schweiz', 'Weltall');
-    else out.push(wx && (wx.rain || wx.snow) ? 'Wann hört es auf?' : 'Wetter hier', 'Ich fahre nach Hause', n ? 'Tag' : 'Nacht', 'Erkunden', 'Briefing', 'Finanzen');
+    else out.push(wx && (wx.rain || wx.snow) ? 'Wann hört es auf?' : 'Wetter hier', 'Analyse', 'Ich fahre nach Hause', n ? 'Tag' : 'Nacht', 'Erkunden', 'Briefing');
     return out.slice(0, 4);
   };
   function paintSug() { const el = $('#gSug'); const list = SUG(); el.innerHTML = list.map(t => `<button>${t}</button>`).join(''); }
@@ -473,6 +482,34 @@
       heart.scale.setScalar(1 + (m === 1 ? -.12 : 0) + e * .18); pts.rotation.y += .002 * sp;
       r.render(sc, cam); }
     requestAnimationFrame(loop);
+  })();
+
+  /* ================= Omega Reality: holografischer Analysemodus ================= */
+  function setHolo(on) { if (HOLO === on) return; HOLO = on; B.classList.toggle('g-c', on); map.setStyle(style(night > 0), { diff: false }); paintSug(); }
+  const prev2 = window.AE_LOCAL;
+  window.AE_LOCAL = async text => { const t = text.toLowerCase();
+    if (/analyse|holograf|omega/.test(t)) { setHolo(!/aus|beenden|normal/.test(t)); return HOLO ? 'Analysemodus. Die Welt zeigt jetzt Daten statt Fassaden.' : 'Zurück in der lebendigen Welt.'; }
+    if (/^(stadt|normal|lebendige welt)$/i.test(t)) { setHolo(false); return 'Lebendige Welt.'; }
+    if (/radar|wetter|erdbeben|ereignis|persönlich|verkehr/.test(t) && !/fahr/.test(t)) setHolo(true);
+    return prev2(text); };
+
+  /* ================= Diagnose-Anzeige ================= */
+  (function diag() {
+    const el = document.createElement('div'); el.id = 'gDiag'; root.appendChild(el);
+    try { const gl = map.getCanvas().getContext('webgl2') || map.getCanvas().getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      DG.gl = (gl instanceof WebGL2RenderingContext ? 'WebGL2' : 'WebGL1') + ' · ' + (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { DG.gl = 'WebGL? ' + e.message; }
+    map.on('error', e => { DG.tiles.err++; DG.tiles.last = ((e.sourceId || '') + ' ' + (e.error && (e.error.status || e.error.message) || '')).trim().slice(0, 80); });
+    map.on('sourcedata', e => { if (e.sourceId === 'osm' && e.tile) DG.tiles.ok++; });
+    let fr = 0, t0 = performance.now(); const cnt = t => { fr++; if (t - t0 > 1000) { DG.fps = fr; fr = 0; t0 = t; } requestAnimationFrame(cnt); }; requestAnimationFrame(cnt);
+    let bld = 0; setInterval(() => { try { bld = map.getZoom() >= 13 ? new Set(map.queryRenderedFeatures({ layers: ['bld'] }).map(f => f.id ?? JSON.stringify(f.geometry.coordinates[0][0]))).size : 0; } catch (e) { bld = -1; } }, 2000);
+    const dim = z => z < 3.5 ? 'SPACE' : z < 6 ? 'PLANET' : z < 11 ? 'REGION' : z < 15.5 ? 'CITY' : 'STREET';
+    setInterval(() => {
+      el.hidden = !diagOn(); if (el.hidden) return;
+      const z = map.getZoom(), c = map.getCenter(), mpp = 78271.5 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, z), h = mpp * (innerHeight / 2) / Math.tan(.3217);
+      el.innerHTML = `<b>BUILD ${BUILD}</b> · ${DG.gl}<br>Modus ${dim(z)}${HOLO ? ' · OMEGA' : ''} · Zoom ${z.toFixed(1)} · Neigung ${Math.round(map.getPitch())}° · Höhe ${h > 9999 ? Math.round(h / 1000) + ' km' : Math.round(h) + ' m'}<br>3D-Gebäude sichtbar ${bld} · OSM-Kacheln ok ${DG.tiles.ok} / Fehler ${DG.tiles.err}${DG.tiles.last ? ' (' + DG.tiles.last + ')' : ''}<br>Leben ${L.ready ? L.veh.filter(v => !v.parked).length + ' Fz · ' + L.peds.length + ' Ps' : 'nicht geladen (erst ab Zoom 13.5)'} · ${DG.fps} FPS · Wetter ${wx ? (wx.sim ? 'SIM' : 'LIVE') : 'OFFLINE'}${DG.errs.length ? '<br><i>' + DG.errs.map(x => x.replace(/</g, '')).join('<br>') + '</i>' : ''}`;
+    }, 1000);
+    el.onclick = () => { try { localStorage.setItem('g_diag', '0'); } catch (e) {} el.hidden = true; toast('Diagnose aus. „Diagnose“ sagen holt sie zurück.'); };
+    const prev3 = window.AE_LOCAL; window.AE_LOCAL = async t => /^diagnose/.test(t.toLowerCase()) ? (localStorage.setItem('g_diag', '1'), 'Diagnose an.') : prev3(t);
   })();
 
   /* Start */
