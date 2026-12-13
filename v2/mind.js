@@ -77,18 +77,18 @@
     void h; return P.sort((a, b) => b.sev - a.sev); }
 
   /* ================= DISCOVERY ================= */
-  async function discover(S, D) { const out = [], seen = LS.get('mind_seen', {}), day = iso(); const cache = LS.get('mind_disc', null); if (cache && cache.day === day) return cache.items;
+  async function discover(S, D) { const out = [], seen = LS.get('mind_seen', {}), day = iso(); const cache = LS.get('mind_disc', null); if (cache && cache.day === day && cache.items.length && Date.now() - (cache.at || 0) < 6 * 3600e3) return cache.items;
     const P = (window.DRIVE && DRIVE.places) || {}, spots = []; if (P.home) spots.push(['bei dir zuhause', P.home]);
     const nw = Object.entries(S.work)[0]; if (nw) { const f = U().workdays(D, 5).find(w => w.iso === nw[0]); const g = f && f.fil ? await U().geo(f.fil.a).catch(() => null) : null; if (g) spots.push([`nahe der Filiale ${nw[1].k}`, g]); }
     if (!spots.length) spots.push(['in Bern', { lat: 46.948, lon: 7.4474 }]);
-    for (const [where, p] of spots.slice(0, 2)) { try { const r = await J(`https://de.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${p.lat}|${p.lon}&gsradius=10000&gslimit=40&format=json&origin=*`, 9000);
+    for (const [where, p] of spots.slice(0, 2)) { try { const wu = `https://de.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${p.lat}|${p.lon}&gsradius=10000&gslimit=40&format=json&origin=*`; const r = await J(wu, 9000).catch(() => new Promise(res => setTimeout(res, 1200)).then(() => J(wu, 12000)));
         const cand = (r.query.geosearch || []).filter(x => !seen['w' + x.pageid] && !/^(Liste|Bahnhof|Haltestelle)/.test(x.title)); if (!cand.length) continue; const pick = cand[(+day.replace(/-/g, '') + where.length) % cand.length];
         const sm = await J('https://de.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(pick.title.replace(/ /g, '_')), 9000).catch(() => null);
         out.push({ id: 'w' + pick.pageid, kind: 'ort', title: pick.title, text: `${(pick.dist / 1000).toFixed(1)} km ${where}. ${sm && sm.extract ? sm.extract.split('. ').slice(0, 2).join('. ').slice(0, 260) + (sm.extract.length > 260 ? '…' : '') : ''}`, img: sm && sm.thumbnail ? sm.thumbnail.source : null, link: sm && sm.content_urls ? sm.content_urls.mobile.page : null, quelle: 'Wikipedia', lat: pick.lat, lon: pick.lon }); } catch (e) {} }
     if (D.mem) { const m = (D.mem.eintraege || []).filter(e => { const t = new Date(e.erstellt), n = new Date(); return t.getDate() === n.getDate() && t.getMonth() !== n.getMonth() || (t.getDate() === n.getDate() && t.getMonth() === n.getMonth() && t.getFullYear() < n.getFullYear()); })[0];
       if (m) out.push({ id: 'mem' + m.id + day, kind: 'erinnerung', title: `Heute vor ${Math.max(1, Math.round((Date.now() - new Date(m.erstellt)) / (30.4 * 864e5)))} Monat(en)`, text: `Du hast dir «${m.thema}» gemerkt: ${m.inhalt.slice(0, 140)}`, quelle: 'dein Gedächtnis' }); }
     const free = U().bestFreeDay(D); if (free && window.OXI && OXI.ausflug) { try { const a = await OXI.ausflug(); if (a && a.n) out.push({ id: 'aus' + free.iso + a.n, kind: 'moeglichkeit', title: `${free.txt.split(',')[0]}: ${a.n}`, text: `Am freien Tag ${a.sonne ?? free.w.sonne} h Sonne, bis ${Math.round(a.max ?? free.w.max)}°. Ausflugsziel nach Wetter ausgewählt.`, quelle: 'Open-Meteo, 8 Ziele', lat: a.lat, lon: a.lon }); } catch (e) {} }
-    LS.set('mind_disc', { day, items: out }); return out; }
+    if (out.length) LS.set('mind_disc', { day, at: Date.now(), items: out }); return out; }
 
   /* ================= Lagebild: alles zu einer Stimme verschmolzen ================= */
   let STATE = LS.get('mind_state', null), RUN = null;
