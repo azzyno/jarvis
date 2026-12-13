@@ -1,0 +1,42 @@
+name: JARVIS 2080 – Welt-Test mit echten Geodaten
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: 'Zu testende URL der Reality Engine (leer = Branch lokal)', required: false, default: '' }
+      only: { description: 'Nur Szenen mit diesem Namensteil (leer = alle)', required: false, default: '' }
+      map: { description: 'Kartentestszene ebenfalls prüfen (ja/nein)', required: false, default: 'nein' }
+  push:
+    branches: [omega-command]
+    paths: ['v2/**', '2080*.html', 'lib/**', 'tests/world/**', '.github/workflows/world-test.yml']
+permissions:
+  contents: write
+concurrency: { group: world-test, cancel-in-progress: true }
+jobs:
+  world:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
+      - name: Funktionen mit echten Daten (KI, Erinnerung, Wächter, Verbindungen, Stimme)
+        if: ${{ inputs.base != '' }}
+        continue-on-error: true
+        run: BASE_URL='${{ inputs.base }}' node tests/world/functions.mjs
+      - name: Garage (Showroom, Ansichten, Licht)
+        if: ${{ inputs.only == 'garage' }}
+        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && node tests/world/garage.mjs
+      - name: Reality Engine + alle Bereiche
+        if: ${{ inputs.only != 'none' && inputs.only != 'garage' }}
+        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
+      - name: Kartentestszene
+        if: ${{ inputs.map == 'ja' }}
+        run: ENGINES=chromium node tests/world/shots.mjs
+      - name: Ergebnisse in Branch world-test-results ablegen
+        if: always()
+        run: |
+          mkdir -p /tmp/res && cp -r world-test/* /tmp/res/ || true
+          cd /tmp/res && git init -q -b world-test-results && git add -A
+          git -c user.name=world-test -c user.email=world-test@users.noreply.github.com commit -qm "Welt-Test ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-test-results
