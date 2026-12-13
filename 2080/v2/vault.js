@@ -67,8 +67,8 @@
     const B = body();
     if (!window.PublicKeyCredential) { B.innerHTML = '<p>Dieser Browser kann keine Passkeys. Bitte Safari auf dem iPhone verwenden.</p>'; return; }
     B.innerHTML = eigner
-      ? `<p>Nur Sie haben Zugang – mit Face ID.</p><button class="vbtn" id="vpk">Mit Face ID anmelden</button>`
-      : `<p>Richten Sie jetzt Ihren persönlichen Zugang ein. Ab dann öffnet nur <b>Ihr Face ID</b> diesen Tresor – kein Passwort, nichts zu merken.</p><button class="vbtn" id="vpk">Face ID einrichten</button><p class="vs">Der Schlüssel liegt sicher in Ihrem iCloud-Schlüsselbund und funktioniert dadurch auch auf Ihrem Mac.</p>`;
+      ? `<p>Nur du hast Zugang – mit Face ID.</p><button class="vbtn" id="vpk">Mit Face ID anmelden</button>`
+      : `<p>Richte jetzt deinen persönlichen Zugang ein. Ab dann öffnet nur <b>deine Face ID</b> diesen Tresor – kein Passwort, nichts zu merken.</p><button class="vbtn" id="vpk">Face ID einrichten</button><p class="vs">Der Schlüssel liegt sicher in deinem iCloud-Schlüsselbund und funktioniert dadurch auch auf deinem Mac.</p>`;
     B.querySelector('#vpk').onclick = async () => {
       try { if (eigner) await passkeyLogin(); else await passkeyRegister(); msg(eigner ? 'Willkommen zurück, Boss.' : 'Eingerichtet. Willkommen, Boss.'); render(); }
       catch (e) { msg(e.name === 'NotAllowedError' ? 'Abgebrochen.' : (e.message || 'Fehlgeschlagen.')); }
@@ -137,7 +137,7 @@
       <div class="vrow"><button class="vbtn alt" id="vbm">Morgen-Briefing jetzt</button><button class="vbtn alt" id="vba">Abend-Briefing jetzt</button></div>
       <div class="vitem"><b>Mitteilungen aufs iPhone</b>
         ${pushState === 'homescreen' ? `<p class="vs">Apple erlaubt Mitteilungen nur, wenn JARVIS auf dem Home-Bildschirm liegt: unten in Safari auf <b>Teilen ⬆︎</b> → <b>Zum Home-Bildschirm</b> → <b>Hinzufügen</b>. Dann JARVIS dort öffnen, Tresor → Briefing → Mitteilungen aktivieren.</p>`
-        : pushState === 'granted' ? `<p class="vs">Aktiviert. Sie bekommen das Briefing morgens und abends als Mitteilung.</p><button class="vbtn alt" id="vpush">Erneut verbinden</button><button class="vbtn alt" id="vptest">Test-Mitteilung senden</button>`
+        : pushState === 'granted' ? `<p class="vs">Aktiviert. Du bekommst das Briefing morgens und abends als Mitteilung.</p><button class="vbtn alt" id="vpush">Erneut verbinden</button><button class="vbtn alt" id="vptest">Test-Mitteilung senden</button>`
         : pushState === 'denied' ? `<p class="vs">Mitteilungen sind abgelehnt. iPhone-Einstellungen → Mitteilungen → JARVIS → erlauben.</p>`
         : `<button class="vbtn" id="vpush">Mitteilungen aktivieren</button>`}</div>
       ${d.briefings.slice(1).map(b => `<details class="vadd"><summary>${b.art === 'abend' ? 'Abend' : 'Morgen'} · ${new Date(b.erstellt).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' })}</summary><p>${esc(b.text)}</p></details>`).join('')}`;
@@ -169,10 +169,10 @@
         <ol class="vs" style="padding-left:18px;line-height:1.6">
         <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → Name: <b>JARVIS</b></li>
         <li>Aktion <b>„Text diktieren“</b> (Sprache: Deutsch (Schweiz), Zuhören beenden: Nach Pause)</li>
-        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>${esc(OS + '?a=siri')}</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ Ihr Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
+        <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL <code>${esc(OS + '?a=siri')}</code> · Methode <b>POST</b> · Header <b>Authorization</b> = <b>Bearer </b>+ dein Schlüssel · Anfragetext <b>JSON</b>: Feld <b>text</b> = „Diktierter Text“</li>
         <li>Aktion <b>„Wörterbuchwert abrufen“</b>: Schlüssel <b>antwort</b></li>
         <li>Aktion <b>„Text sprechen“</b> (Wörterbuchwert) – Stimme z. B. Deutsch (Schweiz)</li>
-        <li>Fertig. Sagen Sie: <b>„Hey Siri, JARVIS“</b></li></ol>
+        <li>Fertig. Sag: <b>„Hey Siri, JARVIS“</b></li></ol>
         <button class="vbtn alt" id="vsrev">Siri-Zugang widerrufen</button>`;
       o.querySelector('#vsc').onclick = async () => { try { await navigator.clipboard.writeText(r.schluessel); msg('Kopiert.'); } catch (e) { msg('Bitte lange tippen und kopieren.'); } };
       o.querySelector('#vsrev').onclick = async () => { if (!confirm('Siri-Zugang widerrufen?')) return; await call('siri-revoke', {}); o.innerHTML = '<p class="vs">Widerrufen.</p>'; };
@@ -180,7 +180,7 @@
   }
   async function logView() {
     const d = await call('audit'); const B = body();
-    B.innerHTML = `<p class="vs">Die letzten 50 Zugriffe auf Ihren Tresor.</p>` + (d.eintraege.map(x => `<div class="vrow vlog"><span>${new Date(x.zeit).toLocaleString('de-CH')}</span><span>${esc(x.aktion)}</span><span class="vs">${esc(x.detail || '')}</span></div>`).join('') || '<p class="vs">Noch keine Einträge.</p>');
+    B.innerHTML = `<p class="vs">Die letzten 50 Zugriffe auf deinen Tresor.</p>` + (d.eintraege.map(x => `<div class="vrow vlog"><span>${new Date(x.zeit).toLocaleString('de-CH')}</span><span>${esc(x.aktion)}</span><span class="vs">${esc(x.detail || '')}</span></div>`).join('') || '<p class="vs">Noch keine Einträge.</p>');
   }
 
   /* ---------- Werkzeuge für die Stimme ---------- */

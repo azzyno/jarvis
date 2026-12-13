@@ -89,7 +89,7 @@
     HINTS = HINTS.filter(h => h.key !== key); HINTS.push({ key, titel, text, prio, quelle, aktion, at: new Date().toISOString(), seen: false }); saveHints();
     if (prio >= 2) notify(titel, text, key); paintBadge();
   }
-  function notify(titel, text, tagk) {   // Mitteilung nur, solange JARVIS offen ist und Sie es erlaubt haben (iOS-Grenze)
+  function notify(titel, text, tagk) {   // Mitteilung nur, solange JARVIS offen ist und du es erlaubt hast (iOS-Grenze)
     toast(titel + ': ' + text);
     try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration().then(reg => reg ? reg.showNotification('JARVIS · ' + titel, { body: text, tag: tagk }) : new Notification('JARVIS · ' + titel, { body: text, tag: tagk })) : new Notification('JARVIS · ' + titel, { body: text, tag: tagk }); } catch (e) {}
   }
@@ -114,10 +114,10 @@
       if (live && live.delay >= 8) hint('traffic-' + k, 'Stau auf dem Arbeitsweg', `Nach ${k}: ${live.delay} min Verzögerung (${live.quelle}). Losfahren spätestens ${zh(go, { hour: '2-digit', minute: '2-digit' })}.`, 2, live.quelle); });
     await job('Rechnungen', async () => { if (!window.VAULT || !VAULT.tok) return; const d = await VAULT.call('rec-list', null, '&modul=finanzen');
       for (const e of (d.eintraege || []).filter(x => x.typ === 'rechnung')) { const r = e.data || {}; const due = new Date(r.faellig); if (isNaN(due) || r.bezahlt) continue; const days = Math.round((due - now()) / 864e5);
-        if (days >= 0 && days <= 3) hint('bill-' + e.id, 'Rechnung fällig', `${r.name || 'Rechnung'} ${r.betrag ? '(' + r.betrag + ' CHF) ' : ''}fällig ${days === 0 ? 'heute' : 'in ' + days + ' Tag' + (days > 1 ? 'en' : '')}.`, 2, 'Ihre Finanzdaten'); } });
+        if (days >= 0 && days <= 3) hint('bill-' + e.id, 'Rechnung fällig', `${r.name || 'Rechnung'} ${r.betrag ? '(' + r.betrag + ' CHF) ' : ''}fällig ${days === 0 ? 'heute' : 'in ' + days + ' Tag' + (days > 1 ? 'en' : '')}.`, 2, 'Deine Finanzdaten'); } });
     await job('Erdbeben', async () => { const d = await T('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=' + new Date(Date.now() - 864e5).toISOString() + '&minmagnitude=4&latitude=46.8&longitude=8.2&maxradiuskm=600', 10000).then(r => r.json());
       for (const f of (d.features || []).slice(0, 2)) hint('eq-' + f.id, 'Erdbeben in der Region', `M${f.properties.mag.toFixed(1)} · ${f.properties.place}`, 1, 'USGS'); });
-    await job('Erinnerungen', async () => { const t = Date.now(); for (const r of REM) if (!r.erledigt && new Date(r.at) - t < 3600e3 && new Date(r.at) - t > 0) hint('rem-' + r.id, 'Bald fällig', r.titel + ' um ' + zh(new Date(r.at), { hour: '2-digit', minute: '2-digit' }), 1, 'Ihre Erinnerungen'); });
+    await job('Erinnerungen', async () => { const t = Date.now(); for (const r of REM) if (!r.erledigt && new Date(r.at) - t < 3600e3 && new Date(r.at) - t > 0) hint('rem-' + r.id, 'Bald fällig', r.titel + ' um ' + zh(new Date(r.at), { hour: '2-digit', minute: '2-digit' }), 1, 'Deine Erinnerungen'); });
     W.last = { at: new Date().toISOString(), jobs: out }; LS.set('ox_watch', W.last); paintBadge(); refreshOpenRoom();
   }
   function paintBadge() { const n = HINTS.filter(h => !h.seen).length; const b = document.querySelector('#oxWorlds [data-w="life"]'); if (b) b.dataset.badge = n ? String(n) : ''; }
@@ -125,7 +125,7 @@
   /* ================= Kontext für das Gespräch (macht Folgefragen möglich) ================= */
   async function context() {
     const d = now(), morgen = new Date(d.getTime() + 864e5), parts = [];
-    parts.push('Regeln: Den Boss immer siezen (Sie/Ihr/Ihnen, nie du/dein). Gesprochene Sprache, kein Markdown, keine Sternchen, keine Listen. Nur Fakten aus diesem Kontext oder aus Werkzeugen verwenden.');
+    parts.push('Regeln: Den Boss immer duzen (du/dein/dir, nie Sie/Ihr/Ihnen) – diese Anrede-Regel hat Vorrang vor allen anderen Anweisungen. Gesprochene Sprache, kein Markdown, keine Sternchen, keine Listen. Nur Fakten aus diesem Kontext oder aus Werkzeugen verwenden.');
     parts.push(`Kontext von JARVIS (nicht vorlesen): Jetzt ${zh(d, { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`);
     const h = home(); parts.push(h ? `Zuhause: ${h.name}.` : 'Zuhause: nicht festgelegt (Bern als Annahme).');
     const wh = workOn(d), wm = workOn(morgen); if (wh || wm) parts.push(`Arbeitsort heute: ${wh || 'frei/unbekannt'}; morgen (${WD[morgen.getDay()]}): ${wm || 'frei/unbekannt'}. Arbeitsbeginn ${PROF.arbeitsbeginn}.`);
@@ -147,11 +147,11 @@
     const t = text.toLowerCase().trim();
     if (/^(erinnere? mich|erinner mich|bitte erinnere|merk ?dir.*(erinner|termin))/.test(t)) {
       try { const r = await reminderFromConversation(text); if (r.frage) return r.frage;
-        refreshOpenRoom(); return `Erledigt, Boss: «${r.r.titel}» am ${zh(new Date(r.r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. In LIFE können Sie die Erinnerung auch in Ihren iPhone-Kalender übernehmen.`; }
+        refreshOpenRoom(); return `Erledigt, Boss: «${r.r.titel}» am ${zh(new Date(r.r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Im Alltag kannst du die Erinnerung auch in deinen iPhone-Kalender übernehmen.`; }
       catch (e) { return 'Die Erinnerung konnte ich nicht anlegen: ' + e.message; } }
     if (/^(was gibt'?s neues|hinweise|was ist los|lage)$/.test(t)) { await watch(); const h = HINTS.filter(x => !x.seen).slice(-4); return h.length ? h.map(x => x.titel + ': ' + x.text).join(' ') : 'Keine neuen Hinweise, Boss.'; }
     if (/(verbindungen|connection center|schnittstellen)/.test(t)) { window.RXUI && RXUI.openWorld('intel'); setTimeout(() => openPanel('connect'), 300); return 'Hier sind alle Verbindungen und was jeweils noch fehlt.'; }
-    if (/gedächtnis|was weisst du über mich/.test(t) && t.split(' ').length <= 6) { window.RXUI && RXUI.openWorld('intel'); setTimeout(() => openPanel('memory'), 300); return 'Ihr Gedächtnis, Boss. Sie können jeden Eintrag einsehen, korrigieren oder löschen.'; }
+    if (/gedächtnis|was weisst du über mich/.test(t) && t.split(' ').length <= 6) { window.RXUI && RXUI.openWorld('intel'); setTimeout(() => openPanel('memory'), 300); return 'Dein Gedächtnis, Boss. Du kannst jeden Eintrag einsehen, korrigieren oder löschen.'; }
     return prev ? prev(text) : null;
   };
   // Zustimmung respektieren: ohne Zustimmung speichert die KI nichts dauerhaft
@@ -167,8 +167,8 @@
     ['nexora', 'NEXORA', 'Webdesign-Agentur', 'Neue Kundenanfragen an nexora.swiss@gmail.com erkennt der Guardian, sobald Gmail verbunden ist', 'panel:setup'],
     ['hevra', 'HEVRA', 'App (Expo/Supabase)', 'Fehlgeschlagene Tests meldet der Engineer-Agent, sobald GitHub verbunden ist', 'panel:setup'],
     ['azzyno', 'AZZYNO', 'Musik', 'YouTube-Statistik über Schritt 3; Spotify for Artists bietet keine Schnittstelle → CSV-Export importieren', 'hub:onlyhair'],
-    ['onlyhair', 'Onlyhair', '4 Filialen', 'Ihre Daten in JARVIS (Face ID); Salonkee nur per Export', 'hub:onlyhair'],
-    ['spotify', 'Spotify', 'Musik', 'Vorbereitet: eigene App im Spotify-Developer-Dashboard (kostenlos). Der Server-Teil braucht noch Ihre Freigabe für die Veröffentlichung', null],
+    ['onlyhair', 'Onlyhair', '4 Filialen', 'Deine Daten in JARVIS (Face ID); Salonkee nur per Export', 'hub:onlyhair'],
+    ['spotify', 'Spotify', 'Musik', 'Vorbereitet: eigene App im Spotify-Developer-Dashboard (kostenlos). Der Server-Teil braucht noch deine Freigabe für die Veröffentlichung', null],
     ['youtube', 'YouTube', 'Kanal-Statistik', 'Einrichtungszentrum Schritt 3 (YouTube, nur lesen)', 'panel:setup'],
     ['audi', 'Audi connect', 'Fahrzeug', 'Keine offizielle API für Privatpersonen – bewusst keine inoffiziellen Zugänge', 'hub:fahrzeuge'],
     ['fin', 'Finanzdienste', 'Kurse & Depot', 'Kurse live (verzögert). Depot: Saxo-OAuth in der klassischen Ansicht; Handel nur Simulation', 'classic'],
@@ -189,7 +189,7 @@
     try { const r = await T('https://api.github.com/users/azzyno/repos?per_page=30', 9000); const d = await r.json(); set('github', 'LIVE', Array.isArray(d) ? d.length + ' öffentliche Repositories sichtbar · privat: Token nötig' : 'Antwort unklar'); } catch (e) { set('github', 'OFFLINE', e.message); }
     set('nexora', st.gmail.s === 'LIVE' ? 'LIVE' : 'NICHT EINGERICHTET', 'Statische Website (index.html) im privaten Repository; Formular erzeugt E-Mail-Entwurf');
     set('hevra', 'NICHT EINGERICHTET', 'Expo SDK 58 · Supabase · CI-Workflow vorhanden');
-    set('azzyno', 'NICHT EINGERICHTET', ''); set('onlyhair', window.VAULT && VAULT.tok ? 'LIVE' : 'ANMELDUNG', 'Ihre eingetragenen Daten');
+    set('azzyno', 'NICHT EINGERICHTET', ''); set('onlyhair', window.VAULT && VAULT.tok ? 'LIVE' : 'ANMELDUNG', 'Deine eingetragenen Daten');
     for (let k = 0; k < 2 && (!st.fin || st.fin.s !== 'VERZÖGERT'); k++) { try { const r = await T(API + 'quotes?s=^SSMI', 15000); set('fin', r.ok ? 'VERZÖGERT' : 'OFFLINE', r.ok ? 'Yahoo Finance' : 'HTTP ' + r.status); } catch (e) { set('fin', 'OFFLINE', e.message); } }
     try { const r = await T('https://api.open-meteo.com/v1/forecast?latitude=46.95&longitude=7.45&current=temperature_2m', 8000); set('wx', r.ok ? 'LIVE' : 'OFFLINE', 'Open-Meteo'); } catch (e) { set('wx', 'OFFLINE', e.message); }
     set('traffic', tt ? (tt.status === 'verbunden' ? 'LIVE' : 'TEILWEISE') : 'TEILWEISE', tt && tt.status === 'verbunden' ? 'TomTom aktiv' : 'Strecken live, Stau-Daten fehlen (TomTom-Schlüssel)');
@@ -224,12 +224,12 @@
       const P = (window.DRIVE && DRIVE.places) || {}; const wd = [1, 2, 3, 4, 5, 6, 0];
       let srv = ''; if (window.VAULT && VAULT.tok) { try { const d = await VAULT.call('list'); srv = `<h3>Server-Gedächtnis (verschlüsselt) · ${d.anzahl ?? d.eintraege.length} Einträge</h3><div class="ox-mem">${d.eintraege.slice(0, 40).map(m => `<div class="ox-mi"><span>${esc(m.kategorie)} · ${esc(m.quelle)}</span><b>${esc(m.thema)}</b><p contenteditable="true" data-memedit="${esc(m.id)}" data-kat="${esc(m.kategorie)}" data-thema="${esc(m.thema)}">${esc(m.inhalt)}</p><div><button class="ox-mini" data-memsave="${esc(m.id)}">Korrektur speichern</button><button class="ox-mini" data-memdel="${esc(m.id)}">Löschen</button></div></div>`).join('')}</div>`; } catch (e) { srv = `<p>${tag('OFFLINE')} ${esc(e.message)}</p>`; } }
       else srv = `<p>Das dauerhafte Server-Gedächtnis ist mit Face ID geschützt. <button class="ox-btn" data-act2="login">Mit Face ID anmelden</button></p>`;
-      return `<label class="ox-consent"><input type="checkbox" data-consent ${PROF.consent ? 'checked' : ''}> <span><b>JARVIS darf sich dauerhaft erinnern.</b> Ohne Haken speichert die KI nichts; Ihr Profil bleibt dann nur auf diesem Gerät und wird nicht ins Gespräch gegeben.</span></label>
+      return `<label class="ox-consent"><input type="checkbox" data-consent ${PROF.consent ? 'checked' : ''}> <span><b>JARVIS darf sich dauerhaft erinnern.</b> Ohne Haken speichert die KI nichts; dein Profil bleibt dann nur auf diesem Gerät und wird nicht ins Gespräch gegeben.</span></label>
         <form data-form="profile" class="ox-prof">
           <h3>Arbeitsplan (für Arbeitsweg und Abfahrtszeit)</h3>
           <div class="ox-plan">${wd.map(i => `<label><span>${WD[i].slice(0, 2)}</span><select name="d${i}"><option value="">–</option>${FIL().map(f => `<option ${PROF.plan[i] === f.k ? 'selected' : ''}>${esc(f.k)}</option>`).join('')}</select></label>`).join('')}</div>
           <div class="ox-row"><label>Arbeitsbeginn <input name="arbeitsbeginn" type="time" value="${esc(PROF.arbeitsbeginn)}"></label><label>Puffer (min) <input name="puffer" type="number" min="0" max="60" value="${PROF.puffer}"></label></div>
-          <p class="ox-dim">Zuhause: ${P.home ? esc(P.home.name) : 'nicht festgelegt – sagen Sie «Meine Adresse ist …»'} (nur auf diesem Gerät)</p>
+          <p class="ox-dim">Zuhause: ${P.home ? esc(P.home.name) : 'nicht festgelegt – sag «Meine Adresse ist …»'} (nur auf diesem Gerät)</p>
           ${[['projekte', 'Projekte', 'NEXORA (Webdesign-Agentur), HEVRA (App), AZZYNO (Musik), Onlyhair …'], ['interessen', 'Interessen', 'z. B. Autos, Kurdistan, Musik, Börse'], ['gewohnheiten', 'Gewohnheiten', 'z. B. Training Di/Do 19 Uhr'], ['ziele', 'Ziele', 'z. B. 5. Filiale bis 2028']].map(([k, n, ph]) => `<label class="ox-field"><span>${n}</span><textarea name="${k}" rows="2" placeholder="${ph}">${esc(PROF[k])}</textarea></label>`).join('')}
           <div class="ox-row"><button class="ox-btn">Profil speichern</button>${window.VAULT && VAULT.tok ? '<button type="button" class="ox-btn" data-act2="sync">Auch im Server-Gedächtnis sichern</button>' : ''}<button type="button" class="ox-btn" data-act2="wipe">Profil auf diesem Gerät löschen</button></div>
         </form>${srv}`; } },
@@ -243,12 +243,12 @@
     rem: { head: ['Erinnerungen', 'LIFE'], body: async () => {
       const open = REM.filter(r => !r.erledigt).sort((a, b) => new Date(a.at) - new Date(b.at));
       return `<form data-form="rem" class="ox-inline"><input name="txt" placeholder="z. B. «Reifenwechsel Audi morgen 17 Uhr» – die KI erkennt die Zeit"><button>Anlegen</button></form>
-        ${open.length ? open.map(r => `<div class="ox-hint"><b>${esc(r.titel)}</b><p>${zh(new Date(r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.notiz ? ' · ' + esc(r.notiz) : ''}</p><div><button class="ox-mini" data-ics="${r.id}">In iPhone-Kalender</button><button class="ox-mini" data-remdone="${r.id}">Erledigt</button><button class="ox-mini" data-remdel="${r.id}">Löschen</button></div></div>`).join('') : '<p class="ox-dim">Keine offenen Erinnerungen. Sagen Sie z. B. «Erinnere mich daran» nach einer Antwort von JARVIS.</p>'}`; } },
+        ${open.length ? open.map(r => `<div class="ox-hint"><b>${esc(r.titel)}</b><p>${zh(new Date(r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.notiz ? ' · ' + esc(r.notiz) : ''}</p><div><button class="ox-mini" data-ics="${r.id}">In iPhone-Kalender</button><button class="ox-mini" data-remdone="${r.id}">Erledigt</button><button class="ox-mini" data-remdel="${r.id}">Löschen</button></div></div>`).join('') : '<p class="ox-dim">Keine offenen Erinnerungen. Sag z. B. «Erinnere mich daran» nach einer Antwort von JARVIS.</p>'}`; } },
     connect: { head: ['Universal Connection Center', 'INTELLIGENCE · VERBINDUNGEN'], body: async () => { const st = await checkServices();
-      return `<p class="ox-dim">Jeder Status ist eine echte Prüfung von eben. Wo «Ihre Freigabe» steht, braucht es eine persönliche Autorisierung – alles andere ist vorbereitet. Keine Kosten ohne Ihre Zustimmung.</p>
+      return `<p class="ox-dim">Jeder Status ist eine echte Prüfung von eben. Wo «deine Freigabe» steht, braucht es eine persönliche Autorisierung – alles andere ist vorbereitet. Keine Kosten ohne deine Zustimmung.</p>
         <div class="ox-svc">${SERVICES.map(([k, n, b, need, act]) => { const s = st[k] || { s: '–', d: '' }; return `<div class="ox-si"><div><b>${esc(n)}</b><small>${esc(b)}</small></div>${tag(s.s)}<p>${esc(s.d || '')}</p><p class="ox-dim">${esc(need)}</p>${act ? `<button class="ox-mini" data-act3="${act}">Öffnen</button>` : ''}</div>`; }).join('')}</div>`; } },
     voice: { head: ['Stimme', 'INTELLIGENCE'], body: async () => { const cur = LS.get('jv_voice', 'Charon');
-      return `<p>Tiefe, ruhige Stimmen von Google (Gemini-TTS, kostenlose Stufe über Ihren bestehenden Schlüssel). Standard: Charon.</p><div class="ox-avsel">${[['Charon', 'tief, ruhig, souverän'], ['Orus', 'fest, klar'], ['Iapetus', 'warm, gelassen'], ['Algenib', 'rau, tief'], ['Fenrir', 'energisch'], ['Alnilam', 'bestimmt']].map(([v, d]) => `<button data-voice="${v}" class="${cur === v ? 'on' : ''}"><b>${v}</b><small>${d}</small></button>`).join('')}</div><p class="ox-dim">Antippen = auswählen und Probe hören.</p>`; } },
+      return `<p>Tiefe, ruhige Stimmen von Google (Gemini-TTS, kostenlose Stufe über deinen bestehenden Schlüssel). Standard: Charon.</p><div class="ox-avsel">${[['Charon', 'tief, ruhig, souverän'], ['Orus', 'fest, klar'], ['Iapetus', 'warm, gelassen'], ['Algenib', 'rau, tief'], ['Fenrir', 'energisch'], ['Alnilam', 'bestimmt']].map(([v, d]) => `<button data-voice="${v}" class="${cur === v ? 'on' : ''}"><b>${v}</b><small>${d}</small></button>`).join('')}</div><p class="ox-dim">Antippen = auswählen und Probe hören.</p>`; } },
   };
   /* ================= FULL AUTONOMY: Einrichtungszentrum, Control Room, Verbrauch ================= */
   const authed = () => !!(window.VAULT && VAULT.tok);
@@ -257,12 +257,12 @@
   const copy = (v, label) => `<div class="ox-copy"><code>${esc(v)}</code><button class="ox-mini" data-copy="${esc(v)}">${esc(label || 'Kopieren')}</button></div>`;
   PANELS.setup = { head: ['Einrichtungszentrum', 'JARVIS · FREIGABEN'], body: async () => {
     if (!authed()) return loginBox('Das Einrichtungszentrum');
-    let st; try { st = await VAULT.call('setup-status'); } catch (e) { if (/unbekannte Aktion/.test(e.message)) return `<p>${tag('NICHT EINGERICHTET')} Der Server-Teil des Einrichtungszentrums ist in der isolierten Testumgebung geprüft, aber noch nicht produktiv veröffentlicht. Er wird erst nach Ihrer Freigabe aktiviert.</p>`; throw e; }
+    let st; try { st = await VAULT.call('setup-status'); } catch (e) { if (/unbekannte Aktion/.test(e.message)) return `<p>${tag('NICHT EINGERICHTET')} Der Server-Teil des Einrichtungszentrums ist in der isolierten Testumgebung geprüft, aber noch nicht produktiv veröffentlicht. Er wird erst nach deiner Freigabe aktiviert.</p>`; throw e; }
     const P = (window.DRIVE && DRIVE.places) || {}; const planOk = Object.keys(PROF.plan || {}).length > 0;
     const pushState = 'Notification' in window ? ({ default: 'noch nicht gefragt', granted: 'erlaubt', denied: 'abgelehnt – in den iPhone-Einstellungen freigeben' })[Notification.permission] : 'nicht verfügbar';
     const steps = [['Hintergrund-Takt', st.takt.ok], ['Push', st.push.ok], ['Google', st.gmail.ok && st.kalender.ok], ['GitHub', st.github.ok], ['TomTom', st.tomtom.ok], ['Arbeitsplan', st.arbeitsplan.ok && st.arbeitsplan.zuhause]], done = steps.filter(x => x[1]).length, nxt = steps.find(x => !x[1]);
     const prog = `<div class="ox-prog"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(done / steps.length * 119.4).toFixed(1)} 200" transform="rotate(-90 22 22)"/></svg><div><b>${done} von ${steps.length} eingerichtet</b><small>${nxt ? 'Nächster Schritt: ' + esc(nxt[0]) : 'Alles verbunden. JARVIS arbeitet vollständig.'}</small></div></div>`;
-    return prog + `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
+    return prog + `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch deine persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
       ${row(st.takt.ok, '1 · Hintergrund-Takt', st.takt.ok ? 'läuft · letzter Takt ' + zh(new Date(st.takt.letzter), { hour: '2-digit', minute: '2-digit' }) : st.takt.hinweis,
         `<div class="ox-row"><button class="ox-btn" data-act2="tickkey">Schlüssel erzeugen</button><a class="ox-btn" target="_blank" rel="noopener" href="https://github.com/azzyno/jarvis/settings/secrets/actions/new">In GitHub eintragen ↗</a></div><div id="oxTick"></div><p class="ox-dim">Name des Secrets: <b>JARVIS_TICK</b>. Danach arbeitet JARVIS alle 15 Minuten, auch wenn die App geschlossen ist (GitHub führt Zeitpläne nicht immer pünktlich aus).</p>`)}
       ${row(st.push.ok, '2 · Push-Mitteilungen', st.push.ok ? st.push.geraete + ' Gerät(e) verbunden' : 'iPhone: JARVIS zuerst über «Teilen → Zum Home-Bildschirm» installieren, dann hier aktivieren · dieses Gerät: ' + pushState,
@@ -271,7 +271,7 @@
         (st.googleClient.ok ? '' : `<ol class="ox-ol"><li><a target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Google-Cloud-Projekt anlegen ↗</a> (kostenlos)</li>
           <li>APIs aktivieren: <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Kalender</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Drive</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube</a></li>
           <li><a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">OAuth-Client «Webanwendung» erstellen ↗</a> mit dieser Weiterleitungs-URI:${copy(st.googleClient.redirect)}</li>
-          <li>Unter «Zielgruppe» Ihre Google-Adresse als Testnutzer eintragen und die App auf «In Produktion» stellen (sonst verfällt der Zugang nach 7 Tagen).</li></ol>
+          <li>Unter «Zielgruppe» deine Google-Adresse als Testnutzer eintragen und die App auf «In Produktion» stellen (sonst verfällt der Zugang nach 7 Tagen).</li></ol>
           <form class="ox-inline ox-col" data-form="gclient"><input name="id" placeholder="Client-ID (…apps.googleusercontent.com)" autocomplete="off"><input name="secret" placeholder="Clientschlüssel" autocomplete="off" type="password"><button>Sicher speichern</button></form>`)
         + `<div class="ox-chk">${[['mail', 'Gmail (nur Kopfzeilen)', st.gmail.ok], ['kalender', 'Kalender (lesen)', st.kalender.ok], ['drive', 'Drive (Dateiliste)', st.drive.ok], ['youtube', 'YouTube (Statistik)', st.youtube.ok]].map(([k, n, ok]) => `<label><input type="checkbox" data-gs="${k}" ${ok || k === 'mail' || k === 'kalender' ? 'checked' : ''}> ${esc(n)} ${ok ? tag('LIVE') : ''}</label>`).join('')}</div>
         <button class="ox-btn" data-act2="google" ${st.googleClient.ok ? '' : 'disabled'}>Mit Google verbinden</button>`)}
@@ -283,7 +283,7 @@
         `<button class="ox-btn" data-act2="plan" ${planOk && P.home ? '' : 'disabled'}>Übernehmen</button>${planOk && P.home ? '' : '<p class="ox-dim">Zuerst im Gedächtnis den Arbeitsplan setzen und «Meine Adresse ist …» sagen.</p>'}`)}
       ${row(st.nexora.ok, 'NEXORA', st.nexora.hinweis, '')}${row(st.hevra.ok, 'HEVRA', st.hevra.hinweis, '')}
       ${row(st.youtube.ok, 'AZZYNO', st.youtube.ok ? 'YouTube-Statistik verbunden' : 'über YouTube (Schritt 3) · Spotify for Artists nur per CSV-Import', '')}
-      ${row(true, 'Onlyhair', 'Ihre Daten in der Business Intelligence (Face ID)', '<button class="ox-mini" data-act3="hub:onlyhair">Öffnen</button>')}`; } };
+      ${row(true, 'Onlyhair', 'Deine Daten in der Business Intelligence (Face ID)', '<button class="ox-mini" data-act3="hub:onlyhair">Öffnen</button>')}`; } };
   const AGENTS = [['Guardian', 'Termine, Verpflichtungen, Warnungen'], ['Mobility', 'Verkehr, Wetter, Arbeitsweg, Abfahrt'], ['Finance', 'Rechnungen, Ausgaben, Verpflichtungen'], ['Business', 'Onlyhair, NEXORA, HEVRA'], ['Studio', 'AZZYNO, Veröffentlichungen'], ['World', 'Weltlage, Kurdistan, Technologie'], ['Engineer', 'GitHub-Tests, Fehler']];
   PANELS.control = { head: ['Control Room', 'WAS JARVIS WIRKLICH TUT'], body: async () => {
     const local = (W.last.jobs || []).map(j => ({ zeit: W.last.at, agent: { 'Wetter morgen': 'Mobility', 'Arbeitsweg': 'Mobility', 'Rechnungen': 'Finance', 'Erdbeben': 'World', 'Erinnerungen': 'Guardian' }[j[0]] || 'Guardian', aktion: j[0] + ' (dieses Gerät)', ergebnis: j[1] === 'ok' ? 'ok' : 'fehler', detail: j[1] === 'ok' ? '' : j[1] }));
@@ -295,7 +295,7 @@
     return `<div class="ox-row">${tag(hb != null && hb < 90 ? 'LIVE' : 'OFFLINE')} <span>Hintergrund-Takt: ${hb == null ? (authed() ? 'nie gelaufen' : 'Anmeldung nötig') : 'vor ' + Math.round(hb) + ' min'}</span>${srv && srv.notaus ? tag('NOT-AUS') : ''}</div>
       ${authed() ? '' : loginBox('Das Server-Protokoll')}
       <h3>Agenten</h3><div class="ox-agents">${ag}</div>
-      <h3>Freigaben, die Ihre Entscheidung brauchen</h3>${srv && srv.freigaben && srv.freigaben.length ? srv.freigaben.map(f => `<div class="ox-hint p2"><b>${esc(f.titel)}</b><p>${esc(f.agent)}</p><button class="ox-mini" data-act3="mc">In Mission Control entscheiden</button></div>`).join('') : '<p class="ox-dim">Keine offenen Freigaben.</p>'}
+      <h3>Freigaben, die deine Entscheidung brauchen</h3>${srv && srv.freigaben && srv.freigaben.length ? srv.freigaben.map(f => `<div class="ox-hint p2"><b>${esc(f.titel)}</b><p>${esc(f.agent)}</p><button class="ox-mini" data-act3="mc">In Mission Control entscheiden</button></div>`).join('') : '<p class="ox-dim">Keine offenen Freigaben.</p>'}
       <h3>Protokoll (nur tatsächlich ausgeführte Prüfungen)</h3>${log.length ? log.slice(0, 40).map(x => `<div class="ox-log ${x.ergebnis}"><span>${zh(new Date(x.zeit), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span><b>${esc(x.agent)}</b><p>${esc(x.aktion)}${x.detail ? ' – ' + esc(x.detail) : ''}</p><i>${esc(x.ergebnis)}</i></div>`).join('') : '<p class="ox-dim">Noch keine Prüfungen.</p>'}
       ${srv && srv.briefings ? `<h3>Briefings</h3>${srv.briefings.map(b => `<p>${esc(b.art)} · ${esc(String(b.datum).slice(0, 10))} · erstellt ${zh(new Date(b.erstellt), { hour: '2-digit', minute: '2-digit' })}</p>`).join('') || '<p class="ox-dim">Noch keines.</p>'}` : ''}
       <p class="ox-dim">Studio und World haben noch keine eigenen Server-Prüfungen; sie erscheinen hier erst, wenn sie tatsächlich etwas getan haben.</p>`; } };
@@ -310,7 +310,7 @@
       <div class="ox-quota"><div><b>Gemini (KI und Stimme)</b><span>Gratis-Stufe mit Tageslimit</span></div><small>Bei Erreichen antwortet die Reserve (Groq) – keine Kosten.</small></div>
       <div class="ox-quota"><div><b>Vercel Hobby, GitHub Actions, Open-Meteo, OSRM, swisstopo, OpenStreetMap</b><span>kostenlos</span></div><small>Vercel Hobby und Cesium Community sind nur für private, nicht-kommerzielle Nutzung gedacht.</small></div>
       <label class="ox-consent"><input type="checkbox" data-biz ${biz ? 'checked' : ''}> <span><b>Geschäftlicher Modus</b> – für Onlyhair-, NEXORA- oder Kundenzwecke: 3D-Welt aus swisstopo (offene Behördendaten, kommerziell nutzbar mit Quellenangabe) statt Google 3D. Wirkt beim nächsten Start.</span></label>
-      <p class="ox-dim">Es entstehen keine Kosten ohne Ihre ausdrückliche Zustimmung. Kostenpflichtige Pläne (z. B. Cesium Commercial, ab ca. 149 USD/Monat) werden nur auf Ihren Wunsch angefragt.</p>`; } };
+      <p class="ox-dim">Es entstehen keine Kosten ohne deine ausdrückliche Zustimmung. Kostenpflichtige Pläne (z. B. Cesium Commercial, ab ca. 149 USD/Monat) werden nur auf deinen Wunsch angefragt.</p>`; } };
   async function onPanelClick(e) {
     const t = e.target;
     if (t.closest('[data-pclose]')) return closePanel();
@@ -358,12 +358,12 @@
   async function nowCard() {
     const ph = phase(), d = now(), h = home() || { name: 'Bern', lat: 46.948, lon: 7.4474 }; let fc = null; try { fc = await forecast(h.lat, h.lon); } catch (e) {}
     const td = fc && dayOf(fc, 0), tm = fc && dayOf(fc, 1), c = W.commute, unseen = HINTS.filter(x => !x.seen).length, nextRem = REM.filter(r => !r.erledigt && new Date(r.at) > d).sort((a, b) => new Date(a.at) - new Date(b.at))[0];
-    const t = { morgen: 'Guten Morgen, Boss.', arbeit: 'Konzentriert arbeiten.', fahrt: 'Gute Fahrt.', abend: 'Guten Abend, Boss.', freizeit: 'Zeit für Sie.' }[ph];
+    const t = { morgen: 'Guten Morgen, Boss.', arbeit: 'Konzentriert arbeiten.', fahrt: 'Gute Fahrt.', abend: 'Guten Abend, Boss.', freizeit: 'Zeit für dich.' }[ph];
     const lines = [];
     if (ph === 'morgen' || ph === 'arbeit') { if (td) lines.push(`Heute ${td.wetter}, ${td.min}–${td.max}°${td.regen > .3 ? ', ' + td.regen + ' mm Regen' : ''}${td.schnee > 0 ? ', ' + td.schnee + ' cm Schnee' : ''}.`); if (c) lines.push(`${c.tag}: ${c.k} · ${c.min} min Fahrt · losfahren ${zh(c.losfahren, { hour: '2-digit', minute: '2-digit' })}${c.delay != null ? ' (Verkehr ' + c.delay + ' min)' : ' (ohne Live-Stau)'}.`); else if (!workOn(d)) lines.push('Arbeitsort heute unbekannt – im Gedächtnis den Arbeitsplan setzen.'); }
-    if (ph === 'abend') { if (tm) lines.push(`Morgen ${tm.wetter}, ${tm.min}–${tm.max}°${tm.schnee > 0 ? ', ' + tm.schnee + ' cm Schnee' : ''}.`); const wm = workOn(new Date(d.getTime() + 864e5)); lines.push(wm ? `Morgen arbeiten Sie in ${wm}.` : 'Morgen ist laut Plan frei.'); }
+    if (ph === 'abend') { if (tm) lines.push(`Morgen ${tm.wetter}, ${tm.min}–${tm.max}°${tm.schnee > 0 ? ', ' + tm.schnee + ' cm Schnee' : ''}.`); const wm = workOn(new Date(d.getTime() + 864e5)); lines.push(wm ? `Morgen arbeitest du in ${wm}.` : 'Morgen ist laut Plan frei.'); }
     if (ph === 'freizeit') { try { const a = await ausflug(); lines.push(a.top.sonne >= 1 && a.top.regen < 2 ? `Ausflug ${a.tag}: ${a.top.n} – ${a.top.sonne} h Sonne, ${a.top.max}°.` : `Kein gutes Ausflugswetter ${a.tag} (bestes Ziel ${a.top.n}: ${a.top.w}, ${a.top.sonne} h Sonne). Vielleicht ein Abend mit Musik oder ein Projekt?`); } catch (e) {} }
-    if (ph === 'fahrt') lines.push('Sagen Sie «Ich fahre nach …» – Route, Verkehr und Ankunft.');
+    if (ph === 'fahrt') lines.push('Sag «Ich fahre nach …» – Route, Verkehr und Ankunft.');
     if (nextRem) lines.push(`Nächste Erinnerung: ${nextRem.titel} (${zh(new Date(nextRem.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}).`);
     if (unseen) lines.push(`${unseen} neue Hinweise.`);
     const acts = { morgen: [['brief', 'Briefing sprechen'], ['p:hints', 'Hinweise']], arbeit: [['hub:onlyhair', 'Onlyhair'], ['p:rem', 'Erinnerungen']], fahrt: [['say:Ich fahre zur Arbeit', 'Zur Arbeit'], ['live:traffic', 'Verkehr']], abend: [['say:Wie sieht mein Tag morgen aus?', 'Mein Tag morgen'], ['p:hints', 'Hinweise']], freizeit: [['ausflug', 'Ausflug zeigen'], ['say:Erzähl mir etwas Interessantes über Bern', 'Überrasch mich']] }[ph];
