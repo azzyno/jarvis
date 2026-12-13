@@ -108,7 +108,7 @@
       const f = FIL().find(x => x.k === k); const z = f && await geo(f.a); if (!z) return; const d = await drive(home(), z); const live = await srvTraffic(f.a, home());
       const base = LS.get('ox_base_' + k, null); if (!base) LS.set('ox_base_' + k, d.min);
       const delay = live ? live.delay : base ? d.min - base : 0;
-      const start = PROF.arbeitsbeginn.split(':').map(Number), go = new Date(t); go.setHours(start[0], start[1] - d.min - (delay > 0 ? delay : 0) - PROF.puffer, 0, 0);
+      const day = t.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }), go = new Date(zurichToDate(day + 'T' + PROF.arbeitsbeginn).getTime() - (d.min + (delay > 0 ? delay : 0) + PROF.puffer) * 60e3);   // immer Zürcher Zeit, egal welche Zeitzone das Gerät hat
       W.commute = { k, min: d.min, km: d.km, delay: live ? live.delay : null, quelle: live ? live.quelle : d.quelle, losfahren: go, tag: WD[t.getDay()] };
       if (live && live.delay >= 8) hint('traffic-' + k, 'Stau auf dem Arbeitsweg', `Nach ${k}: ${live.delay} min Verzögerung (${live.quelle}). Losfahren spätestens ${zh(go, { hour: '2-digit', minute: '2-digit' })}.`, 2, live.quelle); });
     await job('Rechnungen', async () => { if (!window.VAULT || !VAULT.tok) return; const d = await VAULT.call('rec-list', null, '&art=rechnung').catch(() => VAULT.call('rec-list'));
