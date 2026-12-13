@@ -69,7 +69,7 @@
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
-  async function localAnswer(text){const t=text.toLowerCase();if(/^(hallo|hey|hi|guten (morgen|abend|tag)|jarvis)[!. ]*$/i.test(t))return 'Hallo, Boss. Ich bin bereit.';if(/wie spät|uhrzeit|welcher tag|datum/.test(t))return 'Boss, es ist '+new Date().toLocaleString('de-CH',{timeZone:'Europe/Zurich',weekday:'long',hour:'2-digit',minute:'2-digit'})+'.';if(/wetter/.test(t)){const r=await timedFetch(API+'weather?lat=46.948&lon=7.4474',{},6000);const d=await r.json();if(r.ok&&Number.isFinite(d.jetzt?.temp))return 'Boss, in Bern sind es '+Math.round(d.jetzt.temp)+' Grad, '+d.jetzt.wetter+'.';}return null;}
+  async function localAnswer(text){if(window.AE_LOCAL){const a=await window.AE_LOCAL(text);if(a)return a;}const t=text.toLowerCase();if(/^(hallo|hey|hi|guten (morgen|abend|tag)|jarvis)[!. ]*$/i.test(t))return 'Hallo, Boss. Ich bin bereit.';if(/wie spät|uhrzeit|welcher tag|datum/.test(t))return 'Boss, es ist '+new Date().toLocaleString('de-CH',{timeZone:'Europe/Zurich',weekday:'long',hour:'2-digit',minute:'2-digit'})+'.';if(/wetter/.test(t)){const r=await timedFetch(API+'weather?lat=46.948&lon=7.4474',{},6000);const d=await r.json();if(r.ok&&Number.isFinite(d.jetzt?.temp))return 'Boss, in Bern sind es '+Math.round(d.jetzt.temp)+' Grad, '+d.jetzt.wetter+'.';}return null;}
   async function think(text) {
     const id = ++turn; set('thinking'); if (!/^\[/.test(text)) say('„' + text + '“');
     closeMic();
