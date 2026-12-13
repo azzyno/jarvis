@@ -24,11 +24,16 @@ jobs:
         if: ${{ inputs.base != '' }}
         continue-on-error: true
         run: BASE_URL='${{ inputs.base }}' node tests/world/functions.mjs
-      - name: Garage (Showroom, Ansichten, Licht)
-        if: ${{ inputs.only == 'garage' }}
-        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && node tests/world/garage.mjs
+      - name: Oberflächen-Tests (Garage, Pulse)
+        if: ${{ inputs.only == 'garage' || inputs.only == 'pulse' || inputs.only == 'ui' }}
+        run: |
+          (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2
+          rc=0
+          if [ '${{ inputs.only }}' != 'pulse' ]; then node tests/world/garage.mjs || rc=1; fi
+          if [ '${{ inputs.only }}' != 'garage' ]; then node tests/world/pulse.mjs || rc=1; fi
+          exit $rc
       - name: Reality Engine + alle Bereiche
-        if: ${{ inputs.only != 'none' && inputs.only != 'garage' }}
+        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' }}
         run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}
