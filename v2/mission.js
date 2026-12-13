@@ -73,7 +73,7 @@
   async function load() {
     try { D = await call('mc'); paintHead(); render(); }
     catch (e) {
-      if (e.code === 401 || /anmelden/i.test(e.message)) { $('#mcD').innerHTML = `<div class="cd"><h4>Zugriff gesperrt</h4><div class="mt">Mission Control ist nur für Sie. Bitte mit Face ID anmelden.</div><div class="row"><button class="b g" id="mcL">Mit Face ID anmelden</button></div></div>`; $('#mcL').onclick = async () => { try { await VAULT.login(); load(); } catch (er) { say(er.message); } }; }
+      if (e.code === 401 || /anmelden/i.test(e.message)) { $('#mcD').innerHTML = `<div class="cd"><h4>Zugriff gesperrt</h4><div class="mt">Mission Control ist nur für dich. Bitte mit Face ID anmelden.</div><div class="row"><button class="b g" id="mcL">Mit Face ID anmelden</button></div></div>`; $('#mcL').onclick = async () => { try { await VAULT.login(); load(); } catch (er) { say(er.message); } }; }
       else $('#mcD').innerHTML = `<div class="cd"><h4>Server nicht erreichbar</h4><div class="mt">${esc(e.message)}</div></div>`;
     }
   }
@@ -151,7 +151,7 @@
     if (tab === 'mis') {
       const used = new Set(D.missions.map(m => m.titel));
       B.innerHTML = `<div class="lbl" style="margin-top:6px">Vorlagen – ein Tipp genügt</div><div class="tpl">${D.vorlagen.filter(v => !used.has(v.titel)).map((v, i) => `<button data-v="${D.vorlagen.indexOf(v)}"><small>${v.agent} · ${esc(v.takt)}</small>${esc(v.titel)}</button>`).join('') || '<span class="hint">Alle Vorlagen sind aktiv.</span>'}</div>
-        ${D.missions.length ? D.missions.map(misCard).join('') : '<div class="cd"><h4>Noch keine Missionen</h4><div class="mt">Tippen Sie oben auf eine Vorlage oder erstellen Sie eine eigene.</div></div>'}
+        ${D.missions.length ? D.missions.map(misCard).join('') : '<div class="cd"><h4>Noch keine Missionen</h4><div class="mt">Tipp oben auf eine Vorlage oder erstelle eine eigene.</div></div>'}
         <div class="cd"><h4>Eigene Mission</h4>
           <div class="grid2"><select id="nA">${D.agents.filter(a => a.status !== 'nicht verbunden').map(a => `<option>${a.name}</option>`).join('')}</select><select id="nT"><option>täglich</option><option>stündlich</option><option>wöchentlich</option><option>manuell</option></select></div>
           <input id="nN" placeholder="Titel, z. B. Preise der Konkurrenz in Thun">
@@ -169,7 +169,7 @@
       $('#nS').onclick = async () => { try { await call('m-save', { agent: $('#nA').value, takt: $('#nT').value, titel: $('#nN').value, auftrag: $('#nQ').value, zeit: $('#nZ').value, wochentag: +$('#nW').value }); say('Mission gestartet.'); load(); } catch (e) { say(e.message); } };
     }
     if (tab === 'rad') {
-      B.innerHTML = `<div class="radar"><canvas id="rdC"></canvas></div><div class="hint" style="text-align:center">Jeder Punkt ist eine gespeicherte Möglichkeit mit Quellen. Näher an der Mitte = besser bewertet.</div><div id="rdL">${D.opps.length ? '' : '<div class="cd"><h4>Radar leer</h4><div class="mt">Aktivieren Sie die Mission „Geschäftsmöglichkeiten Schweiz“ (MIDAS). Nur belegte Funde erscheinen hier.</div></div>'}</div>`;
+      B.innerHTML = `<div class="radar"><canvas id="rdC"></canvas></div><div class="hint" style="text-align:center">Jeder Punkt ist eine gespeicherte Möglichkeit mit Quellen. Näher an der Mitte = besser bewertet.</div><div id="rdL">${D.opps.length ? '' : '<div class="cd"><h4>Radar leer</h4><div class="mt">Aktiviere die Mission „Geschäftsmöglichkeiten Schweiz“ (MIDAS). Nur belegte Funde erscheinen hier.</div></div>'}</div>`;
       radar(); oppList(D.opps.slice(0, 12));
     }
     if (tab === 'arc') {
@@ -188,7 +188,7 @@
     }
     if (tab === 'set') {
       B.innerHTML = `<div class="cd"><h4>24/7-Takt</h4><div class="mt">${D.takt_eingerichtet ? (D.letzter_takt ? 'Läuft · letzter Takt ' + when(D.letzter_takt) : 'Schlüssel erstellt – wartet auf den ersten Takt von GitHub (bis 15 min).') : 'Noch nicht eingerichtet. Ohne Takt laufen Missionen nur 2× täglich (06:00 / 20:00) oder per „Jetzt ausführen“.'}</div>
-          <div class="hint" style="margin-top:8px">GitHub weckt JARVIS alle 15 Minuten – auch wenn Ihr iPhone gesperrt ist. Dafür braucht GitHub einen geheimen Takt-Schlüssel.</div>
+          <div class="hint" style="margin-top:8px">GitHub weckt JARVIS alle 15 Minuten – auch wenn dein iPhone gesperrt ist. Dafür braucht GitHub einen geheimen Takt-Schlüssel.</div>
           <div class="row"><button class="b g" id="tkC">${D.takt_eingerichtet ? 'Neuen Takt-Schlüssel erstellen' : 'Takt-Schlüssel erstellen'}</button></div><div id="tkO"></div></div>
         <div class="cd"><h4>Monatsbudget</h4><div class="mt">Bisher diesen Monat: ${chf(D.kosten_monat, 4)}. ${esc(D.kosten_hinweis)}</div>
           <div class="grid2"><input id="bdV" type="number" min="0" max="500" step="1" value="${D.budget_chf}"><button class="b g" id="bdS" style="margin-top:7px">Speichern</button></div>

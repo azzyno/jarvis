@@ -355,12 +355,12 @@
   const fmt = n => Math.round(n).toLocaleString('de-CH');
   function showCard(m) {
     const p = m.userData;
-    if (p.n === 'Mond') { card.innerHTML = `<div class="pk">Mond</div><h3>Mond</h3><p>Rund 384'400 km von Ihnen entfernt.</p>${modHTML('Mond')}<button id="pvault">Tresor öffnen</button>`; card.classList.add('on'); $('#pvault').onclick = ev => { ev.stopPropagation(); window.VAULT && VAULT.open(); }; return; }
+    if (p.n === 'Mond') { card.innerHTML = `<div class="pk">Mond</div><h3>Mond</h3><p>Rund 384'400 km von dir entfernt.</p>${modHTML('Mond')}<button id="pvault">Tresor öffnen</button>`; card.classList.add('on'); $('#pvault').onclick = ev => { ev.stopPropagation(); window.VAULT && VAULT.open(); }; return; }
     const f = facts(p);
     const lt = f.licht < 3600 ? Math.round(f.licht / 60) + ' Lichtminuten' : (f.licht / 3600).toFixed(1).replace('.', ',') + ' Lichtstunden';
     card.innerHTML = `<div class="pk">Live · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}</div><h3>${p.n}</h3><p>${p.info}</p>
       <div class="pr"><span>Zur Sonne</span><b>${fmt(f.sonne / 1e6)} Mio. km</b></div>
-      ${p.n === 'Erde' ? '' : `<div class="pr"><span>Zu Ihnen</span><b>${fmt(f.erde / 1e6)} Mio. km</b></div><div class="pr"><span>Funk braucht</span><b>${lt}</b></div>`}
+      ${p.n === 'Erde' ? '' : `<div class="pr"><span>Zu dir</span><b>${fmt(f.erde / 1e6)} Mio. km</b></div><div class="pr"><span>Funk braucht</span><b>${lt}</b></div>`}
       ${modHTML(p.n)}
       ${p.n === 'Erde' ? '<button id="pgo">Eintreten →</button>' : MOD[p.n] && MOD[p.n].sys ? '<button id="psys">Systemprüfung starten</button>' : ''}`;
     card.classList.add('on');

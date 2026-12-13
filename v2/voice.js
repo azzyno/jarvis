@@ -105,7 +105,7 @@
     } finally { if (hist.length > 40) hist = hist.slice(-30); }
   }
 
-  /* ---------- Ohr: Mikrofon nur solange Sie sprechen ---------- */
+  /* ---------- Ohr: Mikrofon nur solange du sprichst ---------- */
   let ctx = null, stream = null, rec = null, vadT = null;
   function wav16(ab) {
     const src = ab.getChannelData(0), ratio = ab.sampleRate / 16000, len = Math.floor(src.length / ratio), pcm = new Int16Array(len);
@@ -157,7 +157,7 @@
         const j = await r.json().catch(() => ({}));
         if (j.text && j.text.replace(/\W/g, '').length > 1) think(j.text);
         else if (hands) { set('listening'); listen(); }
-        else { closeMic(); set('idle', 'Nicht verstanden'); say('Ich habe Sie nicht verstanden, Boss.'); }
+        else { closeMic(); set('idle', 'Nicht verstanden'); say('Ich habe dich nicht verstanden, Boss.'); }
       } catch (e) { setHands(false);closeMic();set('idle','Spracherkennung nicht erreichbar – bitte schreiben'); }
     };
     rec.start(); set('listening', hands ? 'JARVIS hört zu · freihändig' : 'JARVIS hört zu'); if (!hands) say('Ich höre, Boss …');
