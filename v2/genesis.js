@@ -233,14 +233,23 @@
       const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
       lines.forEach(cs => { const pts = cs.map(loc); if (pts.length < 2 || !pts.some(p => Math.hypot(p[0], p[1]) < R)) return;
         const len = [0]; for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
-        const w = { pts, len, L: len[len.length - 1], major: /^(motorway|trunk|primary|secondary)$/.test(cl), cls: cl, a: key(pts[0]), b: key(pts[pts.length - 1]) };
+        const w = { pts, len, c: pts[pts.length >> 1], L: len[len.length - 1], major: /^(motorway|trunk|primary|secondary)$/.test(cl), cls: cl, a: key(pts[0]), b: key(pts[pts.length - 1]) };
         if (w.L < 8) return; nets[net].push(w); [w.a, w.b].forEach(k => (ends[k] = ends[k] || []).push(w)); }); });
     Object.values(nets).flat().forEach(w => { w.na = (ends[w.a] || []).filter(x => x !== w); w.nb = (ends[w.b] || []).filter(x => x !== w); });
     L.nets = nets; spawn(); trees(); lamps(); L.ready = true; map.triggerRepaint();
   }
   const distM = (a, b) => Math.hypot((a.lng - b.lng) * 76000, (a.lat - b.lat) * 111320);
   function dens() { const h = now().getHours(); return [.12, .07, .05, .05, .08, .25, .6, .95, 1, .8, .7, .75, .85, .8, .75, .8, .95, 1, .9, .7, .55, .45, .35, .2][h]; }
-  function pick(list, weightMajor) { const tot = list.reduce((a, w) => a + w.L * (weightMajor && w.major ? 3 : 1), 0); let r = Math.random() * tot; for (const w of list) { r -= w.L * (weightMajor && w.major ? 3 : 1); if (r <= 0) return w; } return list[0]; }
+  function camLocal() { if (!L.origin) return [0, 0]; const q = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter(), 0); return [(q.x - L.origin.x) / L.scale, -(q.y - L.origin.y) / L.scale]; }
+  function pick(list, weightMajor, near) { const cc = near || camLocal(), R0 = map.getZoom() >= 17 ? 260 : 520;
+    const wt = w => w.L * (weightMajor && w.major ? 3 : 1) / (1 + Math.pow(Math.hypot(w.c[0] - cc[0], w.c[1] - cc[1]) / R0, 2));
+    const tot = list.reduce((a, w) => a + wt(w), 0); let r = Math.random() * tot; for (const w of list) { r -= wt(w); if (r <= 0) return w; } return list[0]; }
+  function recycle() {   // Fahrzeuge/Menschen weit ausserhalb der Sicht wieder in Kameranähe einsetzen
+    if (!L.ready) return; const cc = camLocal(), far = map.getZoom() >= 17 ? 700 : 1300; let n = 0;
+    for (const v of L.veh) { if (v.type === 'train' || v.type === 'tram') continue; const [x, y] = at(v.w, v.s, 0, 1); if (Math.hypot(x - cc[0], y - cc[1]) > far && n++ < 40) { const net = v.type === 'bike' && L.nets.cyc.length ? 'cyc' : 'road'; v.w = pick(L.nets[net], net === 'road', cc); v.s = Math.random() * v.w.L; } }
+    for (const p of L.peds) { const [x, y] = at(p.w, p.s, 0, 1); if (Math.hypot(x - cc[0], y - cc[1]) > far * .7 && n++ < 80) { p.w = pick(L.nets.foot, false, cc); p.s = Math.random() * p.w.L; } }
+  }
+  setInterval(recycle, 1200);
   function spawn() {
     const N = L.nets, d = dens(), V = []; const h = now().getHours(); const trams = h >= 5 && h < 25;
     const add = (type, net, n, spd, off, extra = {}) => { if (!N[net].length) return; for (let i = 0; i < n; i++) { const w = pick(N[net], net === 'road'); V.push({ type, w, s: Math.random() * w.L, dir: Math.random() < .5 ? 1 : -1, v: spd * (.8 + Math.random() * .4) * (w.major ? 1.25 : .8), off, col: CAR_COL[i % CAR_COL.length], ...extra }); } };
@@ -288,7 +297,7 @@
     const dt = Math.min(.2, (t - lastT) / 1000); lastT = t;
     const M = life.M, o = life.tmp, nt = night > 0, cnt = {};
     for (const k in M) cnt[k] = 0;
-    const zz = map.getZoom(), K = Math.max(1, Math.min(2.4, Math.pow(2, (17.6 - zz) * .55)));   // stilisierte Überhöhung, damit Fahrzeuge/Menschen erkennbar sind
+    const zz = map.getZoom(), K = Math.max(1, Math.min(2.6, Math.pow(2, (18.6 - zz) * .5)));   // stilisierte Überhöhung, damit Fahrzeuge/Menschen erkennbar sind
     const put = (mesh, x, y, z, rot, col, k = K) => { const i = cnt[mesh]++; if (i >= M[mesh].instanceMatrix.count) { cnt[mesh]--; return; } o.position.set(x, y, z * k); o.rotation.set(0, 0, rot); o.scale.set(k, k, k); o.updateMatrix(); M[mesh].setMatrixAt(i, o.matrix); if (col != null) M[mesh].setColorAt(i, life.col.setHex(col)); };
     for (const v of L.veh) { move(v, dt);
       if (v.type === 'car') { const [x, y, r] = at(v.w, v.s, v.off, v.dir); put('car', x, y, 0, r, v.col); put('cab', x, y, 0, r);
