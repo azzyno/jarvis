@@ -249,12 +249,78 @@
     voice: { head: ['Stimme', 'INTELLIGENCE'], body: async () => { const cur = LS.get('jv_voice', 'Charon');
       return `<p>Tiefe, ruhige Stimmen von Google (Gemini-TTS, kostenlose Stufe über Ihren bestehenden Schlüssel). Standard: Charon.</p><div class="ox-avsel">${[['Charon', 'tief, ruhig, souverän'], ['Orus', 'fest, klar'], ['Iapetus', 'warm, gelassen'], ['Algenib', 'rau, tief'], ['Fenrir', 'energisch'], ['Alnilam', 'bestimmt']].map(([v, d]) => `<button data-voice="${v}" class="${cur === v ? 'on' : ''}"><b>${v}</b><small>${d}</small></button>`).join('')}</div><p class="ox-dim">Antippen = auswählen und Probe hören.</p>`; } },
   };
+  /* ================= FULL AUTONOMY: Einrichtungszentrum, Control Room, Verbrauch ================= */
+  const authed = () => !!(window.VAULT && VAULT.tok);
+  const loginBox = what => `<p>${esc(what)} ist mit Face ID geschützt.</p><button class="ox-btn" data-act2="login">Mit Face ID anmelden</button>`;
+  const row = (ok, title, sub, body) => `<div class="ox-step ${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><div><b>${esc(title)}</b><small>${esc(sub || '')}</small>${body || ''}</div></div>`;
+  const copy = (v, label) => `<div class="ox-copy"><code>${esc(v)}</code><button class="ox-mini" data-copy="${esc(v)}">${esc(label || 'Kopieren')}</button></div>`;
+  PANELS.setup = { head: ['Einrichtungszentrum', 'JARVIS · FREIGABEN'], body: async () => {
+    if (!authed()) return loginBox('Das Einrichtungszentrum');
+    const st = await VAULT.call('setup-status');
+    const P = (window.DRIVE && DRIVE.places) || {}; const planOk = Object.keys(PROF.plan || {}).length > 0;
+    const pushState = 'Notification' in window ? Notification.permission : 'nicht verfügbar';
+    return `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
+      ${row(st.takt.ok, '1 · Hintergrund-Takt', st.takt.ok ? 'läuft · letzter Takt ' + zh(new Date(st.takt.letzter), { hour: '2-digit', minute: '2-digit' }) : st.takt.hinweis,
+        `<div class="ox-row"><button class="ox-btn" data-act2="tickkey">Schlüssel erzeugen</button><a class="ox-btn" target="_blank" rel="noopener" href="https://github.com/azzyno/jarvis/settings/secrets/actions/new">In GitHub eintragen ↗</a></div><div id="oxTick"></div><p class="ox-dim">Name des Secrets: <b>JARVIS_TICK</b>. Danach arbeitet JARVIS alle 15 Minuten, auch wenn die App geschlossen ist (GitHub führt Zeitpläne nicht immer pünktlich aus).</p>`)}
+      ${row(st.push.ok, '2 · Push-Mitteilungen', st.push.ok ? st.push.geraete + ' Gerät(e) verbunden' : 'iPhone: JARVIS zuerst über «Teilen → Zum Home-Bildschirm» installieren, dann hier aktivieren · dieses Gerät: ' + pushState,
+        `<button class="ox-btn" data-act2="push">Mitteilungen aktivieren</button>`)}
+      ${row(st.gmail.ok && st.kalender.ok, '3 · Google: Gmail, Kalender, Drive, YouTube', st.googleClient.ok ? 'Google-Zugang vorbereitet (' + st.googleClient.quelle + ')' : 'Einmalig: eigenen Google-Zugang anlegen (kostenlos, 3 Minuten)',
+        (st.googleClient.ok ? '' : `<ol class="ox-ol"><li><a target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Google-Cloud-Projekt anlegen ↗</a> (kostenlos)</li>
+          <li>APIs aktivieren: <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Kalender</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Drive</a> · <a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube</a></li>
+          <li><a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">OAuth-Client «Webanwendung» erstellen ↗</a> mit dieser Weiterleitungs-URI:${copy(st.googleClient.redirect)}</li>
+          <li>Unter «Zielgruppe» Ihre Google-Adresse als Testnutzer eintragen und die App auf «In Produktion» stellen (sonst verfällt der Zugang nach 7 Tagen).</li></ol>
+          <form class="ox-inline ox-col" data-form="gclient"><input name="id" placeholder="Client-ID (…apps.googleusercontent.com)" autocomplete="off"><input name="secret" placeholder="Clientschlüssel" autocomplete="off" type="password"><button>Sicher speichern</button></form>`)
+        + `<div class="ox-chk">${[['mail', 'Gmail (nur Kopfzeilen)', st.gmail.ok], ['kalender', 'Kalender (lesen)', st.kalender.ok], ['drive', 'Drive (Dateiliste)', st.drive.ok], ['youtube', 'YouTube (Statistik)', st.youtube.ok]].map(([k, n, ok]) => `<label><input type="checkbox" data-gs="${k}" ${ok || k === 'mail' || k === 'kalender' ? 'checked' : ''}> ${esc(n)} ${ok ? tag('LIVE') : ''}</label>`).join('')}</div>
+        <button class="ox-btn" data-act2="google" ${st.googleClient.ok ? '' : 'disabled'}>Mit Google verbinden</button>`)}
+      ${row(st.github.ok, '4 · GitHub (HEVRA, NEXORA, JARVIS)', st.github.ok ? 'verbunden als ' + st.github.login : 'Nur-Lese-Token: Repositories nexora, hevra, jarvis · Rechte: Actions, Issues, Metadata (lesen)',
+        st.github.ok ? '' : `<a class="ox-btn" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Token erstellen ↗</a><form class="ox-inline" data-form="gh"><input name="token" placeholder="github_pat_…" type="password" autocomplete="off"><button>Prüfen &amp; speichern</button></form>`)}
+      ${row(st.tomtom.ok, '5 · TomTom Live-Verkehr', st.tomtom.ok ? 'aktiv (' + st.tomtom.quelle + ')' : 'Kostenloses Konto, 2500 Routen pro Tag gratis – keine Zahlungsdaten nötig',
+        st.tomtom.ok ? '' : `<a class="ox-btn" target="_blank" rel="noopener" href="https://developer.tomtom.com/user/register">Gratis-Schlüssel holen ↗</a><form class="ox-inline" data-form="tt"><input name="key" placeholder="TomTom API-Schlüssel" type="password" autocomplete="off"><button>Prüfen &amp; speichern</button></form>`)}
+      ${row(st.arbeitsplan.ok && st.arbeitsplan.zuhause, '6 · Arbeitsplan fürs Morgenbriefing', st.arbeitsplan.ok ? st.arbeitsplan.tage + ' Arbeitstage hinterlegt' : 'Arbeitsplan und Zuhause an den Server geben, damit das Briefing um 6 Uhr den richtigen Weg berechnet',
+        `<button class="ox-btn" data-act2="plan" ${planOk && P.home ? '' : 'disabled'}>Übernehmen</button>${planOk && P.home ? '' : '<p class="ox-dim">Zuerst im Gedächtnis den Arbeitsplan setzen und «Meine Adresse ist …» sagen.</p>'}`)}
+      ${row(st.nexora.ok, 'NEXORA', st.nexora.hinweis, '')}${row(st.hevra.ok, 'HEVRA', st.hevra.hinweis, '')}
+      ${row(st.youtube.ok, 'AZZYNO', st.youtube.ok ? 'YouTube-Statistik verbunden' : 'über YouTube (Schritt 3) · Spotify for Artists nur per CSV-Import', '')}
+      ${row(true, 'Onlyhair', 'Ihre Daten in der Business Intelligence (Face ID)', '<button class="ox-mini" data-act3="hub:onlyhair">Öffnen</button>')}`; } };
+  const AGENTS = [['Guardian', 'Termine, Verpflichtungen, Warnungen'], ['Mobility', 'Verkehr, Wetter, Arbeitsweg, Abfahrt'], ['Finance', 'Rechnungen, Ausgaben, Verpflichtungen'], ['Business', 'Onlyhair, NEXORA, HEVRA'], ['Studio', 'AZZYNO, Veröffentlichungen'], ['World', 'Weltlage, Kurdistan, Technologie'], ['Engineer', 'GitHub-Tests, Fehler']];
+  PANELS.control = { head: ['Control Room', 'WAS JARVIS WIRKLICH TUT'], body: async () => {
+    const local = (W.last.jobs || []).map(j => ({ zeit: W.last.at, agent: { 'Wetter morgen': 'Mobility', 'Arbeitsweg': 'Mobility', 'Rechnungen': 'Finance', 'Erdbeben': 'World', 'Erinnerungen': 'Guardian' }[j[0]] || 'Guardian', aktion: j[0] + ' (dieses Gerät)', ergebnis: j[1] === 'ok' ? 'ok' : 'fehler', detail: j[1] === 'ok' ? '' : j[1] }));
+    let srv = null; if (authed()) { try { srv = await VAULT.call('control'); } catch (e) { srv = { fehler: e.message }; } }
+    const log = [...((srv && srv.protokoll) || []), ...local].sort((a, b) => new Date(b.zeit) - new Date(a.zeit));
+    const hb = srv && srv.takt ? (Date.now() - new Date(srv.takt.at)) / 60e3 : null;
+    const ag = AGENTS.map(([n, d]) => { const last = log.find(x => x.agent === n); const fresh = last && Date.now() - new Date(last.zeit) < 3 * 3600e3;
+      return `<div class="ox-agent ${fresh ? 'on' : ''}"><b>${n}</b><small>${esc(d)}</small><span>${last ? esc(last.aktion) + ' · ' + zh(new Date(last.zeit), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(last.ergebnis) : 'noch keine Prüfung protokolliert'}</span></div>`; }).join('');
+    return `<div class="ox-row">${tag(hb != null && hb < 90 ? 'LIVE' : 'OFFLINE')} <span>Hintergrund-Takt: ${hb == null ? (authed() ? 'nie gelaufen' : 'Anmeldung nötig') : 'vor ' + Math.round(hb) + ' min'}</span>${srv && srv.notaus ? tag('NOT-AUS') : ''}</div>
+      ${authed() ? '' : loginBox('Das Server-Protokoll')}
+      <h3>Agenten</h3><div class="ox-agents">${ag}</div>
+      <h3>Freigaben, die Ihre Entscheidung brauchen</h3>${srv && srv.freigaben && srv.freigaben.length ? srv.freigaben.map(f => `<div class="ox-hint p2"><b>${esc(f.titel)}</b><p>${esc(f.agent)}</p><button class="ox-mini" data-act3="mc">In Mission Control entscheiden</button></div>`).join('') : '<p class="ox-dim">Keine offenen Freigaben.</p>'}
+      <h3>Protokoll (nur tatsächlich ausgeführte Prüfungen)</h3>${log.length ? log.slice(0, 40).map(x => `<div class="ox-log ${x.ergebnis}"><span>${zh(new Date(x.zeit), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span><b>${esc(x.agent)}</b><p>${esc(x.aktion)}${x.detail ? ' – ' + esc(x.detail) : ''}</p><i>${esc(x.ergebnis)}</i></div>`).join('') : '<p class="ox-dim">Noch keine Prüfungen.</p>'}
+      ${srv && srv.briefings ? `<h3>Briefings</h3>${srv.briefings.map(b => `<p>${esc(b.art)} · ${esc(String(b.datum).slice(0, 10))} · erstellt ${zh(new Date(b.erstellt), { hour: '2-digit', minute: '2-digit' })}</p>`).join('') || '<p class="ox-dim">Noch keines.</p>'}` : ''}
+      <p class="ox-dim">Studio und World haben noch keine eigenen Server-Prüfungen; sie erscheinen hier erst, wenn sie tatsächlich etwas getan haben.</p>`; } };
+  PANELS.usage = { head: ['Verbrauch & Kosten', 'KONTROLLE'], body: async () => {
+    const m = new Date().toISOString().slice(0, 7), loc = LS.get('ox_g3d', {}), g3l = loc[m] || 0;
+    let srv = null; if (authed()) { try { srv = await VAULT.call('usage'); } catch (e) {} }
+    const Q = (srv && srv.quoten) || { google3d: { name: 'Google 3D über Cesium ion (Community)', limit: 1000, per: 'Monat', hinweis: 'nur persönlich/nicht-kommerziell' } };
+    const used = { google3d: Math.max(g3l, srv && srv.monat.google3d ? srv.monat.google3d.monat : 0), tomtom: srv && srv.monat.tomtom ? srv.monat.tomtom.heute : 0, github: srv && srv.monat.github ? srv.monat.github.heute : 0 };
+    const bar = (k, v) => { const q = Q[k]; if (!q || !q.limit) return ''; const p = Math.min(100, Math.round(v / q.limit * 100)); return `<div class="ox-quota ${p >= 80 ? 'warn' : ''}"><div><b>${esc(q.name)}</b><span>${v} / ${q.limit} pro ${esc(q.per)}</span></div><i style="--p:${p}%"></i><small>${esc(q.hinweis)}${p >= 80 ? ' · Warnung: Kontingent fast erreicht' : ''}</small></div>`; };
+    const biz = LS.get('rx_business', 0);
+    return `${bar('google3d', used.google3d)}${bar('tomtom', used.tomtom)}${bar('github', used.github)}
+      <div class="ox-quota"><div><b>Gemini (KI und Stimme)</b><span>Gratis-Stufe mit Tageslimit</span></div><small>Bei Erreichen antwortet die Reserve (Groq) – keine Kosten.</small></div>
+      <div class="ox-quota"><div><b>Vercel Hobby, GitHub Actions, Open-Meteo, OSRM, swisstopo, OpenStreetMap</b><span>kostenlos</span></div><small>Vercel Hobby und Cesium Community sind nur für private, nicht-kommerzielle Nutzung gedacht.</small></div>
+      <label class="ox-consent"><input type="checkbox" data-biz ${biz ? 'checked' : ''}> <span><b>Geschäftlicher Modus</b> – für Onlyhair-, NEXORA- oder Kundenzwecke: 3D-Welt aus swisstopo (offene Behördendaten, kommerziell nutzbar mit Quellenangabe) statt Google 3D. Wirkt beim nächsten Start.</span></label>
+      <p class="ox-dim">Es entstehen keine Kosten ohne Ihre ausdrückliche Zustimmung. Kostenpflichtige Pläne (z. B. Cesium Commercial, ab ca. 149 USD/Monat) werden nur auf Ihren Wunsch angefragt.</p>`; } };
   async function onPanelClick(e) {
     const t = e.target;
     if (t.closest('[data-pclose]')) return closePanel();
     const a2 = t.closest('[data-act2]'), a3 = t.closest('[data-act3]');
     if (a3) { const k = a3.dataset.act3; const btn = document.querySelector(`#oxRb [data-act="${k}"]`); closePanel(); if (btn) btn.click(); else { const [m, arg] = k.split(':'); if (m === 'live') LIVE_CENTER.open(arg); else if (m === 'hub') HUB.open(arg); else if (m === 'mc') MC.open(); } return; }
+    const cp = t.closest('[data-copy]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Kopiert.'); } catch (er) { toast('Bitte lange drücken und kopieren.'); } return; }
+    const bz = t.closest('[data-biz]'); if (bz) { LS.set('rx_business', bz.checked ? 1 : 0); toast(bz.checked ? 'Geschäftlicher Modus: swisstopo ab dem nächsten Start.' : 'Privater Modus: Google 3D ab dem nächsten Start.'); return; }
     if (a2) { const k = a2.dataset.act2;
+      if (k === 'tickkey') { if (!confirm('Neuen Takt-Schlüssel erzeugen? Ein vorhandener Schlüssel wird damit ungültig.')) return; try { const d = await VAULT.call('tick-key', {}); $('#oxTick').innerHTML = copy(d.schluessel, 'Schlüssel kopieren') + '<p class="ox-dim">Jetzt «In GitHub eintragen» öffnen, Name JARVIS_TICK, Wert einfügen, speichern. Der Schlüssel wird hier nur einmal angezeigt.</p>'; } catch (er) { toast(er.message); } return; }
+      if (k === 'push') { closePanel(); VAULT.open('con'); return; }
+      if (k === 'google') { const d = [...document.querySelectorAll('[data-gs]:checked')].map(x => x.dataset.gs); try { const r = await VAULT.call('google-start', { dienste: d }); location.href = r.url; } catch (er) { toast(er.message); } return; }
+      if (k === 'plan') { const P = (window.DRIVE && DRIVE.places) || {}; const plan = {}; for (const [d, n] of Object.entries(PROF.plan || {})) { const f = FIL().find(x => x.k === n); const g = f && await geo(f.a); if (g) plan[d] = { name: n, adresse: f.a, lat: g.lat, lon: g.lon }; }
+        try { await VAULT.call('setup-save', { kind: 'work-plan', plan, beginn: PROF.arbeitsbeginn, puffer: PROF.puffer, home: P.home }); toast('Arbeitsplan fürs Morgenbriefing übernommen.'); openPanel('setup'); } catch (er) { toast(er.message); } return; }
       if (k === 'login') { try { await VAULT.login(); openPanel(openKey); } catch (er) { toast(er.message); } }
       if (k === 'watch') { await watch(); openPanel('hints'); }
       if (k === 'notif') { try { const p = await Notification.requestPermission(); toast('Mitteilungen: ' + p); } catch (er) { toast('Auf diesem Gerät nicht möglich – JARVIS zuerst zum Home-Bildschirm hinzufügen.'); } }
@@ -277,6 +343,10 @@
     e.preventDefault(); const f = e.target;
     if (f.dataset.form === 'profile') { const fd = new FormData(f); PROF.plan = {}; for (const i of [0, 1, 2, 3, 4, 5, 6]) { const v = fd.get('d' + i); if (v) PROF.plan[i] = v; }
       for (const k of ['projekte', 'interessen', 'gewohnheiten', 'ziele', 'arbeitsbeginn']) PROF[k] = String(fd.get(k) || '').trim(); PROF.puffer = +fd.get('puffer') || 10; saveProf(); toast('Profil gespeichert (dieses Gerät).'); watch(); }
+    const sv = async (kind, body, ok) => { const btn = f.querySelector('button'); btn.disabled = true; try { const r = await VAULT.call('setup-save', Object.assign({ kind }, body)); toast(ok(r)); f.reset(); openPanel('setup'); } catch (er) { toast(er.message); btn.disabled = false; } };
+    if (f.dataset.form === 'gclient') return sv('google-client', { id: f.elements.id.value, secret: f.elements.secret.value }, () => 'Google-Zugang sicher gespeichert. Jetzt «Mit Google verbinden».');
+    if (f.dataset.form === 'gh') return sv('github', { token: f.elements.token.value }, r => 'GitHub verbunden als ' + r.login + ' · Zugriff: ' + r.repos.filter(x => x.zugriff).map(x => x.repo.split('/')[1]).join(', '));
+    if (f.dataset.form === 'tt') return sv('tomtom', { key: f.elements.key.value }, () => 'TomTom Live-Verkehr aktiv.');
     if (f.dataset.form === 'rem') { const v = f.elements.txt.value.trim(); if (!v) return; f.querySelector('button').disabled = true;
       try { const r = await reminderFromConversation(v); if (r.frage) toast(r.frage); else toast('Erinnerung angelegt: ' + r.r.titel); } catch (er) { toast(er.message); } openPanel('rem'); }
   }
@@ -306,6 +376,9 @@
     const btn = document.querySelector(`#oxRb [data-act="${k}"]`); if (btn) btn.click(); else { const [m, arg] = k.split(':'); if (m === 'live') LIVE_CENTER.open(arg); if (m === 'hub') HUB.open(arg); }
   });
 
+  (() => { const qs = new URLSearchParams(location.search), st = qs.get('setup'); if (!st) return;
+    setTimeout(() => { if (st === 'google-ok') toast('Google verbunden: ' + (qs.get('d') || '')); else toast('Google-Verbindung fehlgeschlagen: ' + (qs.get('m') || '')); window.RXUI && RXUI.openWorld('intel'); openPanel('setup'); history.replaceState(null, '', location.pathname); }, 1500); })();
+  window.OX_G3D = () => { const m = new Date().toISOString().slice(0, 7), c = LS.get('ox_g3d', {}); c[m] = (c[m] || 0) + 1; LS.set('ox_g3d', c); if (authed()) VAULT.call('usage-count', { dienst: 'google3d' }).catch(() => {}); if (c[m] === 800) toast('Google 3D: 80 % des Monatskontingents (Cesium Community) erreicht.'); };
   window.OXI = { watch, context, openPanel, closePanel, nowCard, addReminder, reminderFromConversation, checkServices, ausflug, get hints() { return HINTS; }, get reminders() { return REM; }, get profile() { return PROF; }, phase };
   // Start: erste Prüfung kurz nach dem Laden, dann alle 10 Minuten und beim Zurückkehren in die App
   setTimeout(() => { schedule(); watch(); }, 6000); setInterval(watch, 10 * 60e3);
