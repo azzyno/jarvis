@@ -1,0 +1,16 @@
+name: JARVIS Produktion – Prüfung
+on:
+  workflow_dispatch:
+    inputs:
+      expect_new: { description: 'neue Version erwartet', default: '' }
+permissions: { contents: read }
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/backend/prod-smoke.mjs
+        env: { EXPECT_NEW: '${{ inputs.expect_new }}' }
