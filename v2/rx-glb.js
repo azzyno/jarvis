@@ -65,6 +65,12 @@
     for (const [i, dir] of [[0, -1], [R.length - 1, 1]]) { const ring = R[i], cx = ring[0][0], cz = (st[i].b + st[i].t) / 2; const oc = g.p.length / 3; g.p.push(cx, 0, cz); g.n.push(dir, 0, 0); g.c.push(...col);
       const ob = g.p.length / 3; ring.forEach(p => { g.p.push(...p); g.n.push(dir, 0, 0); g.c.push(...col); }); for (let j = 0; j < seg; j++) { const a = ob + j, b = ob + (j + 1) % seg; if (dir > 0) g.i.push(oc, a, b); else g.i.push(oc, b, a); } }
   }
+  function loftZ(g, st, col, seg = 12) {   // senkrechter Loft (Körperteile): st [{z, w (Breite y), d (Tiefe x), cx}]
+    const t = G(); loft(t, st.map(q => ({ x: q.z, w: q.w, b: (q.cx || 0) - q.d / 2, t: (q.cx || 0) + q.d / 2, n: q.n || 2.4 })), col, seg);
+    const o = g.p.length / 3;
+    for (let k = 0; k < t.p.length; k += 3) { g.p.push(t.p[k + 2], t.p[k + 1], t.p[k]); g.n.push(t.n[k + 2], t.n[k + 1], t.n[k]); g.c.push(t.c[k], t.c[k + 1], t.c[k + 2]); }
+    for (let k = 0; k < t.i.length; k += 3) g.i.push(o + t.i[k], o + t.i[k + 2], o + t.i[k + 1]);
+  }
   const smoothCar = (o) => {   // gemeinsame, glatte Karosserie für alle Personenwagen
     const { paint, glass, head, tail, metal, matte, c, L, W, H, wb, r, belt, hood, kind, rimCol, caliper } = o; const hl = L / 2;
     const deck = kind === 'sedan' ? belt + .04 : belt - .02, nose = hood - .18;
@@ -203,21 +209,20 @@
     return write(one('train', { paint, glass, head, tail, matte, metal }));
   }
   /* Mensch: Körper + Kopf + zwei Gelenkgruppen (linkes Bein + rechter Arm / rechtes Bein + linker Arm) */
-  function person(top, bottom, skin, hair, h = 1.76, bag) {
-    const t = hex(top), b = hex(bottom), s = hex(skin), hr = hex(hair), sh = hex(0x1d1d1f);
-    const k = h / 1.76, body = G(), A = G(), B = G();
-    const hip = .92 * k, sho = 1.43 * k;
-    box(body, -.11, -.17, hip - .06, .11, .17, hip + .1, b);                  // Becken
-    prism(body, [[-.12, hip + .08], [.12, hip + .08], [.14, sho - .02], [-.14, sho - .02]], .17, .22, t);   // Oberkörper (breitere Schultern)
-    box(body, -.06, -.06, sho - .02, .06, .06, sho + .07, s);                  // Hals
-    sphere(body, .01, 0, sho + .2 * k, .1 * k, .09 * k, .12 * k, s, 9); sphere(body, -.015, 0, sho + .25 * k, .105 * k, .095 * k, .085 * k, hr, 8);   // Kopf, Haare
-    if (bag) box(body, -.2, -.12, hip + .05, -.13, .12, hip + .45, hex(0x3a2c22));
-    const leg = (g, y) => { box(g, -.07, y - .075, .08, .07, y + .075, hip - .02, b); box(g, -.08, y - .06, 0, .17, y + .06, .09, sh); };
-    const arm = (g, y) => { box(g, -.05, y - .05, hip - .02, .05, y + .05, sho - .04, t); box(g, -.04, y - .04, hip - .14, .04, y + .04, hip - .01, s); };
-    // Gelenkgruppen relativ zur Hüfte, damit sie um die Hüfte schwingen
-    const rel = (g, dz) => { for (let i = 2; i < g.p.length; i += 3) g.p[i] -= dz; return g; };
-    leg(A, .1); arm(A, -.23); leg(B, -.1); arm(B, .23);
-    rel(A, hip); rel(B, hip);
+  function person(top, bottom, skin, hair, h = 1.76, bag) {   // Körperform mit weichen Konturen, Gelenkgruppen schwingen beim Gehen
+    const tc = hex(top), b = hex(bottom), sk = hex(skin), hr = hex(hair), sh = hex(0x1d1d1f);
+    const k = h / 1.76, body = G(), A = G(), B = G(); const hip = .93 * k, sho = 1.44 * k;
+    loftZ(body, [{ z: hip - .08, w: .32, d: .2 }, { z: hip + .05, w: .34, d: .21 }, { z: hip + .22, w: .3, d: .19 }, { z: sho - .18, w: .36, d: .22 }, { z: sho - .03, w: .42, d: .2 }, { z: sho + .02, w: .3, d: .16 }], tc, 14);
+    loftZ(body, [{ z: hip - .1, w: .33, d: .21 }, { z: hip + .02, w: .34, d: .22 }], b, 12);
+    loftZ(body, [{ z: sho, w: .1, d: .1 }, { z: sho + .07, w: .1, d: .1 }], sk, 8);
+    sphere(body, .015, 0, sho + .19 * k, .095 * k, .085 * k, .115 * k, sk, 12); sphere(body, -.012, 0, sho + .235 * k, .1 * k, .09 * k, .085 * k, hr, 10);
+    if (bag) loftZ(body, [{ z: hip + .05, w: .26, d: .1, cx: -.18 }, { z: hip + .45, w: .26, d: .1, cx: -.18 }], hex(0x3a2c22), 8);
+    const leg = (g, y) => { loftZ(g, [{ z: -hip + .07, w: .1, d: .11 }, { z: -hip + .45, w: .12, d: .13 }, { z: -hip + .55, w: .13, d: .14 }, { z: -.04, w: .16, d: .17 }], b, 10); for (let i = 0; i < g.p.length; i += 3) if (g._o == null) {} ;
+      box(g, -.07, y - .055, -hip, .17, y + .055, -hip + .08, sh); };
+    const arm = (g, y) => { loftZ(g, [{ z: -.36 + (sho - hip), w: .07, d: .08 }, { z: -.1 + (sho - hip), w: .085, d: .09 }, { z: (sho - hip) - .02, w: .1, d: .1 }], tc, 8); sphere(g, 0, 0, (sho - hip) - .4, .04, .035, .06, sk, 6); };
+    const shift = (g, from, dy) => { for (let i = from; i < g.p.length; i += 3) g.p[i + 1] += dy; };
+    let m = A.p.length; leg(A, 0); shift(A, m, .1); m = A.p.length; arm(A, 0); shift(A, m, -.235);
+    m = B.p.length; leg(B, 0); shift(B, m, -.1); m = B.p.length; arm(B, 0); shift(B, m, .235);
     return write([{ name: 'body', t: [0, 0, 0], prims: { matte: body } }, { name: 'ga', t: [0, 0, hip], prims: { matte: A } }, { name: 'gb', t: [0, 0, hip], prims: { matte: B } }]);
   }
   function bike(top) {
