@@ -28,7 +28,7 @@ function db() {
 const q = async (sql, args = []) => (await db().query(sql, args)).rows;
 /* Datensicherung vor jeder Schema-Erweiterung: einmaliger Schnappschuss aller bestehenden JARVIS-Tabellen
    in derselben Datenbank (Inhalte bleiben verschlüsselt). Wird nie überschrieben und nie automatisch gelöscht. */
-const BACKUP_TAG = 'bak20261213';
+const BACKUP_TAG = 'bak20261213b';
 function backupFirst() {
   return q(`do $$ declare t text; begin
     for t in select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and tablename not like 'jv\\_bak%' loop
@@ -325,7 +325,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-autonomy-1', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY };
+    const out = { version: 'omega-2080-singularity-1', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     try { out.vault = dec(enc('ok')) === 'ok'; } catch (e) {}
     return res.status(200).json(out);
