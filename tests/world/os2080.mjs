@@ -17,6 +17,8 @@ const SC = [
   ['w6-schnee', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=11&wx=snow&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
   ['w7-iphone-earth', '?test=1&gfxlock=1&res=0.3&gfx=balanced&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, 'iPhone 15 Pro Max', { tiles: 1 }],
   ['w9-ohne-shader', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&noshader=1&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
+  ['w11-strasse-leben', '?test=1&gfxlock=1&res=0.25&gfx=eco&clean=1&hour=14&lifek=0.35&cam=7.4436,46.9478,30,95,-8', 240000, null, { tiles: 1, life: 1 }],
+  ['w12-platz-leben', '?test=1&gfxlock=1&res=0.25&gfx=eco&clean=1&hour=15&lifek=0.35&cam=7.4398,46.9475,60,120,-18', 240000, null, { tiles: 1, life: 1 }],
   ['w10-balanced', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
   ['w8-aare-wasser', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=14&cam=7.4588,46.9478,300,200,-26', 140000, null, { tiles: 1 }],
 ];
