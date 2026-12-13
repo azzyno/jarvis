@@ -118,7 +118,7 @@
     L.E = c.Transforms.eastNorthUpToFixedFrame(origin); L.Einv = c.Matrix4.inverseTransformation(L.E, new c.Matrix4());
     L.lampWC = lamps.map(l => c.Matrix4.multiplyByPoint(L.E, new c.Cartesian3(l[0] + Math.cos(l[3]) * .9, l[1] + Math.sin(l[3]) * .9, l[2] + 6.6), new c.Cartesian3()));
     L.nets = nets; L.area = { lon0, lat0, r, cosl, at: Date.now() }; L.water = water;
-    await statics(); spawn();
+    await statics(); spawn(); boats(water);
     L.status = 'aktiv'; L.loading = false;
   }
   function offset(pts, d) { return pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * d, p[1] + dx / l * d, p[2]]; }); }
@@ -191,6 +191,17 @@
   }
   function placePed(p) { const N = L.nets.foot.length ? L.nets.foot : L.nets.road; if (!N.length) return; p.w = pickW(N, false); p.dir = Math.random() < .5 ? 1 : -1; p.s = Math.random() * p.w.L; p.v = rnd(1.05, 1.5); p.off = N === L.nets.road ? 4.5 : rnd(-.8, .8); p.ph = Math.random() * 6; p.pause = 0; }
 
+  /* ---------- Schiffe auf grossen Seen (Position SIMULIERT, Seefläche echt aus OSM) ---------- */
+  const inPoly = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-9) + xi) c = !c; } return c; };
+  async function boats(water) {
+    for (const b of L.boats) { V().scene.primitives.remove(b.m); L.models.splice(L.models.indexOf(b.m), 1); } L.boats = [];
+    for (const poly of water) { let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); a = Math.abs(a / 2); if (a < 4e5) continue;
+      const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]); const rndIn = () => { for (let k = 0; k < 60; k++) { const x = rnd(Math.min(...xs), Math.max(...xs)), y = rnd(Math.min(...ys), Math.max(...ys)); if (inPoly(x, y, poly) && poly.every(p => Math.hypot(p[0] - x, p[1] - y) > 60)) return [x, y]; } return null; };
+      const h = poly.map(p => p.h).filter(Number.isFinite).sort((p, q) => p - q)[0] || 560;
+      for (let n = 0; n < Math.min(3, Math.ceil(a / 2e6)); n++) { const p0 = rndIn(); if (!p0) continue; const m = await model(['boat']); L.boats.push({ m, p: p0, to: rndIn() || p0, h: h - .3, v: rnd(5, 7), poly, next: rndIn }); } }
+  }
+  function boatTick(dt) { for (const b of L.boats) { const dx = b.to[0] - b.p[0], dy = b.to[1] - b.p[1], d = Math.hypot(dx, dy); if (d < 30) { b.to = b.next() || b.p; continue; }
+      b.p = [b.p[0] + dx / d * b.v * dt, b.p[1] + dy / d * b.v * dt]; b.m.show = true; setMatrix(b.m, b.p[0], b.p[1], b.h + Math.sin(performance.now() / 900) * .08, Math.atan2(dy, dx), 0); } }
   /* ---------- Bewegung (Fahrphysik) ---------- */
   function nextWay(v, net) {
     const N = L.nets[net], node = v.dir > 0 ? v.w.n1 : v.w.n0; const cand = (N.idx.get(node) || []).filter(w => w !== v.w && !(w.oneway === 1 && w.n1 === node && w.n0 !== node) && !(w.oneway === -1 && w.n0 === node));
@@ -235,7 +246,7 @@
   let lastT = 0, accT = 0, lightsT = 0;
   function tick(t) {
     if (!L.E || L.loading) return; const dt = Math.min(.1, (t - (lastT || t)) / 1000); lastT = t; accT += dt;
-    step(dt, t);
+    step(dt, t); boatTick(dt);
     const c = C(), cam = camLocal(), far = (R().S.mode === 'walk' || R().S.mode === 'vehicle') ? 260 : 650, vis = { car: 0, van: 0, truck: 0, bus: 0, tram: 0, train: 0, bike: 0, ped: 0 };
     const night = R().S.look ? R().S.look.night : 0;
     for (const v of L.veh) { if (v.dead || !v.models.length) continue;
@@ -303,7 +314,7 @@
     const nets = L.nets, km = k => +(nets[k].reduce((a, w) => a + w.L, 0) / 1000).toFixed(1);
     return { life: { status: L.status, quelle: L.src, simulation: 'Fahrzeuge, Menschen, Ampelphasen = SIMULATION auf echten OSM-Daten', netzKm: { strasse: km('road'), fuss: km('foot'), tram: km('tram'), bahn: km('rail'), velo: km('cyc') },
       ampelnEcht: L.signals.length, laternenEcht: L.lampsReal || 0, laternenErgaenzt: L.lamps.length - (L.lampsReal || 0), haltestellen: L.nodesN || {}, hoehenVersatz: +L.hOff.toFixed(1),
-      fahrzeuge: L.veh.length, menschen: L.peds.length, flugzeugeLive: L.planes.size, imBild: L.visible, modelle: L.models.length } };
+      schiffe: L.boats.length, fahrzeuge: L.veh.length, menschen: L.peds.length, flugzeugeLive: L.planes.size, imBild: L.visible, modelle: L.models.length } };
   }
   function frameOf(v, out) { if (!v || !v.pos) return null; const c = C(); const p = v.pos; const m = new c.Matrix4(); setMatrix({ modelMatrix: m }, p[0], p[1], p[2], p[3], p[4]); return m; }
   function nearestVehicle() { const cam = camLocal(); let best = null, bd = 1e9; for (const v of L.veh) { if (!v.pos || v.t === 'train') continue; const d = Math.hypot(v.pos[0] - cam[0], v.pos[1] - cam[1]); if (d < bd) { bd = d; best = v; } } return best; }
