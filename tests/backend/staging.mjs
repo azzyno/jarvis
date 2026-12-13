@@ -38,7 +38,7 @@ check('Google «Verbinden»: Anmelde-Link mit nur lesenden Rechten', gs.status =
 const cbBad = await call('google-callback', { query: { state: 'falsch', code: 'x' } }); check('Google-Rückkehr mit falschem State wird abgewiesen', cbBad.status === 302 && /google-fehler/.test(cbBad.headers.location), cbBad.headers.location);
 // Arbeitsplan: heute Thun, Arbeitsbeginn in 1 h
 const wd = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' })).getDay();
-const wp = await call('setup-save', { headers: A, body: { kind: 'work-plan', beginn: '08:30', puffer: 10, home: { name: 'Bern, Bundesplatz', lat: 46.9466, lon: 7.4441 }, plan: { [wd]: { name: 'Thun', adresse: 'Talackerstrasse 62, 3604 Thun', lat: 46.7558, lon: 7.6218 } } } });
+const wp = await call('setup-save', { headers: A, body: { kind: 'work-plan', beginn: '08:30', puffer: 10, home: { name: 'Bern, Bundesplatz', lat: 46.9466, lon: 7.4441 }, plan: { [wd]: { name: 'Thun', adresse: 'Talackerstrasse 62, 3604 Thun', lat: 46.7558, lon: 7.6218 }, [(wd + 1) % 7]: { name: 'Thun', adresse: 'Talackerstrasse 62, 3604 Thun', lat: 46.7558, lon: 7.6218 } } } });
 check('Arbeitsplan serverseitig gespeichert', wp.status === 200, wp.body);
 // Morgenbriefing (echte Daten: Open-Meteo, OSRM bzw. TomTom, Nachrichten)
 const br = await call('briefing', { headers: A, body: { art: 'morgen' } });

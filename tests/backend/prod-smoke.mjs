@@ -4,7 +4,7 @@ const H = { origin: 'https://azzyno.github.io', 'content-type': 'application/jso
 const R = []; const check = (n, ok, d) => { R.push({ n, ok: !!ok, d }); console.log(ok ? 'OK  ' : 'FAIL', n, '·', JSON.stringify(d).slice(0, 260)); };
 const get = async (p, o = {}) => { const t = Date.now(); try { const r = await fetch(B + p, { headers: H, signal: AbortSignal.timeout(30000), ...o }); const ct = r.headers.get('content-type') || ''; return { s: r.status, ms: Date.now() - t, b: ct.includes('json') ? await r.json() : { bytes: (await r.arrayBuffer()).byteLength, ct } }; } catch (e) { return { s: 0, b: { error: e.message } }; } };
 const h = await get('os?a=health'); check('Datenbank, Tresor, Eigentümer', h.s === 200 && h.b.tabellen && h.b.vault && h.b.eigner, h.b);
-if (process.env.EXPECT_NEW) { check('Neue Version aktiv', h.b.version === 'omega-2080-autonomy-1', h.b.version); check('Sicherung der bestehenden Tabellen vorhanden', h.b.sicherung >= 10, h.b.sicherung);
+if (process.env.EXPECT_NEW) { check('Neue Version aktiv', h.b.version === 'omega-2080-singularity-1', h.b.version); check('Sicherung der bestehenden Tabellen vorhanden', h.b.sicherung >= 10, h.b.sicherung);
   const s = await get('os?a=setup-status'); check('Neue Aktionen geschützt (401 ohne Face ID)', s.s === 401, s.b); }
 const w = await get('weather?lat=46.948&lon=7.4474'); check('Wetter', w.s === 200 && w.b.jetzt, w.b.jetzt);
 const n = await get('news'); check('Weltlage', n.s === 200 && (n.b.hotspots || []).length, (n.b.hotspots || []).length);
