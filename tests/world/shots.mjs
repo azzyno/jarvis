@@ -3,7 +3,7 @@
 import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 const OUT = 'world-test'; fs.mkdirSync(OUT, { recursive: true });
-const BASE = process.env.BASE_URL || 'http://localhost:8080/2080.html';
+const BASE = process.env.MAP_URL || 'http://localhost:8080/2080-test.html';
 const SC = [
   ['1-space', `?test=1&hour=13&cam=7.4474,46.948,1.4,0,0`, 15000, null],
   ['2-anflug-schweiz', `?test=1&hour=13&cam=7.6,46.75,8.2,50,-15`, 22000, null],
