@@ -187,3 +187,4 @@ body.ox-pop #oxRoom{visibility:hidden}body.ox-pop #oxPanel{background:rgba(2,4,8
 .gx-hs span{padding:4px 8px;border-radius:8px;background:rgba(8,10,14,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @keyframes gxP{50%{box-shadow:0 0 0 9px rgba(255,255,255,.06),0 0 24px rgba(255,255,255,.4)}}
 body[data-world=garage] #oxRoom{background:radial-gradient(90% 40% at 50% 0%,rgba(255,60,60,.07),transparent 60%),linear-gradient(#05070a,#05070a)}
+.gx-stage{grid-column:1/-1}
