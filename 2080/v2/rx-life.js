@@ -288,7 +288,7 @@
     if (L.started) return; L.started = true;
     setInterval(async () => {
       if (L.loading || !V()) return; const c = C(), v = V();
-      const cg = v.camera.positionCartographic; let g = 0; try { g = v.scene.sampleHeight(cg, exclude()) || 0; } catch (e) {}
+      const cg = v.camera.positionCartographic; const g = R().groundNow(cg) ?? (R().S.camGround ?? 500);
       const agl = cg.height - g; if (agl > 3500) { L.status = 'aus (Kamera zu hoch)'; for (const x of L.veh) for (const m of x.models) m.show = false; return; }
       const px = new c.Cartesian2(v.canvas.clientWidth / 2, v.canvas.clientHeight * .58); let hit = null; try { hit = v.scene.pickPositionSupported ? v.scene.pickPosition(px) : null; } catch (e) {}
       const tc = hit ? c.Cartographic.fromCartesian(hit) : cg; const lon = c.Math.toDegrees(tc.longitude), lat = c.Math.toDegrees(tc.latitude);

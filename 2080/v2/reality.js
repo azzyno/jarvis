@@ -37,7 +37,7 @@
   let adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' };
   function applyGfx() {
     const v = S.v; if (!v) return; const P = PROFILES[pick]; S.gfx = P;
-    v.resolutionScale = Math.max(.45, P.res * adapt.scale);
+    v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.45, P.res * adapt.scale);
     v.targetFrameRate = P.fps;
     if (S.tiles) { S.tiles.maximumScreenSpaceError = P.sse / Math.max(.5, adapt.scale); S.tiles.cacheBytes = P.cache * 1048576; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
@@ -74,7 +74,7 @@
       vec3 col = material.diffuse;
       vec3 pe = fsInput.attributes.positionEC;
       vec3 n = normalize(cross(dFdx(pe), dFdy(pe))); if (dot(n, -pe) < 0.) n = -n;
-      vec3 upE = normalize(czm_normal3D * u_up);
+      vec3 upE = normalize((czm_view * vec4(u_up, 0.)).xyz);
       float up = dot(n, upE);
       float lum = dot(col, vec3(.299, .587, .114));
       float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), sat = mx - mn;
@@ -83,9 +83,9 @@
       vec3 sky = mix(vec3(.62, .74, .88), vec3(.05, .07, .12), u_night);
       /* Wasser: flache, türkis-blaue Flächen → animierte Wellen, Himmelsspiegelung, Sonnenglitzern */
       float hue = 0.; if (sat > .02) { vec3 c = col; hue = c.g >= c.b ? (c.r >= c.g ? 0. : 2. + (c.b - c.r) / sat) : 4. + (c.r - c.g) / sat; }
-      float waterLike = u_water * step(.93, up) * smoothstep(2.55, 3.0, hue) * (1. - smoothstep(4.0, 4.4, hue)) * step(.03, sat) * (1. - smoothstep(.55, .7, lum));
+      float waterLike = u_water * step(.95, up) * smoothstep(2.75, 3.05, hue) * (1. - smoothstep(3.9, 4.2, hue)) * step(.06, sat) * (1. - smoothstep(.5, .65, lum)) * step(1., u_waterR);
       float hgt = length(fsInput.attributes.positionWC);
-      waterLike *= u_waterR > 0. ? 1. - smoothstep(u_waterR + 3., u_waterR + 6., hgt) : 1.;
+      waterLike *= 1. - smoothstep(u_waterR + 3., u_waterR + 6., hgt);
       if (waterLike > 0.) {
         vec2 wp = fsInput.attributes.positionWC.xy * .35;
         float w = noise(wp + u_time * vec2(.35, .22)) * .6 + noise(wp * 2.3 - u_time * vec2(.5, .17)) * .4;
@@ -98,12 +98,12 @@
       float sn = u_snow * smoothstep(.45, .85, up) * (1. - waterLike);
       col = mix(col, vec3(.93, .95, .98) * (.82 + lum * .3), sn * .88);
       /* Nässe (gemessener Niederschlag): dunkler, satter, spiegelnd */
-      float wet = u_wet * smoothstep(.75, .95, up) * (1. - sn) * (1. - waterLike);
+      float wet = u_wet * smoothstep(.85, .97, up) * (1. - sn) * (1. - waterLike);
       col = mix(col, col * col * 1.35, wet * .5) * (1. - wet * .18);
-      col += wet * fres * sky * .55 + wet * pow(noise(pe.xz * .8) , 6.) * .08;
+      col += wet * fres * sky * .22 * (1. - u_night * .5);
       /* Tageslicht-Stimmung (echte Sonnenhöhe) */
       col = mix(col, col * vec3(1.14, .9, .74), u_dusk * .55);
-      col = mix(col, mix(vec3(lum), col, .55) * .78 + .02, u_over * .4);
+      col = mix(col, mix(vec3(lum), col, .7) * .92 + .015, u_over * .3);
       vec3 nite = mix(vec3(lum), col, .55) * vec3(.2, .23, .32);
       col = mix(col, nite, u_night);
       /* Licht echter Laternen und Fahrzeuge (Positionen im Augenraum) */
@@ -188,7 +188,7 @@
         google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: PROFILES[pick].cache * 1048576 }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
-      if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); google.customShader = S.shader = tileShader(true); }
+      if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
       else {
         if (!sc.globe) sc.globe = new c.Globe(c.Ellipsoid.WGS84);
         sc.globe.enableLighting = true; sc.globe.depthTestAgainstTerrain = true;
@@ -374,7 +374,7 @@
     return o;
   }
 
-  window.RX = { boot, look, mode, tour, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
+  window.RX = { groundNow, boot, look, mode, tour, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
     setGfx: p => { if (PROFILES[p]) { pick = p; localStorage.setItem('rx_gfx', p); adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' }; applyGfx(); clouds(); window.RXLIFE && RXLIFE.reset(); } },
     get adapt() { return adapt; }, joy: CAM.joy, cam: CAM, now, HOME, GEOID_CH, err, mobile, API };
 })();
