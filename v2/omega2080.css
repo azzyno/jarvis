@@ -188,3 +188,20 @@ body.ox-pop #oxRoom{visibility:hidden}body.ox-pop #oxPanel{background:rgba(2,4,8
 @keyframes gxP{50%{box-shadow:0 0 0 9px rgba(255,255,255,.06),0 0 24px rgba(255,255,255,.4)}}
 body[data-world=garage] #oxRoom{background:radial-gradient(90% 40% at 50% 0%,rgba(255,60,60,.07),transparent 60%),linear-gradient(#05070a,#05070a)}
 .gx-stage{grid-column:1/-1}
+/* PRESENCE · JARVIS-Erscheinung */
+.px-stage{grid-column:1/-1;position:relative;height:min(52vh,460px);min-height:320px;margin:0 -12px 4px;border-radius:30px;overflow:hidden;background:#020409;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px rgba(143,123,255,.18);isolation:isolate}
+@media (min-width:900px){.px-stage{margin:0 0 6px}}
+.px-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.px-txt{position:absolute;left:18px;top:16px;right:18px;z-index:1;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.px-txt small{font:700 10px var(--ox-font);letter-spacing:.32em;color:#b4a6ff}.px-txt b{font:600 28px/1.1 var(--ox-font);letter-spacing:-.015em}.px-txt span{font-size:12.5px;color:rgba(225,232,245,.7)}
+.px-acts{position:absolute;left:14px;right:14px;bottom:14px;z-index:1;display:flex;gap:8px;flex-wrap:wrap}
+.px-acts .ox-btn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.px-acts .ox-btn:first-child{background:linear-gradient(180deg,#fff,#d7e6ff);color:#070b12;border:0}
+body[data-v=speaking] .px-stage{box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,190,110,.35)}
+/* Projektwelten */
+.pj-art{position:absolute;left:0;top:0;width:100%;height:132px;display:block;border-radius:var(--ox-r) var(--ox-r) 0 0;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.ox-card:has(.pj-art){padding-top:140px;overflow:hidden}
+.ox-card[data-k=nexora]{background:linear-gradient(160deg,rgba(24,22,18,.85),rgba(10,10,11,.85));border-color:rgba(212,175,95,.28)}.ox-card[data-k=nexora] h3{color:#e6c47a;letter-spacing:.06em}
+.ox-card[data-k=hevra]{background:linear-gradient(160deg,rgba(42,20,14,.82),rgba(18,10,10,.85));border-color:rgba(255,170,90,.25)}.ox-card[data-k=hevra] h3{color:#ffc58a}
+.ox-card[data-k=azzyno]{background:linear-gradient(160deg,rgba(30,16,44,.82),rgba(12,8,20,.85));border-color:rgba(190,120,255,.28)}.ox-card[data-k=azzyno] h3{color:#d9a8ff}
+.ox-card[data-k=oh]{background:linear-gradient(160deg,rgba(40,26,26,.8),rgba(16,11,12,.85));border-color:rgba(232,170,150,.25)}.ox-card[data-k=oh] h3{color:#f0c2b0}
