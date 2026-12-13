@@ -3,7 +3,7 @@
 import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 const OUT = 'world-test'; fs.mkdirSync(OUT, { recursive: true });
-const BASE = 'http://localhost:8080/2080.html';
+const BASE = process.env.BASE_URL || 'http://localhost:8080/2080.html';
 const SC = [
   ['1-space', `?test=1&hour=13&cam=7.4474,46.948,1.4,0,0`, 15000, null],
   ['2-anflug-schweiz', `?test=1&hour=13&cam=7.6,46.75,8.2,50,-15`, 22000, null],
@@ -25,7 +25,7 @@ for (const eng of engines) {
     if (eng === 'webkit' && !/3-stadt-bern-tag|6-iphone|8-nah/.test(name)) continue;
     const ctx = await b.newContext(dev ? { ...devices[dev] } : { viewport: { width: 1280, height: 800 } });
     const p = await ctx.newPage(); const errs = [];
-    p.on('requestfailed', r => { if (!/localhost/.test(r.url())) errs.push('netz: ' + r.url().slice(0, 90) + ' ' + (r.failure() || {}).errorText); });
+    p.on('requestfailed', r => { if (!/localhost|github\.io\/jarvis/.test(r.url())) errs.push('netz: ' + r.url().slice(0, 90) + ' ' + (r.failure() || {}).errorText); });
     p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     p.on('console', m => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
     const t0 = Date.now();

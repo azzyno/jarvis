@@ -1,6 +1,8 @@
 name: JARVIS 2080 – Welt-Test mit echten Geodaten
 on:
   workflow_dispatch:
+    inputs:
+      base: { description: 'Zu testende URL (leer = Branch lokal)', required: false, default: '' }
   push:
     branches: [omega-command]
     paths: ['v2/genesis.*', '2080.html', 'tests/world/**', '.github/workflows/world-test.yml']
@@ -16,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
-      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && ENGINES=chromium,webkit node tests/world/shots.mjs
+      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ENGINES=chromium,webkit node tests/world/shots.mjs
       - name: Ergebnisse in Branch world-test-results ablegen
         if: always()
         run: |
