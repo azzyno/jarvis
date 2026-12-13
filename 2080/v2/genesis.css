@@ -124,3 +124,5 @@ body.g-b #gTilt i{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #gDiag{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:5;padding:6px 9px;border-radius:10px;font:500 10px/1.45 ui-monospace,Menlo,monospace;color:#cfe9ff;background:rgba(0,0,0,.62);pointer-events:auto;max-width:520px}
 #gDiag b{color:#fff}#gDiag i{color:#ff9d92;font-style:normal}
 body.genesis:not(.g-diagoff) #gCard{top:calc(env(safe-area-inset-top) + 128px)}
+body.g-test #gTop,body.g-test #gBar,body.g-test #gSug,body.g-test #gCard,body.g-test #gCap{display:none!important}
+body.g-test #gDiag{top:8px}

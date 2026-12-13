@@ -128,9 +128,12 @@
 
   /* ================= Karte ================= */
   let map, night = -1, layers = new Set();
+  const QS = new URLSearchParams(location.search);
+  const CAM0 = QS.get('cam') ? QS.get('cam').split(',').map(Number) : null;   // Testkamera: lon,lat,zoom,pitch,bearing
+  if (QS.get('test')) B.classList.add('g-test');
   const nightNow = () => { const a = window.SUNALT ? SUNALT(46.95, 7.45, now()) : 10; return a < -4; };
   try {
-    map = new maplibregl.Map({ container: 'gWorld', style: style(nightNow()), center: [-20, 30], zoom: mobile ? .9 : 1.6, pitch: 0, maxPitch: 78, attributionControl: { compact: true },
+    map = new maplibregl.Map({ container: 'gWorld', style: style(nightNow()), center: CAM0 ? [CAM0[0], CAM0[1]] : HOME, zoom: CAM0 ? CAM0[2] : (mobile ? 1.1 : 1.7), pitch: CAM0 ? CAM0[3] : 0, bearing: CAM0 ? CAM0[4] : 0, maxPitch: 78, attributionControl: { compact: true },
       pixelRatio: Math.min(devicePixelRatio || 1, window.GFX && GFX.mode === 'BATTERY' ? 1.5 : 2), fadeDuration: 250, canvasContextAttributes: { antialias: !mobile } });
   } catch (e) { $('#gLine').textContent = '3D nicht verfügbar: ' + e.message; return; }
   night = nightNow() ? 1 : 0;
@@ -143,11 +146,18 @@
   const S0 = STARTS[new Date().getDate() % STARTS.length];
   let touched = false, orbitOn = false;
   map.once('load', () => {
-    if (!reduce) { let t0 = performance.now(); const spin = t => { if (touched || map.getZoom() > 3) return; map.setCenter([-20 + (t - t0) * .003, 30]); requestAnimationFrame(spin); }; requestAnimationFrame(spin); }
-    place('Erde'); setTimeout(() => { if (touched) return;
+    if (QS.get('holo')) setTimeout(() => setHolo(true), 300);
+    if (CAM0) { touched = true; place('Testkamera'); return; }
+    // Kein Drehen des Globus mehr: der frühere Dreh-Effekt hat den Anflug abgebrochen und die Kamera nach Indien geschoben.
+    place('Erde · Bern'); setTimeout(() => { if (touched) return;
       map.flyTo({ center: S0.c, zoom: mobile ? 16.2 : 16.6, pitch: 62, bearing: S0.b, duration: reduce ? 0 : 9500, curve: 1.6, essential: true });
-      map.once('moveend', () => { if (!touched) startOrbit(); place(S0.n + ', Bern'); }); }, 3500);
+      map.once('moveend', () => { if (!touched) startOrbit(); place(S0.n + ', Bern'); }); }, 2500);
   });
+  /* Kamera-Regeln: ab Stadtebene immer schräg (Fassaden sichtbar), auf Strassenebene noch flacher */
+  const minPitch = z => z >= 17.2 ? 62 : z >= 15 ? 50 : z >= 13 ? 35 : 0;
+  map.on('moveend', () => map.setMinPitch(minPitch(map.getZoom())));
+  map.on('zoom', () => { if (map.isEasing && map.isEasing()) return; const mp = minPitch(map.getZoom()); if (map.getMinPitch() !== mp) map.setMinPitch(mp); });
+
   ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach(ev => map.on(ev, e => { if (e.originalEvent) { touched = true; orbitOn = false; } }));
   function startOrbit() { if (reduce) return; orbitOn = true; let last = performance.now(); const step = t => { if (!orbitOn) return; map.setBearing(map.getBearing() + (t - last) * .004); last = t; requestAnimationFrame(step); }; requestAnimationFrame(step); }
   function place(n) { $('#gPlace').textContent = n; }
@@ -276,9 +286,12 @@
   map.on('idle', harvest); map.on('moveend', () => setTimeout(harvest, 400));
 
   /* ================= Wetter: echte Werte, echtes Radar, sichtbare Effekte ================= */
-  const wxc = $('#gWx'), wctx = wxc.getContext('2d'); let wx = null, drops = [];
-  async function weather() {
-    const c = map.getZoom() < 5 ? { lng: HOME[0], lat: HOME[1] } : map.getCenter();
+  const wxc = $('#gWx'), wctx = wxc.getContext('2d'); let wx = null, drops = [], wxPlace = 'Bern';
+  /* Persönliches Wetter = Ihr Standort (nur wenn Sie den Standort freigegeben haben), sonst Bern. Kamera-Wetter nur auf Wunsch („Wetter hier“). */
+  let me = { lng: HOME[0], lat: HOME[1], n: 'Bern' };
+  (async () => { try { const st = await navigator.permissions.query({ name: 'geolocation' }); if (st.state === 'granted') navigator.geolocation.getCurrentPosition(p => { me = { lng: p.coords.longitude, lat: p.coords.latitude, n: 'Ihr Standort' }; weather(); }, () => {}, { maximumAge: 6e5, timeout: 8000 }); } catch (e) {} })();
+  async function weather(atCam) {
+    const c = atCam ? map.getCenter() : me; wxPlace = atCam ? ($('#gPlace').textContent || 'Kartenmitte') : me.n;
     try { const r = await T(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,visibility,wind_speed_10m,precipitation,snowfall&timezone=Europe%2FZurich`, 8000);
       const d = (await r.json()).current; const code = d.weather_code;
       wx = { t: Math.round(d.temperature_2m), f: Math.round(d.apparent_temperature), code, vis: d.visibility, wind: d.wind_speed_10m, rain: d.precipitation > 0 && !(d.snowfall > 0) ? Math.min(1, d.precipitation / 3 + .25) : 0, snow: d.snowfall > 0 ? Math.min(1, d.snowfall + .3) : 0, fog: d.visibility < 1500 || code === 45 || code === 48, at: new Date() };
@@ -290,7 +303,7 @@
   const WMO = c => c >= 95 ? 'Gewitter' : c >= 71 && c < 80 || c >= 85 ? 'Schnee' : c >= 51 ? 'Regen' : c >= 45 ? 'Nebel' : c >= 3 ? 'Bedeckt' : c >= 1 ? 'Teils bewölkt' : 'Klar';
   function status() {
     const parts = [];
-    if (wx && map.getZoom() < 5) parts.push('Bern');
+    if (wx) parts.push(wxPlace);
     if (wx) parts.push(`${wx.word || WMO(wx.code)} ${wx.t}°<small>gefühlt ${wx.f}°</small> <i class="${wx.sim ? 'sim' : 'live'}">${wx.sim ? 'SIMULATION' : 'LIVE'}</i>`);
     else parts.push('Wetter nicht erreichbar <i class="off">OFFLINE</i>');
     parts.push(hhmm(now()));
@@ -405,7 +418,7 @@
     if (/^(weltall|erde|von oben|ganze erde|zeig mir die erde)/.test(t)) return go(() => { touched = true; orbitOn = false; map.flyTo({ center: map.getCenter(), zoom: mobile ? .9 : 1.6, pitch: 0, bearing: 0, duration: 4500 }); place('Erde'); }, 'Die Erde, Boss.');
     if (/^(tag|nacht|nachtstadt)$/.test(t)) { const want = t !== 'tag'; if (want !== layers.has('night')) toggle('night'); return want ? 'Nachtansicht.' : 'Tagansicht.'; }
     if (/regenradar|wolken und wetter|wetterradar/.test(t)) { if (!layers.has('wx')) toggle('wx'); return 'Das echte Niederschlagsradar der letzten zwei Stunden, mit Kurzprognose.'; }
-    if (/^wetter( hier| jetzt)?$|wie ist das wetter/.test(t)) { await weather(); return wx ? `${$('#gPlace').textContent}: ${wx.word || WMO(wx.code)}, ${wx.t} Grad, gefühlt ${wx.f}.` : 'Das Wetter ist gerade nicht erreichbar.'; }
+    if (/^wetter( hier| jetzt)?$|wie ist das wetter/.test(t)) { await weather(/hier/.test(t)); return wx ? `${$('#gPlace').textContent}: ${wx.word || WMO(wx.code)}, ${wx.t} Grad, gefühlt ${wx.f}.` : 'Das Wetter ist gerade nicht erreichbar.'; }
     if (/erdbeben|ereignisse/.test(t)) { if (!layers.has('events')) toggle('events'); return 'Erdbeben der letzten 24 Stunden, Quelle USGS.'; }
     if (/^erkunde|^erkunden|zeig mir (etwas|was) interessantes/.test(t)) { if (!layers.has('explore')) toggle('explore'); return 'Ich zeige Ihnen ein paar Orte, Boss.'; }
     if (/finanz|konto|geld/.test(t) && !/fahr/.test(t)) return go(() => window.HUB && HUB.open('finanzen'), 'Ihre Finanzen.');
@@ -427,7 +440,7 @@
     const zm = map.getZoom(); if (zm < 5) { place('Erde'); return; }
     const c = map.getCenter(); if (locate.at && distM(c, locate.at) < 2500) return; locate.at = c;
     try { const r = await T(`https://photon.komoot.io/reverse?lon=${c.lng.toFixed(4)}&lat=${c.lat.toFixed(4)}&lang=de`, 6000); const p = (await r.json()).features?.[0]?.properties;
-      if (p) place(zm > 12 ? [p.district || p.locality || p.name, p.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ') : (p.city || p.county || p.state || p.country)); weather();
+      if (p) place(zm > 12 ? [p.district || p.locality || p.name, p.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ') : (p.city || p.county || p.state || p.country));
     } catch (e) {}
   }
 
@@ -501,12 +514,19 @@
     map.on('error', e => { DG.tiles.err++; DG.tiles.last = ((e.sourceId || '') + ' ' + (e.error && (e.error.status || e.error.message) || '')).trim().slice(0, 80); });
     map.on('sourcedata', e => { if (e.sourceId === 'osm' && e.tile) DG.tiles.ok++; });
     let fr = 0, t0 = performance.now(); const cnt = t => { fr++; if (t - t0 > 1000) { DG.fps = fr; fr = 0; t0 = t; } requestAnimationFrame(cnt); }; requestAnimationFrame(cnt);
-    let bld = 0; setInterval(() => { try { bld = map.getZoom() >= 13 ? new Set(map.queryRenderedFeatures({ layers: ['bld'] }).map(f => f.id ?? JSON.stringify(f.geometry.coordinates[0][0]))).size : 0; } catch (e) { bld = -1; } }, 2000);
+    let bld = 0, foot = 0, withH = 0, sample = '';
+    const scan = () => { try { const z = map.getZoom();
+      const src = z >= 12 ? map.querySourceFeatures('osm', { sourceLayer: 'building' }) : []; foot = src.length; const hs = src.map(f => f.properties.render_height).filter(v => v != null); withH = hs.length; sample = hs.slice(0, 5).join('/');
+      bld = z >= 13 ? new Set(map.queryRenderedFeatures({ layers: ['bld'] }).map(f => f.id ?? JSON.stringify(f.geometry.coordinates[0][0]))).size : 0; } catch (e) { bld = -1; DG.errs.unshift('Scan: ' + e.message); } };
+    setInterval(scan, 2000);
+    const objs = () => life.M ? Object.values(life.M).reduce((a, m) => a + m.count, 0) : 0;
+    const lstat = () => ['bld', 'roof', 'walk', 'road', 'life'].map(id => id + ':' + (map.getLayer(id) ? (map.getLayoutProperty(id, 'visibility') === 'none' ? 'aus' : (id === 'bld' || id === 'roof') && map.getZoom() < 13 ? 'zu weit' : 'an') : 'FEHLT')).join(' ');
+    window.GEN.diag = () => { scan(); const c = map.getCenter(); return { build: BUILD, gl: DG.gl, lon: +c.lng.toFixed(5), lat: +c.lat.toFixed(5), zoom: +map.getZoom().toFixed(2), pitch: Math.round(map.getPitch()), bearing: Math.round(map.getBearing()), footprints: foot, withHeight: withH, heightSample: sample, buildingsRendered: bld, objects3d: objs(), vehicles: L.ready ? L.veh.filter(v => !v.parked).length : 0, peds: L.peds.length, tilesOk: DG.tiles.ok, tilesErr: DG.tiles.err, lastErr: DG.tiles.last, layers: lstat(), fps: DG.fps, errors: DG.errs, holo: HOLO, weatherPlace: wxPlace, weather: wx && { t: wx.t, code: wx.code } }; };
     const dim = z => z < 3.5 ? 'SPACE' : z < 6 ? 'PLANET' : z < 11 ? 'REGION' : z < 15.5 ? 'CITY' : 'STREET';
     setInterval(() => {
       el.hidden = !diagOn(); if (el.hidden) return;
       const z = map.getZoom(), c = map.getCenter(), mpp = 78271.5 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, z), h = mpp * (innerHeight / 2) / Math.tan(.3217);
-      el.innerHTML = `<b>BUILD ${BUILD}</b> · ${DG.gl}<br>Modus ${dim(z)}${HOLO ? ' · OMEGA' : ''} · Zoom ${z.toFixed(1)} · Neigung ${Math.round(map.getPitch())}° · Höhe ${h > 9999 ? Math.round(h / 1000) + ' km' : Math.round(h) + ' m'}<br>3D-Gebäude sichtbar ${bld} · OSM-Kacheln ok ${DG.tiles.ok} / Fehler ${DG.tiles.err}${DG.tiles.last ? ' (' + DG.tiles.last + ')' : ''}<br>Leben ${L.ready ? L.veh.filter(v => !v.parked).length + ' Fz · ' + L.peds.length + ' Ps' : 'nicht geladen (erst ab Zoom 13.5)'} · ${DG.fps} FPS · Wetter ${wx ? (wx.sim ? 'SIM' : 'LIVE') : 'OFFLINE'}${DG.errs.length ? '<br><i>' + DG.errs.map(x => x.replace(/</g, '')).join('<br>') + '</i>' : ''}`;
+      el.innerHTML = `<b>BUILD ${BUILD}</b> · ${DG.gl}<br>Modus ${dim(z)}${HOLO ? ' · OMEGA' : ''} · ${c.lat.toFixed(4)}°N ${c.lng.toFixed(4)}°E · Zoom ${z.toFixed(1)} · Neigung ${Math.round(map.getPitch())}° · Höhe ${h > 9999 ? Math.round(h / 1000) + ' km' : Math.round(h) + ' m'}<br>Grundrisse geladen ${foot} (mit Höhe ${withH}) · 3D sichtbar ${bld} · 3D-Objekte ${objs()}<br>Layer ${lstat()}<br>OSM-Kacheln ok ${DG.tiles.ok} / Fehler ${DG.tiles.err}${DG.tiles.last ? ' (' + DG.tiles.last + ')' : ''}<br>Leben ${L.ready ? L.veh.filter(v => !v.parked).length + ' Fz · ' + L.peds.length + ' Ps' : 'nicht geladen (erst ab Zoom 13.5)'} · ${DG.fps} FPS · Wetter ${wx ? (wx.sim ? 'SIM' : 'LIVE') : 'OFFLINE'}${DG.errs.length ? '<br><i>' + DG.errs.map(x => x.replace(/</g, '')).join('<br>') + '</i>' : ''}`;
     }, 1000);
     el.onclick = () => { try { localStorage.setItem('g_diag', '0'); } catch (e) {} el.hidden = true; toast('Diagnose aus. „Diagnose“ sagen holt sie zurück.'); };
     const prev3 = window.AE_LOCAL; window.AE_LOCAL = async t => /^diagnose/.test(t.toLowerCase()) ? (localStorage.setItem('g_diag', '1'), 'Diagnose an.') : prev3(t);
