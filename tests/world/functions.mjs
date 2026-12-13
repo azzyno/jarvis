@@ -9,7 +9,7 @@ const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
 const R = { when: new Date().toISOString(), base: BASE, checks: [] };
 const NUM = ['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn']; const TENS = { 2: 'zwanzig', 3: 'dreissig', 4: 'vierzig', 5: 'fünfzig' };
 const word = n => n < 20 ? NUM[n] : (n % 10 ? (n % 10 === 1 ? 'ein' : NUM[n % 10]) + 'und' : '') + TENS[Math.floor(n / 10)];
-const spokenTime = (txt, hhmm) => { if (!/^\d{2}:\d{2}$/.test(hhmm)) return false; const t = txt.toLowerCase().replace(/ß/g, 'ss'); const [h, m] = hhmm.split(':').map(Number); return txt.includes(hhmm) || txt.includes(h + ':' + hhmm.slice(3)) || txt.includes(h + '.' + hhmm.slice(3)) || (t.includes(word(h).replace('eins', 'ein') + ' uhr') && t.includes(word(m))); };
+const spokenTime = (txt, hhmm) => { if (!/^\d{2}:\d{2}$/.test(hhmm)) return false; const t = txt.toLowerCase().replace(/ß/g, 'ss').replace(/(\w) und (\w)/g, '$1und$2'); const [h, m] = hhmm.split(':').map(Number); return txt.includes(hhmm) || txt.includes(h + ':' + hhmm.slice(3)) || txt.includes(h + '.' + hhmm.slice(3)) || (t.includes(word(h).replace('eins', 'ein') + ' uhr') && t.includes(word(m))); };
 const check = (name, ok, detail) => { R.checks.push({ name, ok: !!ok, detail }); console.log(ok ? 'OK  ' : 'FAIL', name, '·', typeof detail === 'string' ? detail.slice(0, 300) : String(JSON.stringify(detail)).slice(0, 300)); };
 await p.goto(BASE + (BASE.includes('?') ? '&' : '?') + 'no3d=1', { waitUntil: 'domcontentloaded' });
 // Testprofil (nur in diesem Test-Browser): Zuhause Bern, morgen Arbeit in Thun
