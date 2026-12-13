@@ -232,3 +232,22 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Lizenzierte 3D-Fahrzeugmodelle, originalgetreuer Audi S3 | **nicht implementiert** – Lizenz/Modell fehlt |
 | Live-Verkehr (TomTom), automatisches Briefing zur Weckzeit | **externe Einrichtung nötig** |
 | CarPlay | **technisch eingeschränkt** (native App + Apple-Entitlement) |
+
+## OMEGA 2080 · Reality Engine (Testversion `/jarvis/2080/`, 13.12.2026)
+
+**Vollständige Bestandsaufnahme:** `INVENTORY-2080.md`.
+
+**Automatische Prüfung:** `tests/world/os2080.mjs` (GitHub Actions, Chromium + WebKit, echte Daten)
+- Kacheln und echte 3D-Quelle
+- Kamerahöhe über Gelände (Fussgänger 1.7 m)
+- Leben im Bild
+- Farb- und Detailreichtum
+- alle Bereiche öffnen ihre Module
+
+**Belegt durch Screenshots:**
+- Google Photorealistic 3D lädt das echte Bern (Bundeshaus, Altstadt, Aare).
+- swisstopo-Rückfall funktioniert.
+- Fussgängerhöhe korrekt: 538 m ü. M., Gelände 536 m.
+- Alle 14 Modul-Aktionen der 5 Bereiche öffnen.
+
+**Einschränkung:** Die Test-Server haben keine Grafikkarte. Google-3D lässt sich dort nur mit Profil BALANCED und reduzierter Auflösung prüfen. Leistung (FPS) und das Profil ULTRA/OMEGA müssen auf dem iPhone gemessen werden.
