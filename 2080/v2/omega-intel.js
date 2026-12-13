@@ -76,6 +76,9 @@
     const r = await T(API + 'chat', 20000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: [{ role: 'user', content: ask }] }) }).then(r => r.json());
     const m = String((r.message && r.message.content) || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('Die KI hat keine Erinnerung erkannt.');
     const j = JSON.parse(m[0]); if (j.frage) return { frage: j.frage };
+    // Relative Tage rechnet JARVIS selbst (die KI verrechnet sich nach Mitternacht): heute / morgen / übermorgen nach Zürcher Datum
+    const rel = /\bübermorgen\b/i.test(text) ? 2 : (/\bmorgen\b/i.test(text) && !/\b(heute|gestern) morgen\b/i.test(text)) ? 1 : /\bheute\b/i.test(text) ? 0 : null;
+    if (rel != null && /T\d{2}:\d{2}/.test(String(j.zeit))) j.zeit = new Date(Date.now() + rel * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }) + String(j.zeit).slice(String(j.zeit).indexOf('T'));
     const at = zurichToDate(j.zeit); if (!at || isNaN(at)) throw new Error('Zeitpunkt unklar: ' + j.zeit);
     return { r: addReminder(j.titel, at, j.begruendung || ''), quelle: r.quelle };
   }
