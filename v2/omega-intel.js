@@ -132,7 +132,7 @@
     const fl = FIL(); if (fl.length) parts.push('Onlyhair-Filialen: ' + fl.map(f => f.k + ' (' + f.a + ')').join('; ') + '.');
     try { const pos = h || { lat: 46.948, lon: 7.4474 }; const fc = await forecast(pos.lat, pos.lon); const a = dayOf(fc, 0), b = dayOf(fc, 1);
       parts.push(`Wetter heute: ${a.wetter}, ${a.min} bis ${a.max}°, Regen ${a.regen} mm, Schnee ${a.schnee} cm. Morgen: ${b.wetter}, ${b.min} bis ${b.max}°, Regen ${b.regen} mm, Schnee ${b.schnee} cm, Böen ${b.boeen} km/h (Open-Meteo).`); } catch (e) {}
-    if (W.commute) parts.push(`Arbeitsweg ${W.commute.tag} nach ${W.commute.k}: ${W.commute.min} min, ${W.commute.km} km (${W.commute.quelle})${W.commute.delay != null ? ', Verzögerung ' + W.commute.delay + ' min' : ''}; empfohlene Abfahrt ${zh(W.commute.losfahren, { hour: '2-digit', minute: '2-digit' })} inkl. ${PROF.puffer} min Puffer.`);
+    if (W.commute) parts.push(`Arbeitsweg ${W.commute.tag} nach ${W.commute.k}: ${W.commute.min} min, ${W.commute.km} km (${W.commute.quelle})${W.commute.delay != null ? ', Verzögerung ' + W.commute.delay + ' min' : ''}. EMPFOHLENE ABFAHRT (bereits korrekt berechnet = Arbeitsbeginn minus Fahrzeit minus ${PROF.puffer} min Puffer): ${zh(W.commute.losfahren, { hour: '2-digit', minute: '2-digit' })} Uhr – genau diese Zeit nennen, nicht neu rechnen.`);
     const open = REM.filter(r => !r.erledigt).slice(-5); if (open.length) parts.push('Offene Erinnerungen: ' + open.map(r => r.titel + ' (' + zh(new Date(r.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')').join('; ') + '.');
     const fresh = HINTS.filter(x => Date.now() - new Date(x.at) < 864e5).slice(-4); if (fresh.length) parts.push('Aktuelle Hinweise: ' + fresh.map(x => x.titel + ': ' + x.text).join(' | '));
     if (PROF.consent) { for (const [k, n] of [['projekte', 'Projekte'], ['interessen', 'Interessen'], ['gewohnheiten', 'Gewohnheiten'], ['ziele', 'Ziele']]) if (PROF[k]) parts.push(n + ': ' + PROF[k].slice(0, 220) + '.'); }
@@ -189,7 +189,7 @@
     set('nexora', st.gmail.s === 'LIVE' ? 'LIVE' : 'NICHT EINGERICHTET', 'Statische Website (index.html) im privaten Repository; Formular erzeugt E-Mail-Entwurf');
     set('hevra', 'NICHT EINGERICHTET', 'Expo SDK 58 · Supabase · CI-Workflow vorhanden');
     set('azzyno', 'NICHT EINGERICHTET', ''); set('onlyhair', window.VAULT && VAULT.tok ? 'LIVE' : 'ANMELDUNG', 'Ihre eingetragenen Daten');
-    try { const r = await T(API + 'quotes?s=^SSMI', 12000); set('fin', r.ok ? 'VERZÖGERT' : 'OFFLINE', r.ok ? 'Yahoo Finance' : 'HTTP ' + r.status); } catch (e) { set('fin', 'OFFLINE', e.message); }
+    for (let k = 0; k < 2 && (!st.fin || st.fin.s !== 'VERZÖGERT'); k++) { try { const r = await T(API + 'quotes?s=^SSMI', 15000); set('fin', r.ok ? 'VERZÖGERT' : 'OFFLINE', r.ok ? 'Yahoo Finance' : 'HTTP ' + r.status); } catch (e) { set('fin', 'OFFLINE', e.message); } }
     try { const r = await T('https://api.open-meteo.com/v1/forecast?latitude=46.95&longitude=7.45&current=temperature_2m', 8000); set('wx', r.ok ? 'LIVE' : 'OFFLINE', 'Open-Meteo'); } catch (e) { set('wx', 'OFFLINE', e.message); }
     set('traffic', tt ? (tt.status === 'verbunden' ? 'LIVE' : 'TEILWEISE') : 'TEILWEISE', tt && tt.status === 'verbunden' ? 'TomTom aktiv' : 'Strecken live, Stau-Daten fehlen (TomTom-Schlüssel)');
     const push = 'Notification' in window ? Notification.permission : 'nicht unterstützt';

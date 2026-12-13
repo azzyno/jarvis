@@ -22,9 +22,9 @@ const c = await p.evaluate(() => JV_CONTEXT()); check('Kontext: Arbeitsort morge
 // 3) Echtes KI-Gespräch mit Folgefrage (gleicher Weg wie die Sprachsteuerung)
 const api = await p.evaluate(() => location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : '/api/');
 const conv = await p.evaluate(async api => { const ctx = await JV_CONTEXT(); const h = []; const ask = async q => { h.push({ role: 'user', content: q }); const r = await fetch(api + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: [{ role: 'system', content: ctx }, ...h] }) }); const d = await r.json(); const m = d.message || {}; h.push({ role: 'assistant', content: m.content || '' }); return { status: r.status, text: m.content || '', tools: (m.tool_calls || []).map(t => t.function.name), quelle: d.quelle }; };
-  const a = await ask('Wie sieht mein Tag morgen aus?'); const b = await ask('Wann sollte ich dann losfahren?'); return { a, b }; }, api).catch(e => ({ error: e.message }));
+  const m = /ABFAHRT[^:]*: (\d{2}:\d{2})/.exec(ctx); const a = await ask('Wie sieht mein Tag morgen aus?'); const b = await ask('Wann sollte ich dann losfahren?'); return { a, b, expect: m ? m[1] : '??' }; }, api).catch(e => ({ error: e.message }));
 check('KI antwortet auf «Wie sieht mein Tag morgen aus?»', conv.a && conv.a.status === 200 && (conv.a.text.length > 20 || conv.a.tools.length), conv.a || conv);
-check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» (Thun / Uhrzeit)', conv.b && conv.b.status === 200 && (/Thun/i.test(conv.b.text) || /\b\d{1,2}[:.]\d{2}\b|\buhr\b/i.test(conv.b.text) || conv.b.tools.includes('jarvis_route')), conv.b || conv);
+check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» und nennt die korrekt berechnete Abfahrtszeit', conv.b && conv.b.status === 200 && conv.b.text.includes(conv.expect), { antwort: conv.b, erwartet: conv.expect });
 // 4) Erinnerung per KI aus Text
 const rem = await p.evaluate(async () => { try { const r = await OXI.reminderFromConversation('Erinnere mich morgen um 7 Uhr an den Reifenwechsel beim Audi'); return r.r ? { titel: r.r.titel, at: r.r.at } : r; } catch (e) { return { error: e.message }; } });
 const t = new Date(Date.now() + 864e5), want = t.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }) + ' 07:00';
