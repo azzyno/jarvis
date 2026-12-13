@@ -95,7 +95,7 @@
       <div class="dv-src">Start: ${r.start.name}${r.start.gps ? ' (GPS)' : ''} · Strecke OSRM${r.live ? ' · Verkehr TomTom' : ''} · Wetter Open-Meteo · Stand ${hhmm(r.at)}</div>`;
     card.querySelector('.dv-x').onclick = stopDrive;
     if (!card.isConnected) document.body.appendChild(card);
-    try { window.CITY3D && CITY3D.openRoute({ start: r.start, ziel: r.ziel, routes: r.lines, label: 'Strecke OSRM' + (r.live ? ' · Fahrzeit mit TomTom-Live-Verkehr' : ' · ohne Live-Verkehr') }).catch(() => {}); } catch (e) {}
+    if (window.GEN && GEN.route) { try { GEN.route(r.lines, r.start, r.ziel); } catch (e) {} } else try { window.CITY3D && CITY3D.openRoute({ start: r.start, ziel: r.ziel, routes: r.lines, label: 'Strecke OSRM' + (r.live ? ' · Fahrzeit mit TomTom-Live-Verkehr' : ' · ohne Live-Verkehr') }).catch(() => {}); } catch (e) {}
     clearInterval(watchT); watchT = setInterval(recheck, 5 * 60e3);   // während der Fahrt alle 5 min neu prüfen
   }
   async function recheck() {
