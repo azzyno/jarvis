@@ -102,7 +102,7 @@
   function greet() { const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Zurich' }); return (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht') + ', Boss.'; }
   function presenceSub() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
   function openWorld(w) {
-    world = w; B.dataset.world = w; shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
+    world = w; B.dataset.world = w; if (window.RX && RX.pause) RX.pause(w !== 'earth' && !TEST); shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
     const room = $('#oxRoom'); if (w !== 'garage') carStop();
     if (w === 'earth') { room.hidden = true; carStop(); if (window.PRESENCE) PRESENCE.unmount(); return; }
     const W = WORLDS[w]; $('#oxRk').textContent = W.k; $('#oxRt').textContent = W.t; $('#oxRb').innerHTML = W.html(); room.hidden = false; room.scrollTop = 0;
