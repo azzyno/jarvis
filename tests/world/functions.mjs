@@ -1,0 +1,43 @@
+// JARVIS OMEGA 2080 – Funktionsprüfung mit ECHTEN Daten (nicht nur «Menü öffnet sich»):
+// KI-Gespräch mit Folgefrage, Erinnerung per KI, Wächter-Prüfungen, Verbindungsstatus, Ausflugsempfehlung, Stimme.
+import { chromium, devices } from 'playwright';
+import fs from 'node:fs';
+const OUT = 'world-test'; fs.mkdirSync(OUT, { recursive: true });
+const BASE = (process.env.BASE_URL || 'https://azzyno.github.io/jarvis/2080/');
+const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 15 Pro Max'] }); const p = await ctx.newPage();
+const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+const R = { when: new Date().toISOString(), base: BASE, checks: [] };
+const check = (name, ok, detail) => { R.checks.push({ name, ok: !!ok, detail }); console.log(ok ? 'OK  ' : 'FAIL', name, '·', typeof detail === 'string' ? detail.slice(0, 300) : JSON.stringify(detail).slice(0, 300)); };
+await p.goto(BASE + (BASE.includes('?') ? '&' : '?') + 'no3d=1', { waitUntil: 'domcontentloaded' });
+// Testprofil (nur in diesem Test-Browser): Zuhause Bern, morgen Arbeit in Thun
+await p.evaluate(() => { const t = new Date(Date.now() + 864e5); localStorage.setItem('ae_places', JSON.stringify({ home: { name: 'Bern, Bundesplatz', lat: 46.9466, lon: 7.4441 } })); localStorage.setItem('ox_profile', JSON.stringify({ consent: false, plan: { [t.getDay()]: 'Thun' }, arbeitsbeginn: '08:30', puffer: 10 })); });
+await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(9000);
+// 1) Wächter mit echten Daten
+const w = await p.evaluate(async () => { await OXI.watch(); return JSON.parse(localStorage.getItem('ox_watch') || '{}'); });
+check('Wächter: Wetter morgen (Open-Meteo)', (w.jobs || []).some(j => j[0] === 'Wetter morgen' && j[1] === 'ok'), w.jobs);
+check('Wächter: Arbeitsweg (OSRM)', (w.jobs || []).some(j => j[0] === 'Arbeitsweg' && j[1] === 'ok'), w.jobs);
+check('Wächter: Erdbeben (USGS)', (w.jobs || []).some(j => j[0] === 'Erdbeben' && j[1] === 'ok'), w.jobs);
+// 2) Kontext enthält Arbeitsort, Wetter, Weg
+const c = await p.evaluate(() => JV_CONTEXT()); check('Kontext: Arbeitsort morgen + Wetter + Weg', /morgen.*Thun/.test(c) && /Wetter heute/.test(c) && /Arbeitsweg/.test(c), c);
+// 3) Echtes KI-Gespräch mit Folgefrage (gleicher Weg wie die Sprachsteuerung)
+const api = await p.evaluate(() => location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : '/api/');
+const conv = await p.evaluate(async api => { const ctx = await JV_CONTEXT(); const h = []; const ask = async q => { h.push({ role: 'user', content: q }); const r = await fetch(api + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: [{ role: 'system', content: ctx }, ...h] }) }); const d = await r.json(); const m = d.message || {}; h.push({ role: 'assistant', content: m.content || '' }); return { status: r.status, text: m.content || '', tools: (m.tool_calls || []).map(t => t.function.name), quelle: d.quelle }; };
+  const a = await ask('Wie sieht mein Tag morgen aus?'); const b = await ask('Wann sollte ich dann losfahren?'); return { a, b }; }, api).catch(e => ({ error: e.message }));
+check('KI antwortet auf «Wie sieht mein Tag morgen aus?»', conv.a && conv.a.status === 200 && (conv.a.text.length > 20 || conv.a.tools.length), conv.a || conv);
+check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» (Thun / Uhrzeit)', conv.b && conv.b.status === 200 && (/Thun/i.test(conv.b.text) || /\b\d{1,2}[:.]\d{2}\b|\buhr\b/i.test(conv.b.text) || conv.b.tools.includes('jarvis_route')), conv.b || conv);
+// 4) Erinnerung per KI aus Text
+const rem = await p.evaluate(async () => { try { const r = await OXI.reminderFromConversation('Erinnere mich morgen um 7 Uhr an den Reifenwechsel beim Audi'); return r.r ? { titel: r.r.titel, at: r.r.at } : r; } catch (e) { return { error: e.message }; } });
+const t = new Date(Date.now() + 864e5), want = t.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }) + ' 07:00';
+const got = rem.at ? new Date(rem.at).toLocaleString('sv-SE', { timeZone: 'Europe/Zurich' }).slice(0, 16) : '';
+check('Erinnerung per KI: morgen 07:00 Reifenwechsel', got === want && /reifen/i.test(rem.titel || ''), { rem, want, got });
+// 5) Verbindungen (echte Prüfungen)
+const st = await p.evaluate(() => OXI.checkServices()); check('Verbindungen: Wetter LIVE, Kurse VERZÖGERT, GitHub LIVE', st.wx.s === 'LIVE' && st.fin.s === 'VERZÖGERT' && st.github.s === 'LIVE', st);
+// 6) Ausflug nach echtem Wetter
+const af = await p.evaluate(() => OXI.ausflug().catch(e => ({ error: e.message }))); check('Ausflug des Tages (Open-Meteo, 8 Ziele)', af.top && af.alle && af.alle.length === 8, af.top || af);
+// 7) Stimme: Server liefert Audio mit gewählter Stimme
+const tts = await p.evaluate(async api => { const r = await fetch(api + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: 'Guten Tag, Boss.', voice: 'Charon' }) }); return { status: r.status, type: r.headers.get('content-type'), bytes: (await r.arrayBuffer()).byteLength }; }, api).catch(e => ({ error: e.message }));
+check('Stimme (Charon) liefert Audio', tts.status === 200 && /audio/.test(tts.type || '') && tts.bytes > 5000, tts);
+check('Keine Seitenfehler', !errs.length, errs);
+fs.writeFileSync(`${OUT}/functions.json`, JSON.stringify(R, null, 2));
+const fails = R.checks.filter(x => !x.ok).length; console.log('\nFUNKTIONEN:', R.checks.length - fails, 'von', R.checks.length, 'bestanden');
+await b.close();
