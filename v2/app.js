@@ -237,7 +237,7 @@
   }
 
   function gfxSheet() {
-    const T = { CINEMATIC: 'Maximale Schärfe, alle Flugzeuge und Satelliten – für starke Rechner.', BALANCED: 'Scharf und flüssig – Standard für iPhone und Laptop.', PERFORMANCE: 'Schnellster Start, weniger Details, spart Akku und Daten.' };
+    const T = { CINEMATIC: 'OMEGA – höchste Qualität, alle Flugzeuge, Satelliten und viel Verkehr. Für starke Rechner.', BALANCED: 'ULTRA – scharf und lebendig, für Laptop und iPad.', PERFORMANCE: 'BALANCED – scharf und stabil, Standard für das iPhone.', BATTERY: 'ECO – spart Akku und Daten, weniger Bewegung.' };
     showSheet(`<div class="k">System</div><h2>Grafikmodus</h2><div id="gfxBox"><p class="s">Automatisch erkannt: <b>${GFX.MODES[GFX.detected()].name}</b>${GFX.manual ? ' · manuell gesetzt: <b>' + GFX.p.name + '</b>' : ''}</p>
       <div class="gm">${Object.keys(GFX.MODES).map(k => `<button data-g="${k}" class="${GFX.mode === k ? 'on' : ''}">${GFX.MODES[k].name}</button>`).join('')}</div>
       <p class="s" id="gfxTx">${T[GFX.mode]}</p><button class="vbtn alt" data-g="AUTO">Automatik</button></div>`);

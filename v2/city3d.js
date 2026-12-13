@@ -314,7 +314,7 @@
   };
 
   async function openRoute(d) {
-    const routes=d.verkehr?[d.verkehr,...(d.verkehr.alternativen||[])]:d.auto?[d.auto]:[];
+    const routes=d.routes?d.routes.map(l=>({linie:l})):d.verkehr?[d.verkehr,...(d.verkehr.alternativen||[])]:d.auto?[d.auto]:[];
     const lines=routes.map(r=>(r.linie||[]).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90)).filter(l=>l.length>1);
     if(!lines.length) throw new Error('Keine Routen-Geometrie verfügbar');
     const all=lines.flat();
@@ -328,7 +328,7 @@
     const positions=C.Cartesian3.fromDegreesArray(all.flat());
     const sphere=C.BoundingSphere.fromPoints(positions);
     viewer.camera.cancelFlight(); viewer.camera.flyToBoundingSphere(sphere,{offset:new C.HeadingPitchRange(0,C.Math.toRadians(-55),Math.max(1000,sphere.radius*3)),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:3});
-    msg('Routen-Geometrie · '+(d.verkehr?'TomTom (Verkehr berücksichtigt)':'OSRM (ohne Live-Verkehr)')+' · keine Live-Fahrzeugposition');
+    msg(d.label?d.label+' · keine Live-Fahrzeugposition':'Routen-Geometrie · '+(d.verkehr?'TomTom (Verkehr berücksichtigt)':'OSRM (ohne Live-Verkehr)')+' · keine Live-Fahrzeugposition');
     return d;
   }
   window.CITY3D = { open, openRoute, close, boot, live: () => live(), get viewer() { return viewer; }, get night() { return night; }, get weather() { return wx; }, get fog() { return !!(wx && wx.fog > .5); }, get wx() { return wx; }, get tileset() { return tileset; },
