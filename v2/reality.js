@@ -8,7 +8,8 @@
   const C = () => window.Cesium;
   const VER = '1.124', BASE = `https://cesium.com/downloads/cesiumjs/releases/${VER}/Build/Cesium/`, CH = 'https://3d.geo.admin.ch/ch.swisstopo.';
   const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
-  const GOOGLE_ALLOWED = location.hostname === 'azzyno.github.io';
+  const BUSINESS = (() => { try { return localStorage.getItem('rx_business') === '1'; } catch (e) { return false; } })();
+  const GOOGLE_ALLOWED = !BUSINESS && (location.hostname === 'azzyno.github.io');
   const QS = new URLSearchParams(location.search), HOUR = QS.get('hour'), WXQ = QS.get('wx');
   const mobile = matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
   const BUILD = (document.querySelector('meta[name=ae-build]') || {}).content || 'dev';
@@ -191,6 +192,7 @@
         const tk = await deadline(fetch(API + 'os?a=cesium', { cache: 'no-store' }).then(r => r.json()), 9000);
         if (!tk.token) throw new Error('CESIUM_TOKEN fehlt');
         c.Ion.defaultAccessToken = tk.token;
+        if (window.OX_G3D) try { OX_G3D(); } catch (e) {}
         google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: PROFILES[pick].cache * 1048576 }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
