@@ -108,8 +108,10 @@
       col = mix(col, nite, u_night);
       /* Licht echter Laternen und Fahrzeuge (Positionen im Augenraum) */
       vec3 L = vec3(0.);
+      if (u_night > .05) {
       ${Array.from({ length: NL }, (_, i) => `{ vec3 d = pe - u_l${i}.xyz; float dd = dot(d, d); L += u_l${i}.w * exp(-dd / 95.) * (.35 + .65 * max(0., dot(n, -normalize(d)))); }`).join('\n      ')}
       col += L * vec3(1., .72, .42) * u_night * (lum * 1.6 + .08);
+      }
       material.diffuse = col;
     }`;
   function tileShader(unlit) {
@@ -242,7 +244,7 @@
   }
   function groundNow(carto) {   // sichtbare Oberfläche, plausibel gegen das Gelände geprüft
     const v = S.v; let g; try { g = v.scene.sampleHeightSupported ? v.scene.sampleHeight(carto, RXLIFE_EXCL()) : undefined; } catch (e) {}
-    const t = S.camGround; if (g != null && (t == null || (g > t - 3 && g < t + 60))) return g; return t;
+    const t = S.camGround; if (g != null && Number.isFinite(g) && (t != null ? (g > t - 3 && g < t + 60) : (g > -100 && g < 5000))) return g; return t;
   }
   function clouds() {
     const c = C(); if (!S.clouds) return; S.clouds.removeAll();
@@ -308,6 +310,7 @@
       if (gNow == null) { v.camera.setView({ destination: c.Cartesian3.fromRadians(CAM.lon, CAM.lat, (S.camGround ?? 600) + 300), orientation: { heading: CAM.yaw, pitch: -.5, roll: 0 } }); return; }
       if (m === 'walk' && gNew != null && gNow != null && gNew - gNow > 1.1) { nlon = CAM.lon; nlat = CAM.lat; }   // Wand / Hindernis
       else { CAM.lon = nlon; CAM.lat = nlat; if (gNew != null) CAM.h = gNow == null ? gNew : gNow + (gNew - gNow) * Math.min(1, dt * (m === 'walk' ? 8 : 1.5)); }
+      if (S.camGround != null && Math.abs(CAM.h - S.camGround) > 80) CAM.h = S.camGround;   // nie unter/über die Stadt «springen»
       const base = CAM.h;
       v.camera.setView({ destination: c.Cartesian3.fromRadians(CAM.lon, CAM.lat, base + CAM.agl + (m === 'walk' ? Math.sin(t / 260) * .025 * Math.abs(CAM.joy.y) : 0)), orientation: { heading: CAM.yaw, pitch: CAM.pitch, roll: m === 'drone' ? -CAM.joy.x * .12 : 0 } });
     } else if ((m === 'vehicle' || m === 'chase') && CAM.follow) {
