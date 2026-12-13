@@ -109,14 +109,14 @@
         { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 9, filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': P.rail, 'line-width': z([.6, 2.2], [10, 17]), 'line-dasharray': [2, 1] } },
         { id: 'road-glow', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 6, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': C3 ? '#3fb8ff' : N ? '#9fc4ff' : '#a7a9a3', 'line-blur': N || C3 ? 5 : 0, 'line-opacity': C3 ? .45 : N ? .22 : 1,
-            'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], 1.4, .3], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 26, ['primary', 'secondary'], 20, 'service', 5, 12]] } },
+            'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], 1.4, .3], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 26, ['primary', 'secondary'], 20, 'service', 5, 12], 20, ['match', ['get', 'class'], ['motorway', 'trunk'], 200, ['primary', 'secondary'], 150, 'service', 40, 96]] } },
         { id: 'road', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 7, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': C3 ? P.road : N ? ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#5b6577', '#4a5262'] : ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], P.roadMajor, 'service', '#7b8087', P.road],
-            'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], .8, .15], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 18, ['primary', 'secondary'], 13, 'service', 3, 8]] } },
+            'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], .8, .15], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 18, ['primary', 'secondary'], 13, 'service', 3, 8], 20, ['match', ['get', 'class'], ['motorway', 'trunk'], 144, ['primary', 'secondary'], 104, 'service', 26, 64]] } },
         { id: 'walk', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 15, filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'minor']]], layout: { 'line-join': 'round' },
-          paint: { 'line-color': C3 ? '#0c2236' : N ? '#3a4352' : '#c8c4b8', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 1.2, 18, 9], 'line-gap-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 3.5, 18, 24], 'line-opacity': .95 } },
+          paint: { 'line-color': C3 ? '#0c2236' : N ? '#3a4352' : '#c8c4b8', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 1.2, 18, 9, 20, 36], 'line-gap-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 3.5, 18, 24, 20, 96], 'line-opacity': .95 } },
         { id: 'mark', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 16, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]],
-          paint: { 'line-color': C3 ? '#bff0ff' : '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .6, 18, 1.6], 'line-dasharray': [3, 3], 'line-opacity': N ? .55 : .9 } },
+          paint: { 'line-color': C3 ? '#bff0ff' : '#ffffff', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 16, .6, 18, 1.6, 20, 5], 'line-dasharray': [3, 3], 'line-opacity': N ? .55 : .9 } },
         { id: 'route-glow', type: 'line', source: 'route', paint: { 'line-color': '#7fd2ff', 'line-width': 14, 'line-blur': 8, 'line-opacity': .6 } },
         { id: 'route-alt', type: 'line', source: 'route', filter: ['>', ['get', 'i'], 0], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#8aa2b8', 'line-width': 3, 'line-dasharray': [2, 1.5] } },
         { id: 'route', type: 'line', source: 'route', filter: ['==', ['get', 'i'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e8f6ff', 'line-width': 5 } },
@@ -184,7 +184,7 @@
       this.scene.add(new TH.AmbientLight(0xffffff, .55)); this.sun = new TH.DirectionalLight(0xffffff, .8); this.sun.position.set(.4, -.6, 1); this.scene.add(this.sun);
       const lam = c => new TH.MeshLambertMaterial({ color: c }), basic = c => new TH.MeshBasicMaterial({ color: c });
       const box = (x, y, z) => { const g = new TH.BoxGeometry(x, y, z); g.translate(0, 0, z / 2); return g; };
-      const im = (g, mat, n) => { const o = new TH.InstancedMesh(g, mat, n); o.instanceMatrix.setUsage(TH.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; this.scene.add(o); return o; };
+      const im = (g, mat, n) => { const o = new TH.InstancedMesh(g, mat, n); o.instanceMatrix.setUsage(TH.DynamicDrawUsage); o.instanceColor = new TH.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); o.instanceColor.setUsage(TH.DynamicDrawUsage); o.count = 0;   /* Farbpuffer von Anfang an (WebKit: VAO-Fehler bei nachträglichem Anlegen) */ o.frustumCulled = false; this.scene.add(o); return o; };
       const body = box(4.4, 1.8, .8); body.translate(0, 0, .25);
       const cab = box(2.3, 1.62, .62); cab.translate(-.2, 0, 1.05);
       this.M = {
