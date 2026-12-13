@@ -19,9 +19,16 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund && npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
+      - name: Übergang von der Produktionsversion prüfen (Sicherung, Altdaten, alte Funktionen)
+        run: |
+          git fetch -q --depth 1 origin main && mkdir -p /tmp/oldapi && for f in $(git ls-tree --name-only origin/main api/); do git show origin/main:$f > /tmp/oldapi/$(basename $f); done
+          ln -s $PWD/node_modules /tmp/node_modules; cp package.json /tmp/package.json
+          PGPASSWORD=jarvis psql -h localhost -U postgres -c 'create database migr'
+          node tests/backend/migration.mjs
       - name: Backend mit echten Abläufen prüfen
         env: { TZ: UTC }
         run: node tests/backend/staging.mjs

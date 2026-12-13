@@ -26,8 +26,22 @@ function db() {
   return pool;
 }
 const q = async (sql, args = []) => (await db().query(sql, args)).rows;
+/* Datensicherung vor jeder Schema-Erweiterung: einmaliger Schnappschuss aller bestehenden JARVIS-Tabellen
+   in derselben Datenbank (Inhalte bleiben verschlüsselt). Wird nie überschrieben und nie automatisch gelöscht. */
+const BACKUP_TAG = 'bak20261213';
+function backupFirst() {
+  return q(`do $$ declare t text; begin
+    for t in select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and tablename not like 'jv\\_bak%' loop
+      if not exists (select 1 from pg_tables where schemaname = current_schema() and tablename = 'jv_${BACKUP_TAG}_' || t) then
+        execute format('create table %I as table %I', 'jv_${BACKUP_TAG}_' || t, t);
+        execute format('alter table %I enable row level security', 'jv_${BACKUP_TAG}_' || t);
+        if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on %I from anon', 'jv_${BACKUP_TAG}_' || t); end if;
+        if exists (select 1 from pg_roles where rolname = 'authenticated') then execute format('revoke all on %I from authenticated', 'jv_${BACKUP_TAG}_' || t); end if;
+      end if;
+    end loop; end $$;`);
+}
 function schema() {
-  if (!ready) ready = q(`
+  if (!ready) ready = backupFirst().then(() => q(`
     create table if not exists jv_memories (id bigserial primary key, kategorie text not null default 'Sonstiges', thema text not null, thema_tag text not null, inhalt text not null, quelle text default 'manuell', status text not null default 'gueltig', ersetzt_durch bigint, erstellt timestamptz not null default now(), aktualisiert timestamptz not null default now());
     create index if not exists jv_mem_tag on jv_memories (thema_tag, status);
     create table if not exists jv_audit (id bigserial primary key, zeit timestamptz not null default now(), aktion text not null, detail text, ip text);
@@ -49,7 +63,7 @@ function schema() {
       if exists (select 1 from pg_roles where rolname='authenticated') then
         execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
-    end $$;`).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).catch(e => { ready = null; throw e; });
+    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).catch(e => { ready = null; throw e; });
   return ready;
 }
 
@@ -502,6 +516,12 @@ export default async function handler(req, res) {
     if(a==='command-broker'&&req.method==='POST'){if(!['sim','live'].includes(b.environment))return res.status(400).json({error:'Umgebung ungültig'});return res.status(200).json(await saxoSnapshot(b.environment,E));}
     if (a === 'connectors') return res.status(200).json({ verbindungen: connectors() });
     /* ---------- Einrichtungszentrum, Control Room, Verbrauch ---------- */
+    if (a === 'backup-status') { const t = await q(`select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%' order by 1`); const out = [];
+      for (const r of t) { const n = (await q(`select count(*)::int n from "${r.tablename}"`))[0].n; out.push({ tabelle: r.tablename.replace('jv_' + BACKUP_TAG + '_', ''), zeilen: n }); }
+      return res.status(200).json({ sicherung: BACKUP_TAG, tabellen: out }); }
+    if (a === 'backup-export') { const t = await q(`select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and tablename not like 'jv\\_bak%' and tablename not in ('jv_sessions','jv_challenges') order by 1`); const dump = { erstellt: new Date().toISOString(), hinweis: 'Inhalte bleiben wie in der Datenbank verschlüsselt (VAULT_KEY nötig).', tabellen: {} };
+      for (const r of t) dump.tabellen[r.tablename] = await q(`select * from "${r.tablename}"`);
+      await audit(req, 'sicherung exportiert'); res.setHeader('Content-Disposition', 'attachment; filename="jarvis-sicherung-' + heute() + '.json"'); return res.status(200).json(dump); }
     if (a === 'setup-status') { const hb = await AG().getS('worker_heartbeat', null); const pc = (await q('select count(*)::int n from jv_push'))[0].n; return res.status(200).json(await ST().status({ tickHeartbeat: hb, pushCount: pc })); }
     if (a === 'setup-save' && req.method === 'POST') { try { const r0 = await ST().save(String(b.kind || ''), b); await audit(req, 'einrichtung ' + b.kind, r0.login || ''); return res.status(200).json(r0); } catch (e) { return res.status(400).json({ error: e.message }); } }
     if (a === 'google-start' && req.method === 'POST') { try { const r0 = await ST().googleStart(b.dienste); await audit(req, 'google verbinden gestartet', (b.dienste || []).join(',')); return res.status(200).json(r0); } catch (e) { return res.status(400).json({ error: e.message }); } }
