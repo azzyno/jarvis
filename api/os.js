@@ -280,7 +280,7 @@ async function siri(text) {
 async function nightWatch(art) {
   const out = { at: new Date().toISOString(), art, geprueft: [], aenderungen: [] };
   let plan = null; try { plan = await ST().getSec('work_plan'); } catch (e) {}
-  let T = null; try { T = await dayPlanFacts({ plan, tomtomRoute: ST().tomtomRoute, J: getJ2 }); out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: !!(T && T.wetter) }); } catch (e) { out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: false, f: String(e.message).slice(0, 80) }); }
+  let T = null; try { T = await dayPlanFacts({ plan, tomtomRoute: ST().tomtomRoute, J: getJ2 }); out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: !!(T && T.wetter), f: T && !T.wetter ? T.wetter_fehler : undefined }); } catch (e) { out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: false, f: String(e.message).slice(0, 80) }); }
   const weg = T && typeof T.arbeitsweg === 'object' ? T.arbeitsweg : null;
   if (art === 'abend') await AG().setS('nw_abend', { at: out.at, wetter: T && T.wetter, weg });
   else { const prev = await AG().getS('nw_abend', null);
