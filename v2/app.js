@@ -249,7 +249,7 @@
     classic: () => { showSheet(`<div class="k">INFINITY OS</div><h2>Mehr</h2>
       <div class="row hot" data-m="vault"><span>Gedächtnis · Tresor<br><span class="s">verschlüsselt, nur für dich</span></span><span>→</span></div>
       <div class="row hot" data-m="con"><span>Verbindungen<br><span class="s">welche Dienste wirklich verbunden sind</span></span><span>→</span></div>
-      ${window.MC ? '<div class="row hot" data-m="mc"><span>Mission Control<br><span class="s">Agenten, Missionen, Money Engine, Not-Aus</span></span><span>→</span></div>' : ''}
+      ${window.MC ? '<div class="row hot" data-m="mc"><span>Missionszentrale<br><span class="s">Agenten, Missionen, Money Engine, Not-Aus</span></span><span>→</span></div>' : ''}
       ${window.GFX ? `<div class="row hot" data-m="gfx"><span>Grafik: ${GFX.p.name}${GFX.manual ? '' : ' (automatisch)'}<br><span class="s">Cinematic · Balanced · Performance</span></span><span>→</span></div>` : ''}
       <div class="row hot" data-m="3d"><span>3D-Städte<br><span class="s">fotorealistisch wie Google Earth – jeder Ort der Welt</span></span><span>→</span></div>
       <div class="row hot" data-m="z:kurdistan"><span>Kurdistan<br><span class="s">Başûr, Bakur, Rojava, Rojhilat, Diaspora – Quellen im Vergleich</span></span><span>→</span></div>

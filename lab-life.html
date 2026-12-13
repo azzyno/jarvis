@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;height:100%}canvas{display:block;width:100vw;height:100vh}</style></head><body>
+<script src="lib/three/three.min.js"></script><script src="v2/rx-glb.js"></script><script>
+const T=THREE, Q=new URLSearchParams(location.search);
+function glb(u8){const dv=new DataView(u8.buffer,u8.byteOffset);const jl=dv.getUint32(12,true);const json=JSON.parse(new TextDecoder().decode(u8.subarray(20,20+jl)));const bin=u8.subarray(20+jl+8);
+ const acc=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],n={VEC3:3,SCALAR:1}[a.type];return new C(bin.buffer.slice(bin.byteOffset+bv.byteOffset,bin.byteOffset+bv.byteOffset+a.count*n*C.BYTES_PER_ELEMENT));};
+ const root=new T.Group();root.rotation.x=-Math.PI/2; // Z-up -> Y-up
+ json.nodes.forEach(nd=>{const g=new T.Group();g.name=nd.name;g.position.fromArray(nd.translation||[0,0,0]);json.meshes[nd.mesh].primitives.forEach(p=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(acc(p.attributes.POSITION),3));geo.setAttribute('normal',new T.BufferAttribute(acc(p.attributes.NORMAL),3));geo.setAttribute('color',new T.BufferAttribute(acc(p.attributes.COLOR_0),3));geo.setIndex(new T.BufferAttribute(acc(p.indices),1));
+  const m=json.materials[p.material],pb=m.pbrMetallicRoughness;const mat=new T.MeshStandardMaterial({vertexColors:true,color:new T.Color().fromArray(pb.baseColorFactor),metalness:pb.metallicFactor??0,roughness:pb.roughnessFactor??1,emissive:new T.Color().fromArray(m.emissiveFactor||[0,0,0]),transparent:(pb.baseColorFactor[3]??1)<1,opacity:pb.baseColorFactor[3]??1});
+  const me=new T.Mesh(geo,mat);me.castShadow=me.receiveShadow=true;g.add(me);});root.add(g);});return root;}
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(1);R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.append(R.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0x9cc3e6);sc.fog=new T.Fog(0x9cc3e6,40,140);
+const env=new T.Scene();env.background=new T.Color(0x9cc3e6);const gnd=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:0x555b60}));gnd.rotation.x=-Math.PI/2;env.add(gnd);const sunE=new T.Mesh(new T.SphereGeometry(6),new T.MeshBasicMaterial({color:0xffffff}));sunE.position.set(40,60,20);env.add(sunE);
+sc.environment=new T.PMREMGenerator(R).fromScene(env,.04).texture;
+sc.add(new T.HemisphereLight(0xcfe3ff,0x4a4a44,.6));const sun=new T.DirectionalLight(0xfff1dc,2.2);sun.position.set(20,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30});sc.add(sun);
+const road=new T.Mesh(new T.PlaneGeometry(120,12),new T.MeshStandardMaterial({color:0x3a3d40,roughness:.9}));road.rotation.x=-Math.PI/2;road.receiveShadow=true;sc.add(road);
+for(const z of [-7.5,7.5]){const sw=new T.Mesh(new T.BoxGeometry(120,.15,3),new T.MeshStandardMaterial({color:0x9a958c,roughness:.95}));sw.position.set(0,.075,z);sw.receiveShadow=true;sc.add(sw);}
+for(let x=-50;x<50;x+=6){const l=new T.Mesh(new T.PlaneGeometry(3,.15),new T.MeshBasicMaterial({color:0xdddddd}));l.rotation.x=-Math.PI/2;l.position.set(x,.01,0);sc.add(l);}
+const G=window.RXGLB,add=(u8,x,z,ry=0)=>{const o=glb(u8);o.position.set(x,0,z);const w=new T.Group();w.add(o);w.position.set(x,0,z);o.position.set(0,0,0);w.rotation.y=ry;sc.add(w);return w;};
+add(G.car('sedan',0x1f3a5f),-12,-3);add(G.car('suv',0x8a8f95),-5,-3);add(G.car('hatch',0xb3261e),2,-3);add(G.car('kombi',0x202326),9,-3);add(G.van(0xf2f2ee),16,-3);
+add(G.bus(0xc8102e),-8,3,Math.PI);add(G.tram(0xc8102e,'head'),10,3,Math.PI);
+const CL=[0x2b3a55,0x6b5a48,0xa33a3a,0x3c5a3c,0x22262c,0xd8cfc2],SK=[0xe8c4a8,0xc69c7d,0x8d5a3b,0xf1d5c0],HA=[0x2a1d15,0x6b4a2b,0x111111,0xc9a26b];
+window.PED=[];for(let i=0;i<10;i++)PED.push(add(G.person(CL[i%6],[0x22262c,0x2b3a55,0x4b4f55][i%3],SK[i%4],HA[(i+1)%4],1.62+(i%5)*.06,i%3===0),-14+i*3,-7.5+(i%2)*.8,(i%2?1:-1)*Math.PI/2));
+if(Q.get('walk'))PED.forEach((w,i)=>{const r=w.children[0];const a=Math.sin(i)*.42;for(const [n,s] of [['ga',a],['gb',-a],['aa',-a*.75],['ab',a*.75]]){const nd=r.getObjectByName(n);if(nd)nd.rotation.y=s;}});
+const cam=new T.PerspectiveCamera(Q.get('fov')||45,innerWidth/innerHeight,.1,500);const [cx,cy,cz,tx,ty,tz]=(Q.get('cam')||'0,6,22,0,1,0').split(',').map(Number);cam.position.set(cx,cy,cz);cam.lookAt(tx,ty,tz);
+R.render(sc,cam);window.READY=1;
+</script></body></html>

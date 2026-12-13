@@ -286,5 +286,5 @@
     for (const [re, k, say] of M) if (re.test(t) && t.split(' ').length <= 6) { open(k); return say; } return prevL ? prevL(text) : null; };
   // Welt neu zeichnen, falls sie schon vor dem Laden dieses Moduls geöffnet war
   setTimeout(() => { const w = B.dataset.world; if (['uni', 'intel'].includes(w) && window.RXUI) RXUI.openWorld(w); }, 0);
-  window.UNIVERSE = { open, close, hubHtml, forYouHtml, gather, EVO, AP, VIEWS, life360, timeline, workdays };
+  window.UNIVERSE = { open, close, hubHtml, forYouHtml, gather, EVO, AP, VIEWS, life360, timeline, workdays, wxDay, morningCold, bestFreeDay, osrm, geo, dayISO, CAT };
 })();
