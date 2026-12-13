@@ -277,6 +277,6 @@
   /* ---------- Start ---------- */
   openWorld(QS.get('world') || 'earth');
   stat();
-  const boot = () => RX.boot($('#rxWorld')).then(() => { stat(); B.classList.add('rx-on'); }).catch(e => { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Welt nicht verfügbar</b><span>${esc(e.message)}</span><a href="2080-test.html">Kartenansicht (Testszene) öffnen</a></div>`; });
+  const boot = () => RX.boot($('#rxWorld')).then(() => { stat(); B.classList.add('rx-on'); }).catch(e => { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Welt nicht verfügbar</b><span>${esc(e.message)}</span><a href="${/\/2080\/(index.html)?$/.test(location.pathname) ? "test.html" : "2080-test.html"}">Kartenansicht (Testszene) öffnen</a></div>`; });
   if (window.RX) boot();
 })();
