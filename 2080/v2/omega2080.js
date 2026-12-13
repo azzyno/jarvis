@@ -102,7 +102,9 @@
       ${card('connect', 'Fahrzeugdaten (Audi connect)', `<p>${tag('NICHT EINGERICHTET')} Tankstand, Kilometer, Standort des Fahrzeugs gibt es nur mit offizieller Audi-Schnittstelle. Nichts wird simuliert.</p>`)}` },
   };
   function greet() { const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Zurich' }); return (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht') + ', Boss.'; }
-  function presenceSub() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
+  function presenceSub() { if (window.MIND && MIND.state && MIND.state.top.length) return esc(MIND.state.top[0].t);
+    return presenceSub0(); }
+  function presenceSub0() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
   function openWorld(w) {
     world = w; B.dataset.world = w; if (window.RX && RX.pause) RX.pause(w !== 'earth' && !TEST); shell.querySelectorAll('#oxWorlds button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
     const room = $('#oxRoom'); if (w !== 'garage') carStop();
@@ -286,6 +288,7 @@
   } catch (e) { RX.err('Route', e); } } };
 
   document.addEventListener('pulse', () => { const w = document.querySelector('.px-wrap'); if (w && window.PULSE) w.innerHTML = PULSE.cardsHtml(); });
+  document.addEventListener('mind', () => { const s = document.getElementById('pxSub'); if (s) s.innerHTML = presenceSub(); });
   /* ---------- Start ---------- */
   openWorld(QS.get('world') || 'earth');
   stat();

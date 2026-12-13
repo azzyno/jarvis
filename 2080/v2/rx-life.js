@@ -258,7 +258,7 @@
     }
     for (const p of L.peds) { if (!p.w || !p.models.length) continue; const q = at(p.w, p.s, p.off, p.dir); const dd = Math.hypot(q[0] - cam[0], q[1] - cam[1]); const m = p.models[0]; m.show = dd < far * .7;
       if (m.show) { setMatrix(m, q[0], q[1], q[2], q[3], 0); vis.ped++;
-        if (dd < 160 && m.ready) { const a = p.pause > 0 ? 0 : Math.sin(p.ph) * .42; swing(m, 'ga', a); swing(m, 'gb', -a); } } }
+        if (dd < 160 && m.ready) { const a = p.pause > 0 ? 0 : Math.sin(p.ph) * .42; swing(m, 'ga', a); swing(m, 'gb', -a); swing(m, 'aa', -a * .75); swing(m, 'ab', a * .75); } } }
     // Ampeln schalten
     if (L.sigModel && L.sigModel.ready) { const ph = phase(t); for (const g of ['A', 'B']) for (const col of ['R', 'Y', 'G']) { const n = L.sigModel.getNode(col + g); if (n) n.show = ph[g] === col; } }
     if (L.lampModel && L.lampModel.ready) { const n = L.lampModel.getNode('bulb'); if (n) n.show = night > .15; }

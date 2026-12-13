@@ -223,6 +223,8 @@
     (D.rem || []).forEach(r => add(r.at, 'termin', r.titel, r.notiz || '', r.erledigt ? 'ERLEDIGT' : new Date(r.at) < now ? 'VERPASST' : 'GEPLANT'));
     AP.S.log.slice(0, 20).forEach(l => add(l.t, 'agent', l.rule, l.text, 'AUTOPILOT'));
     if (D.ctl && D.ctl.briefings) D.ctl.briefings.forEach(b => add(b.erstellt, 'briefing', (b.art === 'abend' ? 'Abend' : 'Morgen') + '-Briefing', 'vom Server erstellt', 'SERVER'));
+    LS.get('mind_changes', []).forEach(c => add(c.t, 'veraenderung', c.text, 'erkannt vom Observer', 'VERÄNDERUNG'));
+    LS.get('mind_pred', []).forEach(p => { const d = /^\d{4}-\d{2}-\d{2}$/.test(p.horizon) ? p.horizon + 'T06:00' : null; if (d) add(d, 'prognose', p.title, p.text, 'PROGNOSE', p.basis); });
     // Zukunft
     workdays(D, 14).forEach(w => add(w.iso + 'T' + w.beginn, 'arbeit', 'Arbeit in ' + w.k, 'Beginn ' + w.beginn, 'DEIN PLAN'));
     D.hol.forEach(h => { const t = new Date(h.date + 'T09:00').getTime(); if (t > now - 30 * 864e5 && t < now + 120 * 864e5) add(t, 'termin', h.localName, 'Feiertag Kanton Bern', 'LIVE'); });
@@ -235,7 +237,7 @@
     for (const k of [30, 60, 90]) { const d = new Date(Date.now() + k * 864e5), dl = dayLen(d); add(d.getTime(), 'himmel', `Tageslänge ${Math.floor(dl)} h ${Math.round(dl % 1 * 60)} min`, `${dl > dl0 ? '+' : ''}${Math.round((dl - dl0) * 60)} min gegenüber heute`, 'BERECHNUNG', 'Sonnenstand für Bern'); }
     if (window.PULSE) { const syn = 29.530588853; for (let i = 0; i < 90; i++) { const d = new Date(Date.now() + i * 864e5), m = PULSE.moon(d), n = PULSE.moon(new Date(d.getTime() + 864e5)); if (m.f < .5 && n.f >= .5) add(d.getTime(), 'himmel', 'Vollmond', '', 'BERECHNUNG', 'Mondphase (±1 Tag)'); if (m.f > .9 && n.f < .1) add(d.getTime(), 'himmel', 'Neumond', 'dunkelster Sternenhimmel', 'BERECHNUNG', 'Mondphase (±1 Tag)'); } }
     return E.sort((a, b) => a.t - b.t); }
-  const CAT = { gedaechtnis: ['Gedächtnis', '#b4a6ff'], pulse: ['Pulse', '#8fd3ff'], termin: ['Termine', '#ffbf6b'], agent: ['Autopilot', '#7fe3c4'], briefing: ['Briefing', '#8fd3ff'], arbeit: ['Arbeit', '#e6c47a'], wetter: ['Wetter', '#9fc4ff'], finanzen: ['Finanzen', '#7fe3c4'], himmel: ['Himmel', '#d9a8ff'] };
+  const CAT = { veraenderung: ['Veränderung', '#ff9fc8'], prognose: ['Prognose', '#ff7b7b'], gedaechtnis: ['Gedächtnis', '#b4a6ff'], pulse: ['Pulse', '#8fd3ff'], termin: ['Termine', '#ffbf6b'], agent: ['Autopilot', '#7fe3c4'], briefing: ['Briefing', '#8fd3ff'], arbeit: ['Arbeit', '#e6c47a'], wetter: ['Wetter', '#9fc4ff'], finanzen: ['Finanzen', '#7fe3c4'], himmel: ['Himmel', '#d9a8ff'] };
   VIEWS.zeit = { kicker: 'ZEITMASCHINE', title: 'Deine Zeitachse', async mount(el) {
     const E = await timeline(); let scale = 'woche';
     const SC = { tag: 1.3 * 864e5, woche: 5 * 864e5, monat: 24 * 864e5, jahr: 220 * 864e5 };
@@ -259,9 +261,9 @@
     loop(); return { stop() { alive = false; } }; } };
 
   /* ================= Hub: Welt «Universum» ================= */
-  const TILES = [['u360', 'JARVIS 360', 'Dein Leben im Überblick – Arbeit, Termine, Finanzen, Freizeit, Projekte und ihre Zusammenhänge.'], ['vision', 'Vision', 'Kamera auf etwas richten und fragen. JARVIS erkennt Objekte, Texte und Orte.'],
+  const TILES = [['mind', 'JARVIS denkt', 'Das Lagebild: was sich verändert hat, was kommt, was ich entdeckt habe und was die Nachtwache geprüft hat.'], ['u360', 'JARVIS 360', 'Dein Leben im Überblick – Arbeit, Termine, Finanzen, Freizeit, Projekte und ihre Zusammenhänge.'], ['vision', 'Vision', 'Kamera auf etwas richten und fragen. JARVIS erkennt Objekte, Texte und Orte.'],
     ['zeit', 'Zeitmaschine', 'Vergangenes, Jetzt und nachvollziehbare Prognosen auf einer räumlichen Zeitachse.'], ['netz', 'Neuronales Netz', 'Dein Gedächtnis, deine Projekte und ihre Verbindungen in 3D.'],
-    ['welt', 'Lebende Welt', 'Flüge, Regenradar, Erdbeben, Nachrichten und Züge – live auf dem Globus.'], ['auto', 'Autopilot', 'Agenten mit klaren Berechtigungen – überwachen, vorbereiten, erledigen.'], ['evo', 'Evolution', 'JARVIS lernt, was du nutzt, und passt sich an.']];
+    ['welt', 'Lebende Welt', 'Flüge, Regenradar, Erdbeben, Nachrichten und Züge – live auf dem Globus.'], ['auto', 'Autopilot', 'Agenten mit klaren Berechtigungen – überwachen, vorbereiten, erledigen.'], ['evo', 'Evolution', 'JARVIS lernt, was du nutzt, und passt sich an.'], ['replay', 'Replay', 'Vergangene Tage nochmal erleben – mit Wetter, Ereignissen und deiner Entwicklung.']];
   function hubHtml() { const a = AP.S, done = a.log.filter(l => Date.now() - l.t < 864e5).length;
     return `<section class="uv-hub">${forYouHtml()}<div class="uv-tiles">${TILES.map(([k, n, d], i) => `<button class="uv-tile" data-uv="${k}" style="--i:${i}"><canvas data-art="uv-${k}"></canvas><b>${n}</b><span>${d}</span>${k === 'auto' ? `<em>${done} Aktion${done === 1 ? '' : 'en'} heute</em>` : ''}</button>`).join('')}</div></section>`; }
   document.addEventListener('click', e => { const t = e.target.closest('[data-uv]'); if (t) open(t.dataset.uv, t); });
@@ -273,6 +275,8 @@
     'uv-netz': (g, w, h, t) => { const n = 14; const P = []; for (let i = 0; i < n; i++) { const a = i * 2.4 + t * .2, r = (i % 4 + 1) / 4 * Math.min(w, h) * .38; P.push([w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r * .6]); } g.strokeStyle = 'rgba(180,166,255,.25)'; P.forEach((p, i) => P.forEach((q, j) => { if (j > i && (i + j) % 3 === 0) { g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } })); P.forEach(p => { g.fillStyle = '#d9cfff'; g.beginPath(); g.arc(p[0], p[1], 2.5, 0, 7); g.fill(); }); },
     'uv-welt': (g, w, h, t) => { const r = Math.min(w, h) * .36, cx = w / 2, cy = h / 2; const gr = g.createRadialGradient(cx - r * .3, cy - r * .3, 0, cx, cy, r); gr.addColorStop(0, '#2f6fa8'); gr.addColorStop(1, '#071a2c'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); for (let i = 0; i < 5; i++) { const a = t * (.3 + i * .07) + i; g.fillStyle = '#ffd27f'; g.beginPath(); g.arc(cx + Math.cos(a) * r * 1.15, cy + Math.sin(a) * r * .5, 2, 0, 7); g.fill(); } },
     'uv-auto': (g, w, h, t) => { for (let i = 0; i < 7; i++) { const x = w * .15 + i * w * .7 / 6, on = (Math.floor(t * 1.5) + i) % 4 === 0; g.fillStyle = on ? '#7fe3c4' : 'rgba(127,227,196,.25)'; g.beginPath(); g.arc(x, h / 2, on ? 6 : 4, 0, 7); g.fill(); } g.strokeStyle = 'rgba(127,227,196,.3)'; g.beginPath(); g.moveTo(w * .15, h / 2); g.lineTo(w * .85, h / 2); g.stroke(); },
+    'uv-mind': (g, w, h, t) => { const cx = w / 2, cy = h * .45, R = Math.min(w, h) * .2; for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(200,190,255,${.4 - i * .1})`; g.beginPath(); g.ellipse(cx, cy, R * (1.6 + i * .35), R * (.5 + i * .12), t * .3 + i, 0, 7); g.stroke(); } const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(150,130,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * (1 + .06 * Math.sin(t * 2)), 0, 7); g.fill(); },
+    'uv-replay': (g, w, h, t) => { for (let i = 0; i < 12; i++) { const x = w * .1 + i * w * .07, hh = h * (.15 + .35 * Math.abs(Math.sin(i * 1.3 + t * .8))); g.fillStyle = `rgba(255,159,200,${.3 + .5 * (i / 12)})`; g.fillRect(x, h * .7 - hh, w * .04, hh); } g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(w * .1 + ((t * .15) % 1) * w * .8, h * .2); g.lineTo(w * .1 + ((t * .15) % 1) * w * .8, h * .75); g.stroke(); },
     'uv-evo': (g, w, h, t) => { g.strokeStyle = 'rgba(255,123,180,.7)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= w; x += 4) { const y = h * .75 - (x / w) * h * .45 + Math.sin(x * .05 + t * 2) * 5; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); },
   };
   const arts = new Set(); const io = new IntersectionObserver(es => es.forEach(e => { e.target._v = e.isIntersecting; }));
@@ -286,5 +290,5 @@
     for (const [re, k, say] of M) if (re.test(t) && t.split(' ').length <= 6) { open(k); return say; } return prevL ? prevL(text) : null; };
   // Welt neu zeichnen, falls sie schon vor dem Laden dieses Moduls geöffnet war
   setTimeout(() => { const w = B.dataset.world; if (['uni', 'intel'].includes(w) && window.RXUI) RXUI.openWorld(w); }, 0);
-  window.UNIVERSE = { open, close, hubHtml, forYouHtml, gather, EVO, AP, VIEWS, life360, timeline, workdays };
+  window.UNIVERSE = { open, close, hubHtml, forYouHtml, gather, EVO, AP, VIEWS, life360, timeline, workdays, wxDay, morningCold, bestFreeDay, osrm, geo, dayISO, CAT };
 })();
