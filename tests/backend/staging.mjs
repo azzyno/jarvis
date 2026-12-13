@@ -77,6 +77,7 @@ if (!process.env.SKIP_UI) {
     const tagn = eng.name() + '-' + vw;
     await pg2.goto('http://localhost:8099/2080.html?no3d=1&world=intel', { waitUntil: 'domcontentloaded' }); await pg2.waitForTimeout(4000);
     for (const [panel, must] of [['setup', /Hintergrund-Takt[\s\S]*Mit Google verbinden[\s\S]*GitHub[\s\S]*TomTom[\s\S]*Arbeitsplan/], ['control', /Agenten[\s\S]*Guardian[\s\S]*Finance: |Finance[\s\S]*Rechnungen geprüft/], ['usage', /Google 3D[\s\S]*3 \/ 1000/]]) {
+      await pg2.evaluate(pn => { const b = document.querySelector(`[data-open-panel="${pn}"]`); const c = b && b.closest('.ox-orbit > .ox-card'); if (c && !c.classList.contains('open')) c.querySelector('h3').click(); }, panel); await pg2.waitForTimeout(600);
       const btn = pg2.locator(`[data-open-panel="${panel}"]`).first();
       let txt = ''; try { await btn.scrollIntoViewIfNeeded({ timeout: 5000 }); await btn.click({ timeout: 5000 }); await pg2.waitForTimeout(2500); txt = await pg2.locator('.ox-panel, #oxPanel').first().innerText({ timeout: 5000 }); } catch (e) { txt = 'FEHLER ' + e.message; }
       const ow = await pg2.evaluate(() => document.documentElement.scrollWidth - innerWidth);
