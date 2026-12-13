@@ -52,7 +52,9 @@
     intel: { k: 'INTELLIGENZ', t: 'JARVIS denkt mit.', html: () => `
       <section class="px-stage" id="pxStage"><div class="px-txt"><small>JARVIS · OMEGA 2080</small><b>${greet()}</b><span id="pxSub">${presenceSub()}</span></div>
         <div class="px-acts"><button class="ox-btn" data-act="talk">Sprechen</button><button class="ox-btn" data-open-panel="control">Kontrollraum</button><button class="ox-btn" data-open-panel="setup">Einrichten</button></div></section>
+      <section class="md-stream" id="mdStream">${window.MIND ? MIND.streamHtml() : ''}</section>
       ${window.UNIVERSE ? `<div class="ox-wide-row">${UNIVERSE.forYouHtml()}</div>` : ''}
+      <section class="ox-orbit"><small class="ox-orbit-k">SYSTEME · antippen zum Öffnen</small>
       ${card('conv', 'Gespräch', `<div id="oxConv">${convHtml()}</div>`, btn('talk', 'Sprechen') + btn('replay', 'Letzte Antwort wiederholen'))}
       ${card('avatar', 'Erscheinungsform', `<div class="ox-avsel">${[['core', 'OMEGA CORE', 'Dreidimensionaler Energiekern'], ['sentinel', 'SENTINEL', 'Holografische humanoide Intelligenz'], ['neural', 'NEURAL FORM', 'Neuronale Struktur aus Licht'], ['minimal', 'MINIMAL', 'Dezent für den Alltag']].map(([k, n, d]) => `<button data-av="${k}" class="${AV.form === k ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`)}
       ${card('mem', 'Gedächtnis', 'Was JARVIS über dich weiss: Arbeitsplan, Projekte, Interessen, Gewohnheiten, Ziele. Einsehen, korrigieren, löschen – nur mit deiner Zustimmung.', '<button class="ox-btn" data-open-panel="memory">Gedächtnis öffnen</button>')}
@@ -63,7 +65,8 @@
       ${card('voice', 'Stimme', 'Tiefe, ruhige männliche Stimme – wählen und probehören.', '<button class="ox-btn" data-open-panel="voice">Stimme wählen</button>')}
       ${card('live', 'Lagezentrum', 'Weltlage, Nachrichten, Systemstatus, Agenten.', btn('live:overview', 'Öffnen') + btn('live:command', 'Agenten & Command'))}
       ${card('kurd', 'Kurdistan & internationale Ereignisse', 'Lagebild Kurdistan (Irak, Türkei, Syrien, Iran) und Diaspora, aus öffentlichen Nachrichtenquellen.', btn('hub:kurdistan', 'Öffnen') + btn('lage', 'Weltlage'))}
-      ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}` },
+      ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}</section>
+    ` },
     life: { k: 'ALLTAG', t: 'Dein Tag, Boss.', html: () => `
       <section class="px-wrap">${window.PULSE ? PULSE.cardsHtml() : ''}</section>
       ${card('now', '', '<div id="oxNow"><p class="ox-dim">Lade …</p></div>', '', 'ox-wide ox-nowcard')}
@@ -288,7 +291,8 @@
   } catch (e) { RX.err('Route', e); } } };
 
   document.addEventListener('pulse', () => { const w = document.querySelector('.px-wrap'); if (w && window.PULSE) w.innerHTML = PULSE.cardsHtml(); });
-  document.addEventListener('mind', () => { const s = document.getElementById('pxSub'); if (s) s.innerHTML = presenceSub(); });
+  document.addEventListener('mind', () => { const s = document.getElementById('pxSub'); if (s) s.innerHTML = presenceSub(); const m = document.getElementById('mdStream'); if (m && window.MIND) m.innerHTML = MIND.streamHtml(); });
+  document.addEventListener('click', e => { const h = e.target.closest('.ox-orbit > .ox-card > h3'); if (!h) return; const c = h.parentNode, was = c.classList.contains('open'); c.parentNode.querySelectorAll(':scope > .ox-card.open').forEach(x => x.classList.remove('open')); if (!was) { c.classList.add('open'); setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); } });
   /* ---------- Start ---------- */
   openWorld(QS.get('world') || 'earth');
   stat();

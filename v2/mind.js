@@ -187,5 +187,8 @@
     if (/replay|rückblick|was war gestern/.test(t)) { U().open('replay'); return 'Dein Rückblick.'; }
     return prev ? prev(text) : null; };
   setTimeout(() => think().then(capShow).catch(() => {}), 4000); setInterval(() => think(true).catch(() => {}), 15 * 60e3); document.addEventListener('pulse', () => setTimeout(() => think(true).catch(() => {}), 1500));
-  window.MIND = { think, observe, predict, speech, enableTilt, get state() { return STATE; } };
+  function streamHtml() { const S = STATE; if (!S) return '<div class="md-st-h"><small>JARVIS DENKT</small><span>Ich verbinde gerade alle Quellen …</span></div>';
+    const items = S.top.slice(0, 4); return `<div class="md-st-h"><small>JARVIS DENKT · ${esc(hm(S.at))}</small><button class="ox-mini" data-uv="mind">Ganzes Lagebild</button></div>${items.length ? items.map((x, i) => `<div class="md-st sev-${SEV(x.sev)}" style="--i:${i}"><em>${esc(x.k)}</em><p>${esc(x.t)}</p>${x.act ? `<button class="ox-mini" data-md-act='${esc(JSON.stringify(x.act.a))}'>${esc(x.act.label)}</button>` : ''}</div>`).join('') : '<div class="md-st sev-info"><em>Status</em><p>Alles ruhig, Boss – Wetter, Plan und Erinnerungen geprüft.</p></div>'}`; }
+  document.addEventListener('click', e => { const a = e.target.closest('.md-stream [data-md-act]'); if (a) doAct(JSON.parse(a.dataset.mdAct)); });
+  window.MIND = { streamHtml, think, observe, predict, speech, enableTilt, get state() { return STATE; } };
 })();
