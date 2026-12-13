@@ -212,11 +212,11 @@
   function panelShell(title, kicker, html) { return `<div class="ox-panel"><header><small>${esc(kicker)}</small><h2>${esc(title)}</h2><button class="ox-pclose" data-pclose>✕</button></header><div class="ox-pbody">${html}</div></div>`; }
   let openKey = null;
   async function openPanel(key) {
-    openKey = key; let host = $('#oxPanel'); if (!host) { host = document.createElement('section'); host.id = 'oxPanel'; document.querySelector('#ox').append(host); host.addEventListener('click', onPanelClick); host.addEventListener('submit', onPanelSubmit); }
+    openKey = key; document.body.classList.add('ox-pop'); let host = $('#oxPanel'); if (!host) { host = document.createElement('section'); host.id = 'oxPanel'; document.querySelector('#ox').append(host); host.addEventListener('click', onPanelClick); host.addEventListener('submit', onPanelSubmit); }
     host.hidden = false; host.innerHTML = panelShell(...PANELS[key].head, '<p class="ox-dim">Lade …</p>');
     try { host.querySelector('.ox-pbody').innerHTML = await PANELS[key].body(); } catch (e) { host.querySelector('.ox-pbody').innerHTML = `<p>${tag('OFFLINE')} ${esc(e.message)}</p>`; }
   }
-  function closePanel() { const h = $('#oxPanel'); if (h) h.hidden = true; openKey = null; }
+  function closePanel() { const h = $('#oxPanel'); if (h) h.hidden = true; openKey = null; document.body.classList.remove('ox-pop'); }
   function refreshOpenRoom() { if (openKey && $('#oxPanel') && !$('#oxPanel').hidden) openPanel(openKey); const n = document.querySelector('#oxNow'); if (n) nowCard().then(h => { n.innerHTML = h; }); }
   const PANELS = {
     memory: { head: ['Gedächtnis', 'INTELLIGENCE'], body: async () => {
@@ -258,7 +258,7 @@
     if (!authed()) return loginBox('Das Einrichtungszentrum');
     const st = await VAULT.call('setup-status');
     const P = (window.DRIVE && DRIVE.places) || {}; const planOk = Object.keys(PROF.plan || {}).length > 0;
-    const pushState = 'Notification' in window ? Notification.permission : 'nicht verfügbar';
+    const pushState = 'Notification' in window ? ({ default: 'noch nicht gefragt', granted: 'erlaubt', denied: 'abgelehnt – in den iPhone-Einstellungen freigeben' })[Notification.permission] : 'nicht verfügbar';
     return `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
       ${row(st.takt.ok, '1 · Hintergrund-Takt', st.takt.ok ? 'läuft · letzter Takt ' + zh(new Date(st.takt.letzter), { hour: '2-digit', minute: '2-digit' }) : st.takt.hinweis,
         `<div class="ox-row"><button class="ox-btn" data-act2="tickkey">Schlüssel erzeugen</button><a class="ox-btn" target="_blank" rel="noopener" href="https://github.com/azzyno/jarvis/settings/secrets/actions/new">In GitHub eintragen ↗</a></div><div id="oxTick"></div><p class="ox-dim">Name des Secrets: <b>JARVIS_TICK</b>. Danach arbeitet JARVIS alle 15 Minuten, auch wenn die App geschlossen ist (GitHub führt Zeitpläne nicht immer pünktlich aus).</p>`)}
