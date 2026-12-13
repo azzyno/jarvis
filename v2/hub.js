@@ -1,7 +1,7 @@
 /* JARVIS OMEGA · Zentralen: Kurdistan · Finanzen · Fahrzeuge · Onlyhair
-   Keine erfundenen Daten: Live-Quellen sind gekennzeichnet, alles Private kommt aus Ihren eigenen Einträgen oder Importen. */
+   Keine erfundenen Daten: Live-Quellen sind gekennzeichnet, alles Private kommt aus deinen eigenen Einträgen oder Importen. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const chf = n => n == null || isNaN(n) ? '–' : 'CHF ' + Number(n).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num = v => { const n = parseFloat(String(v ?? '').replace(/['’\s]/g, '').replace(',', '.')); return isNaN(n) ? null : n; };
@@ -52,7 +52,7 @@
     const head = split(lines[0]).map(h => h.toLowerCase());
     return lines.slice(1).map(l => { const c = split(l), o = {}; head.forEach((h, i) => o[h] = c[i]); return o; });
   }
-  /* Screenshot → Daten (Gemini liest, Sie bestätigen) */
+  /* Screenshot → Daten (Gemini liest, du bestätigst) */
   const SHOT = (t, sub) => `<div class="hshot"><label class="vbtn shotbtn"><span>📷</span> ${t}<input type="file" accept="image/*" class="hshotf" hidden></label><p class="vs" style="margin:6px 0 0">${sub}</p><div class="hshoto"></div></div>`;
   async function squeeze(file) {
     const src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
@@ -141,7 +141,7 @@
     const kats = {}; fin.fix.forEach(x => kats[x.kategorie || 'Sonstiges'] = (kats[x.kategorie || 'Sonstiges'] || 0) + monat(x));
     B().innerHTML = `${EIGEN}
       <div class="mkt" id="fmkt"><span class="vs">Märkte werden geladen …</span></div>
-      ${SHOT('Rechnung, Beleg oder Lohnabrechnung fotografieren', 'Betrag, Fälligkeit und Anbieter werden ausgelesen – Sie wählen, was gespeichert wird.')}
+      ${SHOT('Rechnung, Beleg oder Lohnabrechnung fotografieren', 'Betrag, Fälligkeit und Anbieter werden ausgelesen – du wählst, was gespeichert wird.')}
       <div class="kpi"><div><small>Einnahmen netto / Monat</small><b>${chf(c.ein)}</b></div><div><small>Fixkosten / Monat</small><b>${chf(c.fix)}</b></div>
         <div><small>Frei verfügbar</small><b class="${c.frei < 0 ? 'bad' : 'good'}">${chf(c.frei)}</b></div><div><small>Notfallreserve</small><b>${c.reserveMonate == null ? '–' : c.reserveMonate.toFixed(1) + ' Monate'}</b></div></div>
       ${c.bald.length ? `<p class="warn">Fällig in den nächsten 30 Tagen:</p>${c.bald.map(r => `<div class="vrow vlog"><span>${esc(r.name)}</span><span>${dstr(r.faellig)} ${days(r.faellig) < 0 ? '<span class="bad">überfällig</span>' : `(in ${days(r.faellig)} T.)`}</span><span class="num">${chf(r.betrag)}</span></div>`).join('')}` : '<p class="vs">Keine Rechnungen in den nächsten 30 Tagen erfasst.</p>'}
@@ -150,17 +150,17 @@
         <label class="vs">Fixkosten senken um <b id="szs">0</b> %</label><input type="range" id="sz1" min="0" max="40" value="0">
         <label class="vs">Neue monatliche Rate (z. B. Kredit/Leasing) CHF</label><input type="number" id="sz2" inputmode="decimal" value="0">
         <label class="vs">Zusätzliches Einkommen CHF / Monat</label><input type="number" id="sz3" inputmode="decimal" value="0">
-        <div id="szo" class="kpi"></div><p class="vs">Rechnung nur mit Ihren erfassten Zahlen – keine Anlage- oder Steuerberatung.</p></details>
+        <div id="szo" class="kpi"></div><p class="vs">Rechnung nur mit deinen erfassten Zahlen – keine Anlage- oder Steuerberatung.</p></details>
       ${['einnahme', 'fix', 'rechnung', 'ziel'].map(t => listBlock(t)).join('')}
       <details class="vadd"><summary>Notfallreserve</summary>${form([['betrag', 'Aktueller Betrag CHF', 'number']], fin.reserve || {})}<button class="vbtn alt" data-save="reserve">Speichern</button></details>
-      <details class="vadd"><summary>↥ Kontoauszug analysieren (CSV)</summary><p class="vs">CSV-Export Ihrer Bank (UBS, PostFinance, Raiffeisen, ZKB, Neon, Revolut …). Die Buchungen werden nur hier auf dem iPhone ausgewertet und <b>nicht gespeichert</b>.</p><input type="file" id="fcsv" accept=".csv,.txt"><div id="fcsvo"></div></details>`;
+      <details class="vadd"><summary>↥ Kontoauszug analysieren (CSV)</summary><p class="vs">CSV-Export deiner Bank (UBS, PostFinance, Raiffeisen, ZKB, Neon, Revolut …). Die Buchungen werden nur hier auf dem iPhone ausgewertet und <b>nicht gespeichert</b>.</p><input type="file" id="fcsv" accept=".csv,.txt"><div id="fcsvo"></div></details>`;
     const sz = () => { const s = { spar: +B().querySelector('#sz1').value, kredit: num(B().querySelector('#sz2').value) || 0, mehr: num(B().querySelector('#sz3').value) || 0 }; B().querySelector('#szs').textContent = s.spar; const r = finCalc(fin, s); B().querySelector('#szo').innerHTML = `<div><small>Frei pro Monat</small><b class="${r.frei < 0 ? 'bad' : 'good'}">${chf(r.frei)}</b></div><div><small>Veränderung</small><b>${chf(r.frei - c.frei)}</b></div><div><small>Pro Jahr frei</small><b>${chf(r.frei * 12)}</b></div><div><small>Reserve reicht</small><b>${r.reserveMonate == null ? '–' : r.reserveMonate.toFixed(1) + ' Mt.'}</b></div>`; };
     ['#sz1', '#sz2', '#sz3'].forEach(k => B().querySelector(k).oninput = sz); sz();
     wireLists('finanzen', finanzen);
     // Live-Märkte (Yahoo Finance, verzögert)
     fetch(API + 'quotes?s=EURCHF=X,CHF=X,%5ESSMI,GC=F').then(r => r.json()).then(m => { const box = B().querySelector('#fmkt'); if (!box) return; const N = { 'EURCHF=X': 'EUR → CHF', 'CHF=X': 'USD → CHF', '^SSMI': 'SMI', 'GC=F': 'Gold (USD)' };
       box.innerHTML = (m.kurse || []).filter(k => k.kurs != null).map(k => `<div><small>${N[k.s] || esc(k.n)}</small><b>${Number(k.kurs).toLocaleString('de-CH', { maximumFractionDigits: k.kurs < 10 ? 4 : 0 })}</b><i class="${k.pct >= 0 ? 'good' : 'bad'}">${k.pct > 0 ? '+' : ''}${k.pct ?? '–'} %</i></div>`).join('') + `<span class="src">LIVE · Yahoo Finance, verzögert</span>`; }).catch(() => {});
-    // Schnellstart: typische Schweizer Fixkosten – Sie tragen nur den Betrag ein
+    // Schnellstart: typische Schweizer Fixkosten – du trägst nur den Betrag ein
     const fixBox = B().querySelector('[data-form="fix"]');
     if (fixBox) { const QS = [['Miete', 'Wohnen', 'monatlich'], ['Krankenkasse Grundversicherung', 'Krankenkasse', 'monatlich'], ['Serafe (Radio/TV-Abgabe)', 'Abos', 'jährlich', 335], ['Handy-Abo', 'Mobilfunk & Internet', 'monatlich'], ['Internet', 'Mobilfunk & Internet', 'monatlich'], ['Autoversicherung Audi S3', 'Mobilität', 'jährlich'], ['Autoversicherung BMW M235i', 'Mobilität', 'jährlich'], ['Motorfahrzeugsteuer Kanton Bern', 'Mobilität', 'jährlich'], ['Hausrat & Privathaftpflicht', 'Versicherungen', 'jährlich'], ['Steuern (Raten)', 'Steuern', 'monatlich'], ['Säule 3a', 'Sonstiges', 'monatlich'], ['Streaming & Abos', 'Abos', 'monatlich']];
       fixBox.insertAdjacentHTML('afterbegin', `<p class="vs">Schnellstart – antippen, Betrag ergänzen, speichern:</p><div class="chips">${QS.filter(q => !fin.fix.some(f => f.name === q[0])).map((q, i) => `<button class="chipq" data-q="${QS.indexOf(q)}">${esc(q[0])}</button>`).join('')}</div>`);
@@ -243,7 +243,7 @@
     if (await needLogin()) return; await carLoad();
     const F = [['km', 'Kilometerstand', 'number'], ['service_datum', 'Nächster Service (Datum)', 'date'], ['service_km', 'Nächster Service bei km', 'number'], ['mfk', 'Nächste MFK', 'date'], ['reifen', 'Aktuell montiert', 'select', ['', 'Sommerreifen', 'Winterreifen', 'Ganzjahresreifen']], ['reifen_druck', 'Reifendruck (bar, laut Türsäule)'], ['vers', 'Versicherung (Anbieter)'], ['praemie', 'Prämie CHF / Jahr', 'number'], ['vers_ende', 'Versicherung läuft bis', 'date'], ['wert', 'Geschätzter Wert CHF', 'number'], ['parkplatz', 'Parkposition / Notiz']];
     B().innerHTML = `${EIGEN}
-      ${SHOT('Screenshot aus myAudi / My BMW übernehmen', 'Reichweite, Tank, Kilometer, Zustand und Warnungen werden ausgelesen – Sie bestätigen, dann gespeichert. (myAudi und My BMW haben keine offene Schnittstelle.)')}
+      ${SHOT('Screenshot aus myAudi / My BMW übernehmen', 'Reichweite, Tank, Kilometer, Zustand und Warnungen werden ausgelesen – du bestätigst, dann gespeichert. (myAudi und My BMW haben keine offene Schnittstelle.)')}
       ${cars.map(c => { const w = carWarn(c), kosten = c.log.reduce((s, l) => s + (l.kosten || 0), 0) + (c.praemie || 0), L = c.live || {}, S = specOf(c);
         return `<div class="vitem"><div class="vih"><b>${esc(c.name)}</b><span class="vs">${esc(c.modell)} · ${esc(c.farbe)} · ${c.jahr}</span></div>
         <div class="kpi"><div><small>Kilometer</small><b>${c.km ? Number(c.km).toLocaleString('de-CH') : '–'}</b></div><div><small>Reifen</small><b style="font-size:15px">${esc(c.reifen || '–')}</b></div><div><small>Nächster Service</small><b style="font-size:15px">${c.service_datum ? dstr(c.service_datum) : c.service_km ? Number(c.service_km).toLocaleString('de-CH') + ' km' : '–'}</b></div><div><small>Kosten erfasst</small><b style="font-size:15px">${chf(kosten)}</b></div></div>
@@ -312,7 +312,7 @@
       <details class="vadd"><summary>Offizielle Preisliste (onlyhair.ch · alle Filialen gleich)</summary>${PREISLISTE.map(([g, L]) => `<p class="vk" style="margin-top:8px">${g}</p>${L.map(([n, p]) => `<div class="vrow vlog"><span>${n}</span><span class="num">${chf(p)}</span></div>`).join('')}`).join('')}<p class="vs">Rabatt 10 % für Lernende & Studierende · Erwachsenentarif ab 20 Jahren · inkl. MwSt.</p><p class="warn">Hinweis: Auf der Website steht „Haurbrush Plus“ – vermutlich ein Tippfehler.</p>
         <button class="vbtn alt" id="oref">Als Referenzpreise für alle 4 Filialen übernehmen</button></details>
       <p class="vs">Social: <a href="https://www.instagram.com/onlyhairstylingclub/" target="_blank" rel="noopener">Instagram ↗</a> · <a href="https://www.facebook.com/onlyhairstylingclub" target="_blank" rel="noopener">Facebook ↗</a> · <a href="https://onlyhair.ch" target="_blank" rel="noopener">onlyhair.ch ↗</a></p>
-      ${SHOT('Screenshot aus Salonkee übernehmen', 'Umsätze, Preise oder Tagesauslastung werden ausgelesen – Sie bestätigen. (Salonkee hat keine offene Schnittstelle.)')}
+      ${SHOT('Screenshot aus Salonkee übernehmen', 'Umsätze, Preise oder Tagesauslastung werden ausgelesen – du bestätigst. (Salonkee hat keine offene Schnittstelle.)')}
       <div class="kpi">${STANDORTE.map(s => `<div><small>${s}${s === 'Shoppyland' ? ' · Referenz' : ''}</small><b style="font-size:16px">${preise.filter(p => p.standort === s).length} Preise</b></div>`).join('')}</div>
       <p class="vk" style="margin-top:12px">Preisabweichungen zu Shoppyland</p>
       ${abw.length ? `<table><tr><th>Dienstleistung</th><th>Standort</th><th class="num">Preis</th><th class="num">Shoppyland</th></tr>${abw.map(a => `<tr><td>${esc(a.x)}</td><td>${a.s}</td><td class="num ${a.v > a.ref ? 'bad' : 'good'}">${chf(a.v)}</td><td class="num">${chf(a.ref)}</td></tr>`).join('')}</table>` : `<p class="vs">${dl.length ? 'Keine Abweichungen – alle erfassten Preise entsprechen Shoppyland.' : 'Noch keine Preise erfasst.'}</p>`}
@@ -324,7 +324,7 @@
         <p class="vs">CSV mit Spalten Monat (JJJJ-MM); Standort; Dienstleistung; Produkte</p><input type="file" id="ucsv" accept=".csv,.txt"></details>
       <details class="vadd"><summary>Stelleninserat erstellen</summary>${form([['beruf', 'Stelle', 'text'], ['standort', 'Standort', 'select', STANDORTE.concat(['alle Standorte'])], ['pensum', 'Pensum (zwischen 40 und 100 %)', 'text']], { beruf: 'Coiffeur/Coiffeuse EFZ', pensum: '40–100 %' })}<button class="vbtn alt" id="ojob">Inserat schreiben</button><div id="ojobo"></div></details>
       <p class="vk" style="margin-top:14px">Branche aktuell ${LIVE}</p><div id="onews"><p class="vs">Lade Nachrichten …</p></div>
-      <div class="vitem"><b>Dienstpläne</b> ${DEV}<p class="vs">Braucht Ihre Mitarbeitenden, Pensen und Öffnungszeiten – kommt als nächster Schritt.</p></div>
+      <div class="vitem"><b>Dienstpläne</b> ${DEV}<p class="vs">Braucht deine Mitarbeitenden, Pensen und Öffnungszeiten – kommt als nächster Schritt.</p></div>
       <div class="vitem"><b>Samsung VXT Bildschirme</b> ${VERB}<p class="vs">Steuerung nur über das offizielle VXT-Konto möglich.</p></div>`;
     const importPreise = async t => { const rows = parseCSV(t).map(r => ({ standort: STANDORTE.find(s => String(pick(r, ['standort', 'filiale', 'salon', 'location']) || '').toLowerCase().includes(s.toLowerCase().slice(0, 4))), dienstleistung: String(pick(r, ['dienstleistung', 'service', 'leistung', 'name']) || '').trim(), preis: num(pick(r, ['preis', 'price', 'chf'])), dauer: pick(r, ['dauer', 'duration', 'min']) })).filter(r => r.standort && r.dienstleistung && r.preis != null);
       if (!rows.length) return msg('Keine gültigen Zeilen gefunden.');
@@ -360,6 +360,6 @@
     T.jarvis_vehicles = async () => { try { if (!VAULT.tok) return 'Nicht angemeldet – Face ID nötig.'; await carLoad(); return JSON.stringify(cars.map(c => ({ name: c.name, km: c.km, reifen: c.reifen, naechster_service: c.service_datum || c.service_km, mfk: c.mfk, warnungen: carWarn(c), letzte_eintraege: c.log.slice(-3) }))); } catch (e) { return 'Fehler: ' + e.message; } };
     T.jarvis_kurdistan = async ({ region }) => { const k = Object.keys(REG).find(k => k === String(region || '').toLowerCase() || REG[k].n.toLowerCase() === String(region || '').toLowerCase()) || 'basur'; kreg = k; open('kurdistan'); const d = await (await fetch(API + 'search?q=' + encodeURIComponent(REG[k].q))).json(); const cl = cluster((d.artikel || []).slice(0, 50)); return JSON.stringify({ region: REG[k].n, themen: cl.slice(0, 8).map(c => ({ schlagzeile: c.items[0].t, quellen: c.quellen.slice(0, 5), mehrfach_berichtet: c.quellen.length >= 2 })) }); };
   }
-  window.HUB = { open };
+  window.HUB = { open, FILIALEN };
   if (/[?&]zentrale=(\w+)/.test(location.search)) setTimeout(() => open(location.search.match(/zentrale=(\w+)/)[1]), 800);
 })();

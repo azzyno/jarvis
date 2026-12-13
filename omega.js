@@ -210,10 +210,11 @@ const SAXO = { sim: { auth: 'https://sim.logonvalidation.net', api: 'https://gat
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const saxo = {
   token: null, refresh: null, exp: 0, verifier: null, account: null,
-  load() { try { const t = JSON.parse(localStorage.getItem('omega-saxo') || 'null'); if (t && t.env === cfg.saxoEnv) Object.assign(this, t); } catch (e) {} if (this.token) status.saxo = 'on'; },
+  load() { try { const t = JSON.parse(localStorage.getItem('omega-saxo') || 'null'); if(t?.env==='live')localStorage.removeItem('omega-saxo'); if (t && t.env==='sim' && t.env === cfg.saxoEnv) Object.assign(this, t); } catch (e) {} if (this.token) status.saxo = 'on'; },
   persist() { try { localStorage.setItem('omega-saxo', JSON.stringify({ env: cfg.saxoEnv, token: this.token, refresh: this.refresh, exp: this.exp, verifier: this.verifier })); } catch (e) {} },
   clear() { this.token = this.refresh = null; this.exp = 0; this.account = null; try { localStorage.removeItem('omega-saxo'); } catch (e) {} status.saxo = 'off'; renderStatus(); renderSaxo(); },
   async login() {
+    if(cfg.saxoEnv!=='sim'){J.toast('LIVE nur im neuen Command Core (lesend).');return;}
     if (!cfg.saxoAppKey) { J.toast('Bitte zuerst den Saxo AppKey im Hub eintragen.'); J.go('hub'); return; }
     const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
     const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
@@ -239,6 +240,7 @@ const saxo = {
   },
   fail(msg) { try { localStorage.setItem('omega-saxo-err', new Date().toLocaleTimeString('de-CH') + ' · ' + msg); } catch (e) {} J.toast('Saxo: ' + msg); try { J.go('port'); } catch (e) {} renderSaxo(); },
   async tokenReq(body, verifier) {
+    if(cfg.saxoEnv!=='sim')throw Error('LIVE-Browserzugriff gesperrt');
     const r = await fetch(TOKEN_PROXY ? TOKEN_PROXY + '?env=' + cfg.saxoEnv : SAXO[cfg.saxoEnv].auth + '/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
     if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (e) {} throw new Error('Token ' + r.status + (t ? ' ' + t : '')); }
     const j = await r.json(); this.token = j.access_token; this.refresh = j.refresh_token || this.refresh; this.exp = Date.now() + (j.expires_in || 1200) * 1000 - 30000; if (verifier) this.verifier = verifier;
@@ -249,6 +251,7 @@ const saxo = {
     if (Date.now() > this.exp && this.refresh) await this.tokenReq({ grant_type: 'refresh_token', refresh_token: this.refresh, redirect_uri: redirectUri(), client_id: cfg.saxoAppKey, ...(this.verifier ? { code_verifier: this.verifier } : {}) });
   },
   async api(path, opt = {}) {
+    if(cfg.saxoEnv!=='sim')throw Error('LIVE-Browserzugriff gesperrt');
     await this.ensure();
     const r = await fetch(SAXO[cfg.saxoEnv].api + path, { ...opt, headers: { Authorization: 'Bearer ' + this.token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
     if (r.status === 401) { this.clear(); throw new Error('Saxo-Sitzung abgelaufen – bitte neu verbinden.'); }

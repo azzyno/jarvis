@@ -7,6 +7,7 @@ on:
 permissions: {}
 jobs:
   takt:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -15,4 +16,4 @@ jobs:
           TICK: ${{ secrets.JARVIS_TICK }}
         run: |
           if [ -z "$TICK" ]; then echo "JARVIS_TICK fehlt – in Mission Control einrichten."; exit 0; fi
-          curl -sS --max-time 70 -X POST "https://jarvis-iota-weld.vercel.app/api/os?a=tick" -H "x-jarvis-tick: $TICK" -H "content-length: 0" -w "\nHTTP %{http_code}\n"
+          curl --fail-with-body -sS --max-time 70 -X POST "https://jarvis-iota-weld.vercel.app/api/os?a=tick" -H "x-jarvis-tick: $TICK" -H "content-length: 0" -w "\nHTTP %{http_code}\n"
