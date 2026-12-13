@@ -360,6 +360,6 @@
     T.jarvis_vehicles = async () => { try { if (!VAULT.tok) return 'Nicht angemeldet – Face ID nötig.'; await carLoad(); return JSON.stringify(cars.map(c => ({ name: c.name, km: c.km, reifen: c.reifen, naechster_service: c.service_datum || c.service_km, mfk: c.mfk, warnungen: carWarn(c), letzte_eintraege: c.log.slice(-3) }))); } catch (e) { return 'Fehler: ' + e.message; } };
     T.jarvis_kurdistan = async ({ region }) => { const k = Object.keys(REG).find(k => k === String(region || '').toLowerCase() || REG[k].n.toLowerCase() === String(region || '').toLowerCase()) || 'basur'; kreg = k; open('kurdistan'); const d = await (await fetch(API + 'search?q=' + encodeURIComponent(REG[k].q))).json(); const cl = cluster((d.artikel || []).slice(0, 50)); return JSON.stringify({ region: REG[k].n, themen: cl.slice(0, 8).map(c => ({ schlagzeile: c.items[0].t, quellen: c.quellen.slice(0, 5), mehrfach_berichtet: c.quellen.length >= 2 })) }); };
   }
-  window.HUB = { open };
+  window.HUB = { open, FILIALEN };
   if (/[?&]zentrale=(\w+)/.test(location.search)) setTimeout(() => open(location.search.match(/zentrale=(\w+)/)[1]), 800);
 })();

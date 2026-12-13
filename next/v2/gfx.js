@@ -4,10 +4,10 @@
 (() => {
   const KEY = 'jv_gfx';
   const MODES = {
-    CINEMATIC:   { name: 'Cinematic',   sse: 6,  sseSwiss: 8,  dpr: 2,   msaa: 4, fog: true,  planes: 60, panels: 8, sats: 400, cache: 512, trails: true,  intro: 11, fps: 0 },
-    BALANCED:    { name: 'Balanced',    sse: 12, sseSwiss: 16, dpr: 1.5, msaa: 2, fog: true,  planes: 30, panels: 6, sats: 160, cache: 192, trails: true,  intro: 8,  fps: 0 },
-    PERFORMANCE: { name: 'Performance', sse: 12, sseSwiss: 16, dpr: 1.5,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40, cache: 96,  trails: false, intro: 4,  fps: 30 },
-    BATTERY:     { name: 'Battery Saver', sse: 32, sseSwiss: 36, dpr: 1, msaa: 1, fog: false, planes: 6, panels: 4, sats: 0, cache: 64, trails: false, intro: 3, fps: 20 },
+    CINEMATIC:   { name: 'Omega',   sse: 6,  sseSwiss: 8,  dpr: 2,   msaa: 4, fog: true,  planes: 60, panels: 8, sats: 400, cache: 512, trails: true,  intro: 11, fps: 0 },
+    BALANCED:    { name: 'Ultra',    sse: 12, sseSwiss: 16, dpr: 1.5, msaa: 2, fog: true,  planes: 30, panels: 6, sats: 160, cache: 192, trails: true,  intro: 8,  fps: 0 },
+    PERFORMANCE: { name: 'Balanced', sse: 12, sseSwiss: 16, dpr: 1.5,   msaa: 1, fog: false, planes: 12, panels: 4, sats: 40, cache: 96,  trails: false, intro: 4,  fps: 30 },
+    BATTERY:     { name: 'Eco', sse: 32, sseSwiss: 36, dpr: 1, msaa: 1, fog: false, planes: 6, panels: 4, sats: 0, cache: 64, trails: false, intro: 3, fps: 20 },
   };
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   function detect() {
