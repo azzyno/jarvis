@@ -167,7 +167,7 @@ body[data-world=garage] #oxRoom{background:radial-gradient(80% 50% at 50% 0%,rgb
 .ox-quota.warn i::after{background:linear-gradient(90deg,#ffb35c,#ff5a5a)}.ox-quota small{color:var(--ox-dim);font-size:11.5px}.ox-quota.warn small{color:#ffcf9b}
 body.ox-pop #oxRoom{visibility:hidden}body.ox-pop #oxPanel{background:rgba(2,4,8,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 /* GARAGE 2080 · Showroom */
-.gx-stage{position:relative;margin:4px -12px 14px;height:min(70vh,660px);min-height:420px;border-radius:30px;overflow:hidden;background:#05070a;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);isolation:isolate}
+.gx-stage{position:relative;margin:4px -12px 14px;height:max(420px,calc(100svh - 380px));max-height:660px;border-radius:30px;overflow:hidden;background:#05070a;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);isolation:isolate}
 @media (min-width:900px){.gx-stage{margin:4px 0 18px;height:min(72vh,720px)}}
 .gx-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.gx-cv:active{cursor:grabbing}
 .gx-head{position:absolute;left:18px;top:16px;z-index:2;display:flex;flex-direction:column;gap:2px;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.6)}

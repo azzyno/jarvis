@@ -183,7 +183,7 @@
     // Halle: Boden (poliert, spiegelnd), Rückwand mit Lichtlamellen, Lichtdecke
     const floorTex = canvasTex(T3, 512, 512, (g, w, h) => { g.fillStyle = '#16181c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 18 + Math.random() * 18 | 0; g.fillStyle = `rgba(${v},${v + 2},${v + 5},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); } });
     floorTex.wrapS = floorTex.wrapT = T3.RepeatWrapping; floorTex.repeat.set(10, 10);
-    const floor = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.MeshStandardMaterial({ map: floorTex, color: 0x22262c, metalness: .2, roughness: .4, transparent: true, opacity: .88 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+    const floor = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.MeshStandardMaterial({ map: floorTex, color: 0x1a1d22, metalness: .2, roughness: .45, transparent: true, opacity: .9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
     const shadow = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.ShadowMaterial({ opacity: .55 })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .002; shadow.receiveShadow = true; sc.add(shadow);
     const blob = canvasTex(T3, 256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     const bm = new T3.Mesh(new T3.PlaneGeometry(5.6, 2.6), new T3.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); bm.rotation.x = -Math.PI / 2; bm.position.y = .004; sc.add(bm);
@@ -257,7 +257,8 @@
       if (!alive) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; frames++; if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; }
       if (st.goal) { const g = st.goal, k = Math.min(1, (now - g.t0) / 1600), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; st.az = lerp(g.from.az, g.az, e); st.el = lerp(g.from.el, g.el, e); st.d = lerp(g.from.d, g.d, e); st.t.lerpVectors(g.from.t, g.t, e); if (k >= 1) st.goal = null; }
       else { st.idle += dt; if (st.auto || st.idle > 8) { st.auto = true; st.az += dt * .09; } }
-      cam.position.set(st.t.x + st.d * Math.cos(st.el) * Math.sin(st.az), Math.max(.12, st.t.y + st.d * Math.sin(st.el)), st.t.z + st.d * Math.cos(st.el) * Math.cos(st.az)); cam.lookAt(st.t);
+      const fd = st.d * (cam.aspect < 1.2 ? clamp(1.02 / cam.aspect, 1, 1.6) * (st.d < 3 ? .8 : 1) : 1);
+      cam.position.set(st.t.x + fd * Math.cos(st.el) * Math.sin(st.az), Math.max(.12, st.t.y + fd * Math.sin(st.el)), st.t.z + fd * Math.cos(st.el) * Math.cos(st.az)); cam.lookAt(st.t);
       // Lichtsignatur: Segmente laufen nacheinander an (Coming-Home), danach Abblendlicht
       const lt = (now - st.lightT) / 1000;
       for (const d of C.lights.drl) { const v = st.lights ? clamp((lt * 10 - d.k) / 1.2, 0, 1) : Math.max(0, d.m.material.emissiveIntensity / 3.2 - dt * 3); d.m.material.emissiveIntensity = v * 3.2; d.g.material.opacity = v * .9; }
