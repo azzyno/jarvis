@@ -1,0 +1,19 @@
+name: JARVIS 2080 – Welt-Test mit echten Geodaten
+on:
+  workflow_dispatch:
+  push:
+    branches: [omega-command]
+    paths: ['v2/genesis.*', '2080.html', 'tests/world/**', '.github/workflows/world-test.yml']
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.49.0 && npx playwright install --with-deps chromium webkit
+      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && ENGINES=chromium,webkit node tests/world/shots.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: world-test, path: world-test, retention-days: 7 }
