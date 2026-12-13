@@ -14,7 +14,7 @@ const SC = [
   ['5-analyse', `?test=1&hour=13&holo=1&cam=7.4474,46.9475,15.8,60,-20`, 30000, null],
   ['6-iphone-ui', `?hour=13&cam=7.4474,46.9475,16.2,62,-20`, 35000, 'iPhone 15 Pro Max'],
   ['7-start-anflug', `?test=1&hour=13`, 22000, null],
-  ['8-nah-bahnhof', `?test=1&hour=13&cam=7.4400,46.9484,18.6,74,110`, 40000, null],
+  ['8-nah-bahnhof', `?test=1&hour=13&cam=7.4392,46.9476,18.8,70,20`, 40000, null],
 ];
 const engines = (process.env.ENGINES || 'chromium').split(',');
 const report = { when: new Date().toISOString(), runs: {} };
