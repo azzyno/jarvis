@@ -93,7 +93,7 @@
   shell.querySelector('#oxWorlds').addEventListener('click', e => { const b = e.target.closest('button[data-w]'); if (b) openWorld(b.dataset.w); });
   $('#oxRx').onclick = () => openWorld('earth');
   $('#oxRb').addEventListener('click', e => {
-    const a = e.target.closest('[data-act]'), av = e.target.closest('[data-av]'), fly = e.target.closest('[data-fly]');
+    const a = e.target.closest('[data-act]'), av = e.target.closest('button[data-av]'), fly = e.target.closest('[data-fly]');
     if (av) { AV.set(av.dataset.av); openWorld(world); return; }
     if (fly) { openWorld('earth'); flyTo(fly.dataset.fly); return; }
     if (a) act(a.dataset.act);

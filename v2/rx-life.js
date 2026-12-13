@@ -5,7 +5,8 @@
    in Originalgrösse, mit Fahrphysik (Beschleunigen, Bremsen, Abstand halten, an Rot halten, an Haltestellen halten). */
 (() => {
   const C = () => window.Cesium;
-  const OVERPASS = ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://maps.mail.ru/osm/tools/overpass'];
+  const OVERPASS = ['https://overpass-api.de', 'https://overpass.private.coffee', 'https://overpass.kumi.systems', 'https://maps.mail.ru/osm/tools/overpass'];
+  const OVERPASS_CH = 'https://overpass.osm.ch';   // Schweizer Instanz (nur Schweiz)
   const RADIUS = { eco: 380, balanced: 520, ultra: 640, omega: 760 };
   const L = { area: null, E: null, Einv: null, nets: { road: [], foot: [], tram: [], rail: [], cyc: [] }, veh: [], peds: [], planes: new Map(), boats: [], signals: [], lamps: [], lampWC: [], stops: [],
     status: 'wartet', src: {}, hOff: 0, waterR: 0, loading: false, last: 0, phaseT0: performance.now(), models: [], sigModel: null, lampModel: null, visible: {}, busy: false };
@@ -20,8 +21,12 @@
   async function overpass(q) {
     const ck = 'https://jarvis.cache/rx/' + [...q].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
     let cache = null; try { cache = await caches.open('rx-osm-1'); const hit = await cache.match(ck); if (hit && Date.now() - +(hit.headers.get('x-at') || 0) < 7 * 864e5) { L.src.osm = 'OpenStreetMap (Gerätespeicher)'; return await hit.json(); } } catch (e) {}
-    const one = h => fetch(h + '/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(40000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
-    let txt; try { txt = await Promise.any([one(OVERPASS[0]), new Promise(r => setTimeout(r, 3000)).then(() => one(OVERPASS[1]))]); } catch (e) { txt = await one(OVERPASS[2]); }
+    const one = h => fetch(h + '/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(45000) })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => { if (t.trimStart()[0] !== '{') throw new Error('Server ausgelastet'); const j = JSON.parse(t); if (j.remark && /runtime error|timed out|rate/i.test(j.remark) && !(j.elements || []).length) throw new Error(j.remark.slice(0, 80)); return t; });
+    const inCH = /,4[5-7]\.\d+,([6-9]|10)\.\d+\)/.test(q);
+    const order = inCH ? [OVERPASS_CH, ...OVERPASS] : OVERPASS; let txt = null, last = null;
+    for (let round = 0; round < 2 && !txt; round++) { try { txt = await Promise.any([one(order[0]), new Promise(r => setTimeout(r, 2500)).then(() => one(order[1])), new Promise(r => setTimeout(r, 6000)).then(() => one(order[2]))]); } catch (e) { last = e; for (const h of order.slice(3)) { try { txt = await one(h); break; } catch (e2) { last = e2; } } } if (!txt) await new Promise(r => setTimeout(r, 4000)); }
+    if (!txt) throw new Error('OpenStreetMap-Server nicht erreichbar (' + (last && last.message || '') + ')');
     try { cache && await cache.put(ck, new Response(txt, { headers: { 'content-type': 'application/json', 'x-at': String(Date.now()) } })); } catch (e) {}
     L.src.osm = 'OpenStreetMap (live)'; return JSON.parse(txt);
   }
@@ -181,7 +186,7 @@
     for (let i = have.train.length; i < nTrain; i++) jobs.push(async () => { const v = { cat: 'train', t: 'train', net: 'rail', len: 125, models: [] }; if (!placeVeh(v)) return; v.models.push(await model(['train', 'loco'])); for (let k = 0; k < 4; k++) v.models.push(await model(['train', 'wagon'])); L.veh.push(v); });
     for (let i = have.ped.length; i < nPed; i++) jobs.push(async () => { const p = { models: [] }; placePed(p); const key = ['p', pickOf(CLOTH), pickOf([0x22262c, 0x2b3a55, 0x4b4f55, 0x6b5a48, 0x1c1c1e]), pickOf(SKIN), pickOf(HAIR), +rnd(1.6, 1.9).toFixed(2), Math.random() < .3 ? 1 : 0]; p.models = [await model(key)]; L.peds.push(p); });
     // nacheinander, damit das Bild flüssig bleibt
-    for (const j of jobs) { try { await j(); } catch (e) { R().err('Modell', e); } }
+    for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(j => j().catch(e => R().err('Modell', e))));   // in kleinen Gruppen, damit das Bild flüssig bleibt
   }
   function placePed(p) { const N = L.nets.foot.length ? L.nets.foot : L.nets.road; if (!N.length) return; p.w = pickW(N, false); p.dir = Math.random() < .5 ? 1 : -1; p.s = Math.random() * p.w.L; p.v = rnd(1.05, 1.5); p.off = N === L.nets.road ? 4.5 : rnd(-.8, .8); p.ph = Math.random() * 6; p.pause = 0; }
 

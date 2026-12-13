@@ -45,7 +45,9 @@
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
     if (S.clouds) S.clouds.show = P.clouds > 0;
   }
-  function adaptive(fps) {   // Leistung messen → Qualität anpassen (Temperatur ist im Browser nicht lesbar: anhaltender FPS-Abfall dient als Hinweis)
+  const LOCK = QS.has('gfxlock');
+  function adaptive(fps) {
+    if (LOCK) return;   // Leistung messen → Qualität anpassen (Temperatur ist im Browser nicht lesbar: anhaltender FPS-Abfall dient als Hinweis)
     const P = PROFILES[pick]; if (!P || document.hidden) return;
     const target = P.fps * .82;
     if (fps < target) { adapt.low++; adapt.high = 0; } else if (fps > P.fps * .95) { adapt.high++; adapt.low = 0; } else { adapt.low = adapt.high = 0; }
@@ -211,7 +213,7 @@
       else { look(HOME.lon, HOME.lat, 26000, 10, -62, 0); setTimeout(() => look(7.4466, 46.9466, 780, 24, -27, 5.5), 600); }
       await weather(HOME.lat, HOME.lon); setInterval(() => weather(HOME.lat, HOME.lon), 10 * 60e3);
       clouds();
-      loop(); dragLook(); S.ready = true;
+      loop(); dragLook(); setInterval(terrainTrack, 450); terrainTrack(); S.ready = true;
       if (window.RXLIFE && !QS.get('nolife')) { S.life = RXLIFE; RXLIFE.start(); }
       if (QS.get('mode')) setTimeout(() => mode(QS.get('mode')), 2500);
       return v;
@@ -232,6 +234,16 @@
     return 560;
   }
 
+  /* Gelände unter der Kamera (swissALTI3D, asynchron) – Grundlage für «Höhe über Gelände» und den Fussgänger */
+  async function terrainTrack() {
+    const c = C(), v = S.v; if (!v || !S.terrain) return;
+    const cg = v.camera.positionCartographic; const p = new c.Cartographic(S.mode === 'walk' || S.mode === 'drone' ? CAM.lon : cg.longitude, S.mode === 'walk' || S.mode === 'drone' ? CAM.lat : cg.latitude);
+    try { const [r] = await c.sampleTerrainMostDetailed(S.terrain, [p]); if (Number.isFinite(r.height)) S.camGround = r.height + (S.hOff || 0); } catch (e) {}
+  }
+  function groundNow(carto) {   // sichtbare Oberfläche, plausibel gegen das Gelände geprüft
+    const v = S.v; let g; try { g = v.scene.sampleHeightSupported ? v.scene.sampleHeight(carto, RXLIFE_EXCL()) : undefined; } catch (e) {}
+    const t = S.camGround; if (g != null && (t == null || (g > t - 3 && g < t + 60))) return g; return t;
+  }
   function clouds() {
     const c = C(); if (!S.clouds) return; S.clouds.removeAll();
     const n = Math.round((PROFILES[pick].clouds || 0) * Math.min(1, ((S.wx && S.wx.cloud) || 0) / 100)); if (!n) return;
@@ -273,10 +285,10 @@
     if (m === 'walk' || m === 'drone') {
       setInputs(false); const cg = v.camera.positionCartographic.clone();
       // Zielpunkt = Bildmitte am Boden
-      const hit = centerHit(.62);
+      let hit = centerHit(.62); if (hit && c.Cartesian3.distance(hit, v.camera.positionWC) > 2500) hit = null;
       const p = hit ? c.Cartographic.fromCartesian(hit) : cg;
       CAM.lon = p.longitude; CAM.lat = p.latitude; CAM.yaw = v.camera.heading; CAM.pitch = m === 'walk' ? c.Math.toRadians(2) : c.Math.toRadians(-22);
-      CAM.h = null; CAM.agl = m === 'walk' ? 1.7 : 85; CAM.vel = 0; return;
+      CAM.h = null; CAM.agl = m === 'walk' ? 1.7 : 85; CAM.vel = 0; S.camGround = null; terrainTrack(); return;
     }
     if (m === 'vehicle' || m === 'chase') { setInputs(false); CAM.follow = window.RXLIFE && RXLIFE.nearestVehicle(); if (!CAM.follow) { S.mode = 'orbit'; setInputs(true); return 'Kein Fahrzeug in der Nähe.'; } return; }
     if (m === 'tour') { setInputs(true); tour(); return; }
@@ -291,11 +303,12 @@
       const fwd = -CAM.joy.y * sp * dt + (m === 'drone' && !CAM.joy.hold ? 6 * dt : 0);
       const R = 6378137 * Math.cos(CAM.lat);
       let nlon = CAM.lon + Math.sin(CAM.yaw) * fwd / R, nlat = CAM.lat + Math.cos(CAM.yaw) * fwd / 6378137;
-      const gNew = v.scene.sampleHeightSupported ? v.scene.sampleHeight(new c.Cartographic(nlon, nlat), RXLIFE_EXCL()) : undefined;
+      const gNew = groundNow(new c.Cartographic(nlon, nlat));
       const gNow = CAM.h ?? gNew;
+      if (gNow == null) { v.camera.setView({ destination: c.Cartesian3.fromRadians(CAM.lon, CAM.lat, (S.camGround ?? 600) + 300), orientation: { heading: CAM.yaw, pitch: -.5, roll: 0 } }); return; }
       if (m === 'walk' && gNew != null && gNow != null && gNew - gNow > 1.1) { nlon = CAM.lon; nlat = CAM.lat; }   // Wand / Hindernis
       else { CAM.lon = nlon; CAM.lat = nlat; if (gNew != null) CAM.h = gNow == null ? gNew : gNow + (gNew - gNow) * Math.min(1, dt * (m === 'walk' ? 8 : 1.5)); }
-      const base = CAM.h ?? 560;
+      const base = CAM.h;
       v.camera.setView({ destination: c.Cartesian3.fromRadians(CAM.lon, CAM.lat, base + CAM.agl + (m === 'walk' ? Math.sin(t / 260) * .025 * Math.abs(CAM.joy.y) : 0)), orientation: { heading: CAM.yaw, pitch: CAM.pitch, roll: m === 'drone' ? -CAM.joy.x * .12 : 0 } });
     } else if ((m === 'vehicle' || m === 'chase') && CAM.follow) {
       const f = CAM.follow, M = RXLIFE.frameOf(f, scratch); if (!M) return;
@@ -350,7 +363,7 @@
     if (!v) return o;
     const cg = v.camera.positionCartographic; o.lon = +c.Math.toDegrees(cg.longitude).toFixed(5); o.lat = +c.Math.toDegrees(cg.latitude).toFixed(5);
     o.heightEllipsoid = Math.round(cg.height); o.heightASL = Math.round(cg.height - GEOID_CH);
-    let g; try { g = v.scene.sampleHeightSupported ? v.scene.sampleHeight(cg, RXLIFE_EXCL()) : undefined; } catch (e) {}
+    const g = (S.mode === 'walk' || S.mode === 'drone') && CAM.h != null ? CAM.h : groundNow(cg);
     o.groundASL = g != null ? Math.round(g - GEOID_CH) : null; o.heightAGL = g != null ? +(cg.height - g).toFixed(1) : null;
     o.heading = Math.round(c.Math.toDegrees(v.camera.heading)); o.pitch = Math.round(c.Math.toDegrees(v.camera.pitch));
     o.tiles = S.tileStats || null; o.tilesLoaded = S.tiles ? S.tiles.tilesLoaded : null; o.gl = (() => { try { const gl = v.scene.context._gl, e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { return '?'; } })();
