@@ -73,9 +73,10 @@
     /* Versatz Gelände ↔ Google-Geometrie kalibrieren (Median über offene Strassenpunkte) */
     if (S.source.startsWith('Google') && L.src.height.startsWith('swiss')) {
       const sample = raw.filter(w => w.net === 'road' && /^(primary|secondary|tertiary)$/.test(w.cls) && !w.bridge).flatMap(w => w.d.filter((_, i) => i % 6 === 3)).slice(0, 24);
-      if (sample.length >= 4) try { const res = await V().scene.sampleHeightMostDetailed(sample.map(p => { const [lo, la] = toLL(p[0], p[1]); return c.Cartographic.fromDegrees(lo, la); }), exclude());
+      if (sample.length >= 4) try { const res = await Promise.race([new Promise((_, r) => setTimeout(() => r(new Error('Kalibrierung: Zeitüberschreitung, Geoid-Startwert bleibt')), 10000)), V().scene.sampleHeightMostDetailed(sample.map(p => { const [lo, la] = toLL(p[0], p[1]); return c.Cartographic.fromDegrees(lo, la); }), exclude())]);
         const diffs = res.map((q, i) => q.height - sample[i].h).filter(Number.isFinite).sort((a, b) => a - b); if (diffs.length >= 3) { const m = diffs[diffs.length >> 1]; L.hOff = Math.abs(m) < 70 ? m : 0; S.hOff = L.hOff; } } catch (e) { R().err('Kalibrierung', e); }
     }
+    if (!L.hOff && S.hOff) L.hOff = S.hOff;
     for (const p of pts) p.h = (Number.isFinite(p.h) ? p.h : 560) + L.hOff;
     // Brücken: gerade zwischen den Widerlagern
     for (const w of raw) if (w.bridge) { const a = w.d[0].h, b = w.d[w.d.length - 1].h; let cum = 0; const tot = w.d.reduce((s, p, i) => i ? s + Math.hypot(p[0] - w.d[i - 1][0], p[1] - w.d[i - 1][1]) : 0, 0); w.d.forEach((p, i) => { if (i) cum += Math.hypot(p[0] - w.d[i - 1][0], p[1] - w.d[i - 1][1]); p.h = a + (b - a) * cum / (tot || 1); }); }
