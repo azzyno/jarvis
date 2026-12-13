@@ -358,14 +358,29 @@
     ['Kirchenfeldbrücke', 7.4497, 46.9447, 420, 330, -20, 'Stahlbogenbrücke zwischen Altstadt und Kirchenfeld.'],
     ['Bahnhof Bern', 7.4391, 46.9490, 420, 60, -30, 'Zweitgrösster Bahnhof der Schweiz.'],
   ];
+  /* Stadtflug: eine durchgehende, weiche Kamerafahrt (Catmull-Rom-Spline) durch alle Stationen statt Einzelsprüngen */
   async function tour() {
-    const me = CAM.tour = { stop: false, i: 0 };
-    for (const [n, lon, lat, r, h, p, txt] of BERN_TOUR) { if (me.stop) return; me.i++; window.RXUI && RXUI.caption(n, txt);
-      look(lon, lat, r, h, p, 5); await new Promise(res => setTimeout(res, 5200)); if (me.stop) return;
-      const c = C(), tgt = c.Cartesian3.fromDegrees(lon, lat, await groundAt(lon, lat)), t0 = performance.now();
-      await new Promise(res => { const f = () => { if (me.stop) return res(); const k = (performance.now() - t0) / 1000; S.v.camera.lookAt(tgt, new c.HeadingPitchRange(c.Math.toRadians(h + k * 4), c.Math.toRadians(p), r)); if (k > 7) { S.v.camera.lookAtTransform(c.Matrix4.IDENTITY); return res(); } requestAnimationFrame(f); }; f(); }); }
-    window.RXUI && RXUI.caption('Stadtrundfahrt beendet', ''); S.mode = 'orbit';
+    const me = CAM.tour = { stop: false, i: 0 }, c = C(), v = S.v;
+    const pts = [];
+    for (const [n, lon, lat, r, h, p, txt] of BERN_TOUR) { const g = await groundAt(lon, lat), tgt = c.Cartesian3.fromDegrees(lon, lat, g + 15);
+      const hd = c.Math.toRadians(h), pt = c.Math.toRadians(-p), enu = c.Transforms.eastNorthUpToFixedFrame(tgt), off = new c.Cartesian3(-Math.sin(hd) * Math.cos(pt) * r, -Math.cos(hd) * Math.cos(pt) * r, Math.sin(pt) * r);
+      pts.push({ n, txt, tgt, pos: c.Matrix4.multiplyByPoint(enu, off, new c.Cartesian3()) }); if (me.stop) return; }
+    const P = [pts[0], ...pts, pts[pts.length - 1]], cr = (a, b, d, e, t) => { const t2 = t * t, t3 = t2 * t, o = new c.Cartesian3();
+      for (const k of ['x', 'y', 'z']) o[k] = .5 * (2 * b[k] + (-a[k] + d[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t2 + (-a[k] + 3 * b[k] - 3 * d[k] + e[k]) * t3); return o; };
+    v.camera.flyTo({ destination: pts[0].pos, orientation: { direction: c.Cartesian3.normalize(c.Cartesian3.subtract(pts[0].tgt, pts[0].pos, new c.Cartesian3()), new c.Cartesian3()), up: c.Cartesian3.normalize(pts[0].pos, new c.Cartesian3()) }, duration: 3.5, easingFunction: c.EasingFunction.QUINTIC_IN_OUT });
+    await new Promise(r => setTimeout(r, 3600)); if (me.stop) return;
+    const SEG = 9, total = (pts.length - 1) * SEG, t0 = performance.now(); let cap = -1;
+    await new Promise(res => { const f = () => { if (me.stop) return res(); const tt = Math.min(total, (performance.now() - t0) / 1000), u = tt / SEG, i = Math.min(pts.length - 2, Math.floor(u)), k = u - i, e = k * k * (3 - 2 * k) * .35 + k * .65;
+        const pos = cr(P[i].pos, P[i + 1].pos, P[i + 2].pos, P[i + 3].pos, e), tgt = cr(P[i].tgt, P[i + 1].tgt, P[i + 2].tgt, P[i + 3].tgt, e);
+        const g = groundNow(c.Cartographic.fromCartesian(pos)); const cg = c.Cartographic.fromCartesian(pos); if (g != null && cg.height < g + 40) { cg.height = g + 40; c.Cartographic.toCartesian(cg, c.Ellipsoid.WGS84, pos); }
+        const dir = c.Cartesian3.normalize(c.Cartesian3.subtract(tgt, pos, new c.Cartesian3()), new c.Cartesian3()), upG = c.Cartesian3.normalize(pos, new c.Cartesian3()), right = c.Cartesian3.normalize(c.Cartesian3.cross(dir, upG, new c.Cartesian3()), new c.Cartesian3()), up = c.Cartesian3.cross(right, dir, new c.Cartesian3());
+        v.camera.setView({ destination: pos, orientation: { direction: dir, up } });
+        const near = Math.round(u); if (near !== cap && pts[near]) { cap = near; me.i = near + 1; window.RXUI && RXUI.caption(pts[near].n, pts[near].txt); }
+        if (tt >= total) return res(); requestAnimationFrame(f); }; f(); });
+    if (!me.stop) { window.RXUI && RXUI.caption('Stadtflug beendet', ''); S.mode = 'orbit'; }
   }
+  /* Rendering pausieren, solange ein Raum die Erde verdeckt (spart Akku auf dem iPhone) */
+  function pause(on) { const v = S.v; if (!v) return; if (on) { clearTimeout(pause.t); pause.t = setTimeout(() => { v.useDefaultRenderLoop = false; }, 900); } else { clearTimeout(pause.t); v.useDefaultRenderLoop = true; } }
 
   /* ---------- Diagnose ---------- */
   function diag() {
@@ -384,7 +399,7 @@
     return o;
   }
 
-  window.RX = { groundNow, boot, look, mode, tour, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
+  window.RX = { groundNow, boot, look, mode, tour, pause, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
     setGfx: p => { if (PROFILES[p]) { pick = p; localStorage.setItem('rx_gfx', p); adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' }; applyGfx(); clouds(); window.RXLIFE && RXLIFE.reset(); } },
     get adapt() { return adapt; }, joy: CAM.joy, cam: CAM, now, HOME, GEOID_CH, err, mobile, API };
 })();
