@@ -50,12 +50,52 @@
     for (let i = 0; i < seg; i++) for (let j = 0; j < seg; j++) quad(g, P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), col);
   }
 
+  /* Glatte Karosserie: Querschnitte (Superellipse) entlang X, weiche Normalen – statt Klötzen
+     st: [{x, w, b, t, n}] – Breite, Unterkante, Oberkante, Rundung (2 = Ellipse, 6 = fast eckig) */
+  function loft(g, st, col, seg = 20, colTopFrom = null, colTop = null) {
+    const R = st.map(s => { const ring = []; for (let j = 0; j < seg; j++) { const a = j / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), e = 2 / (s.n || 4);
+      ring.push([s.x, (s.w / 2) * Math.sign(ca) * Math.pow(Math.abs(ca), e), (s.b + s.t) / 2 + ((s.t - s.b) / 2) * Math.sign(sa) * Math.pow(Math.abs(sa), e)]); } return ring; });
+    const N = R.map((ring, i) => ring.map((p, j) => { const a = R[Math.max(0, i - 1)][j], b = R[Math.min(R.length - 1, i + 1)][j], c = ring[(j + seg - 1) % seg], d = ring[(j + 1) % seg];
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const cz = (st[i].b + st[i].t) / 2, out = [0, p[1], p[2] - cz]; if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(x => -x); const l = Math.hypot(...n) || 1; return n.map(x => x / l); }));
+    const o0 = g.p.length / 3;
+    R.forEach((ring, i) => ring.forEach((p, j) => { g.p.push(...p); g.n.push(...N[i][j]); const cc = colTopFrom != null && p[2] >= colTopFrom ? colTop : col; g.c.push(cc[0], cc[1], cc[2]); }));
+    for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < seg; j++) { const a = o0 + i * seg + j, b = o0 + i * seg + (j + 1) % seg, c = a + seg, d = b + seg; g.i.push(a, c, b, b, c, d); }
+    // Deckel vorne/hinten
+    for (const [i, dir] of [[0, -1], [R.length - 1, 1]]) { const ring = R[i], cx = ring[0][0], cz = (st[i].b + st[i].t) / 2; const oc = g.p.length / 3; g.p.push(cx, 0, cz); g.n.push(dir, 0, 0); g.c.push(...col);
+      const ob = g.p.length / 3; ring.forEach(p => { g.p.push(...p); g.n.push(dir, 0, 0); g.c.push(...col); }); for (let j = 0; j < seg; j++) { const a = ob + j, b = ob + (j + 1) % seg; if (dir > 0) g.i.push(oc, a, b); else g.i.push(oc, b, a); } }
+  }
+  function loftZ(g, st, col, seg = 12) {   // senkrechter Loft (Körperteile): st [{z, w (Breite y), d (Tiefe x), cx}]
+    const t = G(); loft(t, st.map(q => ({ x: q.z, w: q.w, b: (q.cx || 0) - q.d / 2, t: (q.cx || 0) + q.d / 2, n: q.n || 2.4 })), col, seg);
+    const o = g.p.length / 3;
+    for (let k = 0; k < t.p.length; k += 3) { g.p.push(t.p[k + 2], t.p[k + 1], t.p[k]); g.n.push(t.n[k + 2], t.n[k + 1], t.n[k]); g.c.push(t.c[k], t.c[k + 1], t.c[k + 2]); }
+    for (let k = 0; k < t.i.length; k += 3) g.i.push(o + t.i[k], o + t.i[k + 2], o + t.i[k + 1]);
+  }
+  const smoothCar = (o) => {   // gemeinsame, glatte Karosserie für alle Personenwagen
+    const { paint, glass, head, tail, metal, matte, c, L, W, H, wb, r, belt, hood, kind, rimCol, caliper } = o; const hl = L / 2;
+    const deck = kind === 'sedan' ? belt + .04 : belt - .02, nose = hood - .18;
+    loft(paint, [ { x: hl, w: W - .26, b: .30, t: nose, n: 3 }, { x: hl - .08, w: W - .08, b: .24, t: hood - .06, n: 4 }, { x: hl - .45, w: W, b: .22, t: hood, n: 5 },
+      { x: hl - 1.15, w: W, b: .22, t: belt, n: 6 }, { x: 0, w: W, b: .22, t: belt + .01, n: 6 }, { x: -hl + .75, w: W - .02, b: .22, t: deck, n: 6 }, { x: -hl + .12, w: W - .12, b: .26, t: deck - .06, n: 4 }, { x: -hl, w: W - .3, b: .34, t: deck - .2, n: 3 } ], c, 24);
+    const ws = hl - 1.12, rf = kind === 'sedan' ? -hl + 1.05 : -hl + .38, rt = kind === 'sedan' ? -hl + .3 : -hl + .2;
+    loft(glass, [ { x: ws, w: W - .2, b: belt - .02, t: belt + .02, n: 4 }, { x: ws - .5, w: W - .26, b: belt - .02, t: H - .14, n: 5 }, { x: ws - .9, w: W - .3, b: belt - .02, t: H - .02, n: 6 },
+      { x: rf + .4, w: W - .3, b: belt - .02, t: H - .03, n: 6 }, { x: rf, w: W - .34, b: belt - .02, t: kind === 'sedan' ? H - .25 : H - .1, n: 5 }, { x: rt, w: W - .4, b: belt - .02, t: belt + .06, n: 4 } ], GLASS, 20, H - .1, c);
+    // Felgen, Reifen, Bremssättel
+    for (const x of [wb / 2 - .02, -wb / 2 - .02]) for (const s of [1, -1]) { cyl(matte, x, s * (W / 2 - .13), r, r, .24, 'y', TYRE, 24); cyl(metal, x, s * (W / 2 - .005), r, r * .66, .025, 'y', rimCol || RIM, 18);
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; box(metal, x + Math.cos(a) * r * .3 - .03, s * (W / 2 - .01) - .012, r + Math.sin(a) * r * .3 - .03, x + Math.cos(a) * r * .3 + .03, s * (W / 2 - .01) + .012, r + Math.sin(a) * r * .3 + .03, rimCol || RIM); }
+      if (caliper) box(paint, x + .12, s * (W / 2 - .08) - .03, r + .02, x + .26, s * (W / 2 - .08) + .03, r + .18, caliper); }
+    // Lichter: schmale LED-Leisten, Rückleuchten über die Breite (Sportback-Stil)
+    for (const s of [1, -1]) { box(head, hl - .1, s * (W / 2 - .42) - .2, hood - .16, hl - .02, s * (W / 2 - .42) + .2, hood - .1, [1, 1, 1]);
+      box(tail, -hl - .01, s * (W / 2 - .38) - .24, deck - .16, -hl + .06, s * (W / 2 - .38) + .24, deck - .1, [1, 1, 1]);
+      box(paint, ws - .05, s * (W / 2 + .06) - .07, belt + .02, ws + .1, s * (W / 2 + .06) + .07, belt + .13, c); }
+    box(matte, hl - .06, -.45, .3, hl + .01, .45, nose - .04, BLACK); box(matte, hl - .04, -.26, .27, hl + .02, .26, .38, PLATE); box(matte, -hl - .02, -.26, .46, -hl + .03, .26, .58, PLATE);
+    box(matte, -hl - .03, -W / 2 + .15, .24, -hl + .25, W / 2 - .15, .4, BLACK);
+  };
   /* ---------- GLB schreiben ---------- */
   const MAT = {
     paint: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: .62, roughnessFactor: .28 } },
     matte: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: .82 } },
     metal: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: .9, roughnessFactor: .25 } },
-    glass: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: .85, roughnessFactor: .06 } },
+    glass: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: .2, roughnessFactor: .07 } },
     head: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [1, .93, .8] },
     tail: { pbrMetallicRoughness: { baseColorFactor: [1, .1, .08, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [.85, .04, .03] },
     amber: { pbrMetallicRoughness: { baseColorFactor: [1, .6, .1, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [1, .55, .08] },
@@ -99,23 +139,8 @@
   function wheels(G0, Gm, xs, hy, r, w) { for (const x of xs) for (const s of [1, -1]) { cyl(G0, x, s * hy, r, r, w, 'y', TYRE, 16); cyl(Gm, x, s * (hy + w * .5 + .005), r, r * .62, .02, 'y', RIM, 12); } }
   function car(kind, color) {
     const paint = G(), glass = G(), head = G(), tail = G(), metal = G(), matte = G(); const c = hex(color);
-    const S = { sedan: { L: 4.6, W: 1.82, H: 1.44, wb: 2.75, r: .33 }, kombi: { L: 4.7, W: 1.83, H: 1.48, wb: 2.8, r: .33 }, hatch: { L: 4.25, W: 1.8, H: 1.43, wb: 2.63, r: .32 }, suv: { L: 4.6, W: 1.9, H: 1.68, wb: 2.75, r: .37 } }[kind];
-    const hl = S.L / 2, hw = S.W / 2, belt = kind === 'suv' ? 1.08 : .92, roof = S.H;
-    const rearTop = kind === 'sedan' ? belt + .06 : belt;
-    // Unterkörper mit Motorhaube und Heck
-    prism(paint, [[-hl, .26], [hl - .1, .26], [hl, .48], [hl - .08, belt - .14], [hl - 1.05, belt], [-hl + .55, rearTop + .02], [-hl, belt - .12], [-hl - .02, .45]], hw, hw - .05, c);
-    // Glaskabine (Windschutzscheibe, Seitenfenster, Heckscheibe)
-    const fx = hl - 1.05, rx = kind === 'sedan' ? -hl + .75 : -hl + .3, rtx = kind === 'sedan' ? -hl + 1.35 : -hl + .42;
-    prism(glass, [[fx, belt], [rx, belt], [rtx, roof - .04], [fx - .78, roof - .04]], hw - .07, hw - .2, GLASS);
-    box(paint, rtx + .02, -(hw - .22), roof - .05, fx - .8, hw - .22, roof, c);   // Dach
-    // Räder, Radkästen, Stossfänger, Schweller
-    wheels(matte, metal, [S.wb / 2 - .05, -S.wb / 2 - .05], hw - .12, S.r, .23);
-    box(matte, -hl - .03, -hw + .02, .24, -hl + .25, hw - .02, .46, BLACK); box(matte, hl - .2, -hw + .02, .24, hl + .03, hw - .02, .42, BLACK);
-    for (const s of [1, -1]) box(matte, -S.wb / 2 + .35, s * hw - .04, .24, S.wb / 2 - .4, s * hw + .02 * s, .34, BLACK);
-    // Lichter, Kennzeichen, Spiegel, Kühlergrill
-    for (const s of [1, -1]) { box(head, hl - .06, s * (hw - .32) - .2, belt - .3, hl + .02, s * (hw - .32) + .2, belt - .2, [1, 1, 1]); box(tail, -hl - .04, s * (hw - .3) - .22, belt - .26, -hl + .03, s * (hw - .3) + .22, belt - .16, [1, 1, 1]);
-      box(paint, fx - .1, s * (hw + .08) - .07, belt + .02, fx + .05, s * (hw + .08) + .07, belt + .14, c); }
-    box(matte, hl - .02, -.38, .34, hl + .04, .38, belt - .32, DARK); box(matte, hl, -.26, .27, hl + .05, .26, .38, PLATE); box(matte, -hl - .06, -.26, .5, -hl - .01, .26, .62, PLATE);
+    const S = { sedan: { L: 4.65, W: 1.82, H: 1.44, wb: 2.78, r: .33, belt: .95, hood: .86 }, kombi: { L: 4.7, W: 1.83, H: 1.47, wb: 2.8, r: .33, belt: .96, hood: .86 }, hatch: { L: 4.28, W: 1.8, H: 1.44, wb: 2.63, r: .32, belt: .95, hood: .85 }, suv: { L: 4.6, W: 1.9, H: 1.68, wb: 2.75, r: .38, belt: 1.1, hood: 1.0 } }[kind];
+    smoothCar(Object.assign({ paint, glass, head, tail, metal, matte, c, kind }, S));
     return write(one('car', { paint, glass, head, tail, metal, matte }));
   }
   function van(color) {
@@ -184,21 +209,20 @@
     return write(one('train', { paint, glass, head, tail, matte, metal }));
   }
   /* Mensch: Körper + Kopf + zwei Gelenkgruppen (linkes Bein + rechter Arm / rechtes Bein + linker Arm) */
-  function person(top, bottom, skin, hair, h = 1.76, bag) {
-    const t = hex(top), b = hex(bottom), s = hex(skin), hr = hex(hair), sh = hex(0x1d1d1f);
-    const k = h / 1.76, body = G(), A = G(), B = G();
-    const hip = .92 * k, sho = 1.43 * k;
-    box(body, -.11, -.17, hip - .06, .11, .17, hip + .1, b);                  // Becken
-    prism(body, [[-.12, hip + .08], [.12, hip + .08], [.14, sho - .02], [-.14, sho - .02]], .17, .22, t);   // Oberkörper (breitere Schultern)
-    box(body, -.06, -.06, sho - .02, .06, .06, sho + .07, s);                  // Hals
-    sphere(body, .01, 0, sho + .2 * k, .1 * k, .09 * k, .12 * k, s, 9); sphere(body, -.015, 0, sho + .25 * k, .105 * k, .095 * k, .085 * k, hr, 8);   // Kopf, Haare
-    if (bag) box(body, -.2, -.12, hip + .05, -.13, .12, hip + .45, hex(0x3a2c22));
-    const leg = (g, y) => { box(g, -.07, y - .075, .08, .07, y + .075, hip - .02, b); box(g, -.08, y - .06, 0, .17, y + .06, .09, sh); };
-    const arm = (g, y) => { box(g, -.05, y - .05, hip - .02, .05, y + .05, sho - .04, t); box(g, -.04, y - .04, hip - .14, .04, y + .04, hip - .01, s); };
-    // Gelenkgruppen relativ zur Hüfte, damit sie um die Hüfte schwingen
-    const rel = (g, dz) => { for (let i = 2; i < g.p.length; i += 3) g.p[i] -= dz; return g; };
-    leg(A, .1); arm(A, -.23); leg(B, -.1); arm(B, .23);
-    rel(A, hip); rel(B, hip);
+  function person(top, bottom, skin, hair, h = 1.76, bag) {   // Körperform mit weichen Konturen, Gelenkgruppen schwingen beim Gehen
+    const tc = hex(top), b = hex(bottom), sk = hex(skin), hr = hex(hair), sh = hex(0x1d1d1f);
+    const k = h / 1.76, body = G(), A = G(), B = G(); const hip = .93 * k, sho = 1.44 * k;
+    loftZ(body, [{ z: hip - .08, w: .32, d: .2 }, { z: hip + .05, w: .34, d: .21 }, { z: hip + .22, w: .3, d: .19 }, { z: sho - .18, w: .36, d: .22 }, { z: sho - .03, w: .42, d: .2 }, { z: sho + .02, w: .3, d: .16 }], tc, 14);
+    loftZ(body, [{ z: hip - .1, w: .33, d: .21 }, { z: hip + .02, w: .34, d: .22 }], b, 12);
+    loftZ(body, [{ z: sho, w: .1, d: .1 }, { z: sho + .07, w: .1, d: .1 }], sk, 8);
+    sphere(body, .015, 0, sho + .19 * k, .095 * k, .085 * k, .115 * k, sk, 12); sphere(body, -.012, 0, sho + .235 * k, .1 * k, .09 * k, .085 * k, hr, 10);
+    if (bag) loftZ(body, [{ z: hip + .05, w: .26, d: .1, cx: -.18 }, { z: hip + .45, w: .26, d: .1, cx: -.18 }], hex(0x3a2c22), 8);
+    const leg = (g, y) => { loftZ(g, [{ z: -hip + .07, w: .1, d: .11 }, { z: -hip + .45, w: .12, d: .13 }, { z: -hip + .55, w: .13, d: .14 }, { z: -.04, w: .16, d: .17 }], b, 10); for (let i = 0; i < g.p.length; i += 3) if (g._o == null) {} ;
+      box(g, -.07, y - .055, -hip, .17, y + .055, -hip + .08, sh); };
+    const arm = (g, y) => { loftZ(g, [{ z: -.36 + (sho - hip), w: .07, d: .08 }, { z: -.1 + (sho - hip), w: .085, d: .09 }, { z: (sho - hip) - .02, w: .1, d: .1 }], tc, 8); sphere(g, 0, 0, (sho - hip) - .4, .04, .035, .06, sk, 6); };
+    const shift = (g, from, dy) => { for (let i = from; i < g.p.length; i += 3) g.p[i + 1] += dy; };
+    let m = A.p.length; leg(A, 0); shift(A, m, .1); m = A.p.length; arm(A, 0); shift(A, m, -.235);
+    m = B.p.length; leg(B, 0); shift(B, m, -.1); m = B.p.length; arm(B, 0); shift(B, m, .235);
     return write([{ name: 'body', t: [0, 0, 0], prims: { matte: body } }, { name: 'ga', t: [0, 0, hip], prims: { matte: A } }, { name: 'gb', t: [0, 0, hip], prims: { matte: B } }]);
   }
   function bike(top) {
@@ -248,22 +272,14 @@
         box(nodes[k + ph], px - .11 * Math.abs(nx) - .03, py - .11 * Math.abs(ny) - .03, z + hz - .11, px + .11 * Math.abs(nx) + .03, py + .11 * Math.abs(ny) + .03, z + hz + .11, [1, 1, 1]); }); }
     return write([{ name: 'pole', prims: { matte: pole } }, { name: 'RA', prims: { tail: nodes.RA } }, { name: 'YA', prims: { amber: nodes.YA } }, { name: 'GA', prims: { green: nodes.GA } }, { name: 'RB', prims: { tail: nodes.RB } }, { name: 'YB', prims: { amber: nodes.YB } }, { name: 'GB', prims: { green: nodes.GB } }]);
   }
-  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, schwarze Multispeichen-Felgen, rote Bremssättel
-    const paint = G(), glass = G(), head = G(), tail = G(), metal = G(), matte = G(); const c = hex(0xf4f4f2), hl = 2.17, hw = .9, belt = .93, roof = 1.43;
-    prism(paint, [[-hl, .25], [hl - .12, .25], [hl, .45], [hl - .05, .76], [hl - 1.02, belt], [-hl + .35, belt + .03], [-hl, .8], [-hl - .02, .42]], hw, hw - .06, c);
-    prism(glass, [[hl - 1.02, belt], [-hl + .3, belt + .03], [-hl + .5, roof - .06], [hl - 1.85, roof - .04]], hw - .08, hw - .23, GLASS);
-    box(paint, -hl + .52, -(hw - .25), roof - .06, hl - 1.88, hw - .25, roof, c);   // kein Panoramadach (wie Ihr Fahrzeug)
-    for (const s of [1, -1]) { const tx = hl - .02; box(head, tx - .05, s * .62 - .2, .66, tx + .03, s * .62 + .2, .74, [1, 1, 1]); box(tail, -hl - .04, s * .58 - .24, .84, -hl + .03, s * .58 + .24, .91, [1, 1, 1]);
-      box(paint, hl - 1.12, s * (hw + .07) - .07, belt + .02, hl - .97, s * (hw + .07) + .07, belt + .14, c);
-      cyl(matte, 1.3, s * (hw - .12), .33, .33, .23, 'y', TYRE, 18); cyl(matte, 1.3, s * (hw - .005), .33, .25, .02, 'y', hex(0x1b1c1e), 10);
-      cyl(matte, -1.33, s * (hw - .12), .33, .33, .23, 'y', TYRE, 18); cyl(matte, -1.33, s * (hw - .005), .33, .25, .02, 'y', hex(0x1b1c1e), 10);
-      box(paint, 1.22, s * (hw - .07) - .03, .36, 1.42, s * (hw - .07) + .03, .52, hex(0xc4161c)); box(paint, -1.43, s * (hw - .07) - .03, .36, -1.25, s * (hw - .07) + .03, .52, hex(0xc4161c)); }
-    prism(matte, [[hl - .02, .3], [hl + .03, .3], [hl + .03, .62], [hl - .02, .66]], .45, .4, BLACK);   // Singleframe-Grill
-    for (const s of [1, -1]) for (const dy of [-.06, .06]) cyl(metal, -hl - .02, s * .45 + dy, .3, .045, .1, 'x', CHROME, 10);   // 4 Endrohre
-    box(matte, -hl - .03, -.85, .26, -hl + .2, .85, .44, BLACK); box(matte, hl - .2, -.88, .24, hl + .04, .88, .32, BLACK);
+  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, schwarze Felgen, rote Bremssättel, kein Panoramadach, Singleframe-Grill, 4 Endrohre
+    const paint = G(), glass = G(), head = G(), tail = G(), metal = G(), matte = G(); const c = hex(0xf4f4f2);
+    smoothCar({ paint, glass, head, tail, metal, matte, c, kind: 'hatch', L: 4.35, W: 1.82, H: 1.43, wb: 2.63, r: .34, belt: .94, hood: .84, rimCol: hex(0x1b1c1e), caliper: hex(0xc4161c) });
+    loft(matte, [{ x: 2.16, w: .95, b: .3, t: .66, n: 5 }, { x: 2.2, w: .9, b: .32, t: .64, n: 5 }], BLACK, 16);   // Singleframe
+    for (const s of [1, -1]) for (const dy of [-.06, .06]) cyl(metal, -2.19, s * .5 + dy, .33, .045, .12, 'x', CHROME, 12);
+    box(matte, -2.2, -.7, .26, -2.1, .7, .3, hex(0x2a2d31));   // Diffusor
     return write(one('audi', { paint, glass, head, tail, metal, matte }));
   }
-
   const cache = new Map(); const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
   window.RXGLB = {
     car: (kind, col) => memo('c' + kind + col, () => car(kind, col)), van: col => memo('v' + col, () => van(col)), truck: (c, b) => memo('t' + c + b, () => truck(c, b)),
