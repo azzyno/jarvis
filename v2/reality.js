@@ -216,7 +216,7 @@
       // Start: echte Stadtansicht von Bern, schräg
       const cam = (QS.get('cam') || '').split(',').map(Number);
       if (cam.length >= 3 && cam.every(Number.isFinite)) look(cam[0], cam[1], cam[2], cam[3] || 20, cam[4] ?? -28, 0);
-      else { look(HOME.lon, HOME.lat, 26000, 10, -62, 0); setTimeout(() => look(7.4466, 46.9466, 780, 24, -27, 5.5), 600); }
+      else { look(HOME.lon, HOME.lat, 1.4e7, 0, -90, 0); setTimeout(() => look(HOME.lon, HOME.lat, 60000, 0, -70, 4.5), 900); setTimeout(() => look(7.4466, 46.9466, 780, 24, -27, 5), 5600); }   // vom Weltraum bis in die Stadt
       await weather(HOME.lat, HOME.lon); setInterval(() => weather(HOME.lat, HOME.lon), 10 * 60e3);
       clouds();
       loop(); dragLook(); setInterval(terrainTrack, 450); terrainTrack(); S.ready = true;

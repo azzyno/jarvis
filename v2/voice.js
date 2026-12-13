@@ -46,7 +46,7 @@
       if(id!==turn||spoken)return;
       if(networkVoice!==false){
         const ac=new AbortController();voiceRequest=ac;const timeout=setTimeout(()=>ac.abort(),22000);
-        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900)}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');window.AE_VOICE_MODEL=r.headers.get('X-Model')||'';const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
+        try{const r=await fetch(API+'tts',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({text:text.slice(0,900),voice:(()=>{try{return JSON.parse(localStorage.getItem('jv_voice')||'"Charon"')}catch{return 'Charon'}})()}),signal:ac.signal});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||('HTTP '+r.status))}if(!/audio\//i.test(r.headers.get('content-type')||''))throw Error('Keine Audiodaten');window.AE_VOICE_MODEL=r.headers.get('X-Model')||'';const b=await r.blob();if(!b.size)throw Error('Leere Audiodaten');if(id!==turn)return;lastBlob=new Blob([b],{type:'audio/wav'});spoken=await play(lastBlob);if(!spoken)reason='Safari blockiert automatische Wiedergabe';}finally{clearTimeout(timeout);if(voiceRequest===ac)voiceRequest=null}
       }
       if(id===turn&&!spoken&&!preferGesture&&!lastBlob)spoken=await nativeSpeak(text);
     }catch(e){reason=e.name==='AbortError'?'Sprachserver antwortet zu langsam':e.message;if(id===turn&&!lastBlob)spoken=await nativeSpeak(text);}
@@ -65,11 +65,15 @@
     jarvis_market_lookup: 'LEDGER', jarvis_get_portfolio: 'LEDGER', jarvis_route: 'MOTION', jarvis_memory_search: 'MEMORY', jarvis_memory_save: 'MEMORY', jarvis_open_vault: 'SENTINEL', jarvis_briefing: 'OMEGA CORE', jarvis_show_module: 'OMEGA CORE', jarvis_vision: 'VISION', jarvis_finance_summary: 'LEDGER', jarvis_vehicles: 'MOTION', jarvis_kurdistan: 'ATLAS', jarvis_open_center: 'OMEGA CORE' };
   window.ACT = window.ACT || [];
   const act = (agent, was, ok) => { ACT.unshift({ t: new Date(), agent, was, ok }); ACT.length = Math.min(ACT.length, 40); };
-  window.VOICE = { get phones() { return phones; }, get unlocked() { return unlocked; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
+  window.VOICE = { get phones() { return phones; }, get unlocked() { return unlocked; }, setPhones: on => { phones = !!on; try { localStorage.setItem('jv-phones', on ? '1' : '0'); } catch (e) {} }, say: t => { unlock(); return speak(clean(t), ++turn); }, history: () => hist.slice(), stop: () => stopAll(), unlock: () => unlock(), get hands() { return hands; }, startHands: () => { setHands(true); if (state !== 'speaking' && state !== 'thinking') listen(); } };
 
   /* ---------- Gehirn ---------- */
   const clean = t => String(t || '').replace(/[*_#`>]/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
   async function localAnswer(text){if(window.AE_LOCAL){const a=await window.AE_LOCAL(text);if(a)return a;}const t=text.toLowerCase();if(/^(hallo|hey|hi|guten (morgen|abend|tag)|jarvis)[!. ]*$/i.test(t))return 'Hallo, Boss. Ich bin bereit.';if(/wie spät|uhrzeit|welcher tag|datum/.test(t))return 'Boss, es ist '+new Date().toLocaleString('de-CH',{timeZone:'Europe/Zurich',weekday:'long',hour:'2-digit',minute:'2-digit'})+'.';if(/wetter/.test(t)){const r=await timedFetch(API+'weather?lat=46.948&lon=7.4474',{},6000);const d=await r.json();if(r.ok&&Number.isFinite(d.jetzt?.temp))return 'Boss, in Bern sind es '+Math.round(d.jetzt.temp)+' Grad, '+d.jetzt.wetter+'.';}return null;}
+  async function withContext(h) {   // OMEGA 2080: aktueller Kontext (Tag, Arbeitsort, Wetter, Weg, Erinnerungen) → Folgefragen werden verstanden
+    try { if (window.JV_CONTEXT) { const c = await Promise.race([window.JV_CONTEXT(), new Promise(r => setTimeout(() => r(''), 2500))]); if (c) return [{ role: 'system', content: c }, ...h]; } } catch (e) {}
+    return h;
+  }
   async function think(text) {
     const id = ++turn; set('thinking'); if (!/^\[/.test(text)) say('„' + text + '“');
     closeMic();
@@ -77,7 +81,7 @@
     hist.push({ role: 'user', content: text });
     try {
       for (let round = 0; round < 5; round++) {
-        const r = await timedFetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: hist.slice(-20) }) },12000);
+        const r = await timedFetch(API + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: await withContext(hist.slice(-20)) }) },14000);
         const d = await r.json(); if (!r.ok || !d.message) throw new Error(d.error || 'keine Antwort');
         if (id !== turn) return;
         const m = d.message; hist.push(m);

@@ -20,7 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
+      - name: Funktionen mit echten Daten (KI, Erinnerung, Wächter, Verbindungen, Stimme)
+        if: ${{ inputs.base != '' }}
+        continue-on-error: true
+        run: BASE_URL='${{ inputs.base }}' node tests/world/functions.mjs
       - name: Reality Engine + alle Bereiche
+        if: ${{ inputs.only != 'none' }}
         run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}

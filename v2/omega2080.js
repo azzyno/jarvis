@@ -52,10 +52,16 @@
     intel: { k: 'INTELLIGENCE', t: 'JARVIS denkt mit.', html: () => `
       ${card('conv', 'Gespräch', `<div id="oxConv">${convHtml()}</div>`, btn('talk', 'Sprechen') + btn('replay', 'Letzte Antwort wiederholen'))}
       ${card('avatar', 'Erscheinungsform', `<div class="ox-avsel">${[['core', 'OMEGA CORE', 'Dreidimensionaler Energiekern'], ['sentinel', 'SENTINEL', 'Holografische humanoide Intelligenz'], ['neural', 'NEURAL FORM', 'Neuronale Struktur aus Licht'], ['minimal', 'MINIMAL', 'Dezent für den Alltag']].map(([k, n, d]) => `<button data-av="${k}" class="${AV.form === k ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`)}
+      ${card('mem', 'Gedächtnis', 'Was JARVIS über Sie weiss: Arbeitsplan, Projekte, Interessen, Gewohnheiten, Ziele. Einsehen, korrigieren, löschen – nur mit Ihrer Zustimmung.', '<button class="ox-btn" data-open-panel="memory">Gedächtnis öffnen</button>')}
+      ${card('conn', 'Universal Connection Center', 'Alle Dienste mit echter Statusprüfung und dem einen Schritt, der jeweils noch fehlt.', '<button class="ox-btn" data-open-panel="connect">Verbindungen prüfen</button>')}
+      ${card('voice', 'Stimme', 'Tiefe, ruhige männliche Stimme – wählen und probehören.', '<button class="ox-btn" data-open-panel="voice">Stimme wählen</button>')}
       ${card('live', 'Live Intelligence', 'Weltlage, Nachrichten, Systemstatus, Agenten.', btn('live:overview', 'Öffnen') + btn('live:command', 'Agenten & Command'))}
       ${card('kurd', 'Kurdistan & internationale Ereignisse', 'Lagebild Kurdistan (Irak, Türkei, Syrien, Iran) und Diaspora, aus öffentlichen Nachrichtenquellen.', btn('hub:kurdistan', 'Öffnen') + btn('lage', 'Weltlage'))}
       ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}` },
     life: { k: 'LIFE', t: 'Ihr Tag, Boss.', html: () => `
+      ${card('now', '', '<div id="oxNow"><p class="ox-dim">Lade …</p></div>', '', 'ox-wide ox-nowcard')}
+      ${card('hints', 'Hinweise', 'JARVIS prüft Wetter, Arbeitsweg, Rechnungen, Erinnerungen und Erdbeben – und meldet Veränderungen.', '<button class="ox-btn" data-open-panel="hints">Hinweise</button>')}
+      ${card('rem', 'Erinnerungen', 'Aus dem Gespräch («Erinnere mich daran») oder per Text – übernehmbar in den iPhone-Kalender.', '<button class="ox-btn" data-open-panel="rem">Erinnerungen</button>')}
       ${card('brief', 'Morgenbriefing', `<div id="oxBrief">${briefHtml()}</div>`, btn('brief', 'Briefing sprechen') + btn('commute', 'Beste Abfahrtszeit'))}
       ${card('wx', 'Wetter & Radar', wxHtml(), btn('wx', 'Prognose & Radar') + btn('wxhere', 'Wetter an Kameraposition'))}
       ${card('cal', 'Kalender & Gmail', `<p>Lesezugriff über Google (OAuth). ${tag('NICHT EINGERICHTET')} bis Sie die Freigabe im Bereich «Verbindungen» erteilen.</p>`, btn('live:connect', 'Verbindungen'))}
@@ -66,8 +72,8 @@
     ops: { k: 'OPERATIONS', t: 'Unternehmen & Projekte.', html: () => `
       ${card('oh', 'Onlyhair · 4 Filialen', `<ul class="ox-list">${(window.HUB && HUB.FILIALEN || []).map(f => `<li><b>${esc(f.k)}</b><span>${esc(f.n)}</span><button class="ox-mini" data-fly="${esc(f.a)}">In 3D</button></li>`).join('')}</ul>`, btn('hub:onlyhair', 'Business Intelligence'))}
       ${card('mc', 'Mission Control', 'Missionen, Opportunity Radar, Budget, Agenten-Team.', btn('mc', 'Öffnen'))}
-      ${card('nexora', 'NEXORA', `<p>${tag('NICHT EINGERICHTET')} Es liegen noch keine Projektdaten oder Schnittstellen vor. Sobald Sie eine Quelle (Repository, Tabelle, CSV) angeben, binde ich sie ein – ohne erfundene Zahlen.</p>`)}
-      ${card('hevra', 'HEVRA', `<p>${tag('NICHT EINGERICHTET')} Wie NEXORA: wartet auf eine echte Datenquelle.</p>`)}
+      ${card('nexora', 'NEXORA · Webdesign-Agentur', `<p>Website V3 (eine Datei, Demos, Rechtstexte) im privaten Repository. Kundenanfragen kommen als E-Mail an nexora.swiss@gmail.com – mit Gmail-Freigabe erkennt JARVIS neue Anfragen automatisch. ${tag('NICHT EINGERICHTET')}</p><p class="ox-dim">Offen laut Repository: Geschäftsadresse, Unternehmensform, Hosting vor Livegang.</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
+      ${card('hevra', 'HEVRA · The Kurdish Connection', `<p>App für Liebe, Freundschaft und Community (Expo SDK 58, React Native, Supabase) mit automatischen Tests (GitHub Actions). Fehlschläge meldet JARVIS, sobald ein GitHub-Lese-Token als Server-Secret hinterlegt ist. ${tag('NICHT EINGERICHTET')}</p>`, '<button class="ox-btn" data-open-panel="connect">Verbindung</button>')}
       ${card('azzyno', 'AZZYNO · Musik', `<p>Spotify for Artists bietet keine öffentliche Schnittstelle → CSV-Export möglich. YouTube/Instagram per OAuth. ${tag('NICHT EINGERICHTET')}</p>`, btn('hub:onlyhair', 'Import-Bereich'))}` },
     fin: { k: 'FINANCE', t: 'Vermögen & Märkte.', html: () => `
       ${card('tick', 'Märkte', `<div id="oxTick" class="ox-tick">lädt …</div>`, btn('live:markets', 'Alle Märkte') + btn('refreshTick', 'Aktualisieren'))}
@@ -88,7 +94,8 @@
     if (w === 'earth') { room.hidden = true; carStop(); return; }
     const W = WORLDS[w]; $('#oxRk').textContent = W.k; $('#oxRt').textContent = W.t; $('#oxRb').innerHTML = W.html(); room.hidden = false; room.scrollTop = 0;
     room.querySelectorAll('.ox-card').forEach((c, i) => c.style.setProperty('--i', i));
-    if (w === 'fin') ticker(); if (w === 'garage') carStart(); if (w === 'life') lifeLive();
+    if (w === 'fin') ticker(); if (w === 'garage') carStart(); if (w === 'life') { lifeLive(); if (window.OXI) OXI.nowCard().then(h => { const n = $('#oxNow'); if (n) n.innerHTML = h; }); }
+    if (window.OXI) OXI.closePanel();
   }
   shell.querySelector('#oxWorlds').addEventListener('click', e => { const b = e.target.closest('button[data-w]'); if (b) openWorld(b.dataset.w); });
   $('#oxRx').onclick = () => openWorld('earth');
@@ -278,5 +285,5 @@
   openWorld(QS.get('world') || 'earth');
   stat();
   const boot = () => RX.boot($('#rxWorld')).then(() => { stat(); B.classList.add('rx-on'); }).catch(e => { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Welt nicht verfügbar</b><span>${esc(e.message)}</span><a href="${/\/2080\/(index.html)?$/.test(location.pathname) ? "test.html" : "2080-test.html"}">Kartenansicht (Testszene) öffnen</a></div>`; });
-  if (window.RX) boot();
+  if (window.RX && !QS.has('no3d')) boot();
 })();
