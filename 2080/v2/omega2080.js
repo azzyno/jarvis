@@ -64,6 +64,7 @@
       ${card('kurd', 'Kurdistan & internationale Ereignisse', 'Lagebild Kurdistan (Irak, Türkei, Syrien, Iran) und Diaspora, aus öffentlichen Nachrichtenquellen.', btn('hub:kurdistan', 'Öffnen') + btn('lage', 'Weltlage'))}
       ${card('search', 'Recherche', `<form class="ox-inline" data-form="news"><input name="q" placeholder="Thema, z. B. Erbil, Bern, KI"><button>Suchen</button></form>`)}` },
     life: { k: 'LIFE', t: 'Ihr Tag, Boss.', html: () => `
+      <section class="px-wrap">${window.PULSE ? PULSE.cardsHtml() : ''}</section>
       ${card('now', '', '<div id="oxNow"><p class="ox-dim">Lade …</p></div>', '', 'ox-wide ox-nowcard')}
       ${card('hints', 'Hinweise', 'JARVIS prüft Wetter, Arbeitsweg, Rechnungen, Erinnerungen und Erdbeben – und meldet Veränderungen.', '<button class="ox-btn" data-open-panel="hints">Hinweise</button>')}
       ${card('rem', 'Erinnerungen', 'Aus dem Gespräch («Erinnere mich daran») oder per Text – übernehmbar in den iPhone-Kalender.', '<button class="ox-btn" data-open-panel="rem">Erinnerungen</button>')}
@@ -89,7 +90,8 @@
     garage: { k: 'GARAGE', t: 'Ihre Garage.', html: () => `
       <section class="gx-stage" id="gxStage"><div class="gx-head"><small>IHR FAHRZEUG</small><b>Audi S3 Sportback</b><span>8Y · 2021 · Weiss · schwarze Felgen · rote Bremssättel</span></div>
         <div class="gx-views">${[['hero', 'Showroom'], ['front', 'Front'], ['side', 'Seite'], ['rear', 'Heck'], ['wheel', 'Felge'], ['top', 'Dach']].map(([k, n]) => `<button data-gx="${k}">${n}</button>`).join('')}</div>
-        <div class="gx-acts"><button data-gxa="lights">Licht</button><button data-gxa="night">Nacht</button><button data-gxa="paint">Lack</button><button data-gxa="drive">Räder</button></div>
+        <div class="gx-acts"><button data-gxa="lights">Licht</button><button data-gxa="night">Nacht</button><button data-gxa="paint">Lack</button><button data-gxa="drive">Räder</button><button data-gxa="cfg">Anpassen</button></div>
+        <div class="gx-cfg" hidden><b>An Ihr Fahrzeug anpassen</b><small>Details, die nur Sie kennen – gespeichert auf diesem Gerät.</small>${[["mirror", "Spiegelkappen", [["alu", "Aluminiumoptik (S3 Serie)"], ["body", "Wagenfarbe"], ["black", "Schwarz"]]], ["rim", "Felgen schwarz", [["gloss", "glänzend"], ["matt", "matt"]]], ["tint", "Scheiben hinten", [["", "Serie"], ["1", "abgedunkelt"]]]].map(([k, n, o]) => `<div class="gx-row"><span>${n}</span>${o.map(([v, l]) => `<button data-gxc="${k}" data-v="${v}">${l}</button>`).join("")}</div>`).join("")}<p>Ein Foto Ihres Audi hilft mir, Felgendesign und Details noch genauer nachzubilden.</p></div>
         <div class="gx-spec"><span><b>310</b>PS</span><span><b>400</b>Nm</span><span><b>4.8</b>s 0–100</span><span><b>quattro</b>Allrad</span><small>Werksangaben</small></div>
         <div class="gx-hint">Ziehen zum Drehen · zwei Finger zum Zoomen · Doppeltipp zurück</div></section>
       ${card('car', 'Fahrzeugzentrale', 'Service, Versicherung, Kosten, Dokumente.', btn('hub:fahrzeuge', 'Öffnen'))}
@@ -241,9 +243,11 @@
   /* ---------- GARAGE: Showroom mit Ihrem Audi (echtzeit 3D, PBR, Spiegelungen) ---------- */
   function carStart() { const st = $('#gxStage'); if (!st || !window.GARAGE) return; GARAGE.mount(st); }
   function carStop() { if (window.GARAGE) GARAGE.unmount(); }
-  document.addEventListener('click', e => { const v = e.target.closest('[data-gx]'), a = e.target.closest('[data-gxa]'); const G = window.GARAGE && GARAGE.api; if (!G || (!v && !a)) return;
+  document.addEventListener('click', e => { const cb = e.target.closest('[data-gxc]'); if (cb && window.GARAGE && GARAGE.api) { GARAGE.api.config(cb.dataset.gxc, cb.dataset.gxc === 'tint' ? !!cb.dataset.v : cb.dataset.v); cb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === cb)); return; }
+    const v = e.target.closest('[data-gx]'), a = e.target.closest('[data-gxa]'); const G = window.GARAGE && GARAGE.api; if (!G || (!v && !a)) return;
     if (v) { G.view(v.dataset.gx); document.querySelectorAll('[data-gx]').forEach(b => b.classList.toggle('on', b === v)); return; }
-    const k = a.dataset.gxa; if (k === 'lights') G.setLights(!G.lights); if (k === 'night') G.setNight(!G.night); if (k === 'paint') G.paint(); if (k === 'drive') G.drive();
+    const k = a.dataset.gxa; if (k === 'cfg') { const c = document.querySelector('.gx-cfg'); c.hidden = !c.hidden; a.classList.toggle('on', !c.hidden); const cf = G.cfg; c.querySelectorAll('[data-gxc]').forEach(b => b.classList.toggle('on', String(cf[b.dataset.gxc] || '') === b.dataset.v || (b.dataset.gxc === 'tint' && !!cf.tint === !!b.dataset.v))); return; }
+    if (k === 'lights') G.setLights(!G.lights); if (k === 'night') G.setNight(!G.night); if (k === 'paint') G.paint(); if (k === 'drive') G.drive();
     if (k === 'lights' || k === 'night') a.classList.toggle('on'); if (k === 'night' && G.night) document.querySelector('[data-gxa="lights"]').classList.add('on'); });
   function parseGLB(u8, T, clearcoat) {
     const dv = new DataView(u8.buffer, u8.byteOffset); const jl = dv.getUint32(12, true); const j = JSON.parse(new TextDecoder().decode(u8.slice(20, 20 + jl))); const bin = u8.buffer.slice(u8.byteOffset + 28 + jl);
@@ -278,6 +282,7 @@
     const all = lines.flat(); if (all.length) { const lo = all.map(p => p[0]), la = all.map(p => p[1]); v.camera.flyTo({ destination: c.Rectangle.fromDegrees(Math.min(...lo) - .01, Math.min(...la) - .01, Math.max(...lo) + .01, Math.max(...la) + .01), duration: 3 }); openWorld('earth'); }
   } catch (e) { RX.err('Route', e); } } };
 
+  document.addEventListener('pulse', () => { const w = document.querySelector('.px-wrap'); if (w && window.PULSE) w.innerHTML = PULSE.cardsHtml(); });
   /* ---------- Start ---------- */
   openWorld(QS.get('world') || 'earth');
   stat();
