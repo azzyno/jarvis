@@ -31,6 +31,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name jarvis-test; git config user.email test@users.noreply.github.com
-          git fetch -q origin world-test-results && git checkout -q -B res origin/world-test-results || git checkout -q --orphan res
-          mkdir -p backend && cp -r world-test/* backend/ 2>/dev/null || true
-          git add backend && git commit -qm "backend ${{ github.run_id }}" && git push -q origin res:world-test-results || true
+          mkdir -p /tmp/out && cp -r world-test/. /tmp/out/ && git checkout -q --orphan res && git rm -rqf . && cp -r /tmp/out/. . && git add -A && git commit -qm "backend ${{ github.run_id }}" && git push -qf origin res:backend-test-results
