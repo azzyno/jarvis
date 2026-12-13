@@ -24,6 +24,9 @@ jobs:
       - name: Universum (veröffentlichte Testversion, echte Quellen)
         if: ${{ inputs.only == 'universe' }}
         run: BASE_URL='${{ inputs.base }}' node tests/world/universe.mjs
+      - name: Transcendence (veröffentlichte Testversion, echte Quellen und KI)
+        if: ${{ inputs.only == 'transcend' }}
+        run: BASE_URL='${{ inputs.base }}' node tests/world/transcend.mjs
       - name: Oberflächen-Tests (Garage, Pulse)
         if: ${{ inputs.only == 'garage' || inputs.only == 'pulse' || inputs.only == 'ui' }}
         run: |
@@ -33,7 +36,7 @@ jobs:
           if [ '${{ inputs.only }}' != 'garage' ]; then node tests/world/pulse.mjs || rc=1; fi
           exit $rc
       - name: Reality Engine + alle Bereiche
-        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' }}
+        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' && inputs.only != 'transcend' }}
         run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}

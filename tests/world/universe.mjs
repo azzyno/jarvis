@@ -10,7 +10,7 @@ for (const [eng, dev] of [['webkit', 'iPhone 15 Pro Max'], ['chromium', null]]) 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 240)));
   await p.goto(BASE + '?no3d=1&test=1&world=uni', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(8000);
   const tag = eng + (dev ? '-iphone' : '-desktop');
-  check(`${tag}: Universum-Kacheln`, await p.locator('.uv-tile').count() === 9, await p.locator('.uv-tile').count()); await p.screenshot({ path: `${OUT}/${tag}-hub.png` });
+  check(`${tag}: Universum-Kacheln`, await p.locator('.uv-tile').count() === 13, await p.locator('.uv-tile').count()); await p.screenshot({ path: `${OUT}/${tag}-hub.png` });
   // 360
   await p.evaluate(() => UNIVERSE.open('u360')); await p.waitForTimeout(9000); await p.screenshot({ path: `${OUT}/${tag}-360.png` });
   const s360 = await p.evaluate(() => [...document.querySelectorAll('.u360-l p')].map(x => x.textContent)); check(`${tag}: 360 Zusammenhänge`, await p.locator('.u360-sects section').count() === 6, s360);
