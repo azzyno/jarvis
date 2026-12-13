@@ -256,7 +256,7 @@
   const copy = (v, label) => `<div class="ox-copy"><code>${esc(v)}</code><button class="ox-mini" data-copy="${esc(v)}">${esc(label || 'Kopieren')}</button></div>`;
   PANELS.setup = { head: ['Einrichtungszentrum', 'JARVIS · FREIGABEN'], body: async () => {
     if (!authed()) return loginBox('Das Einrichtungszentrum');
-    const st = await VAULT.call('setup-status');
+    let st; try { st = await VAULT.call('setup-status'); } catch (e) { if (/unbekannte Aktion/.test(e.message)) return `<p>${tag('NICHT EINGERICHTET')} Der Server-Teil des Einrichtungszentrums ist in der isolierten Testumgebung geprüft, aber noch nicht produktiv veröffentlicht. Er wird erst nach Ihrer Freigabe aktiviert.</p>`; throw e; }
     const P = (window.DRIVE && DRIVE.places) || {}; const planOk = Object.keys(PROF.plan || {}).length > 0;
     const pushState = 'Notification' in window ? ({ default: 'noch nicht gefragt', granted: 'erlaubt', denied: 'abgelehnt – in den iPhone-Einstellungen freigeben' })[Notification.permission] : 'nicht verfügbar';
     return `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
