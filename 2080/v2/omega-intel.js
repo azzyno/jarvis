@@ -160,22 +160,23 @@
 
   /* ================= Universal Connection Center ================= */
   const SERVICES = [
-    ['gmail', 'Gmail', 'Kommunikation', 'Google-Freigabe (OAuth, nur lesen) im Live Center → Verbindungen', 'live:connect'],
-    ['cal', 'Google Calendar', 'Termine', 'Google-Freigabe (OAuth, nur lesen) im Live Center → Verbindungen', 'live:connect'],
-    ['drive', 'Google Drive', 'Dokumente', 'Benötigt eine zusätzliche Google-Freigabe (Drive, nur lesen) – Server-Anpassung vorbereitet, braucht Ihre Freigabe', null],
-    ['github', 'GitHub', 'Projekte', 'Öffentliche Daten live; NEXORA und HEVRA sind privat → ein Lese-Token als Server-Secret nötig (Ihre Freigabe)', null],
-    ['nexora', 'NEXORA', 'Webdesign-Agentur', 'Kundenanfragen kommen per E-Mail an nexora.swiss@gmail.com → mit Gmail-Freigabe automatisch erkannt', 'live:connect'],
-    ['hevra', 'HEVRA', 'App (Expo/Supabase)', 'CI-Tests im privaten Repository → GitHub-Lese-Token als Secret (Ihre Freigabe)', null],
-    ['azzyno', 'AZZYNO', 'Musik', 'Spotify for Artists ohne API → CSV-Export importieren; YouTube per Google-Freigabe', 'hub:onlyhair'],
+    ['gmail', 'Gmail', 'Kommunikation', 'Einrichtungszentrum Schritt 3: eigener Google-Zugang, dann «Mit Google verbinden» (nur Kopfzeilen lesen)', 'panel:setup'],
+    ['cal', 'Google Calendar', 'Termine', 'Einrichtungszentrum Schritt 3 (Kalender nur lesen) – danach Termine im Morgenbriefing und Guardian-Warnungen', 'panel:setup'],
+    ['drive', 'Google Drive', 'Dokumente', 'Einrichtungszentrum Schritt 3 (nur Dateiliste) – zuletzt geänderte Dokumente im Control Room', 'panel:setup'],
+    ['github', 'GitHub', 'Projekte', 'Einrichtungszentrum Schritt 4: Nur-Lese-Token einfügen – JARVIS prüft ihn sofort beim Anbieter', 'panel:setup'],
+    ['nexora', 'NEXORA', 'Webdesign-Agentur', 'Neue Kundenanfragen an nexora.swiss@gmail.com erkennt der Guardian, sobald Gmail verbunden ist', 'panel:setup'],
+    ['hevra', 'HEVRA', 'App (Expo/Supabase)', 'Fehlgeschlagene Tests meldet der Engineer-Agent, sobald GitHub verbunden ist', 'panel:setup'],
+    ['azzyno', 'AZZYNO', 'Musik', 'YouTube-Statistik über Schritt 3; Spotify for Artists bietet keine Schnittstelle → CSV-Export importieren', 'hub:onlyhair'],
     ['onlyhair', 'Onlyhair', '4 Filialen', 'Ihre Daten in JARVIS (Face ID); Salonkee nur per Export', 'hub:onlyhair'],
-    ['spotify', 'Spotify', 'Musik', 'Spotify-Web-API mit Ihrer Anmeldung (kostenlos) – App-Registrierung durch Sie nötig', null],
-    ['youtube', 'YouTube', 'Kanal-Statistik', 'YouTube Data API über dieselbe Google-Freigabe', null],
-    ['audi', 'Audi connect', 'Fahrzeug', 'Keine offizielle API für Privatpersonen – nicht möglich ohne inoffizielle Zugänge (bewusst nicht genutzt)', 'hub:fahrzeuge'],
+    ['spotify', 'Spotify', 'Musik', 'Vorbereitet: eigene App im Spotify-Developer-Dashboard (kostenlos). Der Server-Teil braucht noch Ihre Freigabe für die Veröffentlichung', null],
+    ['youtube', 'YouTube', 'Kanal-Statistik', 'Einrichtungszentrum Schritt 3 (YouTube, nur lesen)', 'panel:setup'],
+    ['audi', 'Audi connect', 'Fahrzeug', 'Keine offizielle API für Privatpersonen – bewusst keine inoffiziellen Zugänge', 'hub:fahrzeuge'],
     ['fin', 'Finanzdienste', 'Kurse & Depot', 'Kurse live (verzögert). Depot: Saxo-OAuth in der klassischen Ansicht; Handel nur Simulation', 'classic'],
     ['wx', 'Wetterdienste', 'Open-Meteo', 'Kostenlos, ohne Konto', null],
-    ['traffic', 'Verkehrsdienste', 'OSRM, ÖV, TomTom', 'Strecken & ÖV live; Live-Stau nur mit TomTom-Schlüssel (kostenloses Kontingent) im Server', 'live:traffic'],
-    ['push', 'Mitteilungen & Hintergrund-Takt', 'Proaktive Hinweise', 'Push auf dem Home-Bildschirm; Prüfungen bei geschlossener App nur mit Takt-Schlüssel (GitHub-Secret JARVIS_TICK)', 'mc'],
+    ['traffic', 'Verkehrsdienste', 'OSRM, ÖV, TomTom', 'Live-Stau: Einrichtungszentrum Schritt 5 (TomTom, kostenloses Kontingent)', 'panel:setup'],
+    ['push', 'Mitteilungen & Hintergrund-Takt', 'Proaktive Hinweise', 'Einrichtungszentrum Schritte 1 und 2', 'panel:setup'],
   ];
+
   async function checkServices() {
     const st = {}; const set = (k, s, d) => { st[k] = { s, d }; };
     let srv = null; if (window.VAULT && VAULT.tok) { try { srv = (await VAULT.call('connectors')).verbindungen; } catch (e) {} }
@@ -259,7 +260,9 @@
     let st; try { st = await VAULT.call('setup-status'); } catch (e) { if (/unbekannte Aktion/.test(e.message)) return `<p>${tag('NICHT EINGERICHTET')} Der Server-Teil des Einrichtungszentrums ist in der isolierten Testumgebung geprüft, aber noch nicht produktiv veröffentlicht. Er wird erst nach Ihrer Freigabe aktiviert.</p>`; throw e; }
     const P = (window.DRIVE && DRIVE.places) || {}; const planOk = Object.keys(PROF.plan || {}).length > 0;
     const pushState = 'Notification' in window ? ({ default: 'noch nicht gefragt', granted: 'erlaubt', denied: 'abgelehnt – in den iPhone-Einstellungen freigeben' })[Notification.permission] : 'nicht verfügbar';
-    return `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
+    const steps = [['Hintergrund-Takt', st.takt.ok], ['Push', st.push.ok], ['Google', st.gmail.ok && st.kalender.ok], ['GitHub', st.github.ok], ['TomTom', st.tomtom.ok], ['Arbeitsplan', st.arbeitsplan.ok && st.arbeitsplan.zuhause]], done = steps.filter(x => x[1]).length, nxt = steps.find(x => !x[1]);
+    const prog = `<div class="ox-prog"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(done / steps.length * 119.4).toFixed(1)} 200" transform="rotate(-90 22 22)"/></svg><div><b>${done} von ${steps.length} eingerichtet</b><small>${nxt ? 'Nächster Schritt: ' + esc(nxt[0]) : 'Alles verbunden. JARVIS arbeitet vollständig.'}</small></div></div>`;
+    return prog + `<p class="ox-dim">Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch Ihre persönliche Autorisierung. Zugangsdaten werden ausschliesslich verschlüsselt auf dem Server gespeichert – nie in der App, nie im Repository.</p>
       ${row(st.takt.ok, '1 · Hintergrund-Takt', st.takt.ok ? 'läuft · letzter Takt ' + zh(new Date(st.takt.letzter), { hour: '2-digit', minute: '2-digit' }) : st.takt.hinweis,
         `<div class="ox-row"><button class="ox-btn" data-act2="tickkey">Schlüssel erzeugen</button><a class="ox-btn" target="_blank" rel="noopener" href="https://github.com/azzyno/jarvis/settings/secrets/actions/new">In GitHub eintragen ↗</a></div><div id="oxTick"></div><p class="ox-dim">Name des Secrets: <b>JARVIS_TICK</b>. Danach arbeitet JARVIS alle 15 Minuten, auch wenn die App geschlossen ist (GitHub führt Zeitpläne nicht immer pünktlich aus).</p>`)}
       ${row(st.push.ok, '2 · Push-Mitteilungen', st.push.ok ? st.push.geraete + ' Gerät(e) verbunden' : 'iPhone: JARVIS zuerst über «Teilen → Zum Home-Bildschirm» installieren, dann hier aktivieren · dieses Gerät: ' + pushState,
@@ -312,7 +315,7 @@
     const t = e.target;
     if (t.closest('[data-pclose]')) return closePanel();
     const a2 = t.closest('[data-act2]'), a3 = t.closest('[data-act3]');
-    if (a3) { const k = a3.dataset.act3; const btn = document.querySelector(`#oxRb [data-act="${k}"]`); closePanel(); if (btn) btn.click(); else { const [m, arg] = k.split(':'); if (m === 'live') LIVE_CENTER.open(arg); else if (m === 'hub') HUB.open(arg); else if (m === 'mc') MC.open(); } return; }
+    if (a3) { const k = a3.dataset.act3; const btn = document.querySelector(`#oxRb [data-act="${k}"]`); closePanel(); if (btn) btn.click(); else { const [m, arg] = k.split(':'); if (m === 'panel') return openPanel(arg); if (m === 'live') LIVE_CENTER.open(arg); else if (m === 'hub') HUB.open(arg); else if (m === 'mc') MC.open(); } return; }
     const cp = t.closest('[data-copy]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Kopiert.'); } catch (er) { toast('Bitte lange drücken und kopieren.'); } return; }
     const bz = t.closest('[data-biz]'); if (bz) { LS.set('rx_business', bz.checked ? 1 : 0); toast(bz.checked ? 'Geschäftlicher Modus: swisstopo ab dem nächsten Start.' : 'Privater Modus: Google 3D ab dem nächsten Start.'); return; }
     if (a2) { const k = a2.dataset.act2;
