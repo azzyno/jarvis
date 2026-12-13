@@ -125,6 +125,7 @@
   /* ================= Kontext für das Gespräch (macht Folgefragen möglich) ================= */
   async function context() {
     const d = now(), morgen = new Date(d.getTime() + 864e5), parts = [];
+    parts.push('Regeln: Den Boss immer siezen (Sie/Ihr/Ihnen, nie du/dein). Gesprochene Sprache, kein Markdown, keine Sternchen, keine Listen. Nur Fakten aus diesem Kontext oder aus Werkzeugen verwenden.');
     parts.push(`Kontext von JARVIS (nicht vorlesen): Jetzt ${zh(d, { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`);
     const h = home(); parts.push(h ? `Zuhause: ${h.name}.` : 'Zuhause: nicht festgelegt (Bern als Annahme).');
     const wh = workOn(d), wm = workOn(morgen); if (wh || wm) parts.push(`Arbeitsort heute: ${wh || 'frei/unbekannt'}; morgen (${WD[morgen.getDay()]}): ${wm || 'frei/unbekannt'}. Arbeitsbeginn ${PROF.arbeitsbeginn}.`);
@@ -288,7 +289,7 @@
     const lines = [];
     if (ph === 'morgen' || ph === 'arbeit') { if (td) lines.push(`Heute ${td.wetter}, ${td.min}–${td.max}°${td.regen > .3 ? ', ' + td.regen + ' mm Regen' : ''}${td.schnee > 0 ? ', ' + td.schnee + ' cm Schnee' : ''}.`); if (c) lines.push(`${c.tag}: ${c.k} · ${c.min} min Fahrt · losfahren ${zh(c.losfahren, { hour: '2-digit', minute: '2-digit' })}${c.delay != null ? ' (Verkehr ' + c.delay + ' min)' : ' (ohne Live-Stau)'}.`); else if (!workOn(d)) lines.push('Arbeitsort heute unbekannt – im Gedächtnis den Arbeitsplan setzen.'); }
     if (ph === 'abend') { if (tm) lines.push(`Morgen ${tm.wetter}, ${tm.min}–${tm.max}°${tm.schnee > 0 ? ', ' + tm.schnee + ' cm Schnee' : ''}.`); const wm = workOn(new Date(d.getTime() + 864e5)); lines.push(wm ? `Morgen arbeiten Sie in ${wm}.` : 'Morgen ist laut Plan frei.'); }
-    if (ph === 'freizeit') { try { const a = await ausflug(); lines.push(`Ausflug ${a.tag}: ${a.top.n} – ${a.top.sonne} h Sonne, ${a.top.max}°.`); } catch (e) {} }
+    if (ph === 'freizeit') { try { const a = await ausflug(); lines.push(a.top.sonne >= 1 && a.top.regen < 2 ? `Ausflug ${a.tag}: ${a.top.n} – ${a.top.sonne} h Sonne, ${a.top.max}°.` : `Kein gutes Ausflugswetter ${a.tag} (bestes Ziel ${a.top.n}: ${a.top.w}, ${a.top.sonne} h Sonne). Vielleicht ein Abend mit Musik oder ein Projekt?`); } catch (e) {} }
     if (ph === 'fahrt') lines.push('Sagen Sie «Ich fahre nach …» – Route, Verkehr und Ankunft.');
     if (nextRem) lines.push(`Nächste Erinnerung: ${nextRem.titel} (${zh(new Date(nextRem.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}).`);
     if (unseen) lines.push(`${unseen} neue Hinweise.`);
