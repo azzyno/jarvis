@@ -16,6 +16,8 @@ const SC = [
   ['w5-regen', '?test=1&gfxlock=1&res=0.3&clean=1&hour=16&wx=rain&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
   ['w6-schnee', '?test=1&gfxlock=1&res=0.3&clean=1&hour=11&wx=snow&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
   ['w7-iphone-earth', '?test=1&gfxlock=1&res=0.3&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, 'iPhone 15 Pro Max', { tiles: 1 }],
+  ['w9-ohne-shader', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&noshader=1&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
+  ['w10-balanced', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
   ['w8-aare-wasser', '?test=1&gfxlock=1&res=0.3&clean=1&hour=14&cam=7.4588,46.9478,300,200,-26', 140000, null, { tiles: 1 }],
 ];
 const ROOMS = [['intel', ['live:overview', '#liveCenter:not([hidden])'], ['hub:kurdistan', '#hub.on']], ['life', ['mc', '#mc.on'], ['vault', '#vault.on'], ['time', '#aeNav.open'], ['live:connect', '#liveCenter:not([hidden])']],
@@ -43,7 +45,7 @@ for (const eng of engines) {
     const until = Date.now() + wait; let d = null;
     await p.waitForTimeout(15000);
     while (Date.now() < until) { d = await p.evaluate(() => window.RX ? RX.diag() : null).catch(() => null); if (d && d.ready && d.tilesLoaded && (!chk.life || (d.life && d.life.status === 'aktiv' && d.life.fahrzeuge > 5))) break; await p.waitForTimeout(3000); }
-    await p.evaluate(() => { try { RX.viewer.resolutionScale = 1; } catch (e) {} }).catch(() => {}); await p.waitForTimeout(chk.walk ? 30000 : 25000);   // volle Auflösung für das Bild
+    await p.evaluate(() => { try { RX.viewer.resolutionScale = 1; } catch (e) {} }).catch(() => {}); await p.waitForTimeout(chk.walk ? 40000 : 40000);   // volle Auflösung für das Bild
     d = await p.evaluate(() => window.RX ? RX.diag() : null).catch(e => ({ evalError: e.message }));
     const file = `${OUT}/${eng}-${name}.png`; let buf = null; try { buf = await p.screenshot({ path: file, timeout: 120000 }); } catch (e) { errs.push('screenshot: ' + e.message.slice(0, 80)); }
     let vis = null; try { vis = buf ? await visStats(p, buf) : null; } catch (e) { vis = { err: e.message }; }
