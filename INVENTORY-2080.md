@@ -75,3 +75,28 @@
 - **Gmail und Kalender:** warten auf Ihre OAuth-Freigabe.
 - **TomTom:** Verkehr erst nach Eintrag des Schlüssels in Vercel.
 - **Fahrzeug- und Personenmodelle:** im Browser erzeugt, ohne externe Modelldateien, in korrekten Proportionen. Sie sind detailliert, aber kein fotorealistischer Film-Standard.
+
+## Intelligence Evolution (13.12.2026)
+
+**Automatische Prüfung:** `tests/world/functions.mjs`, 11 von 11 bestanden, mit echten Daten gegen die Testseite.
+
+| Teil | Wie es funktioniert | Status |
+|---|---|---|
+| Gespräch mit Folgefragen | Jede Frage geht mit aktuellem Kontext an die KI: Tag, Arbeitsort, Wetter, berechneter Arbeitsweg, Erinnerungen und Hinweise. | Geprüft: «Wann sollte ich dann losfahren?» ergibt 07:54 (Thun, Beginn 08:30) |
+| Erinnerungen | Die KI erkennt Titel und Zeit aus dem Gespräch. Speicherung in JARVIS; Übernahme in den iPhone-Kalender per .ics mit Alarm. | Geprüft: «morgen 7 Uhr Reifenwechsel» ergibt 07:00 |
+| Gedächtnis | Zustimmungsschalter; Profil mit Arbeitsplan, Projekten, Interessen, Gewohnheiten und Zielen. Server-Gedächtnis (Face ID) mit Korrigieren und Löschen. | Ohne Zustimmung speichert die KI nichts |
+| Wächter | Alle 10 Minuten, solange JARVIS offen ist. Prüft Wetter morgen (Schnee, Glätte, Sturm), Arbeitsweg, fällige Rechnungen (nach Anmeldung), Erinnerungen und Erdbeben. | Geprüft |
+| Connection Center | 15 Dienste mit echter Statusprüfung und dem jeweils fehlenden Schritt | Geprüft |
+| Daily Experience | Morgen, Arbeit, Fahrt, Abend und Freizeit; «Ausflug» nach echtem Wetter an 8 Zielen | Umgesetzt |
+| Stimme | Auswahl tiefer männlicher Stimmen (Gemini-TTS) | Geprüft: Audio wird geliefert |
+| Schiffe | Fahren auf grossen Seen (Seefläche aus OSM, Position SIMULIERT) | Umgesetzt |
+| Weltraum → Strasse | Startflug aus 14 000 km bis in die Altstadt | Umgesetzt |
+
+**Grenzen:**
+- iOS-Web-Apps können im Hintergrund weder prüfen noch selbst Mitteilungen planen.
+- Ohne geöffnete App meldet nur der Server-Takt per Push. Dafür fehlt das GitHub-Secret `JARVIS_TICK`; der Takt-Workflow meldet «JARVIS_TICK fehlt».
+
+**Kosten Google 3D / Cesium:**
+- Cesium ion Community ist gratis, aber nur für persönliche und nicht-kommerzielle Nutzung.
+- Das Kontingent beträgt 1000 Google-3D-Root-Tiles pro Monat. Das ist eine weiche Grenze: Cesium meldet sich bei Überschreitung, statt abzuschalten.
+- Jeder App-Start und jeder 3D-Test zählt. Darum laufen die automatischen Welt-Tests standardmässig ohne Google, mit swisstopo.
