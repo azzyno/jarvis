@@ -7,6 +7,7 @@
   window.BLACK_HOLD = true;
   const HOME = [7.4474, 46.948], mobile = matchMedia('(max-width:760px)').matches;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const THEME = (new URLSearchParams(location.search).get('d') || 'b').toLowerCase(); B.classList.add('g-' + THEME);
   const T = (u, ms = 9000) => fetch(u, { signal: AbortSignal.timeout(ms) });
   const now = () => (window.AE ? AE.now() : new Date());
   const hhmm = d => d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });
@@ -39,8 +40,8 @@
     <header id="gTop"><button id="gStat" aria-label="Lagebild"><b id="gPlace">Erde</b><span id="gLine">verbinde …</span></button><span id="gLayer"></span></header>
     <section id="gCard" hidden></section>
     <div id="gCap"><span id="gCapT"></span></div>
-    <nav id="gRing" aria-label="JARVIS Menü" hidden></nav>
-    <div id="gDock"><button id="gMenu" aria-label="Menü">${svg('menu')}</button><button id="gCoreBtn" aria-label="Mit JARVIS sprechen"><canvas id="gCore"></canvas></button><button id="gType" aria-label="Schreiben">${svg('type')}</button></div>`;
+    <div id="gSug"></div>
+    <div id="gBar"><button id="gCoreBtn" aria-label="Mit JARVIS sprechen"><canvas id="gCore"></canvas></button><div id="gBarIn"></div></div>`;
   B.appendChild(root); B.classList.add('genesis');
   const toast = (t, ms = 3800) => { const c = $('#gCapT'); c.textContent = t; c.parentNode.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => c.parentNode.classList.remove('on'), ms); };
   window.APP && (APP.toast = t => toast(t));
@@ -58,13 +59,16 @@
   }
   function style(night) {
     const N = night, z = (a, b) => ['interpolate', ['linear'], ['zoom'], ...a.flatMap((v, i) => [b[i], v])];
-    const P = N ? { land: '#0c121b', land2: '#111925', water: '#050a12', wline: '#3d8fd1', green: '#0f1d1c', wood: '#0d1a17', road: '#e9e2cf', roadMajor: '#ffd9a0', rail: '#6f7f93', label: '#cfe3ff', halo: '#05070b' }
+    const C3 = THEME === 'c';
+    const P = C3 ? { land: '#04070c', land2: '#070c14', water: '#020509', wline: '#3fb8ff', green: '#06110f', wood: '#071612', road: '#3fb8ff', roadMajor: '#9fe0ff', rail: '#2f6f9a', label: '#bff0ff', halo: '#000000' }
+      : N ? { land: '#1b2331', land2: '#222b3a', water: '#0b1626', wline: '#3d8fd1', green: '#1a2a2a', wood: '#162623', road: '#cfd9e8', roadMajor: '#eef4ff', rail: '#7d8ea3', label: '#e6f0ff', halo: '#0a0f17' }
                  : { land: '#e4e8ec', land2: '#d7dde3', water: '#9fbfd6', wline: '#ffffff', green: '#c9d9c4', wood: '#a9c3a6', road: '#ffffff', roadMajor: '#ffffff', rail: '#8c97a3', label: '#1d2633', halo: '#f2f5f8' };
     return {
       version: 8, projection: { type: 'globe' }, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {
         osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap-Mitwirkende · OpenFreeMap' },
         dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Terrain: Mapzen/AWS' },
+        clouds: { type: 'raster', tiles: [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/${new Date(Date.now() - 864e5).toISOString().slice(0, 10)}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`], tileSize: 256, maxzoom: 8, attribution: 'Wolken: NASA GIBS VIIRS (gestern)' },
         nl: { type: 'raster', tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 8, attribution: 'NASA Black Marble' },
         photo: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar' },
         pers: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -82,22 +86,27 @@
         { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': z([N ? '#03070d' : '#0a2a4a', P.water], [0, 7]) } },
         { id: 'coast', type: 'line', source: 'osm', 'source-layer': 'water', maxzoom: 9, paint: { 'line-color': '#7fd2ff', 'line-blur': 2.5, 'line-width': z([1.6, .6], [0, 9]), 'line-opacity': z([.95, 0], [2, 9]) } },
         { id: 'river', type: 'line', source: 'osm', 'source-layer': 'waterway', minzoom: 8, paint: { 'line-color': P.water, 'line-width': z([.8, 6], [8, 16]) } },
+        { id: 'clouds', type: 'raster', source: 'clouds', maxzoom: 8, paint: { 'raster-opacity': z([THEME === 'a' ? .9 : .6, .35, 0], [0, 4, 7.5]), 'raster-brightness-min': .0, 'raster-contrast': .15 } },
         { id: 'nl', type: 'raster', source: 'nl', maxzoom: 9.5, paint: { 'raster-opacity': z([.95, N ? .7 : 0, 0], [0, 6, 9.5]), 'raster-saturation': -.2, 'raster-contrast': .2 } },
         { id: 'border', type: 'line', source: 'osm', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 2], paint: { 'line-color': '#9fdcff', 'line-opacity': z([.55, .25], [1, 8]), 'line-width': .7, 'line-dasharray': [3, 2] } },
         { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 9, filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': P.rail, 'line-width': z([.6, 2.2], [10, 17]), 'line-dasharray': [2, 1] } },
         { id: 'road-glow', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 6, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': N ? '#ffb15c' : '#ffffff', 'line-blur': N ? 4 : 0, 'line-opacity': N ? .35 : .9,
+          paint: { 'line-color': C3 ? '#3fb8ff' : N ? '#9fc4ff' : '#ffffff', 'line-blur': N || C3 ? 5 : 0, 'line-opacity': C3 ? .45 : N ? .22 : .9,
             'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], 1.4, .3], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 26, ['primary', 'secondary'], 20, 'service', 5, 12]] } },
         { id: 'road', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 7, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service']]], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': N ? ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], P.roadMajor, '#3a4250'] : ['match', ['get', 'class'], ['motorway', 'trunk'], '#cfd8e2', '#ffffff'],
+          paint: { 'line-color': C3 ? P.road : N ? ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#5b6577', '#4a5262'] : ['match', ['get', 'class'], ['motorway', 'trunk'], '#cfd8e2', '#f7f8fa'],
             'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, ['match', ['get', 'class'], ['motorway', 'trunk'], .8, .15], 17, ['match', ['get', 'class'], ['motorway', 'trunk'], 18, ['primary', 'secondary'], 13, 'service', 3, 8]] } },
+        { id: 'walk', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 15, filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'minor']]], layout: { 'line-join': 'round' },
+          paint: { 'line-color': C3 ? '#0c2236' : N ? '#3a4352' : '#cfd4da', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 1.2, 18, 9], 'line-gap-width': ['interpolate', ['exponential', 1.6], ['zoom'], 15, 3.5, 18, 24], 'line-opacity': .95 } },
+        { id: 'mark', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 16, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]],
+          paint: { 'line-color': C3 ? '#bff0ff' : '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .6, 18, 1.6], 'line-dasharray': [3, 3], 'line-opacity': N ? .55 : .9 } },
         { id: 'route-glow', type: 'line', source: 'route', paint: { 'line-color': '#7fd2ff', 'line-width': 14, 'line-blur': 8, 'line-opacity': .6 } },
         { id: 'route-alt', type: 'line', source: 'route', filter: ['>', ['get', 'i'], 0], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#8aa2b8', 'line-width': 3, 'line-dasharray': [2, 1.5] } },
         { id: 'route', type: 'line', source: 'route', filter: ['==', ['get', 'i'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e8f6ff', 'line-width': 5 } },
         { id: 'bld', type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 13,
-          paint: { 'fill-extrusion-pattern': N ? 'win-n' : 'win-d', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': z([0, 1], [13, 14.5]), 'fill-extrusion-vertical-gradient': true } },
+          paint: C3 ? { 'fill-extrusion-color': '#5fd4ff', 'fill-extrusion-opacity': .38, 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] } : { 'fill-extrusion-pattern': N ? 'win-n' : 'win-d', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': z([0, 1], [13, 14.5]), 'fill-extrusion-vertical-gradient': true } },
         { id: 'roof', type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 13,
-          paint: { 'fill-extrusion-color': N ? '#1a222e' : ['match', ['%', ['round', ['*', ['coalesce', ['get', 'render_height'], 9], 3]], 4], 0, '#c9673f', 1, '#b85a37', '#d8dde3'],
+          paint: C3 ? { 'fill-extrusion-color': '#d8f6ff', 'fill-extrusion-opacity': .55, 'fill-extrusion-height': ['+', ['coalesce', ['get', 'render_height'], 9], .4], 'fill-extrusion-base': ['coalesce', ['get', 'render_height'], 9] } : { 'fill-extrusion-color': N ? '#3a4352' : ['match', ['%', ['round', ['*', ['coalesce', ['get', 'render_height'], 9], 3]], 4], 0, '#c9673f', 1, '#b85a37', '#d8dde3'],
             'fill-extrusion-height': ['+', ['coalesce', ['get', 'render_height'], 9], .6], 'fill-extrusion-base': ['coalesce', ['get', 'render_height'], 9], 'fill-extrusion-opacity': z([0, 1], [13, 14.5]) } },
         { id: 'eq', type: 'circle', source: 'eq', paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'm'], 2.5, 3, 7, 16], 'circle-color': '#ff6a5a', 'circle-opacity': .35, 'circle-stroke-color': '#ffb3a8', 'circle-stroke-width': 1 } },
         { id: 'pers-line', type: 'line', source: 'pers', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#b9a2ff', 'line-width': 1.4, 'line-dasharray': [2, 2], 'line-opacity': .8 } },
@@ -127,7 +136,8 @@
   const S0 = STARTS[new Date().getDate() % STARTS.length];
   let touched = false, orbitOn = false;
   map.once('load', () => {
-    if (!reduce) { let t0 = performance.now(); const spin = t => { if (touched || map.getZoom() > 3) return; map.setCenter([-20 + (t - t0) * .004, 30]); requestAnimationFrame(spin); }; requestAnimationFrame(spin); }
+    if (!reduce) { let t0 = performance.now(); const spin = t => { if (touched || map.getZoom() > 3) return; map.setCenter([-20 + (t - t0) * (THEME === 'a' ? .0025 : .004), 30]); requestAnimationFrame(spin); }; requestAnimationFrame(spin); }
+    if (THEME === 'a') { place('Erde · Celestial'); return; }   // CELESTIAL bleibt im All, bis Sie zoomen oder einen Ort nennen
     setTimeout(() => { if (touched) return;
       map.flyTo({ center: S0.c, zoom: mobile ? 16.2 : 16.6, pitch: 62, bearing: S0.b, duration: reduce ? 0 : 9500, curve: 1.6, essential: true });
       map.once('moveend', () => { if (!touched) startOrbit(); place(S0.n + ', Bern'); }); }, 1800);
@@ -260,7 +270,7 @@
   /* ================= Wetter: echte Werte, echtes Radar, sichtbare Effekte ================= */
   const wxc = $('#gWx'), wctx = wxc.getContext('2d'); let wx = null, drops = [];
   async function weather() {
-    const c = map.getCenter();
+    const c = map.getZoom() < 5 ? { lng: HOME[0], lat: HOME[1] } : map.getCenter();
     try { const r = await T(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,visibility,wind_speed_10m,precipitation,snowfall&timezone=Europe%2FZurich`, 8000);
       const d = (await r.json()).current; const code = d.weather_code;
       wx = { t: Math.round(d.temperature_2m), f: Math.round(d.apparent_temperature), code, vis: d.visibility, wind: d.wind_speed_10m, rain: d.precipitation > 0 && !(d.snowfall > 0) ? Math.min(1, d.precipitation / 3 + .25) : 0, snow: d.snowfall > 0 ? Math.min(1, d.snowfall + .3) : 0, fog: d.visibility < 1500 || code === 45 || code === 48, at: new Date() };
@@ -272,6 +282,7 @@
   const WMO = c => c >= 95 ? 'Gewitter' : c >= 71 && c < 80 || c >= 85 ? 'Schnee' : c >= 51 ? 'Regen' : c >= 45 ? 'Nebel' : c >= 3 ? 'Bedeckt' : c >= 1 ? 'Teils bewölkt' : 'Klar';
   function status() {
     const parts = [];
+    if (wx && map.getZoom() < 5) parts.push('Bern');
     if (wx) parts.push(`${wx.word || WMO(wx.code)} ${wx.t}°<small>gefühlt ${wx.f}°</small> <i class="${wx.sim ? 'sim' : 'live'}">${wx.sim ? 'SIMULATION' : 'LIVE'}</i>`);
     else parts.push('Wetter nicht erreichbar <i class="off">OFFLINE</i>');
     parts.push(hhmm(now()));
@@ -359,38 +370,57 @@
   function card(html, sticky) { const c = $('#gCard'); if (!html) { c.hidden = true; return; } c.innerHTML = html + '<button class="gx" aria-label="Schliessen">×</button>'; c.hidden = false; c.querySelector('.gx').onclick = () => { c.hidden = true; };
     clearTimeout(card.t); if (!sticky) card.t = setTimeout(() => { c.hidden = true; }, 9000); }
 
-  /* ================= Radialmenü (Einhand) ================= */
-  const RING = [
-    ['wx', 'Wetter', 'wx', 'l'], ['traffic', 'Verkehr', 'traffic', 'l'], ['night', 'Nacht', 'night', 'l'], ['explore', 'Erkunden', 'explore', 'l'], ['events', 'Ereignisse', 'events', 'l'], ['personal', 'Persönlich', 'personal', 'l'], ['time', 'Zeit', 'time', 'l'], ['photo', 'Foto', 'photo', 'l'],
-    ['brief', 'Briefing', 'brief', 'a'], ['drive', 'Fahren', 'drive', 'a'], ['missions', 'Missionen', 'missions', 'a'], ['finance', 'Finanzen', 'finance', 'a'], ['hair', 'Onlyhair', 'hair', 'a'], ['garage', 'Garage', 'garage', 'a'], ['vault', 'Tresor', 'vault', 'a'], ['live', 'Live', 'live', 'a'], ['globe', 'Erde', 'globe', 'a'],
-  ];
-  function ringHTML() {
-    const lay = RING.filter(r => r[3] === 'l'), app = RING.filter(r => r[3] === 'a');
-    const arc = (list, rad, a0, a1) => list.map((r, i) => { const a = (a0 + (a1 - a0) * (list.length === 1 ? .5 : i / (list.length - 1))) * Math.PI / 180;
-      return `<button data-${r[3]}="${r[0]}" style="--x:${(Math.cos(a) * rad).toFixed(1)}px;--y:${(-Math.sin(a) * rad).toFixed(1)}px;--d:${i * 18}ms">${svg(r[2])}<span>${r[1]}</span></button>`; }).join('');
-    const R1 = mobile ? 124 : 150, R2 = mobile ? 194 : 240;
-    return `<div class="gr-bg"></div><div class="gr-c">${arc(lay, R1, 180, 0)}${arc(app, R2, 165, 15)}</div><p class="gr-h">Ebenen innen · Bereiche aussen</p>`;
-  }
-  const openRing = () => { B.classList.add('g-ring'); const r = $('#gRing'); r.innerHTML = ringHTML(); r.hidden = false; requestAnimationFrame(() => r.classList.add('on')); applyLayers(); };
-  const closeRing = () => { B.classList.remove('g-ring'); const r = $('#gRing'); r.classList.remove('on'); setTimeout(() => { r.hidden = true; }, 260); };
-  $('#gMenu').onclick = () => $('#gRing').hidden ? openRing() : closeRing();
-  $('#gRing').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { closeRing(); return; }
-    if (b.dataset.l) { toggle(b.dataset.l); return; }
-    closeRing(); const k = b.dataset.a;
-    if (k === 'brief') briefing();
-    else if (k === 'drive') { B.classList.add('g-typing'); const q = $('#q'); q.value = 'Ich fahre nach '; q.focus(); }
-    else if (k === 'missions') window.MC && MC.open();
-    else if (k === 'finance') window.HUB && HUB.open('finanzen');
-    else if (k === 'hair') window.HUB && HUB.open('onlyhair');
-    else if (k === 'garage') window.HUB && HUB.open('fahrzeuge');
-    else if (k === 'vault') window.VAULT && VAULT.open();
-    else if (k === 'live') { const l = document.getElementById('liveLaunch'); l && l.click(); }
-    else if (k === 'globe') { touched = true; orbitOn = false; map.flyTo({ center: map.getCenter(), zoom: mobile ? .9 : 1.6, pitch: 0, bearing: 0, duration: 4500 }); place('Erde'); }
-  });
-  $('#gType').onclick = () => { B.classList.toggle('g-typing'); if (B.classList.contains('g-typing')) setTimeout(() => $('#q').focus(), 50); };
-  $('#q') && $('#q').addEventListener('blur', () => setTimeout(() => B.classList.remove('g-typing'), 200));
+  /* ================= Kontext statt Menü: JARVIS versteht, was Sie sehen wollen ================= */
+  const form = $('#ask'); if (form) { $('#gBarIn').appendChild(form); const q = $('#q'); q.placeholder = 'Sagen oder schreiben Sie, was Sie sehen wollen …'; }
   $('#gCoreBtn').onclick = () => { const m = $('#mic'); m && m.click(); };
-  $('#gStat').onclick = () => wx && card(`<h3>${$('#gPlace').textContent}</h3><p>${wx.word || WMO(wx.code)}, ${wx.t}° (gefühlt ${wx.f}°)${wx.vis < 10000 ? ', Sicht ' + (wx.vis >= 1000 ? (wx.vis / 1000).toFixed(1) + ' km' : Math.round(wx.vis) + ' m') : ''}, Wind ${Math.round(wx.wind)} km/h</p><small>${wx.sim ? 'Time Explorer – simuliert' : 'Open-Meteo · Stand ' + hhmm(wx.at)}</small>`);
+  const SUG = () => {
+    const zm = map.getZoom(), n = night > 0, out = [];
+    if (zm < 6) out.push('Zeig mir Bern', 'Wolken und Wetter', 'Erdbeben heute', 'Erkunde die Schweiz');
+    else if (zm < 13) out.push('Regenradar', 'Zeig mir Thun', 'Erkunde die Schweiz', 'Weltall');
+    else out.push(wx && (wx.rain || wx.snow) ? 'Wann hört es auf?' : 'Wetter hier', 'Ich fahre nach Hause', n ? 'Tag' : 'Nacht', 'Erkunden', 'Briefing', 'Finanzen');
+    return out.slice(0, 4);
+  };
+  function paintSug() { const el = $('#gSug'); const list = SUG(); el.innerHTML = list.map(t => `<button>${t}</button>`).join(''); }
+  $('#gSug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; run(b.textContent); });
+  async function run(text) { window.VOICE && VOICE.unlock && VOICE.unlock(); const a = await window.AE_LOCAL(text); if (a) { toast(a, 7000); try { window.VOICE && VOICE.say(a); } catch (e) {} } }
+  map.on('moveend', () => { paintSug(); locate(); B.classList.toggle('g-near', map.getZoom() >= 15 && map.getPitch() >= 40); }); setTimeout(paintSug, 1500);
+  async function geocodeAny(q) {
+    try { const r = await T('https://api3.geo.admin.ch/rest/services/ech/SearchServer?type=locations&limit=1&origins=gg25,gazetteer,address,zipcode&searchText=' + encodeURIComponent(q), 6000); const a = (await r.json()).results?.[0]?.attrs; if (a) return { n: String(a.label).replace(/<[^>]*>/g, ''), c: [+a.lon, +a.lat] }; } catch (e) {}
+    const r = await T('https://photon.komoot.io/api/?limit=1&lang=de&q=' + encodeURIComponent(q), 7000); const f = (await r.json()).features?.[0]; if (!f) return null;
+    return { n: [f.properties.name, f.properties.country].filter(Boolean).join(', '), c: f.geometry.coordinates };
+  }
+  const prevLocal = window.AE_LOCAL || (async () => null);
+  window.AE_LOCAL = async text => {
+    const t = text.toLowerCase().replace(/^(jarvis|aethron)[,:]?\s*/, '').trim(); let m;
+    const go = (fn, say) => { fn(); return say; };
+    if (/^(weltall|erde|von oben|ganze erde|zeig mir die erde)/.test(t)) return go(() => { touched = true; orbitOn = false; map.flyTo({ center: map.getCenter(), zoom: mobile ? .9 : 1.6, pitch: 0, bearing: 0, duration: 4500 }); place('Erde'); }, 'Die Erde, Boss.');
+    if (/^(tag|nacht|nachtstadt)$/.test(t)) { const want = t !== 'tag'; if (want !== layers.has('night')) toggle('night'); return want ? 'Nachtansicht.' : 'Tagansicht.'; }
+    if (/regenradar|wolken und wetter|wetterradar/.test(t)) { if (!layers.has('wx')) toggle('wx'); return 'Das echte Niederschlagsradar der letzten zwei Stunden, mit Kurzprognose.'; }
+    if (/^wetter( hier| jetzt)?$|wie ist das wetter/.test(t)) { await weather(); return wx ? `${$('#gPlace').textContent}: ${wx.word || WMO(wx.code)}, ${wx.t} Grad, gefühlt ${wx.f}.` : 'Das Wetter ist gerade nicht erreichbar.'; }
+    if (/erdbeben|ereignisse/.test(t)) { if (!layers.has('events')) toggle('events'); return 'Erdbeben der letzten 24 Stunden, Quelle USGS.'; }
+    if (/^erkunde|^erkunden|zeig mir (etwas|was) interessantes/.test(t)) { if (!layers.has('explore')) toggle('explore'); return 'Ich zeige Ihnen ein paar Orte, Boss.'; }
+    if (/finanz|konto|geld/.test(t) && !/fahr/.test(t)) return go(() => window.HUB && HUB.open('finanzen'), 'Ihre Finanzen.');
+    if (/onlyhair|salon|filialen?$/.test(t) && !/fahr|arbeite/.test(t)) return go(() => window.HUB && HUB.open('onlyhair'), 'Onlyhair, vier Filialen.');
+    if (/garage|mein auto|audi|bmw/.test(t) && !/fahr/.test(t)) return go(() => window.HUB && HUB.open('fahrzeuge'), 'Ihre Garage.');
+    if (/mission|agenten|kommando/.test(t)) return go(() => window.MC && MC.open(), 'Mission Control.');
+    if (/tresor|gedächtnis|erinnerung/.test(t)) return go(() => window.VAULT && VAULT.open(), 'Ihr Tresor.');
+    if (/^(nachrichten|news|live|weltlage)/.test(t)) return go(() => { const l = document.getElementById('liveLaunch'); l && l.click(); }, 'Live Intelligence.');
+    if (/persönlich|meine orte|meine filialen/.test(t)) { if (!layers.has('personal')) toggle('personal'); return 'Ihre Orte.'; }
+    if (/^briefing|tagesbriefing|wie wird (mein|der) tag/.test(t)) { briefing(); return null; }
+    if ((m = t.match(/^(?:zeig mir|zeige mir|flieg(?:e)? (?:nach|zu|über)|wo ist|zeig)\s+(.+)$/))) {
+      const g = await geocodeAny(m[1].replace(/[?.!]$/, '')); if (!g) return 'Diesen Ort habe ich nicht gefunden.';
+      touched = true; orbitOn = false; map.flyTo({ center: g.c, zoom: 15.6, pitch: 62, bearing: Math.random() * 120 - 60, duration: reduce ? 0 : 7000, curve: 1.6 }); place(g.n.split(',')[0]);
+      return `${g.n.split(',')[0]}, Boss.`;
+    }
+    return prevLocal(text);
+  };
+  async function locate() {   // Ortsname zur Ansicht (für Wetter und Kopfzeile)
+    const zm = map.getZoom(); if (zm < 5) { place('Erde'); return; }
+    const c = map.getCenter(); if (locate.at && distM(c, locate.at) < 2500) return; locate.at = c;
+    try { const r = await T(`https://photon.komoot.io/reverse?lon=${c.lng.toFixed(4)}&lat=${c.lat.toFixed(4)}&lang=de`, 6000); const p = (await r.json()).features?.[0]?.properties;
+      if (p) place(zm > 12 ? [p.district || p.locality || p.name, p.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ') : (p.city || p.county || p.state || p.country)); weather();
+    } catch (e) {}
+  }
 
   /* ================= Briefing-Erlebnis ================= */
   async function briefing() {
@@ -415,7 +445,7 @@
 
   /* ================= JARVIS-Kern (Chrom, Eis, Partikel – an echten Sprachzustand gekoppelt) ================= */
   (function core() {
-    if (!TH) return; const cv = $('#gCore'), S = mobile ? 96 : 112, dpr = Math.min(devicePixelRatio, 2);
+    if (!TH) return; const cv = $('#gCore'), S = 56, dpr = Math.min(devicePixelRatio, 2);
     const r = new TH.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); r.setPixelRatio(dpr); r.setSize(S, S, false);
     const sc = new TH.Scene(), cam = new TH.PerspectiveCamera(32, 1, .1, 50); cam.position.set(0, 0, 7.2);
     const N = mobile ? 1600 : 3200, g = new TH.BufferGeometry(), pos = new Float32Array(N * 3), seed = new Float32Array(N);

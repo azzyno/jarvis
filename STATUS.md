@@ -216,3 +216,19 @@ Siehe `COMMAND-SETUP.md`. Neue Command-Zentrale, animierte räumliche Agentenans
 | Grafikmodi heissen ECO · BALANCED · ULTRA · OMEGA | umgesetzt |
 | Automatisches Briefing zur Weckzeit ohne geöffnete App | **blockiert** – braucht den Takt (GitHub-Secret + Vercel) und Push; iOS spricht auf gesperrtem Gerät nicht von selbst |
 | CarPlay | **nicht möglich als Web-App** – nur native App mit Apple-Entitlement; Alternative: Apple Karten-Übergabe + Siri-Kurzbefehl |
+
+## GENESIS – Bestandsaufnahme (2026-12-13)
+
+| Funktion | Stand |
+|---|---|
+| Eigene stilisierte Welt (OSM-Vektordaten, 3D-Gebäude mit Fenster-Fassaden, Dächer, Gehwege, Fahrbahnmarkierungen, Hillshade, Wasser) | implementiert · 3D-Darstellung mit Testgebäuden geprüft · echte OSM-Kacheln in der Testumgebung **nicht erreichbar** |
+| Durchgehender Zoom All → Strasse (MapLibre-Globus) | implementiert · auf iPhone nicht geprüft |
+| Echte Wolken aus dem All (NASA GIBS, Vortag), Stadtlichter (NASA), Regenradar (RainViewer), Erdbeben (USGS) | implementiert · Quellen in Testumgebung nicht erreichbar |
+| Lebende Stadt (Autos inkl. Licht, parkierte Autos, Busse, Trams, Züge, Velos, Fussgänger, Bäume im Wind) – SIMULATION | implementiert · nur Logik geprüft |
+| Ampeln, Schaufenster, nasse Strassen, Tunnel | **nicht implementiert** |
+| JARVIS-Kern an echten Sprachzustand gekoppelt | implementiert; mehrere Erscheinungsformen **nicht implementiert** |
+| Kontextsteuerung per Sprache/Text (Orte zeigen, Wetter, Radar, Finanzen, Onlyhair, Garage, Missionen, Tresor, Nacht/Tag, Erkunden, Navigation, Briefing) | implementiert · lokal geprüft |
+| Drei Richtungen A Celestial / B Digital Civilization / C Omega Reality | als Varianten derselben Engine (`genesis.html?d=a|b|c`) |
+| Lizenzierte 3D-Fahrzeugmodelle, originalgetreuer Audi S3 | **nicht implementiert** – Lizenz/Modell fehlt |
+| Live-Verkehr (TomTom), automatisches Briefing zur Weckzeit | **externe Einrichtung nötig** |
+| CarPlay | **technisch eingeschränkt** (native App + Apple-Entitlement) |
