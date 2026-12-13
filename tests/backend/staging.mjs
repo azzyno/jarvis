@@ -61,7 +61,7 @@ if (!process.env.SKIP_UI) {
     const u = new URL(rq.url, 'http://localhost');
     if (u.pathname === '/api/os') { let raw = ''; for await (const c of rq) raw += c;
       const res = { code: 200, setHeader: (k, v) => rs.setHeader(k, v), status(c) { this.code = c; return this; }, json(d) { rs.writeHead(this.code, { 'content-type': 'application/json' }); rs.end(JSON.stringify(d)); }, send(d) { rs.writeHead(this.code); rs.end(typeof d === 'string' ? d : JSON.stringify(d)); }, end() { rs.writeHead(this.code); rs.end(); } };
-      return handler({ method: rq.method, query: Object.fromEntries(u.searchParams), headers: rq.headers, body: raw || undefined }, res); }
+      return handler({ method: rq.method, query: Object.fromEntries(u.searchParams), headers: { ...rq.headers, origin: 'https://azzyno.github.io' }, body: raw || undefined }, res); }
     if (u.pathname.startsWith('/api/')) { rs.writeHead(503, { 'content-type': 'application/json' }); return rs.end('{"error":"in der Testumgebung nicht verfügbar"}'); }
     const f = path.join(process.cwd(), decodeURIComponent(u.pathname === '/' ? '/2080.html' : u.pathname));
     fs.readFile(f, (e, d) => { if (e) { rs.writeHead(404); return rs.end(); } rs.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); rs.end(d); });
