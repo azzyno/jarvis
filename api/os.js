@@ -28,7 +28,7 @@ function db() {
 const q = async (sql, args = []) => (await db().query(sql, args)).rows;
 /* Datensicherung vor jeder Schema-Erweiterung: einmaliger Schnappschuss aller bestehenden JARVIS-Tabellen
    in derselben Datenbank (Inhalte bleiben verschlüsselt). Wird nie überschrieben und nie automatisch gelöscht. */
-const BACKUP_TAG = 'bak20261213b';
+const BACKUP_TAG = 'bak20261213c';
 function backupFirst() {
   return q(`do $$ declare t text; begin
     for t in select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and tablename not like 'jv\\_bak%' loop
@@ -276,6 +276,24 @@ async function siri(text) {
   return 'Das war mir zu verschachtelt, Boss.';
 }
 /* ---------- Agenten-Zyklus (läuft im Takt; jede Prüfung wird ehrlich protokolliert) ---------- */
+/* NACHTWACHE: abends die Prognose für den nächsten Arbeitstag merken, morgens vergleichen, alle Agenten laufen lassen, Bericht speichern */
+async function nightWatch(art) {
+  const out = { at: new Date().toISOString(), art, geprueft: [], aenderungen: [] };
+  let plan = null; try { plan = await ST().getSec('work_plan'); } catch (e) {}
+  let T = null; try { T = await dayPlanFacts({ plan, tomtomRoute: ST().tomtomRoute, J: getJ2 }); out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: !!(T && T.wetter), f: T && !T.wetter ? T.wetter_fehler : undefined }); } catch (e) { out.geprueft.push({ n: 'Wetter und Arbeitsweg', ok: false, f: String(e.message).slice(0, 80) }); }
+  const weg = T && typeof T.arbeitsweg === 'object' ? T.arbeitsweg : null;
+  if (art === 'abend') await AG().setS('nw_abend', { at: out.at, wetter: T && T.wetter, weg });
+  else { const prev = await AG().getS('nw_abend', null);
+    if (prev && T && T.wetter && prev.wetter) { const a = prev.wetter, b = T.wetter;
+      if ((b.schnee_cm || 0) - (a.schnee_cm || 0) >= .5) out.aenderungen.push(`Neu Schnee gemeldet: ${b.schnee_cm} cm (gestern Abend ${a.schnee_cm || 0} cm).`);
+      if (a.regen_ab !== b.regen_ab && b.regen_ab !== 'kein Regen erwartet') out.aenderungen.push(`Regen jetzt ab ${b.regen_ab} (gestern Abend: ${a.regen_ab}).`);
+      if (a.schnee_ab !== b.schnee_ab && b.schnee_ab !== 'kein Schnee erwartet') out.aenderungen.push(`Schnee jetzt ab ${b.schnee_ab} (gestern Abend: ${a.schnee_ab}).`); }
+    if (prev && prev.weg && weg && prev.weg.spaeteste_abfahrt !== weg.spaeteste_abfahrt) out.aenderungen.push(`Späteste Abfahrt nach ${weg.ziel} jetzt ${weg.spaeteste_abfahrt} (gestern Abend ${prev.weg.spaeteste_abfahrt}).`);
+    if (weg) out.abfahrt = { ziel: weg.ziel, zeit: weg.spaeteste_abfahrt, route: weg.beste_route, quelle: weg.quelle }; }
+  try { await agentCycle(); out.geprueft.push({ n: 'Agenten: GitHub, Mails, Termine, Rechnungen, Verkehr', ok: true }); } catch (e) { out.geprueft.push({ n: 'Agenten', ok: false, f: String(e.message).slice(0, 80) }); }
+  try { out.protokoll = (await ST().agentLog(30)).filter(l => Date.now() - new Date(l.zeit) < 12 * 3600e3).map(l => `${l.agent}: ${l.aktion} (${l.ergebnis})`); } catch (e) {}
+  await AG().setS('nachtwache', out); return out;
+}
 async function agentCycle() {
   const S = ST(), seen = await AG().getS('agent_seen', {});
   // ENGINEER: GitHub-Tests der verbundenen Projekte
@@ -325,7 +343,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-singularity-1', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY };
+    const out = { version: 'omega-2080-singularity-2', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     try { out.vault = dec(enc('ok')) === 'ok'; } catch (e) {}
     return res.status(200).json(out);
@@ -336,9 +354,10 @@ export default async function handler(req, res) {
     if (!okCron || !DBURL) return res.status(401).json({ error: 'nur Zeitplan' });
     try {
       await schema(); if(await AG().getS('notaus',false))return res.status(200).json({ok:true,skipped:'Not-Aus'}); const art = req.query.art === 'abend' ? 'abend' : 'morgen';
+      let nw = null; try { nw = await nightWatch(art); } catch (e) { nw = { fehler: String(e.message).slice(0, 120) }; }
       if (!dueBriefings(await getLiveSettings()).includes(art)) return res.status(200).json({ok:true,skipped:'ausserhalb Zeitfenster'});
       const b0 = await withLease(q,'command-cycle',()=>briefing(art)); if(b0.busy)return res.status(200).json({busy:true});
-      const p = b0.schon ? { gesendet: 0 } : await pushAll(art === 'abend' ? 'Abend-Briefing' : 'Guten Morgen, Boss', 'Dein persönliches Briefing ist bereit.');
+      const p = b0.schon ? { gesendet: 0 } : await pushAll(art === 'abend' ? 'Abend-Briefing' : 'Guten Morgen, Boss', art === 'morgen' && nw && nw.aenderungen && nw.aenderungen.length ? 'Nachtwache: ' + nw.aenderungen[0] : art === 'morgen' && nw && nw.abfahrt ? `Briefing bereit · Abfahrt nach ${nw.abfahrt.ziel} spätestens ${nw.abfahrt.zeit}` : 'Dein persönliches Briefing ist bereit.');
       await audit(req, 'briefing ' + art, (b0.schon ? 'schon vorhanden' : 'erstellt') + ', push ' + p.gesendet);
       return res.status(200).json({ ok: true, art, push: p.gesendet });
     } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
@@ -530,9 +549,11 @@ export default async function handler(req, res) {
       const [nexora, youtube, drive] = await Promise.all([ST().nexoraMails(g).catch(e => ({ fehler: e.message })), ST().youtube(g).catch(e => ({ fehler: e.message })), ST().driveRecent(g).catch(e => ({ fehler: e.message }))]); return res.status(200).json({ verbunden: true, nexora, youtube, drive }); }
     if (a === 'usage') return res.status(200).json(await ST().usage());
     if (a === 'usage-count' && req.method === 'POST') { const d0 = String(b.dienst || ''); if (!['google3d', 'tts', 'chat'].includes(d0)) return res.status(400).json({ error: 'unbekannt' }); await ST().count(d0, Math.max(1, Math.min(50, +b.n || 1))); return res.status(200).json({ ok: true }); }
+    if (a === 'nightwatch-run' && req.method === 'POST') { const r = await nightWatch(b.art === 'abend' ? 'abend' : 'morgen'); await audit(req, 'nachtwache manuell', r.art); return res.status(200).json(r); }
     if (a === 'control') {
       const [hb, log, runs, mc, aud, push, briefs] = await Promise.all([AG().getS('worker_heartbeat', null), ST().agentLog(80), q("select id, agent, status, start, ende, kosten from jv_runs order by start desc limit 20").catch(() => []), AG().overview().catch(() => null), q('select zeit, aktion, detail from jv_audit order by zeit desc limit 20'), q('select count(*)::int n from jv_push'), q("select art, datum, erstellt from jv_briefings order by erstellt desc limit 4")]);
-      return res.status(200).json({ takt: hb, protokoll: log, laeufe: runs, missionen: mc ? mc.missions.map(({ id, titel, agent, status, naechste }) => ({ id, titel, agent, status, naechste })) : [], notaus: mc ? mc.notaus : null, freigaben: mc ? mc.missions.filter(m => /wartet|freigabe/i.test(m.status || '')).map(m => ({ id: m.id, titel: m.titel, agent: m.agent })) : [], audit: aud, push: push[0].n, briefings: briefs });
+      const nachtwache = await AG().getS('nachtwache', null).catch(() => null);
+      return res.status(200).json({ nachtwache, takt: hb, protokoll: log, laeufe: runs, missionen: mc ? mc.missions.map(({ id, titel, agent, status, naechste }) => ({ id, titel, agent, status, naechste })) : [], notaus: mc ? mc.notaus : null, freigaben: mc ? mc.missions.filter(m => /wartet|freigabe/i.test(m.status || '')).map(m => ({ id: m.id, titel: m.titel, agent: m.agent })) : [], audit: aud, push: push[0].n, briefings: briefs });
     }
     if (a === 'briefing') {
       if (req.method === 'POST') {

@@ -49,8 +49,10 @@ check('Briefing enthält Wetterverlauf und späteste Abfahrt', /\d{2}:\d{2}/.tes
 const tk = await call('tick-key', { headers: A, body: {} }); const key = tk.body && (tk.body.schluessel || tk.body.key || tk.body.token);
 check('Takt-Schlüssel erzeugt', !!key, Object.keys(tk.body || {}));
 const tick = await call('tick', { method: 'POST', headers: { 'x-jarvis-tick': key || 'none' } }); check('Takt läuft (Agenten-Zyklus)', tick.status === 200, tick.body);
+const nwA = await call('nightwatch-run', { headers: A, body: { art: 'abend' } }); const nwM = await call('nightwatch-run', { headers: A, body: { art: 'morgen' } });
+check('Nachtwache: Abend merkt Prognose, Morgen vergleicht und prüft Agenten', nwA.status === 200 && nwM.status === 200 && nwM.body.geprueft.length >= 2 && nwM.body.geprueft.every(g => g.ok), { abend: nwA.body.geprueft, morgen: nwM.body });
 const ctl = await call('control', { headers: A });
-check('Control Room: echtes Protokoll der Agenten', ctl.status === 200 && ctl.body.protokoll.length >= 2 && ctl.body.takt, (ctl.body.protokoll || []).map(x => `${x.agent}: ${x.aktion} (${x.ergebnis})`));
+check('Control Room: echtes Protokoll der Agenten + Nachtwache-Bericht', ctl.status === 200 && ctl.body.protokoll.length >= 2 && ctl.body.takt && ctl.body.nachtwache && ctl.body.nachtwache.art === 'morgen', (ctl.body.protokoll || []).map(x => `${x.agent}: ${x.aktion} (${x.ergebnis})`));
 await call('usage-count', { headers: A, body: { dienst: 'google3d', n: 3 } }); const us = await call('usage', { headers: A });
 check('Verbrauchszähler', us.status === 200 && us.body.monat.google3d && us.body.monat.google3d.monat === 3 && us.body.quoten.google3d.limit === 1000, us.body.monat);
 // ---------- Oberfläche gegen dieselbe Testumgebung (echter Browser, iPhone-Viewports) ----------
@@ -75,6 +77,7 @@ if (!process.env.SKIP_UI) {
     const tagn = eng.name() + '-' + vw;
     await pg2.goto('http://localhost:8099/2080.html?no3d=1&world=intel', { waitUntil: 'domcontentloaded' }); await pg2.waitForTimeout(4000);
     for (const [panel, must] of [['setup', /Hintergrund-Takt[\s\S]*Mit Google verbinden[\s\S]*GitHub[\s\S]*TomTom[\s\S]*Arbeitsplan/], ['control', /Agenten[\s\S]*Guardian[\s\S]*Finance: |Finance[\s\S]*Rechnungen geprüft/], ['usage', /Google 3D[\s\S]*3 \/ 1000/]]) {
+      await pg2.evaluate(pn => { const b = document.querySelector(`[data-open-panel="${pn}"]`); const c = b && b.closest('.ox-orbit > .ox-card'); if (c && !c.classList.contains('open')) c.querySelector('h3').click(); }, panel); await pg2.waitForTimeout(600);
       const btn = pg2.locator(`[data-open-panel="${panel}"]`).first();
       let txt = ''; try { await btn.scrollIntoViewIfNeeded({ timeout: 5000 }); await btn.click({ timeout: 5000 }); await pg2.waitForTimeout(2500); txt = await pg2.locator('.ox-panel, #oxPanel').first().innerText({ timeout: 5000 }); } catch (e) { txt = 'FEHLER ' + e.message; }
       const ow = await pg2.evaluate(() => document.documentElement.scrollWidth - innerWidth);
