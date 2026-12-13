@@ -7,7 +7,7 @@ on:
       map: { description: 'Kartentestszene ebenfalls prüfen (ja/nein)', required: false, default: 'nein' }
 permissions:
   contents: write
-concurrency: { group: world-test, cancel-in-progress: true }
+concurrency: { group: "world-test-${{ inputs.only }}", cancel-in-progress: true }
 jobs:
   world:
     runs-on: ubuntu-24.04
