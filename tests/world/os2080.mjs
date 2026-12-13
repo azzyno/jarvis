@@ -9,16 +9,16 @@ const URL0 = /\.html$/.test(BASE) ? BASE : BASE + '/';
 const ONLY = (process.env.ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
 const SC = [
   // name, query, wartezeit, gerät, prüfungen
-  ['w1-bern-tag', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1, life: 1 }],
-  ['w2-bern-nacht', '?test=1&gfxlock=1&res=0.3&clean=1&hour=21&min=30&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1, life: 1 }],
-  ['w3-fussgaenger', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&cam=7.4485,46.9480,140,250,-20&mode=walk', 120000, null, { tiles: 1, walk: 1 }],
-  ['w4-verfolgung', '?test=1&gfxlock=1&res=0.3&clean=1&hour=15&cam=7.4447,46.9472,420,25,-28&mode=chase', 120000, null, { tiles: 1, life: 1 }],
-  ['w5-regen', '?test=1&gfxlock=1&res=0.3&clean=1&hour=16&wx=rain&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
-  ['w6-schnee', '?test=1&gfxlock=1&res=0.3&clean=1&hour=11&wx=snow&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
-  ['w7-iphone-earth', '?test=1&gfxlock=1&res=0.3&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, 'iPhone 15 Pro Max', { tiles: 1 }],
-  ['w9-ohne-shader', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&noshader=1&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
-  ['w10-balanced', '?test=1&gfxlock=1&res=0.3&clean=1&hour=13&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
-  ['w8-aare-wasser', '?test=1&gfxlock=1&res=0.3&clean=1&hour=14&cam=7.4588,46.9478,300,200,-26', 140000, null, { tiles: 1 }],
+  ['w1-bern-tag', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1, life: 1 }],
+  ['w2-bern-nacht', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=21&min=30&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1, life: 1 }],
+  ['w3-fussgaenger', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&cam=7.4485,46.9480,140,250,-20&mode=walk', 120000, null, { tiles: 1, walk: 1 }],
+  ['w4-verfolgung', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=15&cam=7.4447,46.9472,420,25,-28&mode=chase', 120000, null, { tiles: 1, life: 1 }],
+  ['w5-regen', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=16&wx=rain&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
+  ['w6-schnee', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=11&wx=snow&cam=7.4510,46.9470,380,330,-22', 140000, null, { tiles: 1 }],
+  ['w7-iphone-earth', '?test=1&gfxlock=1&res=0.3&gfx=balanced&hour=13&cam=7.4447,46.9472,520,25,-24', 120000, 'iPhone 15 Pro Max', { tiles: 1 }],
+  ['w9-ohne-shader', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&noshader=1&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
+  ['w10-balanced', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=13&nolife=1&gfx=balanced&cam=7.4447,46.9472,520,25,-24', 120000, null, { tiles: 1 }],
+  ['w8-aare-wasser', '?test=1&gfxlock=1&res=0.3&gfx=balanced&clean=1&hour=14&cam=7.4588,46.9478,300,200,-26', 140000, null, { tiles: 1 }],
 ];
 const ROOMS = [['intel', ['live:overview', '#liveCenter:not([hidden])'], ['hub:kurdistan', '#hub.on']], ['life', ['mc', '#mc.on'], ['vault', '#vault.on'], ['time', '#aeNav.open'], ['live:connect', '#liveCenter:not([hidden])']],
   ['ops', ['hub:onlyhair', '#hub.on'], ['mc', '#mc.on']], ['fin', ['hub:finanzen', '#hub.on'], ['live:markets', '#liveCenter:not([hidden])'], ['live:estate', '#liveCenter:not([hidden])'], ['classic', '#oxFrame:not([hidden])']],
