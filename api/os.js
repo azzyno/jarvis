@@ -28,7 +28,7 @@ function db() {
 const q = async (sql, args = []) => (await db().query(sql, args)).rows;
 /* Datensicherung vor jeder Schema-Erweiterung: einmaliger Schnappschuss aller bestehenden JARVIS-Tabellen
    in derselben Datenbank (Inhalte bleiben verschlüsselt). Wird nie überschrieben und nie automatisch gelöscht. */
-const BACKUP_TAG = 'bak20261213b';
+const BACKUP_TAG = 'bak20261213c';
 function backupFirst() {
   return q(`do $$ declare t text; begin
     for t in select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and tablename not like 'jv\\_bak%' loop
