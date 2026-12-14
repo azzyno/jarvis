@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060a">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jarvis-iota-weld.vercel.app; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<title>JARVIS INFINITY</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/design.css">
+</head>
+<body data-route="home" data-quality="auto">
+  <!-- Atmosphäre: nur CSS, kein Grafikkontext -->
+  <div class="atmo" aria-hidden="true"><i class="atmo-a"></i><i class="atmo-b"></i><i class="atmo-c"></i><i class="grain"></i></div>
+
+  <header class="topbar glass-chip-row" role="banner">
+    <a class="brand" href="#/" aria-label="JARVIS INFINITY, Startseite"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">JARVIS</span><span class="brand-sub">INFINITY</span></a>
+    <div class="topbar-right">
+      <span class="chip" id="chipTime" aria-label="Uhrzeit">--:--</span>
+      <span class="chip" id="chipWx" aria-live="polite">Wetter …</span>
+    </div>
+  </header>
+
+  <main id="view" class="view" tabindex="-1" aria-live="polite">
+    <!-- Ohne JavaScript bleibt diese Navigation nutzbar -->
+    <noscript><section class="panel glass"><h1 class="h1">JARVIS INFINITY</h1><p class="muted">JARVIS braucht JavaScript. Das bisherige System: <a href="../2080/">JARVIS 2080</a>.</p></section></noscript>
+  </main>
+
+  <nav class="dock glass" aria-label="Hauptnavigation">
+    <a href="#/" data-nav="home"><span class="ico ico-home" aria-hidden="true"></span><span>Zentrale</span></a>
+    <a href="#/welten" data-nav="welten"><span class="ico ico-worlds" aria-hidden="true"></span><span>Welten</span></a>
+    <a href="#/system" data-nav="system"><span class="ico ico-system" aria-hidden="true"></span><span>System</span></a>
+    <a href="#/einstellungen" data-nav="einstellungen"><span class="ico ico-settings" aria-hidden="true"></span><span>Einstellungen</span></a>
+  </nav>
+
+  <div id="toast" class="toast glass" role="status" hidden></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
