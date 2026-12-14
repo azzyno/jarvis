@@ -160,7 +160,7 @@
   /* ================= SPATIAL OS ================= */
   // Gedankenkapsel: die eine Stimme von JARVIS, auf allen Ebenen sichtbar
   const cap = document.createElement('button'); cap.id = 'mindCap'; cap.innerHTML = '<i></i><span>JARVIS denkt …</span>'; document.body.append(cap);
-  let capI = 0, capCur = null; const capShow = () => { const L = fresh(); if (STATE && STATE.top.length && !L.length) { cap.querySelector('span').textContent = `Nichts Neues, Boss · ${known().length === 1 ? '1 bekannter Punkt' : known().length + ' bekannte Punkte'}`; cap.dataset.sev = 'info'; capCur = null; return; }
+  let capI = 0, capCur = null; const capShow = () => { const L = fresh(); if (STATE && STATE.top.length && !L.length) { cap.classList.add('quiet'); capCur = null; return; } cap.classList.remove('quiet');
     if (!STATE || !STATE.top.length) { cap.querySelector('span').textContent = STATE ? 'Alles ruhig, Boss – alle Quellen geprüft.' : 'JARVIS denkt …'; cap.dataset.sev = 'info'; return; } const x = L[capI % L.length]; capI++; capCur = x; if (KN()) KN().mark(x.key || x.t, x.t, 'gezeigt');
     const s = cap.querySelector('span'); s.classList.remove('in'); void s.offsetWidth; s.textContent = x.t; s.classList.add('in'); cap.dataset.sev = SEV(x.sev); cap.dataset.k = x.k; };
   setInterval(capShow, 9000); document.addEventListener('mind', () => { capI = 0; capShow(); }); cap.onclick = () => { if (capCur && KN()) KN().mark(capCur.key || capCur.t, capCur.t, 'bestätigt'); U().open('mind', cap); };

@@ -448,3 +448,18 @@ body:has(#cinBar.on) #ox>*:not(#oxCap){opacity:0;pointer-events:none;transition:
 .hs-flat{height:auto;padding:70px 16px 16px}.hs-tabs{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto}.hs-tabs button{font:600 11px var(--ox-font);letter-spacing:.14em;color:rgba(225,232,245,.7);background:rgba(255,255,255,.04);border:1px solid var(--ox-line);border-radius:20px;padding:7px 12px;white-space:nowrap}.hs-tabs button.on{color:#06111c;background:#e6c47a;border-color:#e6c47a}
 .hs-cta{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 14px;padding:13px 15px;border-radius:16px;font:13px var(--ox-font);color:var(--ox-ink);background:linear-gradient(120deg,rgba(255,191,107,.14),rgba(143,211,255,.06));border:1px solid rgba(255,191,107,.35)}.hs-cta span{color:rgba(225,232,245,.65);font-size:12px}
 @media (prefers-reduced-motion:reduce){#cinBar .cb-title.show,.cp-run,.sl-out,.ex-card{animation:none}}
+
+/* ===== PERFECTION: Ruhe statt Effekte ===== */
+#mindCap.quiet,body:not([data-world=earth]) #mindCap{opacity:0;pointer-events:none;transform:translate(-50%,-10px)}
+#mindCap i{box-shadow:none;animation:none;background:#b4a6ff;width:7px;height:7px}
+.ox-orbit{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--ox-line);border:1px solid var(--ox-line);border-radius:18px;overflow:hidden}
+.ox-orbit-k{grid-column:1/-1;background:rgba(8,12,20,.55);margin:0!important;padding:12px 14px 8px}
+.ox-orbit>.ox-card{border-radius:0!important;border:0!important;background:rgba(8,12,20,.55)!important;box-shadow:none!important;backdrop-filter:none;animation:none}
+.ox-orbit>.ox-card>h3{padding:13px 14px!important;font-weight:500;font-size:13px;white-space:normal;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ox-orbit>.ox-card>h3::before{display:none}
+.ox-orbit>.ox-card>h3::after{content:"›";color:rgba(225,232,245,.35);font-size:16px;transition:transform .3s}
+.ox-orbit>.ox-card.open{grid-column:1/-1;padding:0 14px 14px!important}.ox-orbit>.ox-card.open>h3{padding-left:0!important}.ox-orbit>.ox-card.open>h3::after{transform:rotate(90deg)}
+.ox-orbit>.ox-card:hover{background:rgba(255,255,255,.04)!important}
+.gx-hs i{width:9px;height:9px;box-shadow:0 0 0 4px rgba(255,255,255,.14);animation:none}
+.gx-hs span{max-width:0;overflow:hidden;white-space:nowrap;padding:4px 0;opacity:0;transition:max-width .4s,opacity .3s,padding .3s}
+.gx-hs:hover span,.gx-hs:focus span,.gx-hs.pick span{max-width:180px;opacity:1;padding:4px 8px}

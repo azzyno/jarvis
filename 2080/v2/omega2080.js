@@ -170,7 +170,7 @@
     const el = $('#oxTick'); if (!el) return;
     try { const d = await fetch(API + 'quotes?s=^SSMI,^GSPC,NVDA,UBSG.SW,BTC-USD,ETH-USD,CHF=X,GC=F', { cache: force ? 'no-store' : 'default', signal: AbortSignal.timeout(15000) }).then(r => r.json());
       el.innerHTML = (d.kurse || []).map(k => `<div><span>${esc(k.n || k.s)}</span><b>${k.kurs != null ? Number(k.kurs).toLocaleString('de-CH', { maximumFractionDigits: 2 }) + ' ' + esc(k.w || '') : '–'}</b><i class="${(k.pct || 0) >= 0 ? 'up' : 'dn'}">${k.pct != null ? (k.pct >= 0 ? '+' : '') + Number(k.pct).toFixed(2) + ' %' : esc(k.fehler ? 'nicht verfügbar' : '')}</i></div>`).join('') + `<p class="ox-dim">${esc(d.quelle || '')} ${tag('VERZÖGERT')}</p>`;
-    } catch (e) { el.innerHTML = `<p>${tag('OFFLINE')} Kurse nicht abrufbar: ${esc(e.message)}</p>`; }
+    } catch (e) { el.innerHTML = `<p>${tag('OFFLINE')} Kurse gerade nicht erreichbar – ich versuche es beim nächsten Öffnen erneut.</p>`; }
   }
   async function geocode(q) {
     const r = await fetch('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&limit=1&sr=4326&searchText=' + encodeURIComponent(q), { signal: AbortSignal.timeout(9000) }).then(r => r.json()).catch(() => null);

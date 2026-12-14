@@ -129,7 +129,8 @@
       }
       if (!prims.length) continue;
       json.meshes.push({ primitives: prims }); json.nodes.push({ name: nd.name, mesh: json.meshes.length - 1, translation: nd.t || [0, 0, 0] });
-      json.scenes[0].nodes.push(json.nodes.length - 1);
+      const me = json.nodes.length - 1, par = nd.parent != null ? json.nodes.findIndex(x => x.name === nd.parent) : -1;
+      if (par >= 0) (json.nodes[par].children = json.nodes[par].children || []).push(me); else json.scenes[0].nodes.push(me);
     }
     json.buffers[0].byteLength = off;
     let js = new TextEncoder().encode(JSON.stringify(json)); const jp = (4 - js.length % 4) % 4; if (jp) { const t = new Uint8Array(js.length + jp); t.set(js); t.fill(32, js.length); js = t; }
@@ -233,17 +234,26 @@
     if (longHair) loftZ(body, [{ z: hz - .2 * k, w: .15 * k, d: .06, cx: -.06 * k, n: 2 }, { z: hz - .02, w: .17 * k, d: .1, cx: -.045 * k, n: 2 }], hr, 10);
     if (bag) { loftZ(body, [{ z: hip + .08, w: .27, d: .11, cx: -.17, n: 3 }, { z: hip + .44, w: .26, d: .1, cx: -.16, n: 3 }], hex(0x3a2c22), 10); }
     // Beine (Ursprung Hüftgelenk): Oberschenkel, Knie, Wade, Knöchel, Schuh
-    const leg = (g, y) => { const o = g.p.length; loftZ(g, [{ z: -.02, w: .15 * w, d: .16, n: 2 }, { z: -.24 * k, w: .13 * w, d: .14, n: 2 }, { z: -.46 * k, w: .105, d: .115, cx: .008, n: 2 }, { z: -.6 * k, w: .1, d: .115, cx: -.004, n: 2 }, { z: -hip + .1, w: .075, d: .08, n: 2 }], b, 12);
-      loftZ(g, [{ z: -hip + .005, w: .095, d: .27, cx: .05, n: 2.6 }, { z: -hip + .06, w: .09, d: .23, cx: .045, n: 2.4 }, { z: -hip + .1, w: .08, d: .1, cx: .005, n: 2 }], sh, 12);
-      loftZ(g, [{ z: -hip, w: .1, d: .28, cx: .05, n: 3 }, { z: -hip + .012, w: .1, d: .28, cx: .05, n: 3 }], sole, 10);
-      for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; };
+    const KZ = .45 * k, EZ = .285 * k;   // Knie unter der Hüfte, Ellbogen unter der Schulter
+    const leg = (g, s, y) => { const o = g.p.length, o2 = s.p.length;   // g: Oberschenkel (Ursprung Hüfte), s: Unterschenkel + Schuh (Ursprung Knie)
+      loftZ(g, [{ z: -.02, w: .15 * w, d: .16, n: 2 }, { z: -.24 * k, w: .13 * w, d: .14, n: 2 }, { z: -KZ - .02, w: .108, d: .118, cx: .008, n: 2 }], b, 12);
+      const kz = z => z + KZ;
+      loftZ(s, [{ z: kz(-KZ + .02), w: .108, d: .118, cx: .008, n: 2 }, { z: kz(-.6 * k), w: .1, d: .115, cx: -.004, n: 2 }, { z: kz(-hip + .1), w: .075, d: .08, n: 2 }], b, 12);
+      loftZ(s, [{ z: kz(-hip + .005), w: .095, d: .27, cx: .05, n: 2.6 }, { z: kz(-hip + .06), w: .09, d: .23, cx: .045, n: 2.4 }, { z: kz(-hip + .1), w: .08, d: .1, cx: .005, n: 2 }], sh, 12);
+      loftZ(s, [{ z: kz(-hip), w: .1, d: .28, cx: .05, n: 3 }, { z: kz(-hip + .012), w: .1, d: .28, cx: .05, n: 3 }], sole, 10);
+      for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; for (let i = o2; i < s.p.length; i += 3) s.p[i + 1] += y; };
     // Arme (Ursprung Schultergelenk): Oberarm, Ellbogen leicht gebeugt, Unterarm, Hand
-    const arm = (g, y) => { const o = g.p.length; loftZ(g, [{ z: .02, w: .1 * w, d: .11, n: 2 }, { z: -.14 * k, w: .085 * w, d: .095, n: 2 }, { z: -.29 * k, w: .075, d: .08, cx: .01, n: 2 }], jacket ? hex(0x23272d) : tc, 10);
-      loftZ(g, [{ z: -.28 * k, w: .074, d: .078, cx: .012, n: 2 }, { z: -.43 * k, w: .062, d: .064, cx: .04, n: 2 }, { z: -.52 * k, w: .055, d: .058, cx: .05, n: 2 }], jacket ? hex(0x23272d) : seed % 2 ? tc : sk, 10);
-      sphere(g, .05, 0, -.565 * k, .04, .026, .06, sk, 8); for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; };
-    leg(LA, .095 * w); leg(LB, -.095 * w); arm(AA, .215 * w); arm(AB, -.215 * w);
+    const arm = (g, f, y) => { const o = g.p.length, o2 = f.p.length, sleeve = jacket ? hex(0x23272d) : tc;
+      loftZ(g, [{ z: .02, w: .1 * w, d: .11, n: 2 }, { z: -.14 * k, w: .085 * w, d: .095, n: 2 }, { z: -EZ - .01, w: .075, d: .08, n: 2 }], sleeve, 10);
+      const ez = z => z + EZ;
+      loftZ(f, [{ z: ez(-EZ + .005), w: .074, d: .078, n: 2 }, { z: ez(-.43 * k), w: .062, d: .064, cx: .006, n: 2 }, { z: ez(-.52 * k), w: .055, d: .058, cx: .008, n: 2 }], jacket ? sleeve : seed % 2 ? tc : sk, 10);
+      sphere(f, .01, 0, ez(-.565 * k), .04, .026, .06, sk, 8); for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; for (let i = o2; i < f.p.length; i += 3) f.p[i + 1] += y; };
+    const KA = G(), KB = G(), FA = G(), FB = G();
+    leg(LA, KA, .095 * w); leg(LB, KB, -.095 * w); arm(AA, FA, .215 * w); arm(AB, FB, -.215 * w);
     return write([{ name: 'body', t: [0, 0, 0], prims: { matte: body } }, { name: 'ga', t: [0, 0, hip], prims: { matte: LA } }, { name: 'gb', t: [0, 0, hip], prims: { matte: LB } },
-      { name: 'aa', t: [0, 0, sho - .03], prims: { matte: AA } }, { name: 'ab', t: [0, 0, sho - .03], prims: { matte: AB } }]);
+      { name: 'ka', parent: 'ga', t: [0, 0, -KZ], prims: { matte: KA } }, { name: 'kb', parent: 'gb', t: [0, 0, -KZ], prims: { matte: KB } },
+      { name: 'aa', t: [0, 0, sho - .03], prims: { matte: AA } }, { name: 'ab', t: [0, 0, sho - .03], prims: { matte: AB } },
+      { name: 'fa', parent: 'aa', t: [0, 0, -EZ], prims: { matte: FA } }, { name: 'fb', parent: 'ab', t: [0, 0, -EZ], prims: { matte: FB } }]);
   }
   function bike(top) {
     const m = G(), body = G(), metal = G(); const fr = hex(0x2c3e50);
@@ -300,8 +310,11 @@
     box(matte, -2.2, -.7, .26, -2.1, .7, .3, hex(0x2a2d31));   // Diffusor
     return write(one('audi', { paint, glass, head, tail, metal, matte }));
   }
+  // Natürlicher Gang (Winkel in rad, Phase φ): Hüfte, Knie (Schwung- und Standbeinbeugung), Arme gegengleich mit Ellbogen, Körper hebt und senkt sich zweimal pro Doppelschritt
+  function gait(ph, amp = 1) { const s = Math.sin(ph), c = Math.cos(ph), kn = x => .07 + .95 * Math.pow(Math.max(0, Math.cos(x + .35)), 3) + .16 * Math.pow(Math.max(0, Math.cos(x - 1.9)), 6);
+    return { ga: -.4 * s * amp, gb: .4 * s * amp, ka: kn(ph) * amp, kb: kn(ph + Math.PI) * amp, aa: .34 * s * amp, ab: -.34 * s * amp, fa: -(.22 + .2 * Math.max(0, s)) * amp, fb: -(.22 + .2 * Math.max(0, -s)) * amp, dz: -.028 * s * s * amp }; }
   const cache = new Map(); const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-  window.RXGLB = {
+  window.RXGLB = { gait,
     car: (kind, col) => memo('c' + kind + col, () => car(kind, col)), van: col => memo('v' + col, () => van(col)), truck: (c, b) => memo('t' + c + b, () => truck(c, b)),
     bus: col => memo('b' + col, () => bus(col)), tram: (col, part) => memo('tr' + col + part, () => tram(col, part)), train: k => memo('z' + k, () => trainCar(k)),
     person: (a, b, c, d, h, bag) => memo('p' + [a, b, c, d, h, bag].join(), () => person(a, b, c, d, h, bag)), bike: c => memo('k' + c, () => bike(c)),
