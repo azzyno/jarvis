@@ -1,0 +1,50 @@
+{
+  "when": "2026-12-14T07:54:00.071Z",
+  "base": "http://localhost:8080/2080.html",
+  "runs": {
+    "rooms/intel": {
+      "qc": [],
+      "res": [
+        "live:overview: OK",
+        "hub:kurdistan: OK"
+      ],
+      "errors": []
+    },
+    "rooms/life": {
+      "qc": [],
+      "res": [
+        "mc: OK",
+        "vault: OK",
+        "time: OK",
+        "live:connect: OK"
+      ],
+      "errors": []
+    },
+    "rooms/ops": {
+      "qc": [],
+      "res": [
+        "hub:onlyhair: OK",
+        "mc: OK"
+      ],
+      "errors": []
+    },
+    "rooms/fin": {
+      "qc": [],
+      "res": [
+        "hub:finanzen: OK",
+        "live:markets: OK",
+        "live:estate: OK",
+        "classic: OK"
+      ],
+      "errors": []
+    },
+    "rooms/garage": {
+      "qc": [],
+      "res": [
+        "hub:fahrzeuge: OK",
+        "live:traffic: OK"
+      ],
+      "errors": []
+    }
+  }
+}
