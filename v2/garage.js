@@ -198,14 +198,16 @@
     // Umgebung für Lackspiegelungen: Lichtdecke, Seitenpaneele, dunkle Halle
     const env = new T3.Scene(); env.background = new T3.Color(0x07090c);
     const pan = (x, y, z, sx, sy, c, rx = 0, ry = 0) => { const m = new T3.Mesh(new T3.PlaneGeometry(sx, sy), new T3.MeshBasicMaterial({ color: c, side: T3.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); env.add(m); };
-    for (const z of [-1.6, 0, 1.6]) pan(0, 5, z, 9, .45, 0xffffff, Math.PI / 2);
+    const envStrips = []; for (const z of [-1.6, 0, 1.6]) { pan(0, 5, z, 9, .45, 0xffffff, Math.PI / 2); envStrips.push(env.children[env.children.length - 1]); }
     for (const y of [1.2, 2.6]) { pan(0, y, -7, 16, .18, 0xbfd3ef); pan(0, y, 7, 16, .18, 0xffe6cc); } pan(9, 2, 0, 1.2, 3.2, 0xffffff, 0, Math.PI / 2); pan(-9, 2, 0, 1.2, 3.2, 0x8fa6c8, 0, Math.PI / 2);
     pan(0, -.2, 0, 40, 40, 0x0b0d10, -Math.PI / 2);
-    const pm = new T3.PMREMGenerator(R); sc.environment = pm.fromScene(env, .035).texture;
+    const pm = new T3.PMREMGenerator(R); let envRT = pm.fromScene(env, .035); sc.environment = envRT.texture;
+    const relight = () => { const old = envRT; envRT = pm.fromScene(env, .035); sc.environment = envRT.texture; old.dispose(); };   /* Lichtdecke bewegt sich → Spiegelungen wandern über den Lack */
     // Halle: Boden (poliert, spiegelnd), Rückwand mit Lichtlamellen, Lichtdecke
     const floorTex = canvasTex(T3, 512, 512, (g, w, h) => { g.fillStyle = '#16181c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 18 + Math.random() * 18 | 0; g.fillStyle = `rgba(${v},${v + 2},${v + 5},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); } });
     floorTex.wrapS = floorTex.wrapT = T3.RepeatWrapping; floorTex.repeat.set(10, 10);
-    const floor = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.MeshStandardMaterial({ map: floorTex, color: 0x1a1d22, metalness: .2, roughness: .45, transparent: true, opacity: .9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+    const brushed = canvasTex(T3, 512, 512, (g, w, h) => { g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const y = Math.random() * h, v = 8 + Math.random() * 16 | 0; g.fillStyle = `rgba(${v + 30},${v + 32},${v + 36},.22)`; g.fillRect(Math.random() * w, y, 40 + Math.random() * 200, 1); } g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }); brushed.wrapS = brushed.wrapT = T3.RepeatWrapping; brushed.repeat.set(12, 12);
+    const floor = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.MeshPhysicalMaterial({ map: brushed, color: 0x15171a, metalness: .85, roughness: .34, clearcoat: .35, clearcoatRoughness: .4, envMapIntensity: .9, transparent: true, opacity: .93 }));   /* schwarzer Titanboden, gebürstet */ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
     const shadow = new T3.Mesh(new T3.PlaneGeometry(60, 60), new T3.ShadowMaterial({ opacity: .55 })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .002; shadow.receiveShadow = true; sc.add(shadow);
     const blob = canvasTex(T3, 256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     const bm = new T3.Mesh(new T3.PlaneGeometry(5.6, 2.6), new T3.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); bm.rotation.x = -Math.PI / 2; bm.position.y = .004; sc.add(bm);
@@ -222,7 +224,7 @@
     const key = new T3.SpotLight(0xffffff, 1.3, 30, .62, .55, 1.2); key.position.set(2.5, 8.5, 3.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.radius = 4; sc.add(key); sc.add(key.target);
     const rim = new T3.DirectionalLight(0x9fc4ff, .55); rim.position.set(-6, 3, -5); sc.add(rim);
     const sweep = new T3.PointLight(0xffffff, 0, 6, 2); sweep.position.set(0, 2.2, 2.4); sc.add(sweep);
-    return { sc, floor, strips, wall, dust, hemi, key, rim, sweep, stripMat, slat };
+    return { sc, floor, strips, wall, dust, hemi, key, rim, sweep, stripMat, slat, envStrips, relight, env };
   }
 
   let G = null;
@@ -256,7 +258,7 @@
     size(); const ro = new ResizeObserver(size); ro.observe(stage);
     // Bedienung
     const ptr = new Map(); let pinch0 = 0, lastTap = 0;
-    cv.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); st.auto = false; st.goal = null; st.idle = 0; 
+    cv.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); st.auto = false; st.tour = null; st.goal = null; st.idle = 0; 
       if (Date.now() - lastTap < 280) view('hero'); lastTap = Date.now(); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) return;
       if (ptr.size === 1) { st.az -= (e.clientX - p[0]) * .008; st.el = clamp(st.el + (e.clientY - p[1]) * .005, -.02, 1.35); }
@@ -268,6 +270,17 @@
       if (instant) { st.az = az; st.el = v.el; st.d = v.d; st.t.set(...v.t); st.goal = null; st.auto = false; return; }
       st.goal = { az, el: v.el, d: v.d, t: new T3.Vector3(...v.t), from: { az: st.az, el: st.el, d: st.d, t: st.t.clone() }, t0: performance.now() }; }
     function setLights(on) { st.lights = on ? 1 : 0; st.lightT = performance.now(); }
+    // Entriegeln: Original-Lichtsignatur läuft an, Lichtbalken über den Lack
+    function unlock() { setLights(false); setTimeout(() => { setLights(true); st.sweep = 0; }, 120); }
+    // Lichtdecke: Lichtbänder wandern, Spiegelungen folgen (Umgebungslicht wird 4× pro Sekunde neu berechnet)
+    function ceiling(on) { st.ceil = on == null ? !st.ceil : on; return st.ceil; }
+    // Präsentation: automatische Kamerafahrt durch alle Ansichten
+    const TOUR = [['hero', 5.5], ['front', 4.5], ['light', 4], ['side', 5], ['wheel', 4.5], ['rear', 5], ['top', 4.5]];
+    function tour(on) { st.tour = (on == null ? !st.tour : on) ? { i: -1, next: 0 } : null; if (st.tour) unlock(); return !!st.tour; }
+    // Fotofunktion: Hintergrund und Lichtstimmung wählen, Bild als PNG
+    const MOODS = { studio: { bg: 0x07090c, exp: .95, night: false }, weiss: { bg: 0xe9ecef, exp: 1.05, night: false }, abend: { bg: 0x2a1610, exp: .9, night: false, warm: true }, nacht: { bg: 0x020306, exp: .85, night: true } };
+    function photo(mood = 'studio') { const m = MOODS[mood] || MOODS.studio, prevBg = S.sc.background, prevNight = st.night; S.sc.background = new T3.Color(m.bg); S.key.color.setHex(m.warm ? 0xffc89a : 0xffffff); if (m.night !== st.night) setNight(m.night);
+      R.toneMappingExposure = m.exp; if (comp) comp.render(); else R.render(S.sc, cam); const url = R.domElement.toDataURL('image/png'); S.sc.background = prevBg; S.key.color.setHex(0xffffff); if (prevNight !== st.night) setNight(prevNight); return url; }
     function setNight(on) { st.night = on; if (on && !st.lights) setLights(true); }
     function paint() { st.sweep = 0; }
     function drive() { st.drive = performance.now(); }
@@ -281,6 +294,9 @@
       else { st.idle += dt; if (st.auto || st.idle > 8) { st.auto = true; st.az += dt * .09; } }
       const fd = st.d * (cam.aspect < 1.2 ? clamp(1.02 / cam.aspect, 1, 1.6) * (st.d < 3 ? .8 : 1) : 1);
       cam.position.set(st.t.x + fd * Math.cos(st.el) * Math.sin(st.az), Math.max(.12, st.t.y + fd * Math.sin(st.el)), st.t.z + fd * Math.cos(st.el) * Math.cos(st.az)); cam.lookAt(st.t);
+      if (st.tour && now > st.tour.next) { st.tour.i = (st.tour.i + 1) % TOUR.length; const [vk, dur] = TOUR[st.tour.i]; view(vk); st.auto = false; st.tour.next = now + dur * 1000; }
+      if (st.tour && st.tour.i >= 0 && !st.goal) st.az += dt * .05;   /* langsame Kamerafahrt zwischen den Einstellungen */
+      if (st.ceil) { const k = now / 1000; S.envStrips.forEach((m, i) => { m.position.z = [-1.6, 0, 1.6][i] + Math.sin(k * .5 + i * 2.1) * 1.4; m.position.x = Math.sin(k * .3 + i) * 2.2; }); S.strips.children.forEach((m, i) => { m.position.z = S.envStrips[i].position.z; m.position.x = S.envStrips[i].position.x; }); if (now - (st.relT || 0) > 250) { st.relT = now; S.relight(); } }
       // Lichtsignatur: Segmente laufen nacheinander an (Coming-Home), danach Abblendlicht
       const lt = (now - st.lightT) / 1000;
       for (const d of C.lights.drl) { const v = st.lights ? clamp((lt * 10 - d.k) / 1.2, 0, 1) : Math.max(0, d.m.material.emissiveIntensity / 3.2 - dt * 3); d.m.material.emissiveIntensity = v * 3.2; d.g.material.opacity = v * .9; }
@@ -306,7 +322,7 @@
       const r = { gloss: [.65, .3], matt: [.2, .7] }[CFG.rim || 'gloss']; C.M.rim.metalness = r[0]; C.M.rim.roughness = r[1]; C.M.glass.color.setHex(CFG.tint ? 0x010101 : 0x020304); }
     applyCfg();
     function config(k, v) { CFG[k] = v; try { localStorage.setItem('gx_cfg', JSON.stringify(CFG)); } catch (e) {} applyCfg(); }
-    G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove()); R.dispose(); cv.remove(); }, view, setLights, setNight, paint, drive, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
+    G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove()); R.dispose(); cv.remove(); }, view, setLights, setNight, paint, drive, unlock, ceiling, tour, photo, get touring() { return !!st.tour; }, get ceil() { return !!st.ceil; }, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
     return G;
   }
   function unmount() { if (G) { G.stop(); G = null; } }
