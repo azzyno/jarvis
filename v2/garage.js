@@ -61,7 +61,7 @@
     const car = new T3.Group(); car.name = 'audi';
     const M = {
       paint: new T3.MeshPhysicalMaterial({ color: 0xe9ecee, metalness: .12, roughness: .42, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }),
-      glass: new T3.MeshPhysicalMaterial({ color: 0x020304, metalness: .2, roughness: .03, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: .75 }),
+      glass: new T3.MeshPhysicalMaterial({ color: 0x010203, metalness: .1, roughness: .02, clearcoat: .7, clearcoatRoughness: 0, envMapIntensity: .32 }),   /* dunkel getönt wie auf den Fotos, Spiegelung gedämpft */
       trim: new T3.MeshStandardMaterial({ color: 0x0b0c0e, metalness: .55, roughness: .28, envMapIntensity: 1.2 }),
       plastic: new T3.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0, roughness: .62 }),
       rim: new T3.MeshPhysicalMaterial({ color: 0x0f1012, metalness: .65, roughness: .3, clearcoat: .8, clearcoatRoughness: .1 }),
@@ -109,9 +109,9 @@
     const hex = canvasTex(T3, 256, 256, (g, w, h) => { g.fillStyle = '#050607'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2d31'; g.lineWidth = 5; const r = 18;
       for (let y = 0; y < h + r; y += r * 1.5) for (let x = 0; x < w + r; x += r * Math.sqrt(3)) { const ox = x + ((y / (r * 1.5)) % 2 ? r * Math.sqrt(3) / 2 : 0); g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(ox + r * .8 * Math.cos(a), y + r * .8 * Math.sin(a)); } g.closePath(); g.stroke(); } });
     hex.wrapS = hex.wrapT = T3.RepeatWrapping; hex.repeat.set(5, 5);
-    const gs = new T3.Shape(); [[-.37, .625], [.37, .625], [.42, .55], [.4, .3], [.32, .235], [-.32, .235], [-.4, .3], [-.42, .55]].forEach(([a, b], i) => i ? gs.lineTo(a, b) : gs.moveTo(a, b)); gs.closePath();
+    const gs = new T3.Shape(); [[-.42, .66], [.42, .66], [.5, .55], [.4, .255], [.36, .235], [-.36, .235], [-.4, .255], [-.5, .55]].forEach(([a, b], i) => i ? gs.lineTo(a, b) : gs.moveTo(a, b)); gs.closePath();
     const grill = new T3.Mesh(new T3.ExtrudeGeometry(gs, { depth: .07, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 }), [new T3.MeshStandardMaterial({ map: hex, metalness: .4, roughness: .35 }), M.trim]);
-    grill.rotation.y = Math.PI / 2; grill.scale.set(1, 1, .55); grill.position.set(2.17, 0, 0); car.add(grill);
+    grill.rotation.y = Math.PI / 2; grill.scale.set(1, 1, .55); grill.position.set(2.165, 0, 0);   /* breiter Singleframe nach Frontfoto: oben bündig mit der Haubenkante, Ecken unter den Scheinwerfern */ car.add(grill);
     // --- Scheinwerfer mit segmentierter LED-Tagfahrlicht-Signatur ---
     const lights = { drl: [], tail: [], head: [], on: false };
     const drlMat = () => new T3.MeshStandardMaterial({ color: 0x111111, emissive: 0xffffff, emissiveIntensity: 0, roughness: .3 });
@@ -137,9 +137,10 @@
       for (let k = 0; k < 5; k++) tailPts.push([-2.209, tlTop(-2.185) - .022 - k * .003, lerp(.68, .5, k / 4), 'rear']);
       tailPts.forEach(([x, z, l, where], k) => { const seg = new T3.Mesh(new T3.BoxGeometry(where === 'rear' ? .006 : .026, .02, where === 'rear' ? .03 : .008), new T3.MeshStandardMaterial({ color: 0x2a0306, emissive: 0xff1a1a, emissiveIntensity: .15 })); seg.position.set(x, z, l); if (where === 'side') seg.rotation.y = -Math.atan2(surfLat(x + .01, z) - surfLat(x - .01, z), .02); side.add(seg); const gl = glow(0xff2020, .1); gl.position.set(x - (where === 'rear' ? .03 : .01), z, l + (where === 'side' ? .03 : 0)); side.add(gl); lights.tail.push({ m: seg, g: gl, k, s }); });
       // Reflektoren unten im Stossfänger, seitliche Lufteinlässe vorne (gross, mit Querstrebe)
-      const refl = flat(T3, [[.62, .3], [.7, .3], [.7, .34], [.62, .34]], new T3.MeshStandardMaterial({ color: 0x3a0508, roughness: .3, metalness: .2 })); refl.rotation.y = -Math.PI / 2; refl.position.x = -2.206; side.add(refl);
-      const intake = flat(T3, [[.42, .25], [.575, .24], [.575, .45], [.45, .43]], new T3.MeshStandardMaterial({ map: hex, metalness: .4, roughness: .45 })); intake.rotation.y = Math.PI / 2; intake.position.x = 2.207; intake.scale.x = -1; side.add(intake);
-      const strut = new T3.Mesh(new T3.BoxGeometry(.012, .012, .15), M.trim); strut.position.set(2.212, .34, .5); side.add(strut);
+      const refl = flat(T3, [[.56, .52], [.8, .52], [.78, .545], [.6, .545]], new T3.MeshStandardMaterial({ color: 0x3a0508, roughness: .3, metalness: .2 })); refl.rotation.y = -Math.PI / 2; refl.position.x = -2.2; side.add(refl);
+      const vent = flat(T3, [[.6, .5], [.8, .5], [.81, .33], [.72, .31]], new T3.MeshStandardMaterial({ map: hex, metalness: .4, roughness: .45 })); vent.rotation.y = -Math.PI / 2; vent.position.x = -2.19; side.add(vent);   /* Waben-Einlass in der Heckecke (Foto Heck) */
+      const intake = flat(T3, [[.56, .25], [.76, .27], [.78, .44], [.62, .47]], new T3.MeshStandardMaterial({ map: hex, metalness: .4, roughness: .45 })); intake.rotation.y = Math.PI / 2; intake.position.x = 2.16; intake.scale.x = -1; side.add(intake);
+      const strut = new T3.Mesh(new T3.BoxGeometry(.012, .012, .15), M.trim); strut.position.set(2.165, .35, .67); strut.rotation.x = -.35; side.add(strut);
       // Aussenspiegel (Wagenfarbe) mit schwarzem Fuss
       const mir = new T3.Mesh(new T3.SphereGeometry(.1, 24, 16), M.mirror); mir.scale.set(.8, .55, 1.1); mir.position.set(.4, 1.0, .985); side.add(mir);
       const ft = new T3.Mesh(new T3.BoxGeometry(.1, .035, .09), M.trim); ft.position.set(.44, .955, .905); side.add(ft);
@@ -150,16 +151,15 @@
     const seamMat = new T3.LineBasicMaterial({ color: 0x8d9298, transparent: true, opacity: .55 });
     for (const s of [-1, 1]) for (const xx of [.66, -.47, -1.2]) { const p = []; for (let z = .22; z <= ZL(xx) - .01; z += .03) { const w = WW(xx); const zc = (ZB(xx) + ZL(xx)) / 2, h = (ZL(xx) - ZB(xx)) / 2, up = (z - zc) / h; const sn = clamp(sp(clamp(up, -1, 1), 2.5), -1, 1), cs = Math.sqrt(1 - sn * sn); p.push(new T3.Vector3(xx, z, s * (w * Math.pow(cs, 2 / 6.5) * (up > 0 ? 1 - .075 * up * up : 1 - .07 * up * up) + .003))); } car.add(new T3.Line(new T3.BufferGeometry().setFromPoints(p), seamMat)); }
     // Heck: Diffusor + vier Endrohre (S-typisch)
-    for (const s of [-1, 1]) for (const l of [.44, .58]) { const ex = new T3.Mesh(new T3.CylinderGeometry(.047, .047, .12, 24, 1, true), M.chrome); ex.material = M.chrome; ex.rotation.z = Math.PI / 2; ex.position.set(-2.17, .28, s * l); car.add(ex);
+    for (const s of [-1, 1]) for (const l of [.53, .65]) {   /* zwei Rohrpaare aussen, wie auf dem Heckfoto */ const ex = new T3.Mesh(new T3.CylinderGeometry(.047, .047, .12, 24, 1, true), M.chrome); ex.material = M.chrome; ex.rotation.z = Math.PI / 2; ex.position.set(-2.17, .28, s * l); car.add(ex);
       const inner = new T3.Mesh(new T3.CircleGeometry(.04, 20), M.under); inner.rotation.y = -Math.PI / 2; inner.position.set(-2.225, .28, s * l); car.add(inner); }
     // Heck: Dachkantenspoiler, schwarzer Diffusor mit Lamellen; Front: drei Schlitze über dem Grill (8Y-typisch)
     { const dif = new T3.Mesh(new T3.BoxGeometry(.05, .09, 1.2), M.plastic); dif.position.set(-2.15, .2, 0); car.add(dif);
+      const band = flat(T3, [[-.78, .33], [.78, .33], [.74, .39], [-.74, .39]], new T3.MeshStandardMaterial({ map: hex, metalness: .3, roughness: .5 })); band.rotation.y = -Math.PI / 2; band.position.x = -2.2; car.add(band);   /* Wabenband über dem Diffusor */
+      const brake3 = new T3.Mesh(new T3.BoxGeometry(.012, .012, .5), new T3.MeshStandardMaterial({ color: 0x3a0508, emissive: 0xff1a1a, emissiveIntensity: .25 })); brake3.position.set(-1.83, ZR(-1.83) - .03, 0); car.add(brake3);   /* drittes Bremslicht unter dem Dachspoiler */
       const spo = new T3.Mesh(new T3.BoxGeometry(.2, .025, 1.16), M.paint); spo.position.set(-1.9, ZR(-1.9) + .01, 0); spo.rotation.z = .12; car.add(spo);
       for (const l of [-.17, 0, .17]) { const sl = new T3.Mesh(new T3.BoxGeometry(.01, .018, .12), M.plastic); sl.position.set(2.208, .655, l); car.add(sl); } }
-    // Kennzeichen: nur Kanton (keine erfundene Nummer)
-    const plate = canvasTex(T3, 512, 112, (g, w, h) => { g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#111'; g.font = 'bold 76px Arial'; g.fillText('BE', 30, 84); });
-    const pf = new T3.Mesh(new T3.PlaneGeometry(.36, .08), new T3.MeshStandardMaterial({ map: plate, roughness: .5 })); pf.rotation.y = Math.PI / 2; pf.position.set(2.235, .3, 0); car.add(pf);
-    const pr = new T3.Mesh(new T3.PlaneGeometry(.5, .11), new T3.MeshStandardMaterial({ map: plate, roughness: .5 })); pr.rotation.y = -Math.PI / 2; pr.position.set(-2.208, .44, 0); car.add(pr);
+    // Keine Kontrollschilder (Wunsch des Boss)
     // --- Räder: schwarze Felgen (5 Doppelspeichen), Reifen, Bremsscheiben, rote Sättel ---
     const wheels = [];
     const tyreProfile = []; for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; tyreProfile.push(new T3.Vector2(.245 + (RT - .245) * Math.pow(Math.sin(a), .35), -.117 * Math.cos(a))); }
@@ -293,11 +293,11 @@
     requestAnimationFrame(loop);
     // Konfiguration an das echte Fahrzeug anpassen (Details, die nur du kennst)
     const CFG = (() => { try { return JSON.parse(localStorage.getItem('gx_cfg') || '{}'); } catch (e) { return {}; } })();
-    function applyCfg() { const m = { body: [0xe9ecee, .12, .42], alu: [0xb8bdc3, 1, .22], black: [0x0d0e10, .3, .25] }[CFG.mirror || 'alu']; C.M.mirror.color.setHex(m[0]); C.M.mirror.metalness = m[1]; C.M.mirror.roughness = m[2];
+    function applyCfg() { const m = { body: [0xe9ecee, .12, .42], alu: [0xb8bdc3, 1, .22], black: [0x0d0e10, .3, .25] }[CFG.mirror || 'body']; C.M.mirror.color.setHex(m[0]); C.M.mirror.metalness = m[1]; C.M.mirror.roughness = m[2];
       const r = { gloss: [.65, .3], matt: [.2, .7] }[CFG.rim || 'gloss']; C.M.rim.metalness = r[0]; C.M.rim.roughness = r[1]; C.M.glass.color.setHex(CFG.tint ? 0x010101 : 0x020304); }
     applyCfg();
     function config(k, v) { CFG[k] = v; try { localStorage.setItem('gx_cfg', JSON.stringify(CFG)); } catch (e) {} applyCfg(); }
-    G = { config, get cfg() { return Object.assign({ mirror: 'alu', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove()); R.dispose(); cv.remove(); }, view, setLights, setNight, paint, drive, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
+    G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove()); R.dispose(); cv.remove(); }, view, setLights, setNight, paint, drive, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
     return G;
   }
   function unmount() { if (G) { G.stop(); G = null; } }

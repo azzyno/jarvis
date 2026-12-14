@@ -176,3 +176,20 @@ Werkzeuge für spätere Assets:
   - Push im Einrichtungszentrum aktivieren (2 von 6 eingerichtet, «Nächster Schritt: Push»). Ohne Push kommt das automatische Morgenbriefing nicht aufs iPhone.
   - TomTom-Gratisschlüssel für echten Live-Verkehr.
   - Hinweis: Der Vercel-Cron (Hobby) läuft täglich um 05:00 UTC (06:00 Zürich), kann aber bis zu 59 Minuten später kommen.
+
+### Garage nach den Fotos des Boss (14.12., 11:45)
+- Die Fotos liegen nur im Chat. Sie werden **nicht** ins öffentliche Repo übernommen: ein Foto zeigt das Kontrollschild.
+- Umgesetzt:
+  - Kontrollschilder entfernt.
+  - Singleframe-Grill breiter (oben bündig mit der Haube).
+  - Lufteinlässe vorne weiter aussen.
+  - Heck: Waben-Einlässe in den Ecken, Reflektoren höher, Wabenband über dem Diffusor, vier Endrohre weiter aussen, drittes Bremslicht.
+  - Spiegel standardmässig in Wagenfarbe, wie auf den Fotos.
+  - Scheiben dunkel getönt mit gedämpfter Spiegelung.
+- Offen:
+  - Greenhouse und Fensterlinie: Die Fensterfläche ist noch zu hoch, die Gürtellinie zu tief.
+  - Haubenkanten (zwei Sicken zum Grill).
+  - Scheinwerfer-Unterkante mit dem nach unten abgeknickten Tagfahrlicht-«Haken».
+  - Rückleuchten mit Pfeil-Signatur.
+  - Felgendesign: Fotos mit Kontrollschild zeigen graue Doppelspeichen, andere Fotos schwarze Felgen → Rückfrage an den Boss.
+  - Showroom: Spiegelboden mit Rauheit und eine Lichtdecke, die auf die Lackfarbe reagiert.
