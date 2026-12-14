@@ -312,7 +312,7 @@
         box(nodes[k + ph], px - .11 * Math.abs(nx) - .03, py - .11 * Math.abs(ny) - .03, z + hz - .11, px + .11 * Math.abs(nx) + .03, py + .11 * Math.abs(ny) + .03, z + hz + .11, [1, 1, 1]); }); }
     return write([{ name: 'pole', prims: { matte: pole } }, { name: 'RA', prims: { tail: nodes.RA } }, { name: 'YA', prims: { amber: nodes.YA } }, { name: 'GA', prims: { green: nodes.GA } }, { name: 'RB', prims: { tail: nodes.RB } }, { name: 'YB', prims: { amber: nodes.YB } }, { name: 'GB', prims: { green: nodes.GB } }]);
   }
-  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, schwarze Felgen, rote Bremssättel, kein Panoramadach, Singleframe-Grill, 4 Endrohre
+  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, Rotorfelgen anthrazit glanzgedreht, rote Bremssättel, kein Panoramadach, Singleframe-Grill, 4 Endrohre
     const paint = G(), glass = G(), head = G(), tail = G(), metal = G(), matte = G(); const c = hex(0xf4f4f2);
     smoothCar({ paint, glass, head, tail, metal, matte, c, kind: 'hatch', L: 4.35, W: 1.82, H: 1.43, wb: 2.63, r: .34, belt: .94, hood: .84, rimCol: hex(0x1b1c1e), caliper: hex(0xc4161c) });
     loft(matte, [{ x: 2.16, w: .95, b: .3, t: .66, n: 5 }, { x: 2.2, w: .9, b: .32, t: .64, n: 5 }], BLACK, 16);   // Singleframe
