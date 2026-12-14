@@ -1,0 +1,197 @@
+[
+  {
+    "n": "webkit-iphone: Universum-Kacheln",
+    "ok": true,
+    "d": 13
+  },
+  {
+    "n": "webkit-iphone: 360 Zusammenhänge",
+    "ok": true,
+    "d": [
+      "Dein bester freier Tag diese Woche: Mittwoch, 7.2 h Sonne, 9°."
+    ]
+  },
+  {
+    "n": "webkit-iphone: Zeitmaschine mit Wetter, Arbeit, Himmel",
+    "ok": true,
+    "d": [
+      "3° / 7° [LIVE]",
+      "Arbeit in Thun [DEIN PLAN]",
+      "Abfahrts-Coach [AUTOPILOT]",
+      "Pulse: Glättegefahr morgen früh [ARCHIV]",
+      "1° / 8° [LIVE]",
+      "Losfahren nach Köniz [GEPLANT]",
+      "Arbeit in Köniz [DEIN PLAN]",
+      "Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° [PROGNOSE]",
+      "0° / 9° [LIVE]",
+      "Donnerstag: schwieriger Arbeitsweg nach Shoppyland [PROGNOSE]",
+      "0° / 8° [LIVE]",
+      "Arbeit in Shoppyland [DEIN PLAN]",
+      "1° / 5° [LIVE]",
+      "1° / 7° [LIVE]"
+    ]
+  },
+  {
+    "n": "webkit-iphone: Lebende Welt Ebenen",
+    "ok": true,
+    "d": [
+      "Regenradar LIVE Stand 08:40",
+      "Flüge LIVE 446 Flugzeuge · adsb.lol",
+      "Erdbeben LIVE 48 Beben ab M2.5 in 24 h",
+      "Nachrichten LIVE 6 Brennpunkte",
+      "Züge LIVE Abfahrten Bern mit Verspätung (keine Live-Positionen öffentlich)",
+      "Schiffe NICHT EINGERICHTET AIS braucht einen kostenlosen Schlüssel (aisstream.io) + Server-Teil – vorbereitet, Freigabe nötig",
+      "Verkehrsereignisse NICHT EINGERICHTET Ereignis-Abfrage braucht TomTom (Einrichtungszentrum) + Server-Erweiterung"
+    ]
+  },
+  {
+    "n": "webkit-iphone: Neuronales Netz",
+    "ok": true,
+    "d": "22 Knoten · 26 Verbindungen"
+  },
+  {
+    "n": "webkit-iphone: Lagebild mit Vorhersagen, Entdeckungen und Quellen",
+    "ok": true,
+    "d": {
+      "top": [
+        "Pulse: Glättegefahr morgen früh – Zwischen 05 und 09 Uhr bis 1°, mit hoher Luftfeuchtigkeit. Rechne Zeit fürs Enteisen ein.",
+        "Vorhersage: Donnerstag: schwieriger Arbeitsweg nach Shoppyland – 0° (Frost). Normale Abfahrt 08:06 – plane 10 Minuten früher.",
+        "Vorhersage: Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° – Gute Gelegenheit für einen Ausflug, den Audi-Service oder Zeit für AZZYNO.",
+        "Entdeckung: Hohe Schule (Bern) – 0.1 km bei dir zuhause. Die Hohe Schule in Bern wurde 1528 als theologische Lehranstalt gegründet und 1804 in eine Akademie umgewandelt."
+      ],
+      "pred": [
+        "Donnerstag: schwieriger Arbeitsweg nach Shoppyland [Open-Meteo stündlich, OSRM-Fahrzeit, Regel: Schnee +3, Frost +2, Glätte +1, Starkregen +1]",
+        "Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° [Open-Meteo Sonnenstunden an Tagen ohne Arbeit laut Plan]",
+        "Sonnenuntergang in 16 Tagen 7 Minuten später [Open-Meteo Sonnenzeiten Bern]"
+      ],
+      "disc": [
+        "Hohe Schule (Bern) (Wikipedia)",
+        "Panzermuseum Thun (Wikipedia)"
+      ],
+      "src": {
+        "wx": "ok",
+        "hol": "ok",
+        "mem": "ANMELDUNG",
+        "fin": "ANMELDUNG",
+        "veh": "ANMELDUNG",
+        "ctl": "ANMELDUNG",
+        "setup": "ANMELDUNG"
+      }
+    }
+  },
+  {
+    "n": "webkit-iphone: Replay mit Tagen und Entwicklung",
+    "ok": true,
+    "d": 1
+  },
+  {
+    "n": "webkit-iphone: Gedankenkapsel spricht",
+    "ok": true,
+    "d": "Donnerstag: schwieriger Arbeitsweg nach Shoppyland – 0° (Frost). Normale Abfahrt 08:06 – plane 10 Minuten früher."
+  },
+  {
+    "n": "webkit-iphone: keine Seitenfehler",
+    "ok": true,
+    "d": []
+  },
+  {
+    "n": "chromium-desktop: Universum-Kacheln",
+    "ok": true,
+    "d": 13
+  },
+  {
+    "n": "chromium-desktop: 360 Zusammenhänge",
+    "ok": true,
+    "d": [
+      "Dein bester freier Tag diese Woche: Mittwoch, 7.2 h Sonne, 9°."
+    ]
+  },
+  {
+    "n": "chromium-desktop: Zeitmaschine mit Wetter, Arbeit, Himmel",
+    "ok": true,
+    "d": [
+      "3° / 7° [LIVE]",
+      "Arbeit in Thun [DEIN PLAN]",
+      "Abfahrts-Coach [AUTOPILOT]",
+      "Pulse: Glättegefahr morgen früh [ARCHIV]",
+      "1° / 8° [LIVE]",
+      "Losfahren nach Köniz [GEPLANT]",
+      "Arbeit in Köniz [DEIN PLAN]",
+      "Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° [PROGNOSE]",
+      "0° / 9° [LIVE]",
+      "Donnerstag: schwieriger Arbeitsweg nach Shoppyland [PROGNOSE]",
+      "0° / 8° [LIVE]",
+      "Arbeit in Shoppyland [DEIN PLAN]",
+      "1° / 5° [LIVE]",
+      "1° / 7° [LIVE]"
+    ]
+  },
+  {
+    "n": "chromium-desktop: Lebende Welt Ebenen",
+    "ok": true,
+    "d": [
+      "Regenradar LIVE Stand 08:50",
+      "Flüge LIVE 443 Flugzeuge · adsb.lol",
+      "Erdbeben LIVE 48 Beben ab M2.5 in 24 h",
+      "Nachrichten LIVE 6 Brennpunkte",
+      "Züge LIVE Abfahrten Bern mit Verspätung (keine Live-Positionen öffentlich)",
+      "Schiffe NICHT EINGERICHTET AIS braucht einen kostenlosen Schlüssel (aisstream.io) + Server-Teil – vorbereitet, Freigabe nötig",
+      "Verkehrsereignisse NICHT EINGERICHTET Ereignis-Abfrage braucht TomTom (Einrichtungszentrum) + Server-Erweiterung"
+    ]
+  },
+  {
+    "n": "chromium-desktop: Neuronales Netz",
+    "ok": true,
+    "d": "16 Knoten · 23 Verbindungen"
+  },
+  {
+    "n": "chromium-desktop: Lagebild mit Vorhersagen, Entdeckungen und Quellen",
+    "ok": true,
+    "d": {
+      "top": [
+        "Pulse: Glättegefahr morgen früh – Zwischen 05 und 09 Uhr bis 1°, mit hoher Luftfeuchtigkeit. Rechne Zeit fürs Enteisen ein.",
+        "Vorhersage: Donnerstag: schwieriger Arbeitsweg nach Shoppyland – 0° (Frost). Normale Abfahrt 08:06 – plane 10 Minuten früher.",
+        "Vorhersage: Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° – Gute Gelegenheit für einen Ausflug, den Audi-Service oder Zeit für AZZYNO.",
+        "Entdeckung: Hohe Schule (Bern) – 0.1 km bei dir zuhause. Die Hohe Schule in Bern wurde 1528 als theologische Lehranstalt gegründet und 1804 in eine Akademie umgewandelt."
+      ],
+      "pred": [
+        "Donnerstag: schwieriger Arbeitsweg nach Shoppyland [Open-Meteo stündlich, OSRM-Fahrzeit, Regel: Schnee +3, Frost +2, Glätte +1, Starkregen +1]",
+        "Bester freier Tag: Mittwoch, 7.2 h Sonne, 9° [Open-Meteo Sonnenstunden an Tagen ohne Arbeit laut Plan]",
+        "Sonnenuntergang in 16 Tagen 7 Minuten später [Open-Meteo Sonnenzeiten Bern]"
+      ],
+      "disc": [
+        "Hohe Schule (Bern) (Wikipedia)",
+        "Panzermuseum Thun (Wikipedia)"
+      ],
+      "src": {
+        "wx": "ok",
+        "hol": "ok",
+        "mem": "ANMELDUNG",
+        "fin": "ANMELDUNG",
+        "veh": "ANMELDUNG",
+        "ctl": "ANMELDUNG",
+        "setup": "ANMELDUNG"
+      }
+    }
+  },
+  {
+    "n": "chromium-desktop: Replay mit Tagen und Entwicklung",
+    "ok": true,
+    "d": 1
+  },
+  {
+    "n": "chromium-desktop: Gedankenkapsel spricht",
+    "ok": true,
+    "d": "Hohe Schule (Bern) – 0.1 km bei dir zuhause. Die Hohe Schule in Bern wurde 1528 als theologische Lehranstalt gegründet und 1804 in eine Akademie umgewandelt."
+  },
+  {
+    "n": "chromium-desktop: Vision erkennt Zahl und Form im Testbild",
+    "ok": true,
+    "d": "Ich sehe ein rein weisses Bild. Darauf befindet sich auf der linken Seite ein roter Kreis und rechts daneben die schwarze Zahl 42. Mehr gibt es hier nicht zu erkennen, Chef."
+  },
+  {
+    "n": "chromium-desktop: keine Seitenfehler",
+    "ok": true,
+    "d": []
+  }
+]
