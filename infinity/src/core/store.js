@@ -3,7 +3,7 @@
    Gelesen wird vom bisherigen System nur die Anmeldung («jv-tok») – nie geschrieben. */
 
 const P = 'inf:';
-const DEFAULTS = { v: 1, quality: 'auto', motion: 'auto', entity3d: true, memoryConsent: false };
+const DEFAULTS = { v: 1, quality: 'auto', motion: 'auto', entity3d: true, memoryConsent: false, form: 'core', intro: 'auto', particles: true, sounds: false, haptics: true, speakReplies: false };
 
 function safe(fn, fb) { try { return fn(); } catch (e) { return fb; } }
 
