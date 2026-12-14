@@ -133,15 +133,15 @@
     parts.push(`Kontext von JARVIS (nicht vorlesen): Jetzt ${zh(d, { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`);
     const h = home(); parts.push(h ? `Zuhause: ${h.name}.` : 'Zuhause: nicht festgelegt (Bern als Annahme).');
     const wh = workOn(d), wm = workOn(morgen); if (wh || wm) parts.push(`Arbeitsort heute: ${wh || 'frei/unbekannt'}; morgen (${WD[morgen.getDay()]}): ${wm || 'frei/unbekannt'}. Arbeitsbeginn ${PROF.arbeitsbeginn}.`);
-    const fl = FIL(); if (fl.length) parts.push('Onlyhair-Filialen: ' + fl.map(f => f.k + ' (' + f.a + ')').join('; ') + '.');
     try { const pos = h || { lat: 46.948, lon: 7.4474 }; const fc = await forecast(pos.lat, pos.lon); const a = dayOf(fc, 0), b = dayOf(fc, 1);
       parts.push(`Wetter heute: ${a.wetter}, ${a.min} bis ${a.max}°, Regen ${a.regen} mm, Schnee ${a.schnee} cm. Morgen: ${b.wetter}, ${b.min} bis ${b.max}°, Regen ${b.regen} mm, Schnee ${b.schnee} cm, Böen ${b.boeen} km/h (Open-Meteo).`); } catch (e) {}
     if (W.commute) parts.push(`Arbeitsweg ${W.commute.tag} nach ${W.commute.k}: ${W.commute.min} min, ${W.commute.km} km (${W.commute.quelle})${W.commute.delay != null ? ', Verzögerung ' + W.commute.delay + ' min' : ''}. EMPFOHLENE ABFAHRT (bereits korrekt berechnet = Arbeitsbeginn minus Fahrzeit minus ${PROF.puffer} min Puffer${W.commute.reserve ? ` minus ${W.commute.reserve} min Reserve wegen ${W.commute.grund}` : ''}; genau diese Zeit nennen, nichts dazurechnen): ${zh(W.commute.losfahren, { hour: '2-digit', minute: '2-digit' })} Uhr – genau diese Zeit nennen, nicht neu rechnen.`);
+    const fl = FIL(); if (fl.length) parts.push('Onlyhair-Filialen: ' + fl.map(f => f.k + ' (' + f.a + ')').join('; ') + '.');
     const open = REM.filter(r => !r.erledigt).slice(-5); if (open.length) parts.push('Offene Erinnerungen: ' + open.map(r => r.titel + ' (' + zh(new Date(r.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')').join('; ') + '.');
     const fresh = HINTS.filter(x => Date.now() - new Date(x.at) < 864e5).slice(-4); if (fresh.length) parts.push('Aktuelle Hinweise: ' + fresh.map(x => x.titel + ': ' + x.text).join(' | '));
     if (PROF.consent) { for (const [k, n] of [['projekte', 'Projekte'], ['interessen', 'Interessen'], ['gewohnheiten', 'Gewohnheiten'], ['ziele', 'Ziele']]) if (PROF[k]) parts.push(n + ': ' + PROF[k].slice(0, 220) + '.'); }
     parts.push('Kalender und Gmail: ' + (LS.get('ox_google', null) ? 'verbunden' : 'nicht verbunden – sag das ehrlich, statt Termine zu erfinden') + '. Für «erinnere mich» legt JARVIS selbst eine Erinnerung an.');
-    return parts.join(' ').slice(0, 1800);
+    return parts.join(' ').slice(0, 2800);
   }
   window.JV_CONTEXT = context;
 

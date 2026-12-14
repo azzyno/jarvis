@@ -71,6 +71,7 @@ if (!process.env.SKIP_UI) {
   const { chromium, webkit } = await import('playwright');
   fs.mkdirSync('world-test/ui', { recursive: true });
   for (const [eng, vw] of [[chromium, 390], [webkit, 375], [chromium, 1440]]) {
+    if (vw !== 390) await new Promise(r => setTimeout(r, 61000));   // Server-Schutz: max. 60 Anfragen pro Minute und Adresse
     const br = await eng.launch(); const ctx = await br.newContext({ viewport: { width: vw, height: vw > 800 ? 900 : 844 }, deviceScaleFactor: vw > 800 ? 1 : 2, locale: 'de-CH', timezoneId: 'Europe/Zurich' });
     await ctx.addInitScript(t => { try { localStorage.setItem('jv-tok', t); localStorage.setItem('ox_profile', JSON.stringify({ consent: true })); } catch (e) {} }, tok);
     const pg2 = await ctx.newPage(); const errs = []; pg2.on('pageerror', e => errs.push(e.message));

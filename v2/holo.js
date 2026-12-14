@@ -20,7 +20,7 @@
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.78, 2.6, 96, 1, true), holoMat(color, .12)); beam.position.y = 1.3; g.add(beam); }
 
   const BUILD = {
-    async fin(g, col, ui) { const d = await fetch(API + 'quotes', { signal: AbortSignal.timeout(12000) }).then(r => r.json()).catch(() => null); const K = d ? (d.kurse || []).filter(k => k.kurs != null && k.pct != null) : [];
+    async fin(g, col, ui) { const q1 = () => fetch(API + 'quotes', { signal: AbortSignal.timeout(12000) }).then(r => r.json()).catch(() => null); let d = await q1(); if (!d || !(d.kurse || []).some(k => k.kurs != null)) { await new Promise(r => setTimeout(r, 2500)); d = await q1(); } const K = d ? (d.kurse || []).filter(k => k.kurs != null && k.pct != null) : [];
       if (!K.length) { ui('Kurse gerade nicht erreichbar', 'OFFLINE'); return; } ui(`${K.length} Märkte · Yahoo Finance`, 'VERZÖGERT');
       K.forEach((k, i) => { const a = i / K.length * Math.PI * 2, r = 1.25, h = Math.min(1.6, .08 + Math.abs(k.pct) * .35), c = k.pct >= 0 ? 0x7fe3c4 : 0xff8a8a;
         const m = new THREE.Mesh(new THREE.BoxGeometry(.13, h, .13), holoMat(c, .9)); m.position.set(Math.cos(a) * r, h / 2 + .02, Math.sin(a) * r); g.add(m);
