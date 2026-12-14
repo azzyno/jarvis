@@ -90,7 +90,7 @@ void main(){
       g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1.4; g.beginPath(); for (let x = 0; x <= w; x += 3) { const y = h * .3 + Math.sin(x * .05 + t * 4) * 10 * Math.sin(x * .01 + t) + Math.sin(x * .13 - t * 6) * 3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); },
   };
   const arts = new Set();
-  function paintAll(now) { requestAnimationFrame(paintAll); if (document.hidden) return; for (const c of arts) { if (!c.isConnected) { arts.delete(c); continue; } if (!c._vis) continue; const w = c.clientWidth, h = c.clientHeight, q = Math.min(2, devicePixelRatio); if (c.width !== (w * q | 0)) { c.width = w * q | 0; c.height = h * q | 0; } const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); ART[c.dataset.art] && ART[c.dataset.art](g, w, h, now / 1000); } }
+  let lastPA = 0; function paintAll(now) { requestAnimationFrame(paintAll); if (document.hidden || now - lastPA < 33) return; lastPA = now; for (const c of arts) { if (!c.isConnected) { arts.delete(c); continue; } if (!c._vis) continue; const w = c.clientWidth, h = c.clientHeight, q = Math.min(2, devicePixelRatio); if (c.width !== (w * q | 0)) { c.width = w * q | 0; c.height = h * q | 0; } const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); ART[c.dataset.art] && ART[c.dataset.art](g, w, h, now / 1000); } }
   requestAnimationFrame(paintAll);
   const artIO = new IntersectionObserver(es => es.forEach(e => { e.target._vis = e.isIntersecting; }));
   function scanArt(root = document) { root.querySelectorAll('canvas[data-art]').forEach(c => { if (!arts.has(c)) { arts.add(c); artIO.observe(c); } }); }
