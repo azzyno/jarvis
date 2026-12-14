@@ -27,10 +27,10 @@ const ROOMS = [['intel', ['live:overview', '#liveCenter:not([hidden])'], ['hub:k
   ['garage', ['hub:fahrzeuge', '#hub.on'], ['live:traffic', '#liveCenter:not([hidden])']]];
 const engines = (process.env.ENGINES || 'chromium').split(',');
 const report = { when: new Date().toISOString(), base: URL0, runs: {} };
-const visStats = async (p, buf) => p.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const w = 192, h = 120, o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.drawImage(im, 0, 0, w, h); const a = x.getImageData(0, 0, w, h).data; let s = 0, q = 0, e = 0; const bins = new Set(), L = new Float32Array(w * h);
-  for (let i = 0, j = 0; i < a.length; i += 4, j++) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; L[j] = l; s += l; q += l * l; bins.add((a[i] >> 5) + '-' + (a[i + 1] >> 5) + '-' + (a[i + 2] >> 5)); }
+const visStats = async (p, buf) => p.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const w = 192, h = 120, o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.drawImage(im, 0, 0, w, h); const a = x.getImageData(0, 0, w, h).data; let s = 0, q = 0, e = 0; const bins = new Set(), BC = new Map(), L = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < a.length; i += 4, j++) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; L[j] = l; s += l; q += l * l; const bk = (a[i] >> 5) + '-' + (a[i + 1] >> 5) + '-' + (a[i + 2] >> 5); bins.add(bk); BC.set(bk, (BC.get(bk) || 0) + 1); }
   for (let y = 1; y < h; y++) for (let xx = 1; xx < w; xx++) { const j = y * w + xx; if (Math.abs(L[j] - L[j - 1]) + Math.abs(L[j] - L[j - w]) > 40) e++; }
-  const n = w * h, m = s / n; return { mean: Math.round(m), contrast: Math.round(Math.sqrt(q / n - m * m)), colors: bins.size, detail: +(e / n * 100).toFixed(1) }; }, buf.toString('base64'));
+  const n = w * h, m = s / n; return { mean: Math.round(m), contrast: Math.round(Math.sqrt(q / n - m * m)), colors: bins.size, dominant: Math.round(Math.max(...BC.values()) / (w * h) * 100), detail: +(e / n * 100).toFixed(1) }; }, buf.toString('base64'));
 for (const eng of engines) {
   const type = eng === 'webkit' ? webkit : chromium;
   const b = await type.launch(eng === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
@@ -59,6 +59,8 @@ for (const eng of engines) {
     if (chk.life && !(l.fahrzeuge > 5)) qc.push('FAIL Leben nicht geladen (' + l.status + ')');
     if (chk.life && !(onScreen > 3)) qc.push('FAIL zu wenig Leben im Bild (' + onScreen + ')');
     if (chk.walk && !(d && d.heightAGL != null && d.heightAGL > .5 && d.heightAGL < 4.5)) qc.push('FAIL Fussgängerhöhe falsch (' + (d && d.heightAGL) + ' m über Gelände)');
+    if (vis && vis.dominant > 55) qc.push('FAIL Bild verdeckt – eine Farbe füllt ' + vis.dominant + ' % (Kamera in Gebäude oder Gelände?)');
+    if (d && d.heightAGL != null && d.heightAGL < .3 && !chk.walk) qc.push('FAIL Kamera unter dem Gelände (' + d.heightAGL + ' m)');
     if (vis && vis.colors < 30) qc.push('FAIL Bild zu eintönig (' + vis.colors + ')');
     if (vis && vis.detail < 3 && !/regen|schnee/.test(name)) qc.push('FAIL zu wenig Bilddetail (' + vis.detail + '%)');
     if (errs.some(e => e.startsWith('PAGE'))) qc.push('FAIL Seitenfehler');

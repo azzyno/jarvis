@@ -108,7 +108,8 @@
       else if (m.min <= 0 && m.regen > .2) hint('wx-ice-' + m.datum, 'Glätte morgen', `Morgen Niederschlag bei ${m.min}° – Glättegefahr.`, 2, 'Open-Meteo');
       if (m.boeen >= 60) hint('wx-wind-' + m.datum, 'Sturm morgen', `Böen bis ${m.boeen} km/h erwartet.`, 2, 'Open-Meteo');
       if (m.regen >= 8) hint('wx-rain-' + m.datum, 'Viel Regen morgen', `${m.regen} mm Regen erwartet.`, 1, 'Open-Meteo'); });
-    await job('Arbeitsweg', async () => { const t = new Date(now().getTime() + (now().getHours() >= 14 ? 864e5 : 0)), k = workOn(t); if (!k || !home()) return;
+    await job('Arbeitsweg', async () => { const [bh, bm] = String(PROF.arbeitsbeginn || '08:00').split(':').map(Number), n = now(), beforeWork = n.getHours() * 60 + n.getMinutes() < bh * 60 + bm;   // nächster Arbeitstag: heute, solange die Arbeit noch nicht begonnen hat, sonst morgen
+      const t = beforeWork && workOn(n) ? n : new Date(n.getTime() + 864e5), k = workOn(t); if (!k || !home()) return;
       const f = FIL().find(x => x.k === k); const z = f && await geo(f.a); if (!z) return; const d = await drive(home(), z); const live = await srvTraffic(f.a, home());
       const base = LS.get('ox_base_' + k, null); if (!base) LS.set('ox_base_' + k, d.min);
       const delay = live ? live.delay : base ? d.min - base : 0;
