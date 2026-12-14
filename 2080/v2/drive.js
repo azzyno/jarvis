@@ -77,7 +77,8 @@
     const main = rs[0], live = srv && srv.verkehr;
     const min = live ? live.minuten_mit_verkehr : main ? Math.round(main.duration / 60) : srv.auto && srv.auto.minuten_ohne_verkehr;
     const km = main ? Math.round(main.distance / 100) / 10 : srv.auto && srv.auto.km;
-    let oev = (srv && srv.oev) || []; if (!oev.length) oev = await oevDirect(start, ziel).catch(() => []);   // Server lieferte keine ÖV-Daten → direkt bei transport.opendata.ch fragen
+    const pdt = x => new Date(String(x).replace(/([+-]\d{2})(\d{2})$/, '$1:$2')).getTime();
+    let oev = (srv && srv.oev) || []; if (!oev.some(c => c.ab && pdt(c.ab) > Date.now() - 6e4)) oev = await oevDirect(start, ziel).catch(() => oev);   // keine kommende Verbindung (leer oder veraltet) → direkt und frisch abfragen   // Server lieferte keine ÖV-Daten → direkt bei transport.opendata.ch fragen
     const s = `${start.lat},${start.lon}`, z = `${ziel.lat},${ziel.lon}`;
     return { start, ziel, min, km, live: !!live, stau: live ? live.stau_minuten : null, arrive: new Date(Date.now() + min * 60e3),
       lines: rs.map(r => r.geometry.coordinates), alt: rs.slice(1).map(r => Math.round(r.duration / 60)),
