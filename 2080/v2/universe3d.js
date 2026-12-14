@@ -19,7 +19,7 @@
       'Beschreibe nur, was im Bild tatsächlich sichtbar ist; sag ehrlich, wenn etwas unsicher oder nicht erkennbar ist. Identifiziere keine Personen anhand von Gesichtern. ' +
       'Bei Texten: zitiere sie. Bei Orten: nutze sichtbare Hinweise und den mitgelieferten Standort, kennzeichne Vermutungen. Bei Produkten, Pflanzen, Gebäuden, Fahrzeugen: nenne Art und nützliche Fakten.';
     const msgs = [{ role: 'system', content: sys }, ...hist.slice(-4).map(h => ({ role: h.r, content: h.t })), { role: 'user', content: [{ type: 'text', text: q + (ctx ? `\n(Kontext: ${ctx})` : '') }, { type: 'image_url', image_url: { url: img } }] }];
-    const r = await J(API + 'chat', 45000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: msgs }) });
+    const call = () => J(API + 'chat', 45000, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: msgs }) }); let r; try { r = await call(); } catch (e) { await new Promise(x => setTimeout(x, 1500)); r = await call(); }   // ein zweiter Versuch, wenn das Bildmodell gerade überlastet ist
     const t = r.message && r.message.content; if (!t) throw new Error(r.error || 'Keine Antwort'); return { t: t.trim(), q: r.quelle };
   }
   async function placeCtx() { if (!LS.get('vi_geo', false) || !navigator.geolocation) return '';
@@ -46,7 +46,7 @@
         const ctx = await placeCtx(); const r = await ask(img, q, ctx, hist); hist.push({ r: 'user', t: q }, { r: 'assistant', t: r.t });
         ans.hidden = false; ans.innerHTML = `<small>${esc(q)}</small><p>${esc(r.t)}</p><footer>${tag('LIVE')} Bildanalyse ${esc((r.q || '').split(':')[0] || 'KI')} · ${esc(zh(Date.now(), { hour: '2-digit', minute: '2-digit' }))}<button class="ox-mini" data-vi="live">Kamera</button><button class="ox-mini" data-vi="say">Vorlesen</button></footer>`;
         st.textContent = 'Fertig · frag weiter zum selben Bild oder tippe «Kamera»'; if (window.VOICE) VOICE.say(r.t); }
-      catch (e) { st.textContent = 'Fehler: ' + e.message; } finally { busy = false; el.classList.remove('scan'); } }
+      catch (e) { st.textContent = /timed out|abort/i.test(e.message) ? 'Die Bildanalyse ist gerade überlastet – bitte nochmals fragen.' : 'Bildanalyse nicht möglich: ' + e.message; } finally { busy = false; el.classList.remove('scan'); } }
     el.addEventListener('click', e => { const q = e.target.closest('[data-q]'); if (q) go(q.dataset.q, still.hidden ? null : lastImg); const b = e.target.closest('[data-vi]'); if (b && b.dataset.vi === 'live') { still.hidden = true; ans.hidden = true; lastImg = null; hist.length = 0; st.textContent = 'Bereit'; } if (b && b.dataset.vi === 'say' && window.VOICE) VOICE.say(ans.querySelector('p').textContent); });
     el.querySelector('.vi-form').onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim() || 'Was siehst du?'; e.target.q.value = ''; go(q, still.hidden ? null : lastImg); };
     el.querySelector('.vi-file input').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => go('Was siehst du?', frame(im)); im.src = URL.createObjectURL(f); };
