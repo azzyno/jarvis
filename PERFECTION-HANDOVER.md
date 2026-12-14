@@ -202,3 +202,25 @@ Werkzeuge für spätere Assets:
 - **Nicht** komplett schwarz, **keine** Y-Speichen.
 - Spiegel in Wagenfarbe (weiss).
 - Umgesetzt in `v2/garage.js` (`blade()`: Grundblatt anthrazit, darüber das glanzgedrehte Band; Nabendeckel, Ringe, S3-Schrift auf dem Sattel). Der Konfigurator heisst jetzt «Felgen anthrazit · glanzgedreht/matt».
+
+### Garage Runde 2 (14.12., 14:00) – Auftrag «Showroom 2080»
+- **Erledigt** (im Branch, kommt mit dem Release auf /2080/):
+  - **Karosserie:**
+    - Gürtellinie höher und nach hinten steigend.
+    - Windschutzscheibe 16 cm nach vorne (kürzere Haube).
+    - Greenhouse breiter, C-Säule breiter.
+    - Spiegel und Türgriffe angepasst.
+    - Tagfahrlicht-Haken mit LED-Lamellen.
+  - **Showroom:**
+    - Schwarzer gebürsteter Titanboden mit Spiegelung.
+    - Lichtdecke (Button) mit Lichtbändern, deren Spiegelungen über den Lack wandern; die Lackspiegelung wird 4× pro Sekunde neu berechnet.
+    - Präsentation (automatische Kamerafahrt durch 7 Einstellungen).
+    - Entriegeln (Lichtsignatur und Lichtbalken).
+    - Virtuelles Foto mit 4 Stimmungen, Sichern und Teilen.
+    - Auf dem iPhone ist die Bedienleiste ein Streifen.
+  - Bereits vorhanden: Nachtmodus mit Scheinwerfern, Felgen-Nahansicht, Fahrzeugzentrale (Service, Versicherung, Kosten aus dem Gedächtnis, keine erfundenen Werte).
+- **Noch nicht umgesetzt** (bewusst, sonst Spielzeugoptik):
+  - Bewegliche Türen, Motorhaube und Heckklappe: Die Karosserie ist eine durchgehende Fläche; dafür müssen die Teile erst als eigene Flächen mit Fugen modelliert werden.
+  - Innenraum mit digitalem Cockpit.
+  - Explosionsansicht.
+- **Offen an der Karosserie:** Pfeil-Signatur der Rückleuchten, zwei Haubenkanten, Haube wirkt in der Seitenansicht noch lang.
