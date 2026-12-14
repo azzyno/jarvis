@@ -16,7 +16,7 @@ const boot = await p.evaluate(() => RX.diag()); console.log('Start', JSON.string
 const SPOTS = [[7.4466, 46.9466, 780, 24, -27], [7.6280, 46.7580, 900, 200, -25], [7.4190, 46.9200, 800, 80, -28], [7.5570, 46.9900, 900, 300, -26], [7.5600, 46.8700, 850, 120, -24], [7.4390, 46.9480, 160, 70, -12]];
 const WORLDS = ['garage', 'intel', 'life', 'uni', 'fin', 'garage'];
 const t0 = Date.now(); let i = 0, shot = 0;
-const sample = async tag => { const d = await p.evaluate(() => ({ d: RX.diag(), canvases: document.querySelectorAll('canvas').length, world: document.body.dataset.world, fail: !!document.querySelector('#rxWorld .ox-fail') })).catch(e => ({ err: String(e) }));
+const sample = async tag => { const d = await p.evaluate(() => ({ d: RX.diag(), canvases: document.querySelectorAll('canvas:not(.uv-tile)').length, world: document.body.dataset.world, fail: !!document.querySelector('#rxWorld .ox-fail') })).catch(e => ({ err: String(e) }));
   const s = { t: Math.round((Date.now() - t0) / 1000), tag, mem: d.d && d.d.mem, fps: d.d && d.d.fps, canvases: d.canvases, world: d.world, fail: d.fail, lost: d.d && d.d.lost, errors: d.d && d.d.errors.length };
   R.samples.push(s); return s; };
 while (Date.now() - t0 < MIN * 60e3 && !R.crashed) {
