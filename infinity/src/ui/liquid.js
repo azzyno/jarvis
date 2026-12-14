@@ -68,7 +68,9 @@ export function unfold(origin, build, { label = 'Details', bus, feedback } = {})
     if (reduced()) return done();
     const fr = origin && origin.isConnected ? origin.getBoundingClientRect() : null, tr = sheet.getBoundingClientRect();
     const end = fr ? `translate(${fr.left + fr.width / 2 - (tr.left + tr.width / 2)}px, ${fr.top + fr.height / 2 - (tr.top + tr.height / 2)}px) scale(${fr.width / tr.width}, ${fr.height / tr.height})` : 'translateY(40px) scale(.9)';
-    sheet.animate([{ transform: sheet.style.transform || 'none', opacity: 1 }, { transform: end, borderRadius: '999px', opacity: 0, filter: 'blur(6px)' }], { duration: 340, easing: GLIDE, fill: 'forwards' }).onfinish = done;
+    let fin = false; const once = () => { if (!fin) { fin = true; done(); } };
+    sheet.animate([{ transform: sheet.style.transform || 'none', opacity: 1 }, { transform: end, borderRadius: '999px', opacity: 0, filter: 'blur(6px)' }], { duration: 340, easing: GLIDE, fill: 'forwards' }).onfinish = once;
+    setTimeout(once, 700);   /* falls die Animation unterbrochen wird (App-Wechsel, Übergang): Ebene trotzdem sicher entfernen */
   }
   const onKey = e => { if (e.key === 'Escape') close(); };
   addEventListener('keydown', onKey);
