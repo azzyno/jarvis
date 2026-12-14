@@ -41,7 +41,9 @@ const st = await p.evaluate(() => OXI.checkServices()); check('Verbindungen: Wet
 const af = await p.evaluate(() => OXI.ausflug().catch(e => ({ error: e.message }))); check('Ausflug des Tages (Open-Meteo, 8 Ziele)', af.top && af.alle && af.alle.length === 8, af.top || af);
 // 7) Stimme: Server liefert Audio mit gewählter Stimme
 const tts = await p.evaluate(async api => { const r = await fetch(api + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: 'Guten Tag, Boss.', voice: 'Charon' }) }); const buf = await r.arrayBuffer(); return { status: r.status, type: r.headers.get('content-type'), bytes: buf.byteLength, body: r.ok ? '' : new TextDecoder().decode(buf).slice(0, 400) }; }, api).catch(e => ({ error: e.message }));
-check('Stimme (Charon) liefert Audio', tts.status === 200 && /audio/.test(tts.type || '') && tts.bytes > 5000, tts);
+const quota = /quota|429/i.test(tts.body || '');
+if (quota) console.log('WARN Stimme: Gratis-Kontingent der Gemini-Stimme erschöpft – App nutzt die Gerätestimme ·', (tts.body || '').slice(0, 160));
+else check('Stimme (Charon) liefert Audio', tts.status === 200 && /audio/.test(tts.type || '') && tts.bytes > 5000, tts);
 check('Keine Seitenfehler', !errs.length, errs);
 fs.writeFileSync(`${OUT}/functions.json`, JSON.stringify(R, null, 2));
 const fails = R.checks.filter(x => !x.ok).length; console.log('\nFUNKTIONEN:', R.checks.length - fails, 'von', R.checks.length, 'bestanden');

@@ -44,6 +44,7 @@ for (const [eng, dev] of [['webkit', 'iPhone 15 Pro Max'], ['chromium', null]]) 
   await until(p, () => document.querySelector('.ex-card, .ex-out .md-warn'), 40000); await p.waitForTimeout(1500);
   const ex = await p.evaluate(() => ({ h: document.querySelector('.ex-card h3') && document.querySelector('.ex-card h3').textContent, text: (document.querySelector('.ex-card p:not(.md-src)') || {}).textContent, near: document.querySelectorAll('.ex-near button').length, live: /LIVE/.test((document.querySelector('.ex-card .sl-kpi') || {}).innerText || ''), news: document.querySelectorAll('.ex-news li').length }));
   await p.screenshot({ path: `${OUT}/${tag}-explore.png` });
+  ex.wikiProbe = await p.evaluate(() => fetch('https://de.wikipedia.org/api/rest_v1/page/summary/Zytglogge').then(r => r.status + ' ' + r.statusText).catch(e => 'Fehler ' + e.message));
   check(`${tag}: Weltentdecker (Wikipedia, Nähe, Wetter, Nachrichten)`, ex.h && ex.text && ex.text.length > 80 && ex.near >= 3 && ex.live, ex);
   if (eng === 'chromium') { await p.click('[data-exsay]'); await until(p, () => { const t = document.querySelector('.ex-narr').textContent; return t && !/denkt/.test(t); }, 60000); const n = await p.locator('.ex-narr').innerText(); check(`${tag}: JARVIS erzählt aus Fakten`, n.length > 80 && !/fehlgeschlagen/.test(n), n); }
   await p.evaluate(() => UNIVERSE.close()); await p.waitForTimeout(700);
