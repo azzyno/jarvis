@@ -224,3 +224,14 @@ Werkzeuge für spätere Assets:
   - Innenraum mit digitalem Cockpit.
   - Explosionsansicht.
 - **Offen an der Karosserie:** Pfeil-Signatur der Rückleuchten, zwei Haubenkanten, Haube wirkt in der Seitenansicht noch lang.
+
+### Reihenfolge nach dem Release (Vorgabe des Boss, 14.12. 14:15) – verbindlich
+Priorität: Er soll seinen eigenen S3 Sportback 8Y klar wiedererkennen. Die Fahrzeugform ist wichtiger als Showroom-Effekte. Keine neuen Nebenfunktionen, bevor die Karosserie sitzt.
+1. Pfeil-Signatur der Rückleuchten
+2. Zwei Kanten auf der Haube
+3. Seitenansicht weniger langgezogen
+4. Karosserieteile mit echten Fugen trennen (Voraussetzung für Türen, Haube, Heckklappe)
+5. Innenraum mit digitalem Cockpit
+
+- Felgen-Vorlage: **unverändert lassen**.
+- Nach dem Release prüft der Boss die Garage auf seinem Link: https://azzyno.github.io/jarvis/2080/
