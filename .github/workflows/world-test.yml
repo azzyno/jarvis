@@ -45,6 +45,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/res && cp -r world-test/* /tmp/res/ || true
-          cd /tmp/res && git init -q -b world-test-results && git add -A
+          BR="world-test-results-$(echo '${{ inputs.only }}' | tr -c 'a-z0-9\n' '-' | sed 's/^$/alle/')"
+          cd /tmp/res && git init -q -b "$BR" && git add -A
           git -c user.name=world-test -c user.email=world-test@users.noreply.github.com commit -qm "Welt-Test ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" world-test-results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$BR"
