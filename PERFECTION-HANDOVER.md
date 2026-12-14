@@ -250,3 +250,9 @@ Massnahmen in v2/reality.js, v2/app.js, v2/garage.js, v2/presence.js, v2/holo.js
 - webglcontextlost abgefangen → Hinweis + «3D neu laden», übrige Bereiche laufen weiter
 - RX.diag(): mem {MB, spitzeMB, budgetMB, k}, guard, lost
 - Dauertest: gh workflow run world-test.yml --ref omega-command -f only=endurance -f base=https://azzyno.github.io/jarvis/2080/
+Ergebnisse (Build 2080-12141700/1730, live auf /2080/):
+- Dauertest 1 (12141530): 33 min, 12 Runden, kein Absturz, Kachelspeicher konstant 103/230 MB; 3× Fehler «sc» in Garage-Freigabe → behoben
+- Dauertest 2 (12141700): 32 min, 15 Runden, kein Absturz, 0 Seitenfehler, kein Kontextverlust; Speicher fällt beim Verlassen der Erde auf 13–25 MB
+- Speichergrenzen gelten nur auf Mobilgeräten (Desktop-Kachelverhalten wie 12141200)
+- w11-Strassenszene im CI weiterhin schwankend (auch schon in Build 12140930); letzter Lauf mit langsamem Runner (Kacheln nicht geladen) – kein Hinweis auf Zusammenhang mit der Absturzbehebung
+- Nutzer-Aufnahme 14:33 (alter Build): Absturz direkt nach Ankunft in Bern bestätigt
