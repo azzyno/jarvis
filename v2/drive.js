@@ -55,14 +55,19 @@
     const snow = H.snowfall.slice(i0, i0 + 24).reduce((a, b) => a + b, 0);
     const fog = d.current.visibility != null && d.current.visibility < 1000;
     const gust = Math.max(...H.wind_gusts_10m.slice(i0, i0 + 24));
-    return { now: Math.round(d.current.temperature_2m), feels: Math.round(d.current.apparent_temperature), word: WMO(d.current.weather_code), t7: at(7), t12: at(12), t18: at(18),
+    // Tagesverlauf in vier Abschnitten (heute, ab der aktuellen Stunde): Temperaturspanne, Niederschlag, Wetter
+    const today = H.time[i0].slice(0, 10), blocks = [['Morgen', 6, 10], ['Mittag', 11, 14], ['Nachmittag', 15, 17], ['Abend', 18, 22]].map(([n, a, b]) => {
+      const js = H.time.map((t, j) => j).filter(j => H.time[j].slice(0, 10) === today && +H.time[j].slice(11, 13) >= a && +H.time[j].slice(11, 13) <= b && j >= i0 - 1); if (!js.length) return null;
+      const T = js.map(j => H.temperature_2m[j]), pr = js.reduce((x, j) => x + H.precipitation[j], 0), sn = js.reduce((x, j) => x + H.snowfall[j], 0), pp = Math.max(...js.map(j => H.precipitation_probability[j] || 0));
+      const codes = js.map(j => H.weather_code[j]).sort((x, y) => y - x); return { n, min: Math.round(Math.min(...T)), max: Math.round(Math.max(...T)), mm: Math.round(pr * 10) / 10, cm: Math.round(sn * 10) / 10, pp, w: WMO(codes[Math.floor(codes.length / 3)]) }; }).filter(Boolean);
+    return { blocks, now: Math.round(d.current.temperature_2m), feels: Math.round(d.current.apparent_temperature), word: WMO(d.current.weather_code), t7: at(7), t12: at(12), t18: at(18),
       rainStart: rainStart != null ? H.time[rainStart].slice(11, 16) : null, rainEnd: rainEnd != null ? H.time[rainEnd].slice(11, 16) : null, nowWet, ice, snow: Math.round(snow * 10) / 10, fog, gust: Math.round(gust), vis: d.current.visibility };
   }
 
   /* ---------- Route ---------- */
   async function route(dest, opts = {}) {
     const ziel = await geocode(dest);
-    const start = (await here()) || P.home || { name: 'Bern (Standard)', lat: 46.948, lon: 7.4474 };
+    const start = (opts.fromHome && P.home) || (await here()) || P.home || { name: 'Bern (Standard)', lat: 46.948, lon: 7.4474 };
     const [osrm, srv, fc] = await Promise.all([
       T(`https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${ziel.lon},${ziel.lat}?overview=full&geometries=geojson&alternatives=true`, 10000).then(r => r.json()).catch(() => null),
       T(`${API}route?to=${encodeURIComponent(ziel.name)}&lat=${start.lat}&lon=${start.lon}`, 12000).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -117,8 +122,8 @@
     try {
       const w = dayFacts(await forecast(pos.lat, pos.lon));
       parts.push(`${pos.gps ? 'Bei dir' : pos.name.split(',')[0]}: ${w.word}, ${w.now} Grad, gefühlt ${w.feels}.`);
-      const tl = [[w.t7, 'morgens'], [w.t12, 'mittags'], [w.t18, 'abends']].filter(x => x[0] != null && h < { morgens: 9, mittags: 13, abends: 19 }[x[1]]);
-      if (tl.length) parts.push('Prognose: ' + tl.map(x => `${x[1]} ${x[0]} Grad`).join(', ') + '.');
+      if (w.blocks.length) parts.push('Dein Tag: ' + w.blocks.map(b => `${b.n} ${b.w}, ${b.min === b.max ? b.min : b.min + ' bis ' + b.max} Grad${b.cm >= .3 ? `, ${b.cm} cm Schnee` : b.mm >= .3 ? `, ${b.mm} mm Regen` : b.pp >= 50 ? `, Regenrisiko ${b.pp} %` : ''}`).join('; ') + '.');
+      BRIEF.wx = w;
       if (w.nowWet && w.rainEnd) parts.push(`Der Niederschlag hört laut Prognose gegen ${w.rainEnd} Uhr auf.`);
       else if (!w.nowWet && w.rainStart) parts.push(`Ab etwa ${w.rainStart} Uhr ist Niederschlag zu erwarten.`);
       if (w.snow >= .5) parts.push(`Bis morgen sind etwa ${w.snow} Zentimeter Neuschnee prognostiziert.`);
@@ -127,12 +132,29 @@
       if (w.gust >= 60) parts.push(`Windböen bis ${w.gust} Kilometer pro Stunde möglich.`);
     } catch (e) { parts.push('Das Wetter konnte ich gerade nicht abrufen.'); }
     const k = todayWork();
-    if (k) { try { const r = await route(filialen().find(f => f.k === k).a); show(r);
-      parts.push(`Heute arbeitest du in ${k}. Fahrzeit ${r.min} Minuten${r.live ? ' mit aktuellem Verkehr' : ', ohne Live-Verkehrsdaten'}, Ankunft ${hhmm(r.arrive)}.${r.stau ? ` Derzeit ${r.stau} Minuten Stau.` : ''}`); } catch (e) { parts.push(`Die Route nach ${k} konnte ich nicht berechnen.`); } }
+    if (k) { try { const r = await route(filialen().find(f => f.k === k).a, { fromHome: true }); show(r); const dp = departure(r, BRIEF.wx);
+      parts.push(`Heute arbeitest du in ${k}. ${r.min} Minuten Fahrt${r.live ? (r.stau ? `, davon ${r.stau} Minuten Stau` : ', Verkehr fliessend') : ''}.`);
+      if (dp) parts.push(dp.late ? `Arbeitsbeginn ${dp.beginn}: du solltest bereits unterwegs sein.` : `Fahr um ${dp.ab} los, dann bist du um ${dp.an} da – ${dp.puffer} Minuten vor Arbeitsbeginn${dp.extra ? `, inklusive ${dp.extra} Minuten Reserve wegen ${dp.grund}` : ''}.`);
+      const tag = 'drive:nolive:' + new Date().toDateString(); if (!r.live && !(window.OMNI && OMNI.KNOW.status(tag, '1') !== 'neu')) { parts.push('Live-Verkehr ist noch nicht verbunden – die Fahrzeit gilt ohne Stau.'); window.OMNI && OMNI.KNOW.mark(tag, '1', 'gesprochen'); }
+    } catch (e) { parts.push(`Die Route nach ${k} konnte ich nicht berechnen.`); } }
     else parts.push('In welcher Filiale arbeitest du heute? Sag zum Beispiel: Heute arbeite ich in Köniz.');
     const kc = document.querySelector('[data-s=kommando]'); if (kc && /\d/.test(kc.textContent)) parts.push('Mission Control: ' + kc.textContent + '.');
     return parts.join(' ');
   }
+  // Fahrassistent: Empfehlung statt Rohdaten – schnellste Variante, Alternative, ÖV-Vergleich, Wetter bei Ankunft
+  function advise(r) { const out = [`${r.ziel.name.split(',')[0]}: ${r.min} Minuten für ${r.km} Kilometer, Ankunft ${hhmm(r.arrive)}.`];
+    if (r.live) out.push(r.stau ? `Auf der Strecke ${r.stau} Minuten Stau.` : 'Verkehr fliessend.');
+    const alt = (r.alt || []).filter(m => m - r.min <= 6); if (alt.length) out.push(`Eine Alternative dauert ${alt[0]} Minuten${alt[0] <= r.min ? ' – gleich schnell, du kannst wählen' : ''}.`);
+    const t = (r.oev || []).find(c => c.ab && new Date(c.ab) > Date.now()); if (t && t.dauer) { const [hh, mm] = t.dauer.split(':').map(Number), om = hh * 60 + mm; out.push(`Mit dem Zug ${om} Minuten, nächste Abfahrt ${hhmm(new Date(t.ab))}${t.verspaetung_min ? ` (+${t.verspaetung_min} Min.)` : ''}${om + 10 < r.min ? ' – schneller als mit dem Auto' : ''}.`); }
+    const w = r.wx; if (w) { if (w.snow >= .5) out.push(`Am Ziel ${w.snow} cm Neuschnee prognostiziert – plane Reserve ein.`); else if (w.ice) out.push('Am Ziel Glättegefahr.'); else if (w.nowWet) out.push(`Am Ziel regnet es${w.rainEnd ? ` bis etwa ${w.rainEnd} Uhr` : ''}.`); else if (w.rainStart) out.push(`Am Ziel Regen ab etwa ${w.rainStart} Uhr.`); }
+    if (!r.live) out.push('Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus.');
+    return out.join(' '); }
+  const BRIEF = {};
+  // Beste Abfahrt: Arbeitsbeginn − Fahrzeit − Puffer − Reserve bei Glätte/Schnee/Nebel
+  function departure(r, w) { const prof = (window.OXI && OXI.profile) || {}, [bh, bm] = String(prof.arbeitsbeginn || '08:00').split(':').map(Number), puffer = +prof.puffer || 10;
+    const extra = w ? (w.snow >= 1 ? 15 : w.ice ? 10 : w.fog ? 5 : 0) : 0, grund = w ? (w.snow >= 1 ? 'Schnee' : w.ice ? 'Glätte' : w.fog ? 'Nebel' : '') : '';
+    const start = new Date(); start.setHours(bh, bm, 0, 0); const ab = new Date(start - (r.min + puffer + extra) * 60e3), an = new Date(ab.getTime() + r.min * 60e3);
+    return { ab: hhmm(ab), an: hhmm(an), beginn: hhmm(start), puffer: puffer + extra, extra, grund, late: Date.now() > ab.getTime() && Date.now() < start.getTime() + 36e5 }; }
   async function rainWhen() {
     const pos = (await here()) || P.home || { name: 'Bern', lat: 46.948, lon: 7.4474 };
     const w = dayFacts(await forecast(pos.lat, pos.lon));
@@ -154,7 +176,7 @@
     if (/fahrmodus (aus|beenden)|navigation (beenden|stopp)/.test(t)) { stopDrive(); return 'Fahrmodus beendet.'; }
     if ((m = t.match(/(?:ich fahre|fahr(?:e)? mich|bring mich|navigier\w*(?: mich)?|route|wie lange (?:brauche ich|dauert es))(?: jetzt)?\s+(?:nach|zu|zum|zur|in die|ins|bis)\s+(.+)/)) || (m = t.match(/^(?:ich fahre |fahr )?(nach hause|heim)$/))) {
       try { const r = await route(m[1]); show(r);
-        return `${r.ziel.name.split(',')[0]}: ${r.min} Minuten, ${r.km} Kilometer, Ankunft ${hhmm(r.arrive)}.${r.live ? (r.stau ? ` Mit ${r.stau} Minuten Stau.` : ' Verkehr fliessend.') : ' Live-Verkehrsdaten sind nicht verbunden; Apple Karten zeigt den aktuellen Verkehr.'}${r.wx && r.wx.ice ? ' Achtung, am Ziel Glättegefahr.' : ''}`;
+        return advise(r);
       } catch (e) {
         if (e.message === 'NOHOME') return 'Ich kenne dein Zuhause noch nicht, Boss. Sag: Meine Adresse ist … – ich speichere sie nur auf diesem Gerät.';
         if (e.message === 'NOWORK') return 'In welcher Filiale arbeitest du heute, Boss? Köniz, Shoppyland, Thun oder Münsingen?';
@@ -178,5 +200,5 @@
     } catch (e) {}
   });
 
-  window.DRIVE = { route, show, stop: stopDrive, briefing, forecast, dayFacts, places: P };
+  window.DRIVE = { route, show, stop: stopDrive, briefing, forecast, dayFacts, departure, advise, places: P };
 })();

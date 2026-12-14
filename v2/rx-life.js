@@ -229,7 +229,7 @@
       v.s += v.v * dt * v.dir;
       if (v.s > v.w.L || v.s < 0) { const over = v.s > v.w.L ? v.s - v.w.L : -v.s; if (!nextWay(v, v.net)) { placeVeh(v); continue; } v.s += over * v.dir; }
     }
-    for (const p of L.peds) { if (!p.w) continue; if (p.pause > 0) { p.pause -= dt; continue; } p.s += p.v * dt * p.dir; p.ph += dt * p.v * 3.6;
+    for (const p of L.peds) { if (!p.w) continue; if (p.pause > 0) { p.pause -= dt; continue; } p.s += p.v * dt * p.dir; p.ph += dt * p.v * 2 * Math.PI / 1.45;
       if (p.s > p.w.L || p.s < 0) { const N = L.nets.foot.length ? 'foot' : 'road'; const node = p.dir > 0 ? p.w.n1 : p.w.n0; const cand = (L.nets[N].idx.get(node) || []).filter(w => w !== p.w);
         if (cand.length && Math.random() < .9) { const w = pickOf(cand); p.w = w; p.dir = w.n0 === node ? 1 : -1; p.s = p.dir > 0 ? 0 : w.L; } else { p.dir = -p.dir; p.s = Math.max(0, Math.min(p.w.L, p.s)); if (Math.random() < .3) p.pause = rnd(2, 8); } } }
   }
@@ -258,7 +258,7 @@
     }
     for (const p of L.peds) { if (!p.w || !p.models.length) continue; const q = at(p.w, p.s, p.off, p.dir); const dd = Math.hypot(q[0] - cam[0], q[1] - cam[1]); const m = p.models[0]; m.show = dd < far * .7;
       if (m.show) { setMatrix(m, q[0], q[1], q[2], q[3], 0); vis.ped++;
-        if (dd < 160 && m.ready) { const a = p.pause > 0 ? 0 : Math.sin(p.ph) * .42; swing(m, 'ga', a); swing(m, 'gb', -a); swing(m, 'aa', -a * .75); swing(m, 'ab', a * .75); } } }
+        if (dd < 160 && m.ready) { const g = RXGLB.gait(p.ph, p.pause > 0 ? 0 : 1); for (const n of ['ga', 'gb', 'ka', 'kb', 'aa', 'ab', 'fa', 'fb']) swing(m, n, g[n], n[0] === 'g' || n[0] === 'a' ? g.dz : 0); swing(m, 'body', 0, g.dz); } } }
     // Ampeln schalten
     if (L.sigModel && L.sigModel.ready) { const ph = phase(t); for (const g of ['A', 'B']) for (const col of ['R', 'Y', 'G']) { const n = L.sigModel.getNode(col + g); if (n) n.show = ph[g] === col; } }
     if (L.lampModel && L.lampModel.ready) { const n = L.lampModel.getNode('bulb'); if (n) n.show = night > .15; }
@@ -273,7 +273,7 @@
     L.visible = vis;
   }
   const NODE_T = {};
-  function swing(m, name, a) { const c = C(), n = m.getNode(name); if (!n) return; if (!NODE_T[name + m._rxh]) { NODE_T[name + m._rxh] = 1; } const base = n.originalMatrix || c.Matrix4.IDENTITY; const r = c.Matrix4.fromRotationTranslation(c.Matrix3.fromRotationY(a), new c.Cartesian3(base[12], base[13], base[14])); n.matrix = r; }
+  function swing(m, name, a, dz = 0) { const c = C(), n = m.getNode(name); if (!n) return; const base = n.originalMatrix || c.Matrix4.IDENTITY; const r = c.Matrix4.fromRotationTranslation(c.Matrix3.fromRotationY(a), new c.Cartesian3(base[12], base[13], base[14] + dz)); n.matrix = r; }
 
   /* ---------- Flugzeuge (ECHT: ADS-B, zwischen Abrufen geschätzt) ---------- */
   async function planes() {

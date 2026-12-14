@@ -264,7 +264,7 @@
     function drive() { st.drive = performance.now(); }
     // Hotspots (echte Fakten deines Fahrzeugs)
     const HS = [['Rote Bremssättel', [1.27, .5, .9], 'wheel', [0, 0, 1]], ['Schwarze Felgen', [-1.36, .33, .92], 'wheel', [0, 0, 1]], ['Blechdach · kein Panoramadach', [-.6, 1.47, 0], 'top', [0, 1, 0]], ['LED-Lichtsignatur', [2.02, .66, .62], 'light', [.8, 0, .6]], ['Vier Endrohre', [-2.22, .3, .5], 'rear', [-1, 0, 0]]];
-    const hsEl = HS.map(([t, p, v, nrm]) => { const b = document.createElement('button'); b.className = 'gx-hs'; b.innerHTML = `<i></i><span>${t}</span>`; b.onclick = () => { view(v); if (v === 'light') setLights(true); }; stage.append(b); return { b, p: new T3.Vector3(...p), n: new T3.Vector3(...nrm).normalize() }; });
+    const hsEl = HS.map(([t, p, v, nrm]) => { const b = document.createElement('button'); b.className = 'gx-hs'; b.innerHTML = `<i></i><span>${t}</span>`; b.onclick = () => { stage.querySelectorAll('.gx-hs.pick').forEach(x => x !== b && x.classList.remove('pick')); b.classList.toggle('pick'); view(v); if (v === 'light') setLights(true); }; stage.append(b); return { b, p: new T3.Vector3(...p), n: new T3.Vector3(...nrm).normalize() }; });
     let alive = true, last = performance.now(), frames = 0, fpsT = last, fps = 0;
     const loop = now => {
       if (!alive) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; frames++; if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; }
