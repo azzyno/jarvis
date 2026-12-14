@@ -8,5 +8,6 @@
       "path": "/api/os?a=cron&art=abend",
       "schedule": "0 19 * * *"
     }
-  ]
+  ],
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- api vercel.json package.json"
 }
