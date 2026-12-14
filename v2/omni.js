@@ -109,5 +109,32 @@
     if (isComplex(t)) { window.UNIVERSE && UNIVERSE.open('proto'); setTimeout(() => { const f = document.querySelector('.cp-form'); if (f) { f.q.value = t; f.requestSubmit(); } }, 900); return 'Verstanden, Boss. Ich zerlege den Auftrag und melde mich mit dem Ergebnis.'; }
     const r = prev ? await prev(text) : null; if (r == null && p) return null; return r; };
 
-  window.OMNI = { KNOW, knowledge, protocol, learnPref, geocode, TOOLS, chat, PERS };
+  /* ================= Werkzeuge für die KI: Sprache wählt das System ================= */
+  async function dayTool({ tag } = {}) { const morgen = tag === 'morgen', d = new Date(Date.now() + (morgen ? 864e5 : 0)), P = (window.DRIVE && DRIVE.places) || {}, home = P.home || { name: 'Bern', lat: 46.948, lon: 7.4474 };
+    const out = { tag: d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) };
+    try { const w = await J(`https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&hourly=temperature_2m,precipitation,snowfall,weather_code,precipitation_probability&timezone=Europe%2FZurich&forecast_days=3`, 9000), H = w.hourly, day = iso(d);
+      out.wetter = [['Morgen', 6, 10], ['Mittag', 11, 14], ['Nachmittag', 15, 17], ['Abend', 18, 22]].map(([n, a, b]) => { const js = H.time.map((t, j) => j).filter(j => H.time[j].startsWith(day) && +H.time[j].slice(11, 13) >= a && +H.time[j].slice(11, 13) <= b);
+        return { abschnitt: n, min: Math.round(Math.min(...js.map(j => H.temperature_2m[j]))), max: Math.round(Math.max(...js.map(j => H.temperature_2m[j]))), regen_mm: +js.reduce((x, j) => x + H.precipitation[j], 0).toFixed(1), schnee_cm: +js.reduce((x, j) => x + H.snowfall[j], 0).toFixed(1), regenrisiko: Math.max(...js.map(j => H.precipitation_probability[j] || 0)) }; });
+      out.quelle_wetter = 'Open-Meteo'; } catch (e) { out.wetter = 'nicht erreichbar'; }
+    const prof = (window.OXI && OXI.profile) || {}, k = prof.plan && prof.plan[String(d.getDay())], f = k && ((window.HUB && HUB.FILIALEN) || []).find(x => x.k === k);
+    if (f && window.DRIVE) { try { const r = await DRIVE.route(f.a, { fromHome: true }); const wx = DRIVE.dayFacts(await DRIVE.forecast(home.lat, home.lon)); const dp = DRIVE.departure(r, morgen ? null : wx);
+      Object.assign(out, { arbeit: k, arbeitsbeginn: prof.arbeitsbeginn || '08:00', fahrzeit_min: r.min, live_verkehr: r.live, stau_min: r.stau, abfahrt: dp.ab, ankunft: dp.an, reserve_min: dp.extra, reserve_grund: dp.grund || null }); } catch (e) { out.arbeit = k; out.route = 'nicht berechenbar: ' + e.message; } }
+    else out.arbeit = k || 'laut Plan frei';
+    const rem = ((window.OXI && OXI.reminders) || []).filter(x => !x.erledigt && x.at.slice(0, 10) === iso(d)); if (rem.length) out.erinnerungen = rem.map(x => x.titel + ' ' + zh(x.at, { hour: '2-digit', minute: '2-digit' }));
+    return JSON.stringify(out); }
+  const VIEWMAP = { lagebild: 'mind', zeitmaschine: 'zeit', replay: 'replay', netz: 'netz', lebende_welt: 'welt', autopilot: 'auto', vision: 'vision', kameraflug: 'cinema' }, WORLDMAP = { erde: 'earth', intelligenz: 'intel', alltag: 'life', projekte: 'ops', finanzen: 'fin', garage: 'garage', universum: 'uni' };
+  const T2 = {
+    jarvis_day: dayTool,
+    jarvis_task: async ({ auftrag }) => { const r = await protocol(auftrag); return JSON.stringify({ ergebnis: r.antwort, schritte: r.steps.map(s => ({ werkzeug: s.tool, status: s.st, daten: s.res })) }).slice(0, 5000); },
+    jarvis_simulation: async ({ art }) => { window.UNIVERSE && UNIVERSE.open('sim'); setTimeout(() => { const b = document.querySelector(`[data-sl="${art}"]`); b && b.click(); }, 700); return 'Simulationslabor geöffnet – der Boss gibt seine Zahlen ein, ich rechne nachvollziehbar.'; },
+    jarvis_explore: async ({ ort }) => { window.UNIVERSE && UNIVERSE.open('explore'); setTimeout(() => { const f = document.querySelector('.ex-form'); if (f) { f.q.value = ort; f.requestSubmit(); } }, 700); const R = window.EXPLORE ? await EXPLORE.explore(ort).catch(() => null) : null;
+      return R ? JSON.stringify({ ort: R.g.name, wikipedia: R.W.main && R.W.main.x.slice(0, 700), in_der_naehe: R.W.near.slice(0, 6).map(n => n.t), wetter: R.wx && Math.round(R.wx.current.temperature_2m) + '°', ortszeit: R.local, nachrichten: R.news && R.news.slice(0, 3).map(a => a.t) }) : 'Ort nicht gefunden.'; },
+    jarvis_reminder: async ({ titel, zeit }) => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(zeit || '')); if (!m || !window.OXI) return 'Zeitpunkt unklar – frag nach.'; const u = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]), off = new Date(new Date(u).toLocaleString('en-US', { timeZone: 'Europe/Zurich' })) - new Date(new Date(u).toLocaleString('en-US', { timeZone: 'UTC' })), at = new Date(u - off);
+      const r = OXI.addReminder(titel, at, 'Gespräch'); return `Erinnerung angelegt: ${r.titel}, ${zh(r.at, { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.`; },
+    jarvis_open: async ({ bereich }) => { if (WORLDMAP[bereich] && window.RXUI) { window.UNIVERSE && UNIVERSE.close(); RXUI.openWorld(WORLDMAP[bereich]); return 'Geöffnet.'; } if (VIEWMAP[bereich] && window.UNIVERSE) { UNIVERSE.open(VIEWMAP[bereich]); return 'Geöffnet.'; }
+      if (bereich === 'morgenfilm' && window.EXPLORE) { EXPLORE.morgenfilm(); return 'Morgenfilm läuft.'; } if ((bereich === 'kontrollraum' || bereich === 'einrichten') && window.OXI) { OXI.openPanel(bereich === 'einrichten' ? 'setup' : 'control'); return 'Geöffnet.'; } return 'Unbekannter Bereich.'; },
+  };
+  const hook = () => { if (window.APP && APP.tools) Object.assign(APP.tools, T2); else setTimeout(hook, 300); }; hook();
+
+  window.OMNI = { KNOW, knowledge, protocol, learnPref, geocode, TOOLS, chat, PERS, dayTool, T2 };
 })();

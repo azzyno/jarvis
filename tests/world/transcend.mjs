@@ -20,6 +20,11 @@ for (const [eng, dev] of [['webkit', 'iPhone 15 Pro Max'], ['chromium', null]]) 
   await p.evaluate(() => window.AE_LOCAL('Ich mag kurze Antworten ohne Floskeln'));
   const ctxTxt = await p.evaluate(() => window.JV_CONTEXT());
   check(`${tag}: Kontext mit Persönlichkeit, Vorlieben, Bekanntem`, /Persönlichkeit/.test(ctxTxt) && /kurze Antworten/.test(ctxTxt) && /bereits bekannt/.test(ctxTxt), ctxTxt.slice(0, 900));
+  // MORGENBRIEFING + FAHRASSISTENT (echte Daten)
+  const day = await p.evaluate(async () => { const plan = OXI.profile.plan; const t = new Date(Date.now() + 864e5); plan[String(new Date().getDay())] = 'Thun'; plan[String(t.getDay())] = 'Köniz'; return { heute: JSON.parse(await OMNI.dayTool({ tag: 'heute' })), morgen: JSON.parse(await OMNI.dayTool({ tag: 'morgen' })), brief: await DRIVE.briefing(), fahrt: await window.AE_LOCAL('Ich fahre nach Thun') }; });
+  check(`${tag}: Tag mit Wetterverlauf, Fahrzeit und Abfahrt`, Array.isArray(day.morgen.wetter) && day.morgen.wetter.length === 4 && day.morgen.abfahrt && day.morgen.fahrzeit_min > 5, day.morgen);
+  check(`${tag}: Morgenbriefing nennt Tagesverlauf und Abfahrt`, /Dein Tag:/.test(day.brief) && /(Fahr um \d{2}:\d{2} los|bereits unterwegs)/.test(day.brief), day.brief);
+  check(`${tag}: Fahrassistent empfiehlt (Auto, Zug, Wetter)`, /Thun: \d+ Minuten/.test(day.fahrt) && /Zug/.test(day.fahrt), day.fahrt);
   // BEFEHLSPROTOKOLL (echte KI + echte Daten)
   await p.evaluate(() => UNIVERSE.open('proto')); await p.waitForTimeout(1500);
   await p.fill('.cp-form input', 'Vergleiche das Wetter morgen in Thun und Köniz und sag mir, wie lange ich von Bern nach Thun fahre');
