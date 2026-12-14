@@ -145,3 +145,34 @@ Werkzeuge für spätere Assets:
    - Bus und Tram nachts (Innenbeleuchtung, Zielanzeige leuchtend)
    - Autos mit Rückleuchten-Signatur
    - Passanten mit Taschen und Schirmen bei Regen
+
+---
+## Runde 3 (14.12.2026, ab 11:00) – Freigabe erteilt für die KI-Werkzeuge in der Produktion
+- **Vercel:** Die Deployments sind bis etwa 15.12. 09:00 gesperrt («Deployment rate limited — retry in 24 hours», erster Fehlschlag 14.12. 08:57).
+  - **Ursache:** Jeder Push auf main löste ein Vercel-Deployment aus, auch reine Testversions-Pushes in `2080/`.
+  - **Lösung im Release:** `vercel.json` → `ignoreCommand`. Vercel baut nur noch, wenn sich `api/`, `vercel.json` oder `package.json` ändern.
+  - **Bis zum Release keine Pushes auf main.**
+- **Release perfection-1 vorbereitet (Branch `omega-command`):**
+  - `api/chat.js` mit den neuen KI-Werkzeugen
+  - `api/os.js`: `BACKUP_TAG = 'bak20261215a'`, Version `omega-2080-perfection-1`
+  - `prod-smoke` erwartet `perfection-1`
+  - **Staging:** 39/39, Übergang 12/12 (Run 49260623004)
+- **Ablauf Release (ein einziger Push auf main):**
+  1. Den aktuellen main-HEAD als Rückkehrpunkt notieren.
+  2. `api/`, `tests/backend/*.mjs`, `vercel.json` und die Testversion `2080/` (Build-Nummer erhöhen) nach `/tmp/wt` kopieren, committen (Rückkehr-Commit in der Nachricht) und pushen.
+  3. Vercel-Status des Commits prüfen.
+  4. `gh workflow run prod-smoke.yml --ref main -f expect_new=1` ausführen; erwartet werden 15/15 und eine Sicherung mit 16 Tabellen.
+  5. Danach einen Lauf `only=transcend` gegen die Testversion.
+- **Neu im Branch, noch nicht auf /2080/:**
+  - Fensterband von Bus und Tram mit Innenraumlicht
+  - Kamera weicht sanfter aus (erst seitlich, zuletzt steiler)
+  - Zugvergleich bevorzugt Bahnhöfe (Haltestellen-Problem Bern→Thun 55 min)
+- **Garage – Versuch zurückgenommen:** Die Dachlinie nach Werksmassen zu verschieben, hat das Auto wie einen Kombi aussehen lassen; die Änderung ist verworfen.
+  - Die Garage braucht eine Überarbeitung nach Referenzfotos:
+    - Front: Singleframe-Grill flacher und breiter, Haube flacher
+    - Heck: Dach fällt ab der B-Säule leicht ab, kleineres hinteres Seitenfenster
+  - Vorschlag: Der Boss schickt 4 Fotos seines Autos (vorne, seitlich, hinten, schräg), dann wird präzise nachmodelliert.
+- **Braucht eine Handlung des Boss (kostenlos):**
+  - Push im Einrichtungszentrum aktivieren (2 von 6 eingerichtet, «Nächster Schritt: Push»). Ohne Push kommt das automatische Morgenbriefing nicht aufs iPhone.
+  - TomTom-Gratisschlüssel für echten Live-Verkehr.
+  - Hinweis: Der Vercel-Cron (Hobby) läuft täglich um 05:00 UTC (06:00 Zürich), kann aber bis zu 59 Minuten später kommen.
