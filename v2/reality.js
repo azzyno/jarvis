@@ -58,7 +58,7 @@
     v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.4, P.res * adapt.scale * (MEM.k > 1.5 ? .85 : 1));
     v.targetFrameRate = P.fps;
     if (S.tiles) { S.tiles.maximumScreenSpaceError = Math.min(64, (S.mode === 'walk' ? Math.min(P.sse, mobile ? 10 : 6) : P.sse) / Math.max(.5, adapt.scale) * MEM.k * (S.flying && mobile ? 2.2 : 1));   // Augenhöhe fein, Anflug grob, Speicherwächter multipliziert
-      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow; S.tiles.dynamicScreenSpaceError = true; S.tiles.cullRequestsWhileMoving = true; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
+      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow; S.tiles.dynamicScreenSpaceError = mobile && !!S.flying; S.tiles.cullRequestsWhileMoving = mobile && !!S.flying;   /* nur im Anflug – auf Strassenhöhe volle Nahdetails */ S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
     try { v.scene.msaaSamples = P.msaa; } catch (e) {}
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
@@ -212,7 +212,7 @@
         if (!tk.token) throw new Error('CESIUM_TOKEN fehlt');
         c.Ion.defaultAccessToken = tk.token;
         if (window.OX_G3D) try { OX_G3D(); } catch (e) {}
-        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse * (mobile ? 1.5 : 1), cacheBytes: Math.min(PROFILES[pick].cache * 1048576, MEM.budget * .45), maximumCacheOverflowBytes: MEM.overflow, dynamicScreenSpaceError: true, cullRequestsWhileMoving: true }), 20000, 'Google 3D Zeitüberschreitung');
+        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse * (mobile ? 1.5 : 1), cacheBytes: Math.min(PROFILES[pick].cache * 1048576, MEM.budget * .45), maximumCacheOverflowBytes: MEM.overflow }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
       if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); if (!QS.has('noshader')) google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
@@ -230,7 +230,7 @@
       // Grafikkontext verloren (iOS gibt Speicher frei) → sauber melden statt abstürzen; übrige Bereiche laufen weiter
       v.canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); S.lost = true; err('Grafik', 'WebGL-Kontext vom System beendet'); GUARD.idle(); document.dispatchEvent(new CustomEvent('rx-lost')); }, false);
       // Anflug: während grosser Kamerabewegungen grobere Kacheln (weniger Zwischenstufen im Speicher)
-      v.camera.moveStart.addEventListener(() => { S.flying = true; if (mobile) applyGfx(); });
+      v.camera.moveStart.addEventListener(() => { if (v.camera.positionCartographic.height < 3000) return; S.flying = true; if (mobile) applyGfx(); });   /* nur grosse Anflüge, nicht Kamerafahrten in der Stadt */
       v.camera.moveEnd.addEventListener(() => { S.flying = false; if (mobile) setTimeout(() => { if (!S.flying) applyGfx(); }, 700); });
       // Speicherwächter: Kachelspeicher messen, Detailstufe stufenweise anpassen, Überschuss freigeben
       GUARD.run(); GUARD.since();
