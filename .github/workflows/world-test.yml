@@ -3,6 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       base: { description: 'Zu testende URL der Reality Engine (leer = Branch lokal)', required: false, default: '' }
+      engines:
+        description: 'Browser für Szenen (z. B. webkit – spart Google-3D-Ladevorgänge)'
+        required: false
+        default: 'chromium,webkit'
       only: { description: 'Nur Szenen mit diesem Namensteil (leer = alle)', required: false, default: '' }
       map: { description: 'Kartentestszene ebenfalls prüfen (ja/nein)', required: false, default: 'nein' }
 permissions:
@@ -37,7 +41,7 @@ jobs:
           exit $rc
       - name: Reality Engine + alle Bereiche
         if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' && inputs.only != 'transcend' }}
-        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES=chromium,webkit node tests/world/os2080.mjs
+        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES='${{ inputs.engines || 'chromium,webkit' }}' node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}
         run: ENGINES=chromium node tests/world/shots.mjs
