@@ -50,7 +50,10 @@ Fehlschläge zwischendurch kamen nur bei parallelen Läufen vor, wegen der Grati
   - Achtung: Das **Vercel-Limit ist erreicht** – kein Deployment, bis es zurückgesetzt ist.
 - **Stimme (Charon, `/api/tts`):** liefert zeitweise 502. Verdacht: Gemini-Kontingent bei parallelen Tests. Prüfen, ob das auch bei Einzelnutzung vorkommt; allenfalls Rückfall auf die Gerätestimme.
 - **Vision:** einmal eine Zeitüberschreitung (Gemini langsam). Jetzt gibt es einen zweiten Versuch; noch nicht erneut mit CI geprüft.
-- **w11 (Strassenblick, Google 3D):** Die letzte Kontrolle zeigte noch einen Blick auf ein Dach. Die Strahl-Hinderniserkennung (Build 12140430) wurde gestartet, das Ergebnis aber nicht ausgewertet: Branch `world-test-results-w11-w12` ansehen.
+- **w11 (Strassenblick, Google 3D), ausgewertet mit Build 12140430:** Das Bild zeigt weiterhin nur ein nahes Dach. WebKit meldet trotzdem OK, Chromium meldet «zu wenig Leben im Bild».
+  - Ursache: Die Kamera steht knapp *über* dem Dach, deshalb greift die Höhenprüfung nicht. Die Sicht zum Ziel ist aber verdeckt.
+  - **Nächster Fix:** in `clearView()` zusätzlich die Sichtlinie Kamera→Ziel prüfen, mit `scene.pickFromRay` vom Kameraort Richtung `S.lastLook`-Ziel. Ist der Treffer deutlich näher als das Ziel, steiler und weiter wegschwenken.
+  - Ausserdem im Szenentest einen Treffer «Leben im Bild < 2» bei WebKit auch als FAIL werten.
 - **Chromium im CI:** Overpass (OpenStreetMap) lädt manchmal nicht, deshalb «Leben nicht geladen». Das ist bekannt; WebKit ist stabil.
 - **Fahrassistent nachts:** 0 ÖV-Verbindungen gefunden (Test um 02:00). Prüfen, ob `/api/route` tagsüber Züge liefert (`DRIVE.route('Thun').oev`).
 - **Live-Verkehr:** NICHT EINGERICHTET – es fehlt ein Gratis-TomTom-Schlüssel in der Vercel-Umgebung. Ein Konto braucht deine Anmeldung.
