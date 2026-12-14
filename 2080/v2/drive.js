@@ -12,7 +12,7 @@
   const P = (() => { try { return JSON.parse(localStorage.getItem('ae_places') || '{}'); } catch (e) { return {}; } })();
   const saveP = () => { try { localStorage.setItem('ae_places', JSON.stringify(P)); } catch (e) {} };
   const filialen = () => (window.HUB && HUB.FILIALEN) || [];
-  function todayWork() { const d = new Date().toISOString().slice(0, 10); return P.work && P.work.day === d ? P.work.k : null; }
+  function todayWork() { const d = new Date().toISOString().slice(0, 10); if (P.work && P.work.day === d) return P.work.k; const pl = window.OXI && OXI.profile && OXI.profile.plan; return (pl && pl[String(new Date().getDay())]) || null; }
 
   /* ---------- Orte finden ---------- */
   async function geocode(q) {
@@ -152,7 +152,7 @@
   const BRIEF = {};
   // Beste Abfahrt: Arbeitsbeginn − Fahrzeit − Puffer − Reserve bei Glätte/Schnee/Nebel
   function departure(r, w) { const prof = (window.OXI && OXI.profile) || {}, [bh, bm] = String(prof.arbeitsbeginn || '08:00').split(':').map(Number), puffer = +prof.puffer || 10;
-    const extra = w ? (w.snow >= 1 ? 15 : w.ice ? 10 : w.fog ? 5 : 0) : 0, grund = w ? (w.snow >= 1 ? 'Schnee' : w.ice ? 'Glätte' : w.fog ? 'Nebel' : '') : '';
+    const frost = w && (w.ice || (w.t7 != null && w.t7 <= 0)), extra = w ? (w.snow >= 1 ? 15 : frost ? 10 : w.fog ? 5 : 0) : 0, grund = w ? (w.snow >= 1 ? 'Schnee' : frost ? 'Frost' : w.fog ? 'Nebel' : '') : '';
     const start = new Date(); start.setHours(bh, bm, 0, 0); const ab = new Date(start - (r.min + puffer + extra) * 60e3), an = new Date(ab.getTime() + r.min * 60e3);
     return { ab: hhmm(ab), an: hhmm(an), beginn: hhmm(start), puffer: puffer + extra, extra, grund, late: Date.now() > ab.getTime() && Date.now() < start.getTime() + 36e5 }; }
   async function rainWhen() {
