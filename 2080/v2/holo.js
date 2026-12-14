@@ -29,12 +29,12 @@
       const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.32, 3), holoMat(col, .8)); core.position.y = .7; g.add(core); g.userData.spin = core; },
     async onlyhair(g, col, ui) { const F = (window.HUB && HUB.FILIALEN) || []; if (!F.length) { ui('Filialdaten nicht geladen', 'OFFLINE'); return; }
       const pts = []; for (const f of F) { try { pts.push({ f, ...(await OMNI.geocode(f.a)) }); } catch (e) {} } if (!pts.length) { ui('Geokodierung nicht erreichbar', 'OFFLINE'); return; }
-      const cx = pts.reduce((s, p) => s + p.lon, 0) / pts.length, cy = pts.reduce((s, p) => s + p.lat, 0) / pts.length, sc = 4.2;
+      const cx = pts.reduce((s, p) => s + p.lon, 0) / pts.length, cy = pts.reduce((s, p) => s + p.lat, 0) / pts.length, ext = Math.max(...pts.map(p => Math.hypot((p.lon - cx) * Math.cos(cy * Math.PI / 180), p.lat - cy))), sc = 1.35 / (ext || .1);
       const home = window.DRIVE && DRIVE.places && DRIVE.places.home; const all = home ? [...pts, { f: { k: 'Zuhause' }, lon: home.lon, lat: home.lat, home: 1 }] : pts; let open = 0;
       all.forEach(p => { const x = (p.lon - cx) * sc * Math.cos(cy * Math.PI / 180), z = -(p.lat - cy) * sc; const isOpen = !p.home && window.HUB && HUB.offen ? HUB.offen(p.f).ja : null; if (isOpen) open++;
         const c = p.home ? 0x8fd3ff : isOpen ? 0x7fe3c4 : col; const pin = new THREE.Mesh(new THREE.ConeGeometry(.07, .4, 24), holoMat(c, 1)); pin.rotation.x = Math.PI; pin.position.set(x, .22, z); g.add(pin);
         const halo = new THREE.Mesh(new THREE.RingGeometry(.1, .14, 48), holoMat(c, 1)); halo.rotation.x = -Math.PI / 2; halo.position.set(x, .01, z); halo.userData.pulse = 1; g.add(halo);
-        const l = label(p.f.k, p.home ? '#bfe6ff' : '#f3dca6', 40); l.position.set(x, .6, z); g.add(l);
+        const l = label(p.f.k, p.home ? '#bfe6ff' : '#f3dca6', 40); l.scale.multiplyScalar(.62); l.position.set(x, .5, z); g.add(l);
         if (!p.home && home) { const hx = (home.lon - cx) * sc * Math.cos(cy * Math.PI / 180), hz = -(home.lat - cy) * sc; const cur = new THREE.QuadraticBezierCurve3(new THREE.Vector3(hx, .02, hz), new THREE.Vector3((x + hx) / 2, .5, (z + hz) / 2), new THREE.Vector3(x, .02, z)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cur.getPoints(40)), lineMat(col, .45))); } });
       ui(`${pts.length} Filialen${HUB.offen ? ` · ${open} jetzt geöffnet` : ''} · Lage massstabgetreu`, 'LIVE'); },
     async nexora(g, col, ui) { ui('Konzepte · Gestaltung', ''); [['Coiffeur', -1], ['Restaurant', 0], ['Handwerk', 1]].forEach(([n, i]) => { const s = new THREE.Group(); const fr = new THREE.Mesh(new THREE.PlaneGeometry(.95, .62), holoMat(col, .55)); s.add(fr);
