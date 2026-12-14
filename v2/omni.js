@@ -46,7 +46,7 @@
     return parts.join(' '); }
   // Kontext für jede KI-Antwort erweitern
   const baseCtx = window.JV_CONTEXT;
-  window.JV_CONTEXT = async () => { rememberTurns(); const a = baseCtx ? await baseCtx().catch(() => '') : ''; const k = await Promise.race([knowledge(false), new Promise(r => setTimeout(() => r(''), 1200))]); return (PERS + ' ' + a + ' ' + k).slice(0, 3400); };
+  window.JV_CONTEXT = async () => { rememberTurns(); const a = baseCtx ? await baseCtx().catch(() => '') : ''; const k = await Promise.race([knowledge(false), new Promise(r => setTimeout(() => r(''), 1200))]); return (PERS + ' ' + a + ' ' + k).slice(0, 4600); };
 
   /* ================= COMMAND PROTOCOL ================= */
   const TOOLS = {
