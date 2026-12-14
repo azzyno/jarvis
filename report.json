@@ -1,0 +1,137 @@
+{
+  "when": "2026-12-14T15:02:18.193Z",
+  "base": "https://azzyno.github.io/jarvis/2080/",
+  "runs": {
+    "webkit/w11-strasse-leben": {
+      "ms": 359381,
+      "diag": {
+        "build": "2080-12141730",
+        "engine": "Cesium 1.124",
+        "source": "Google Photorealistic 3D",
+        "ready": true,
+        "mode": "orbit",
+        "gfx": "ECO",
+        "gfxAdapt": {
+          "scale": 1,
+          "lifeK": 0.35,
+          "low": 0,
+          "high": 0,
+          "note": "",
+          "fixed": 1
+        },
+        "fps": 0,
+        "errors": [],
+        "mem": {
+          "MB": 33,
+          "spitzeMB": 33,
+          "budgetMB": 4000,
+          "k": 1,
+          "note": ""
+        },
+        "guard": {
+          "abstuerze": 0,
+          "sicher": false,
+          "halt": false
+        },
+        "lost": false,
+        "lon": 7.44296,
+        "lat": 46.94824,
+        "heightEllipsoid": 628,
+        "heightASL": 579,
+        "groundASL": 544,
+        "heightAGL": 34.6,
+        "sight": {
+          "dist": 70,
+          "hit": 88978
+        },
+        "viewTries": 1,
+        "clearRuns": 3,
+        "under": 3.7,
+        "heading": 135,
+        "pitch": -28,
+        "tiles": {
+          "ok": 268,
+          "fail": 0
+        },
+        "tilesLoaded": false,
+        "gl": "Apple GPU",
+        "resolution": 1,
+        "sse": 16,
+        "weather": {
+          "status": "LIVE",
+          "place": "Bern",
+          "temp": 7.3,
+          "code": 3,
+          "rain": 0,
+          "snowDepth": 0,
+          "vis": 16480
+        },
+        "look": {
+          "night": 0,
+          "dusk": 0,
+          "over": 0.664,
+          "wet": 0,
+          "snow": 0,
+          "mist": 0,
+          "fog": 0,
+          "vis": 16480,
+          "rain": 0,
+          "fall": 0,
+          "wind": 0.11333333333333333
+        },
+        "sunAlt": 11.6,
+        "life": {
+          "status": "lade OpenStreetMap …",
+          "quelle": {
+            "planes": "adsb.lol (ADS-B, Community-Empfänger)"
+          },
+          "simulation": "Fahrzeuge, Menschen, Ampelphasen = SIMULATION auf echten OSM-Daten",
+          "netzKm": {
+            "strasse": 0,
+            "fuss": 0,
+            "tram": 0,
+            "bahn": 0,
+            "velo": 0
+          },
+          "ampelnEcht": 0,
+          "laternenEcht": 0,
+          "laternenErgaenzt": 0,
+          "haltestellen": {},
+          "hoehenVersatz": 0,
+          "schiffe": 0,
+          "fahrzeuge": 0,
+          "menschen": 0,
+          "flugzeugeLive": 15,
+          "imBild": {},
+          "modelle": 15
+        }
+      },
+      "visual": {
+        "mean": 66,
+        "contrast": 26,
+        "colors": 28,
+        "dominant": 34,
+        "detail": 4
+      },
+      "qc": [
+        "FAIL Leben nicht geladen (lade OpenStreetMap …)",
+        "FAIL zu wenig Leben im Bild (0)",
+        "FAIL Bild zu eintönig (28)"
+      ],
+      "errors": [
+        "console: WebGL: INVALID_OPERATION: framebufferTexture2D: attempt to use a deleted object",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glDrawElements: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_OPERATION: framebufferTexture2D: attempt to use a deleted object",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glDrawElements: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_OPERATION: framebufferTexture2D: attempt to use a deleted object",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glDrawElements: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_OPERATION: framebufferTexture2D: attempt to use a deleted object",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: No attachments and default size is zero.",
+        "console: WebGL: INVALID_FRAMEBUFFER_OPERATION: glDrawElements: Framebuffer is incomplete: No attachments and default size is zero."
+      ]
+    }
+  }
+}
