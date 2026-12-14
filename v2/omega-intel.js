@@ -150,6 +150,9 @@
   const prev = window.AE_LOCAL;
   window.AE_LOCAL = async text => {
     const t = text.toLowerCase().trim();
+    // Abfahrt: feste, berechnete Zeit – nicht der KI überlassen
+    if (/\b(wann|um wie viel uhr)\b.*\b(los ?fahren|abfahren|losgehen|aufbrechen)\b/.test(t) && W.commute && W.commute.losfahren) { const c = W.commute;
+      return `${c.tag === WD[now().getDay()] ? 'Heute' : 'Am ' + c.tag} um ${zh(c.losfahren, { hour: '2-digit', minute: '2-digit' })}, Boss. ${c.min} Minuten nach ${c.k}${c.delay ? `, ${c.delay} Minuten Verzögerung eingerechnet` : ''}, ${PROF.puffer} Minuten Puffer${c.reserve ? ` und ${c.reserve} Minuten Reserve wegen ${c.grund}` : ''}.`; }
     if (/^(erinnere? mich|erinner mich|bitte erinnere|merk ?dir.*(erinner|termin))/.test(t)) {
       try { const r = await reminderFromConversation(text); if (r.frage) return r.frage;
         refreshOpenRoom(); return `Erledigt, Boss: «${r.r.titel}» am ${zh(new Date(r.r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Im Alltag kannst du die Erinnerung auch in deinen iPhone-Kalender übernehmen.`; }
