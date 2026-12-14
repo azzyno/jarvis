@@ -1,0 +1,50 @@
+[
+  {
+    "n": "Altversion: Beispieldaten angelegt",
+    "ok": true
+  },
+  {
+    "n": "Sicherung aller bestehenden Tabellen vor der Erweiterung",
+    "ok": true
+  },
+  {
+    "n": "Altes Gedächtnis unverändert lesbar",
+    "ok": true
+  },
+  {
+    "n": "Finanzdaten unverändert",
+    "ok": true
+  },
+  {
+    "n": "Onlyhair-Daten unverändert",
+    "ok": true
+  },
+  {
+    "n": "Bestehende Funktion «me» antwortet",
+    "ok": true
+  },
+  {
+    "n": "Bestehende Funktion «connectors» antwortet",
+    "ok": true
+  },
+  {
+    "n": "Bestehende Funktion «audit» antwortet",
+    "ok": true
+  },
+  {
+    "n": "Bestehende Funktion «mc» antwortet",
+    "ok": true
+  },
+  {
+    "n": "Bestehende Funktion «budget» antwortet",
+    "ok": true
+  },
+  {
+    "n": "Sicherungs-Export enthält alle Tabellen (verschlüsselt)",
+    "ok": true
+  },
+  {
+    "n": "Sicherung wird bei weiteren Starts nicht überschrieben",
+    "ok": true
+  }
+]

@@ -1,0 +1,341 @@
+{
+  "when": "2026-12-14T10:03:40.810Z",
+  "checks": [
+    {
+      "name": "Server startet mit leerer Test-Datenbank",
+      "ok": true,
+      "detail": {
+        "version": "omega-2080-perfection-1",
+        "datenbank": true,
+        "tabellen": true,
+        "vault": true,
+        "eigner": false,
+        "vault_eigen": true,
+        "sicherung": 0
+      }
+    },
+    {
+      "name": "Ohne Anmeldung kein Zugriff",
+      "ok": true,
+      "detail": 401
+    },
+    {
+      "name": "Einrichtungs-Status (ohne Geheimnisse)",
+      "ok": true,
+      "detail": {
+        "takt": {
+          "ok": false,
+          "letzter": null,
+          "hinweis": "Noch nie gelaufen – Schlüssel erzeugen und als GitHub-Secret JARVIS_TICK eintragen."
+        },
+        "push": {
+          "ok": false,
+          "geraete": 0
+        },
+        "googleClient": {
+          "ok": false,
+          "quelle": null,
+          "redirect": "https://jarvis-iota-weld.vercel.app/api/os?a=google-callback"
+        },
+        "gmail": {
+          "ok": false
+        },
+        "kalender": {
+          "ok": false
+        },
+        "drive": {
+          "ok": false
+        },
+        "youtube": {
+          "ok": false
+        },
+        "github": {
+          "ok": false,
+          "login": null
+        },
+        "tomtom": {
+          "ok": false,
+          "quelle": null
+        },
+        "arbeitsplan": {
+          "ok": false,
+          "tage": 0,
+          "zuhause": false
+        },
+        "nexora": {
+          "ok": false,
+          "hinweis": "Kundenanfragen über Gmail (nexora.swiss@gmail.com)"
+        },
+        "hevra": {
+          "ok": false,
+          "hinweis": "CI-Tests über GitHub"
+        }
+      }
+    },
+    {
+      "name": "GitHub: ungültiger Token wird abgelehnt, nichts gespeichert",
+      "ok": true,
+      "detail": {
+        "error": "Das sieht nicht nach einem GitHub-Token aus."
+      }
+    },
+    {
+      "name": "TomTom: ungültiger Schlüssel wird beim Anbieter geprüft und abgelehnt",
+      "ok": true,
+      "detail": {
+        "error": "HTTP 401"
+      }
+    },
+    {
+      "name": "Google ohne Client: klare Anweisung statt Fehler",
+      "ok": true,
+      "detail": {
+        "error": "Google-Client fehlt – zuerst Client-ID und -Secret im Einrichtungszentrum hinterlegen."
+      }
+    },
+    {
+      "name": "Google-Client wird verschlüsselt im Tresor gespeichert",
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "name": "… und liegt nicht im Klartext in der Datenbank",
+      "ok": true,
+      "detail": "\"v1.65D0tPFFZyf2y5aIAuq7oFLN5dax8yNh864G"
+    },
+    {
+      "name": "Google «Verbinden»: Anmelde-Link mit nur lesenden Rechten",
+      "ok": true,
+      "detail": [
+        "https://www.googleapis.com/auth/gmail.metadata",
+        "https://www.googleapis.com/auth/calendar.readonly",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        "https://www.googleapis.com/auth/youtube.readonly"
+      ]
+    },
+    {
+      "name": "Google-Rückkehr mit falschem State wird abgewiesen",
+      "ok": true,
+      "detail": "https://azzyno.github.io/jarvis/2080/?setup=google-fehler&m=Anfrage%20abgelaufen%20oder%20ung%C3%BCltig%20%E2%80%93%20bitte%20erneut%20%C2%ABVerbinden%C2%BB%20antippen."
+    },
+    {
+      "name": "Arbeitsplan serverseitig gespeichert",
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "name": "Morgenbriefing erstellt",
+      "ok": true,
+      "detail": "Guten Morgen, Boss. Sprachmodell nicht verfügbar. wetter: 6°, bedeckt, Nebel, 2° bis 7°, Regen 13%. schweiz: Streuobstpakt Bayern: Fränkische Schweiz pflanzt 7.500 Bäume für kommende Generationen (NN.de); Why Switzerland needs a competitive UBS (finews.com); Diese Acts kommen ans Open Air Lumnezia i"
+    },
+    {
+      "name": "Briefing enthält Wetterverlauf und späteste Abfahrt",
+      "ok": true,
+      "detail": [
+        "Wetter Bern (Standard):Open-Meteo",
+        "Schweiz:Nachrichtensuche",
+        "Weltlage:GDELT",
+        "Kurdistan:Google News / Bing / GDELT",
+        "Märkte:Yahoo Finance (verzögert)",
+        "Erdbeben:USGS",
+        "Wetterverlauf:Open-Meteo",
+        "Arbeitsweg:OSRM (ohne Live-Verkehr)"
+      ]
+    },
+    {
+      "name": "Takt-Schlüssel erzeugt",
+      "ok": true,
+      "detail": [
+        "schluessel"
+      ]
+    },
+    {
+      "name": "Takt läuft (Agenten-Zyklus)",
+      "ok": true,
+      "detail": {
+        "gelaufen": 0,
+        "details": [],
+        "briefings": [],
+        "watch": {
+          "skipped": true
+        }
+      }
+    },
+    {
+      "name": "Nachtwache: Abend merkt Prognose, Morgen vergleicht und prüft Agenten",
+      "ok": true,
+      "detail": {
+        "abend": [
+          {
+            "n": "Wetter und Arbeitsweg",
+            "ok": true
+          },
+          {
+            "n": "Agenten: GitHub, Mails, Termine, Rechnungen, Verkehr",
+            "ok": true
+          }
+        ],
+        "morgen": {
+          "at": "2026-12-14T10:03:52.060Z",
+          "art": "morgen",
+          "geprueft": [
+            {
+              "n": "Wetter und Arbeitsweg",
+              "ok": true
+            },
+            {
+              "n": "Agenten: GitHub, Mails, Termine, Rechnungen, Verkehr",
+              "ok": true
+            }
+          ],
+          "aenderungen": [],
+          "abfahrt": {
+            "ziel": "Thun",
+            "zeit": "07:54",
+            "route": "Route 1: 26 min, 29.1 km",
+            "quelle": "OSRM (ohne Live-Verkehr)"
+          },
+          "protokoll": [
+            "Finance: Rechnungen geprüft (ok)",
+            "Guardian: Kalender & Posteingang (übersprungen)",
+            "Finance: Rechnungen geprüft (ok)",
+            "Guardian: Kalender & Posteingang (übersprungen)",
+            "Finance: Rechnungen geprüft (ok)",
+            "Guardian: Kalender & Posteingang (übersprungen)"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Control Room: echtes Protokoll der Agenten + Nachtwache-Bericht",
+      "ok": true,
+      "detail": [
+        "Finance: Rechnungen geprüft (ok)",
+        "Guardian: Kalender & Posteingang (übersprungen)",
+        "Finance: Rechnungen geprüft (ok)",
+        "Guardian: Kalender & Posteingang (übersprungen)",
+        "Finance: Rechnungen geprüft (ok)",
+        "Guardian: Kalender & Posteingang (übersprungen)"
+      ]
+    },
+    {
+      "name": "Verbrauchszähler",
+      "ok": true,
+      "detail": {
+        "google3d": {
+          "monat": 3,
+          "heute": 3
+        }
+      }
+    },
+    {
+      "name": "UI chromium-390: setup zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "JARVIS · FREIGABEN · Einrichtungszentrum · ✕ · 2 von 6 eingerichtet · Nächster Schritt: Push ·  · Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch deine per"
+    },
+    {
+      "name": "UI chromium-390: setup ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-390: control zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "WAS JARVIS WIRKLICH TUT · Control Room · ✕ · LIVE · Hintergrund-Takt: vor 0 min · Agenten · Guardian · Termine, Verpflichtungen, Warnungen · Erinnerungen (dieses Gerät) · Mo., "
+    },
+    {
+      "name": "UI chromium-390: control ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-390: usage zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "KONTROLLE · Verbrauch & Kosten · ✕ · Google 3D über Cesium ion (Community) · 3 / 1000 pro Monat · nur persönlich/nicht-kommerziell; weiche Grenze · TomTom Routing (Free) · 0 "
+    },
+    {
+      "name": "UI chromium-390: usage ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-390: keine Skriptfehler",
+      "ok": true,
+      "detail": "keine"
+    },
+    {
+      "name": "UI webkit-375: setup zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "JARVIS · FREIGABEN · Einrichtungszentrum · ✕ · 2 von 6 eingerichtet · Nächster Schritt: Push ·  · Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch deine per"
+    },
+    {
+      "name": "UI webkit-375: setup ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI webkit-375: control zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "WAS JARVIS WIRKLICH TUT · Control Room · ✕ · LIVE · Hintergrund-Takt: vor 2 min · Agenten · Guardian · Termine, Verpflichtungen, Warnungen · Erinnerungen (dieses Gerät) · Mo., "
+    },
+    {
+      "name": "UI webkit-375: control ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI webkit-375: usage zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "KONTROLLE · Verbrauch & Kosten · ✕ · Google 3D über Cesium ion (Community) · 3 / 1000 pro Monat · nur persönlich/nicht-kommerziell; weiche Grenze · TomTom Routing (Free) · 0 "
+    },
+    {
+      "name": "UI webkit-375: usage ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI webkit-375: keine Skriptfehler",
+      "ok": true,
+      "detail": "keine"
+    },
+    {
+      "name": "UI chromium-1440: setup zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "JARVIS · FREIGABEN · Einrichtungszentrum · ✕ · 2 von 6 eingerichtet · Nächster Schritt: Push ·  · Alles Technische ist vorbereitet. Jeder Schritt braucht nur noch deine per"
+    },
+    {
+      "name": "UI chromium-1440: setup ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-1440: control zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "WAS JARVIS WIRKLICH TUT · Control Room · ✕ · LIVE · Hintergrund-Takt: vor 3 min · Agenten · Guardian · Termine, Verpflichtungen, Warnungen · Erinnerungen (dieses Gerät) · Mo., "
+    },
+    {
+      "name": "UI chromium-1440: control ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-1440: usage zeigt echte Server-Daten",
+      "ok": true,
+      "detail": "KONTROLLE · Verbrauch & Kosten · ✕ · Google 3D über Cesium ion (Community) · 3 / 1000 pro Monat · nur persönlich/nicht-kommerziell; weiche Grenze · TomTom Routing (Free) · 0 "
+    },
+    {
+      "name": "UI chromium-1440: usage ohne seitlichen Überlauf",
+      "ok": true,
+      "detail": "0 px"
+    },
+    {
+      "name": "UI chromium-1440: keine Skriptfehler",
+      "ok": true,
+      "detail": "keine"
+    }
+  ]
+}
