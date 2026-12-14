@@ -6,15 +6,16 @@
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const J = (u, ms = 10000) => fetch(u, { signal: AbortSignal.timeout(ms) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  const J = (u, ms = 10000) => fetch(u, { signal: AbortSignal.timeout(ms), headers: /wikipedia\.org/.test(u) ? { 'Api-User-Agent': 'JARVIS-OMEGA-2080/1.0 (https://github.com/azzyno/jarvis)' } : undefined }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  const JW = (u, ms) => J(u, ms).catch(() => new Promise(r => setTimeout(r, 1200)).then(() => J(u, ms)));   // Wikipedia: ein zweiter Versuch
   const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
   const WMO = c => c == null ? '' : c === 0 ? 'klar' : c <= 2 ? 'leicht bewölkt' : c === 3 ? 'bedeckt' : c <= 48 ? 'Nebel' : c <= 57 ? 'Niesel' : c <= 67 ? 'Regen' : c <= 77 ? 'Schnee' : c <= 82 ? 'Schauer' : c <= 86 ? 'Schneeschauer' : 'Gewitter';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ================= WELTENTDECKER ================= */
   async function wiki(lat, lon, name) { const lang = 'de'; let main = null, near = [];
-    try { const g = await J(`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=12&format=json&origin=*`); near = (g.query.geosearch || []).map(x => ({ t: x.title, lat: x.lat, lon: x.lon, d: Math.round(x.dist) })); } catch (e) {}
-    const tryS = async t => { try { const s = await J(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`); return s.type === 'disambiguation' ? null : s; } catch (e) { return null; } };
+    try { const g = await JW(`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=10000&gslimit=12&format=json&origin=*`); near = (g.query.geosearch || []).map(x => ({ t: x.title, lat: x.lat, lon: x.lon, d: Math.round(x.dist) })); } catch (e) {}
+    const tryS = async t => { try { const s = await JW(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`); return s.type === 'disambiguation' ? null : s; } catch (e) { return null; } };
     main = await tryS(name.split(',')[0]) || (near[0] && await tryS(near[0].t));
     return { main: main && { t: main.title, x: main.extract, u: main.content_urls && main.content_urls.desktop.page, img: main.thumbnail && main.thumbnail.source }, near }; }
   async function explore(q) { const g = await OMNI.geocode(q);

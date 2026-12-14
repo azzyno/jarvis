@@ -77,10 +77,11 @@
     const main = rs[0], live = srv && srv.verkehr;
     const min = live ? live.minuten_mit_verkehr : main ? Math.round(main.duration / 60) : srv.auto && srv.auto.minuten_ohne_verkehr;
     const km = main ? Math.round(main.distance / 100) / 10 : srv.auto && srv.auto.km;
+    let oev = (srv && srv.oev) || []; if (!oev.length) oev = await oevDirect(start, ziel).catch(() => []);   // Server lieferte keine ÖV-Daten → direkt bei transport.opendata.ch fragen
     const s = `${start.lat},${start.lon}`, z = `${ziel.lat},${ziel.lon}`;
     return { start, ziel, min, km, live: !!live, stau: live ? live.stau_minuten : null, arrive: new Date(Date.now() + min * 60e3),
       lines: rs.map(r => r.geometry.coordinates), alt: rs.slice(1).map(r => Math.round(r.duration / 60)),
-      wx: fc ? dayFacts(fc) : null, oev: (srv && srv.oev) || [],
+      wx: fc ? dayFacts(fc) : null, oev,
       apple: `https://maps.apple.com/?saddr=${s}&daddr=${z}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&origin=${s}&destination=${z}&travelmode=driving`, at: new Date() };
   }
 
@@ -149,6 +150,11 @@
     const w = r.wx; if (w) { if (w.snow >= .5) out.push(`Am Ziel ${w.snow} cm Neuschnee prognostiziert – plane Reserve ein.`); else if (w.ice) out.push('Am Ziel Glättegefahr.'); else if (w.nowWet) out.push(`Am Ziel regnet es${w.rainEnd ? ` bis etwa ${w.rainEnd} Uhr` : ''}.`); else if (w.rainStart) out.push(`Am Ziel Regen ab etwa ${w.rainStart} Uhr.`); }
     if (!r.live) out.push('Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus.');
     return out.join(' '); }
+  async function oevDirect(a, b) { const T = 'https://transport.opendata.ch/v1/', get = u => fetch(u, { signal: AbortSignal.timeout(9000) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const st = async p => { const j = await get(`${T}locations?x=${p.lat}&y=${p.lon}&type=station`); const L = (j.stations || []).filter(x => x.id); return (L.find(x => x.icon === 'train') || L[0] || {}).name; };
+    const [x, y] = await Promise.all([st(a), st(b)]); if (!x || !y || x === y) return [];
+    const j = await get(`${T}connections?from=${encodeURIComponent(x)}&to=${encodeURIComponent(y)}&limit=4`);
+    return (j.connections || []).map(c => ({ ab: c.from && c.from.departure, an: c.to && c.to.arrival, dauer: (c.duration || '').replace(/^00d/, '').slice(0, 5), umstiege: c.transfers, verspaetung_min: c.from ? c.from.delay : null, gleis: (c.from && c.from.platform) || '', produkte: (c.products || []).join(' · '), von: c.from && c.from.station && c.from.station.name })); }
   const BRIEF = {};
   // Beste Abfahrt: Arbeitsbeginn − Fahrzeit − Puffer − Reserve bei Glätte/Schnee/Nebel
   function departure(r, w) { const prof = (window.OXI && OXI.profile) || {}, [bh, bm] = String(prof.arbeitsbeginn || '08:00').split(':').map(Number), puffer = +prof.puffer || 10;
