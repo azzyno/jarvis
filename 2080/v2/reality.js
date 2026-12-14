@@ -12,6 +12,20 @@
   const GOOGLE_ALLOWED = !BUSINESS && (location.hostname === 'azzyno.github.io');
   const QS = new URLSearchParams(location.search), HOUR = QS.get('hour'), WXQ = QS.get('wx');
   const mobile = matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* ===== iOS-Ressourcenmanagement =====
+     Safari beendet eine Seite, wenn Grafik- und Arbeitsspeicher zu gross werden. Darum auf Mobilgeräten:
+     feste Speichergrenze für 3D-Kacheln (inkl. Überlauf), kein HDR-Puffer, beim Anflug grobere Kacheln,
+     Speicherwächter, der Detailstufe und Auflösung stufenweise senkt, und ein Absturzschutz beim nächsten Start. */
+  const MEM = { budget: (IOS ? 230 : mobile ? 320 : 900) * 1048576, overflow: (IOS ? 24 : mobile ? 48 : 256) * 1048576, k: 1, calm: 0, peak: 0, note: '' };
+  const GUARD = (() => { const K = 'rx_guard'; let g; try { g = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { g = {}; }
+    const crashed = g.state === 'run' && Date.now() - (g.beat || 0) < 10 * 60e3;   // lief beim letzten Mal noch und wurde nicht sauber beendet → Absturz
+    const crashes = crashed ? (g.crashes || 0) + 1 : (Date.now() - (g.beat || 0) > 30 * 60e3 ? 0 : g.crashes || 0);
+    const save = o => { g = Object.assign(g, o); try { localStorage.setItem(K, JSON.stringify(g)); } catch (e) {} };
+    save({ crashes, state: 'idle' });
+    addEventListener('pagehide', () => save({ state: 'clean' }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (g.state === 'run') save({ state: 'bg' }); } else if (g.state === 'bg') save({ state: 'run', beat: Date.now() }); });   /* iOS beendet Hintergrund-Tabs – das ist kein Absturz */
+    return { crashes, safe: crashes >= 1 || QS.get('safe') === '1', hold: crashes >= 2 && QS.get('safe') !== '0', run() { save({ state: 'run', beat: Date.now() }); }, beat() { if (g.state === 'run') save({ beat: Date.now(), crashes: Date.now() - (g.since || Date.now()) > 5 * 60e3 ? 0 : g.crashes }); }, since() { save({ since: Date.now() }); }, idle() { save({ state: 'idle' }); }, reset() { save({ crashes: 0, state: 'idle' }); } }; })();
   const BUILD = (document.querySelector('meta[name=ae-build]') || {}).content || 'dev';
   const HOME = { lon: 7.4474, lat: 46.9480 };
   const GEOID_CH = 49.4;   // Geoidundulation Mittelland (ca.), für «Höhe ü. M.»
@@ -35,14 +49,16 @@
     omega:    { name: 'OMEGA',    res: 1,                            sse: mobile ? 8 : 4,   cache: mobile ? 256 : 2048, cars: 130, peds: 110, msaa: mobile ? 2 : 4, shadows: true, bloom: true, clouds: 36, fps: 60, water: true, lights: 16 },
   };
   let pick = QS.get('gfx') || localStorage.getItem('rx_gfx') || (mobile ? 'balanced' : 'ultra'); if (!PROFILES[pick]) pick = 'balanced';
+  if (GUARD.safe && !QS.get('gfx')) pick = 'eco';   /* nach einem Absturz: sicherer Modus */
+  if (IOS && (pick === 'omega' || pick === 'ultra') && !QS.get('gfx')) pick = 'balanced';
   let adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' };
   { const lk = +new URLSearchParams(location.search).get('lifek'); if (lk > 0 && lk <= 1) { adapt.lifeK = lk; adapt.fixed = 1; } }
   function applyGfx() {
     const v = S.v; if (!v) return; const P = PROFILES[pick]; S.gfx = P;
-    v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.45, P.res * adapt.scale);
+    v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.4, P.res * adapt.scale * (MEM.k > 1.5 ? .85 : 1));
     v.targetFrameRate = P.fps;
-    if (S.tiles) { S.tiles.maximumScreenSpaceError = (S.mode === 'walk' ? Math.min(P.sse, 6) : P.sse) / Math.max(.5, adapt.scale);   // auf Augenhöhe feinste Kachelstufe laden
-      S.tiles.cacheBytes = P.cache * 1048576; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
+    if (S.tiles) { S.tiles.maximumScreenSpaceError = Math.min(64, (S.mode === 'walk' ? Math.min(P.sse, mobile ? 10 : 6) : P.sse) / Math.max(.5, adapt.scale) * MEM.k * (S.flying && mobile ? 2.2 : 1));   // Augenhöhe fein, Anflug grob, Speicherwächter multipliziert
+      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow; S.tiles.dynamicScreenSpaceError = true; S.tiles.cullRequestsWhileMoving = true; S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
     try { v.scene.msaaSamples = P.msaa; } catch (e) {}
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
@@ -187,7 +203,7 @@
         navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, requestRenderMode: false, msaaSamples: 1,
         contextOptions: { webgl: { powerPreference: 'high-performance', preserveDrawingBuffer: !!QS.get('test') } } });
       v.useBrowserRecommendedResolution = false;
-      const sc = v.scene; sc.skyAtmosphere.show = true; sc.fog.enabled = true; sc.highDynamicRange = true;
+      const sc = v.scene; sc.skyAtmosphere.show = true; sc.fog.enabled = true; sc.highDynamicRange = !mobile;   /* HDR-Puffer kosten auf dem iPhone viel Grafikspeicher */
       sc.screenSpaceCameraController.enableCollisionDetection = true; sc.screenSpaceCameraController.minimumZoomDistance = 2;
       v.clock.shouldAnimate = true; v.clock.multiplier = 1; v.clock.currentTime = c.JulianDate.fromDate(now());
       sc.light = new c.SunLight();
@@ -196,7 +212,7 @@
         if (!tk.token) throw new Error('CESIUM_TOKEN fehlt');
         c.Ion.defaultAccessToken = tk.token;
         if (window.OX_G3D) try { OX_G3D(); } catch (e) {}
-        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: PROFILES[pick].cache * 1048576 }), 20000, 'Google 3D Zeitüberschreitung');
+        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse * (mobile ? 1.5 : 1), cacheBytes: Math.min(PROFILES[pick].cache * 1048576, MEM.budget * .45), maximumCacheOverflowBytes: MEM.overflow, dynamicScreenSpaceError: true, cullRequestsWhileMoving: true }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
       if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); if (!QS.has('noshader')) google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
@@ -206,11 +222,21 @@
         v.imageryLayers.addImageryProvider(new c.UrlTemplateImageryProvider({ url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maximumLevel: 18, credit: 'Esri, Maxar, Earthstar Geographics' }));
         v.imageryLayers.addImageryProvider(new c.UrlTemplateImageryProvider({ url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', maximumLevel: 19, rectangle: c.Rectangle.fromDegrees(5.8, 45.7, 10.6, 47.95), credit: '© swisstopo' }));
         if (S.terrain) v.terrainProvider = S.terrain;
-        try { S.tiles = await deadline(c.Cesium3DTileset.fromUrl(CH + 'swissbuildings3d.3d/v1/tileset.json', { maximumScreenSpaceError: PROFILES[pick].sse, credit: '© swisstopo swissBUILDINGS3D' }), 15000); sc.primitives.add(S.tiles); S.tiles.customShader = S.shader = tileShader(false); } catch (e) { err('swissBUILDINGS3D', e); }
+        try { S.tiles = await deadline(c.Cesium3DTileset.fromUrl(CH + 'swissbuildings3d.3d/v1/tileset.json', { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: MEM.budget * .4, maximumCacheOverflowBytes: MEM.overflow, credit: '© swisstopo swissBUILDINGS3D' }), 15000); sc.primitives.add(S.tiles); S.tiles.customShader = S.shader = tileShader(false); } catch (e) { err('swissBUILDINGS3D', e); }
         S.source = S.tiles ? 'swisstopo swissBUILDINGS3D + swissALTI3D + SWISSIMAGE' : 'Satellitenbild (ohne 3D-Gebäude)';
       }
       if (S.tiles) { S.tileStats = { ok: 0, fail: 0 }; S.tiles.tileLoad.addEventListener(() => S.tileStats.ok++); S.tiles.tileFailed.addEventListener(e => { S.tileStats.fail++; if (S.tileStats.fail < 4) err('Kachel', e && e.message); }); }
       sc.renderError.addEventListener((_, e) => err('Rendering', e));
+      // Grafikkontext verloren (iOS gibt Speicher frei) → sauber melden statt abstürzen; übrige Bereiche laufen weiter
+      v.canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); S.lost = true; err('Grafik', 'WebGL-Kontext vom System beendet'); GUARD.idle(); document.dispatchEvent(new CustomEvent('rx-lost')); }, false);
+      // Anflug: während grosser Kamerabewegungen grobere Kacheln (weniger Zwischenstufen im Speicher)
+      v.camera.moveStart.addEventListener(() => { S.flying = true; if (mobile) applyGfx(); });
+      v.camera.moveEnd.addEventListener(() => { S.flying = false; if (mobile) setTimeout(() => { if (!S.flying) applyGfx(); }, 700); });
+      // Speicherwächter: Kachelspeicher messen, Detailstufe stufenweise anpassen, Überschuss freigeben
+      GUARD.run(); GUARD.since();
+      setInterval(() => { if (!S.tiles || S.lost) return; if (!S.paused) GUARD.beat(); const used = S.tiles.totalMemoryUsageInBytes || 0; MEM.peak = Math.max(MEM.peak, used); MEM.used = used;
+        if (used > MEM.budget) { MEM.k = Math.min(3, +(MEM.k * 1.2).toFixed(2)); MEM.calm = 0; MEM.note = 'Speicher knapp – Detail reduziert'; try { S.tiles.trimLoadedTiles(); } catch (e) {} applyGfx(); if (MEM.k > 1.7) adapt.lifeK = Math.min(adapt.lifeK, .5); }
+        else if (used < MEM.budget * .55 && MEM.k > 1) { if (++MEM.calm > 10) { MEM.calm = 0; MEM.k = Math.max(1, +(MEM.k / 1.1).toFixed(2)); MEM.note = MEM.k > 1 ? MEM.note : ''; applyGfx(); } } }, 1500);
       // Wetter-Nachbearbeitung
       S.wxStage = sc.postProcessStages.add(new c.PostProcessStage({ fragmentShader: WX_FS, uniforms: {
         u_fog: () => S.look ? S.look.fog : 0, u_vis: () => S.look ? S.look.vis : 3e4, u_rain: () => S.look ? S.look.rain : 0, u_fall: () => S.look ? S.look.fall : 0,
@@ -221,11 +247,12 @@
       // Start: echte Stadtansicht von Bern, schräg
       const cam = (QS.get('cam') || '').split(',').map(Number);
       if (cam.length >= 3 && cam.every(Number.isFinite)) look(cam[0], cam[1], cam[2], cam[3] || 20, cam[4] ?? -28, 0);
+      else if (GUARD.safe || IOS) { look(HOME.lon, HOME.lat, 60000, 0, -70, 0); setTimeout(() => look(7.4466, 46.9466, 900, 24, -30, 6), 1200); }   // iPhone/sicherer Modus: ohne Weltraum-Anflug, ein ruhiger Flug – lädt weniger Zwischenstufen
       else { look(HOME.lon, HOME.lat, 1.4e7, 0, -90, 0); setTimeout(() => look(HOME.lon, HOME.lat, 60000, 0, -70, 4.5), 900); setTimeout(() => look(7.4466, 46.9466, 780, 24, -27, 5), 5600); }   // vom Weltraum bis in die Stadt
       await weather(HOME.lat, HOME.lon); setInterval(() => weather(HOME.lat, HOME.lon), 10 * 60e3);
       clouds();
       loop(); dragLook(); setInterval(terrainTrack, 450); terrainTrack(); S.ready = true;
-      if (window.RXLIFE && !QS.get('nolife')) { S.life = RXLIFE; RXLIFE.start(); }
+      if (window.RXLIFE && !QS.get('nolife')) { S.life = RXLIFE; const go = () => { if (S.lost) return; if (mobile && MEM.k > 1.6) return setTimeout(go, 4000); RXLIFE.start(); }; setTimeout(go, mobile && !QS.has('test') ? 9000 : 0); }   /* Mobil: Fussgänger und Fahrzeuge erst nach dem Anflug laden */
       if (QS.get('mode')) setTimeout(() => mode(QS.get('mode')), 2500);
       return v;
     })();
@@ -249,13 +276,14 @@
       if (!hp) { const hit = v.scene.pickFromRay(new c.Ray(cp, dir), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); hp = hit && hit.position; }
       S.sight = { dist: Math.round(dist), hit: hp ? Math.round(c.Cartesian3.distance(cp, hp)) : null };
       if (S.sight.hit != null) blocked = S.sight.hit < dist * .8 && dist - S.sight.hit > 8; } catch (e) { S.sight = { fehler: e.message.slice(0, 40) }; }
-    if (blocked && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.35, L0.heading + 25, Math.min(-20, L0.pitch - 10), 0, L0.tries + 1); return; }
+    const esc = k => [[L0.range * 1.12, L0.heading + 40, L0.pitch - 4], [L0.range * 1.2, L0.heading - 80, L0.pitch - 7], [L0.range * 1.4, L0.heading, Math.min(-30, L0.pitch - 14)]][k];   /* sanft: erst seitlich drehen, dann die andere Seite, erst zuletzt steiler */
+    if (blocked && L0.tries < 3) { const [rg, hd, pt] = esc(L0.tries); look(L0.lon, L0.lat, rg, hd, pt, 1.2, L0.tries + 1); return; }
     // 2) Höhe unter der Kamera (3D-Kacheln, sonst Gelände)
     let g = null; if (v.scene.sampleHeightSupported) try { const [p] = await within(v.scene.sampleHeightMostDetailed([new c.Cartographic(cg.longitude, cg.latitude)]), 2500); if (Number.isFinite(p.height)) g = p.height; } catch (e) {}
     if (g == null) try { g = await within(groundAt(c.Math.toDegrees(cg.longitude), c.Math.toDegrees(cg.latitude)), 2500); } catch (e) {}
     S.under = g != null ? Math.round((cg.height - g) * 10) / 10 : null;
     // dicht über einem Dach (< 8 m) ist im Orbit-Blick fast immer eine verdeckte Sicht → steiler und weiter weg
-    if (g != null && cg.height < g + (L0 && L0.range > 25 ? 8 : 2.5) && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }
+    if (g != null && cg.height < g + (L0 && L0.range > 25 ? 8 : 2.5) && L0 && L0.tries < 3) { const [rg, hd, pt] = esc(L0.tries); look(L0.lon, L0.lat, rg, hd, pt, 1.2, L0.tries + 1); return; }
     if (g != null && cg.height < g + 2.5) { const dir = v.camera.direction.clone(), up = v.camera.up.clone(); v.camera.setView({ destination: c.Cartesian3.fromRadians(cg.longitude, cg.latitude, g + 4), orientation: { direction: dir, up } }); S.lift = Math.round((g + 4 - cg.height) * 10) / 10; } }
   async function groundAt(lon, lat) {
     const c = C();
@@ -295,7 +323,7 @@
         if (S.shader) { const sh = S.shader; sh.setUniform('u_night', L.night); sh.setUniform('u_dusk', L.dusk); sh.setUniform('u_over', L.over); sh.setUniform('u_wet', L.wet); sh.setUniform('u_snow', L.snow); sh.setUniform('u_water', PROFILES[pick].water ? 1 : 0);
           if (S.life && S.life.waterR) sh.setUniform('u_waterR', S.life.waterR);
           const cg = v.camera.positionCartographic; sh.setUniform('u_up', c.Ellipsoid.WGS84.geodeticSurfaceNormalCartographic(cg, new c.Cartesian3())); }
-        const bl = v.scene.postProcessStages.bloom; bl.enabled = PROFILES[pick].bloom && L.night > .4; if (bl.enabled) { bl.uniforms.contrast = 128; bl.uniforms.brightness = -.32; bl.uniforms.sigma = 2.6; bl.uniforms.delta = 1; bl.uniforms.stepSize = 1; }
+        const bl = v.scene.postProcessStages.bloom; bl.enabled = PROFILES[pick].bloom && L.night > .4 && !(mobile && (S.flying || MEM.k > 1.4));   /* Leuchten nicht während Anflug oder Speicherknappheit */ if (S.wxStage) S.wxStage.enabled = !(mobile && MEM.k > 1.8); if (bl.enabled) { bl.uniforms.contrast = 128; bl.uniforms.brightness = -.32; bl.uniforms.sigma = 2.6; bl.uniforms.delta = 1; bl.uniforms.stepSize = 1; }
         v.scene.fog.density = 2e-4 + L.fog * 1.2e-3;
         v.scene.skyAtmosphere.atmosphereLightIntensity = 10 * (1 - L.over * .35);
       }
@@ -402,11 +430,15 @@
     if (!me.stop) { window.RXUI && RXUI.caption('Stadtflug beendet', ''); S.mode = 'orbit'; }
   }
   /* Rendering pausieren, solange ein Raum die Erde verdeckt (spart Akku auf dem iPhone) */
-  function pause(on) { const v = S.v; if (!v) return; if (on) { clearTimeout(pause.t); pause.t = setTimeout(() => { v.useDefaultRenderLoop = false; }, 900); } else { clearTimeout(pause.t); v.useDefaultRenderLoop = true; } }
+  function pause(on) { const v = S.v; if (!v) return;
+    if (on) { clearTimeout(pause.t); pause.t = setTimeout(() => { v.useDefaultRenderLoop = false; S.paused = true;
+        // Mobil: verdeckte Erde gibt ihren Kachel- und Grafikspeicher frei, damit Garage und andere Räume genug Platz haben
+        if (mobile && S.tiles && !S.lost) try { S.tiles.show = false; v.scene.render(); S.tiles.trimLoadedTiles(); v.scene.render(); } catch (e) {} }, 900); }
+    else { clearTimeout(pause.t); S.paused = false; if (S.tiles && !S.tiles.show) S.tiles.show = true; v.useDefaultRenderLoop = true; } }
 
   /* ---------- Diagnose ---------- */
   function diag() {
-    const c = C(), v = S.v; const o = { build: BUILD, engine: 'Cesium ' + VER, source: S.source, ready: S.ready, mode: S.mode, gfx: (PROFILES[pick] || {}).name, gfxAdapt: adapt, fps: S.fps, errors: S.errors.slice(-6) };
+    const c = C(), v = S.v; const o = { build: BUILD, engine: 'Cesium ' + VER, source: S.source, ready: S.ready, mode: S.mode, gfx: (PROFILES[pick] || {}).name, gfxAdapt: adapt, fps: S.fps, errors: S.errors.slice(-6), mem: { MB: Math.round((MEM.used || 0) / 1048576), spitzeMB: Math.round(MEM.peak / 1048576), budgetMB: Math.round(MEM.budget / 1048576), k: MEM.k, note: MEM.note }, guard: { abstuerze: GUARD.crashes, sicher: GUARD.safe, halt: GUARD.hold }, lost: !!S.lost };
     if (!v) return o;
     const cg = v.camera.positionCartographic; o.lon = +c.Math.toDegrees(cg.longitude).toFixed(5); o.lat = +c.Math.toDegrees(cg.latitude).toFixed(5);
     o.heightEllipsoid = Math.round(cg.height); o.heightASL = Math.round(cg.height - GEOID_CH);
@@ -421,7 +453,7 @@
     return o;
   }
 
-  window.RX = { groundNow, boot, look, mode, tour, pause, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
+  window.RX = { GUARD, MEM, IOS, groundNow, boot, look, mode, tour, pause, diag, groundAt, weather, applyGfx, get S() { return S; }, get viewer() { return S.v; }, get profile() { return pick; }, PROFILES,
     setGfx: p => { if (PROFILES[p]) { pick = p; localStorage.setItem('rx_gfx', p); adapt = { scale: 1, lifeK: 1, low: 0, high: 0, note: '' }; applyGfx(); clouds(); window.RXLIFE && RXLIFE.reset(); } },
     get adapt() { return adapt; }, joy: CAM.joy, cam: CAM, now, HOME, GEOID_CH, err, mobile, API };
 })();

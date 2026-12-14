@@ -96,10 +96,11 @@
       ${card('port', 'Portfolio · Simulator · Order-Ticket', `<p>Aus der klassischen Ansicht. Handel ist ausschliesslich SIMULATION; echte Aufträge nur nach deiner ausdrücklichen Freigabe mit Betrag, Gebühren und Risiko.</p>`, btn('classic', 'Klassische Ansicht öffnen'))}` },
     uni: { k: 'UNIVERSUM', t: 'Dein digitales Universum.', html: () => (window.UNIVERSE ? UNIVERSE.hubHtml() : '') },
     garage: { k: 'GARAGE', t: 'Deine Garage.', html: () => `
-      <section class="gx-stage" id="gxStage"><div class="gx-head"><small>IHR FAHRZEUG</small><b>Audi S3 Sportback</b><span>8Y · 2021 · Weiss · schwarze Felgen · rote Bremssättel</span></div>
+      <section class="gx-stage" id="gxStage"><div class="gx-head"><small>IHR FAHRZEUG</small><b>Audi S3 Sportback</b><span>8Y · 2021 · Weiss · Rotorfelgen anthrazit glanzgedreht · rote Bremssättel</span></div>
         <div class="gx-views">${[['hero', 'Ausstellung'], ['front', 'Front'], ['side', 'Seite'], ['rear', 'Heck'], ['wheel', 'Felge'], ['top', 'Dach']].map(([k, n]) => `<button data-gx="${k}">${n}</button>`).join('')}</div>
-        <div class="gx-acts"><button data-gxa="lights">Licht</button><button data-gxa="night">Nacht</button><button data-gxa="paint">Lack</button><button data-gxa="drive">Räder</button><button data-gxa="cfg">Anpassen</button></div>
-        <div class="gx-cfg" hidden><b>An dein Fahrzeug anpassen</b><small>Details, die nur du kennst – gespeichert auf diesem Gerät.</small>${[["mirror", "Spiegelkappen", [["alu", "Aluminiumoptik (S3 Serie)"], ["body", "Wagenfarbe"], ["black", "Schwarz"]]], ["rim", "Felgen schwarz", [["gloss", "glänzend"], ["matt", "matt"]]], ["tint", "Scheiben hinten", [["", "Serie"], ["1", "abgedunkelt"]]]].map(([k, n, o]) => `<div class="gx-row"><span>${n}</span>${o.map(([v, l]) => `<button data-gxc="${k}" data-v="${v}">${l}</button>`).join("")}</div>`).join("")}<p>Ein Foto deines Audi hilft mir, Felgendesign und Details noch genauer nachzubilden.</p></div>
+        <div class="gx-acts"><button data-gxa="tour">Präsentation</button><button data-gxa="unlock">Entriegeln</button><button data-gxa="ceil">Lichtdecke</button><button data-gxa="photo">Foto</button><button data-gxa="lights">Licht</button><button data-gxa="night">Nacht</button><button data-gxa="paint">Lack</button><button data-gxa="drive">Räder</button><button data-gxa="cfg">Anpassen</button></div>
+        <div class="gx-photo" hidden><b>Virtuelles Foto</b><small>Hintergrund und Lichtstimmung wählen – das Bild bleibt auf deinem Gerät.</small><div class="gx-row">${[["studio", "Studio schwarz"], ["weiss", "Studio weiss"], ["abend", "Abendlicht"], ["nacht", "Nacht"]].map(([v, l]) => `<button data-gxp="${v}">${l}</button>`).join("")}</div><div class="gx-shot"></div></div>
+        <div class="gx-cfg" hidden><b>An dein Fahrzeug anpassen</b><small>Details, die nur du kennst – gespeichert auf diesem Gerät.</small>${[["mirror", "Spiegelkappen", [["alu", "Aluminiumoptik (S3 Serie)"], ["body", "Wagenfarbe"], ["black", "Schwarz"]]], ["rim", "Felgen anthrazit", [["gloss", "glanzgedreht"], ["matt", "matt"]]], ["tint", "Scheiben hinten", [["", "Serie"], ["1", "abgedunkelt"]]]].map(([k, n, o]) => `<div class="gx-row"><span>${n}</span>${o.map(([v, l]) => `<button data-gxc="${k}" data-v="${v}">${l}</button>`).join("")}</div>`).join("")}<p>Ein Foto deines Audi hilft mir, Felgendesign und Details noch genauer nachzubilden.</p></div>
         <div class="gx-spec"><span><b>310</b>PS</span><span><b>400</b>Nm</span><span><b>4.8</b>s 0–100</span><span><b>quattro</b>Allrad</span><small>Werksangaben</small></div>
         <div class="gx-hint">Ziehen zum Drehen · zwei Finger zum Zoomen · Doppeltipp zurück</div></section>
       ${card('car', 'Fahrzeugzentrale', 'Service, Versicherung, Kosten, Dokumente.', btn('hub:fahrzeuge', 'Öffnen'))}
@@ -254,10 +255,15 @@
   /* ---------- GARAGE: Showroom mit deinem Audi (echtzeit 3D, PBR, Spiegelungen) ---------- */
   function carStart() { const st = $('#gxStage'); if (!st || !window.GARAGE) return; GARAGE.mount(st); }
   function carStop() { if (window.GARAGE) GARAGE.unmount(); }
-  document.addEventListener('click', e => { const cb = e.target.closest('[data-gxc]'); if (cb && window.GARAGE && GARAGE.api) { GARAGE.api.config(cb.dataset.gxc, cb.dataset.gxc === 'tint' ? !!cb.dataset.v : cb.dataset.v); cb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === cb)); return; }
+  document.addEventListener('click', async e => { const ph = e.target.closest('[data-gxp]'); if (ph && window.GARAGE && GARAGE.api) { const url = GARAGE.api.photo(ph.dataset.gxp), box = document.querySelector('.gx-shot'); box.innerHTML = `<img src="${url}" alt="Foto deines Audi S3"><a class="ox-mini" download="Audi-S3-${ph.dataset.gxp}.png" href="${url}">Sichern</a>`;
+      if (navigator.canShare) try { const f = new File([await (await fetch(url)).blob()], 'Audi-S3.png', { type: 'image/png' }); if (navigator.canShare({ files: [f] })) { const sb = document.createElement('button'); sb.className = 'ox-mini'; sb.textContent = 'Teilen'; sb.onclick = () => navigator.share({ files: [f] }).catch(() => {}); box.append(sb); } } catch (er) {}
+      return; }
+    const cb = e.target.closest('[data-gxc]'); if (cb && window.GARAGE && GARAGE.api) { GARAGE.api.config(cb.dataset.gxc, cb.dataset.gxc === 'tint' ? !!cb.dataset.v : cb.dataset.v); cb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === cb)); return; }
     const v = e.target.closest('[data-gx]'), a = e.target.closest('[data-gxa]'); const G = window.GARAGE && GARAGE.api; if (!G || (!v && !a)) return;
     if (v) { G.view(v.dataset.gx); document.querySelectorAll('[data-gx]').forEach(b => b.classList.toggle('on', b === v)); return; }
     const k = a.dataset.gxa; if (k === 'cfg') { const c = document.querySelector('.gx-cfg'); c.hidden = !c.hidden; a.classList.toggle('on', !c.hidden); const cf = G.cfg; c.querySelectorAll('[data-gxc]').forEach(b => b.classList.toggle('on', String(cf[b.dataset.gxc] || '') === b.dataset.v || (b.dataset.gxc === 'tint' && !!cf.tint === !!b.dataset.v))); return; }
+    if (k === 'tour') { a.classList.toggle('on', G.tour()); return; } if (k === 'unlock') { G.unlock(); document.querySelector('[data-gxa="lights"]').classList.add('on'); return; } if (k === 'ceil') { a.classList.toggle('on', G.ceiling()); return; }
+    if (k === 'photo') { const c = document.querySelector('.gx-photo'); c.hidden = !c.hidden; a.classList.toggle('on', !c.hidden); return; }
     if (k === 'lights') G.setLights(!G.lights); if (k === 'night') G.setNight(!G.night); if (k === 'paint') G.paint(); if (k === 'drive') G.drive();
     if (k === 'lights' || k === 'night') a.classList.toggle('on'); if (k === 'night' && G.night) document.querySelector('[data-gxa="lights"]').classList.add('on'); });
   function parseGLB(u8, T, clearcoat) {
@@ -300,5 +306,12 @@
   openWorld(QS.get('world') || 'earth');
   stat();
   const boot = () => RX.boot($('#rxWorld')).then(() => { stat(); B.classList.add('rx-on'); }).catch(e => { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Welt nicht verfügbar</b><span>${esc(e.message)}</span><a href="${/\/2080\/(index.html)?$/.test(location.pathname) ? "test.html" : "2080-test.html"}">Kartenansicht (Testszene) öffnen</a></div>`; });
-  if (window.RX && !QS.has('no3d')) boot();
+  // Absturzschutz: nach zwei Abstürzen startet die 3D-Erde nicht automatisch; alle anderen Bereiche laufen normal
+  const G3 = window.RX && RX.GUARD;
+  if (window.RX && !QS.has('no3d')) {
+    if (G3 && G3.hold) { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Erde pausiert</b><span>Die 3D-Ansicht wurde zuletzt ${G3.crashes}× vom iPhone beendet. Alles andere läuft normal. Du kannst sie im sicheren Modus starten – mit reduzierter Detailstufe.</span><button class="ox-btn" id="rxSafe">3D im sicheren Modus starten</button></div>`;
+      $('#rxSafe').onclick = () => { G3.reset(); location.search = (location.search ? location.search + '&' : '?') + 'safe=1'; }; }
+    else { boot(); if (G3 && G3.safe) setTimeout(() => caption('Sicherer Modus', 'Nach einem Absturz mit reduzierter Detailstufe gestartet'), 4000); }
+  }
+  document.addEventListener('rx-lost', () => { B.classList.add('rx-fail'); const w = $('#rxWorld'); const d = document.createElement('div'); d.className = 'ox-fail'; d.innerHTML = '<b>3D-Grafik vom System beendet</b><span>iOS hat den Grafikspeicher zurückgefordert. Alle anderen Bereiche funktionieren weiter.</span><button class="ox-btn">3D neu laden</button>'; d.querySelector('button').onclick = () => location.reload(); w.append(d); });
 })();
