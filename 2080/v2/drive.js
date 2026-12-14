@@ -96,7 +96,7 @@
       <div class="dv-big"><b>${r.min}<small> min</small></b><span>Ankunft <b>${hhmm(r.arrive)}</b><br>${r.km} km${r.stau ? ` · <i>+${r.stau} min Stau</i>` : ''}</span></div>
       ${r.alt.length ? `<div class="dv-row">Alternative: ${r.alt.map(m => m + ' min').join(' · ')} (ohne Live-Verkehr)</div>` : ''}
       ${w ? `<div class="dv-row">Am Ziel: ${w.word}, ${w.now}° ${w.ice ? '· <i>Glättegefahr</i>' : ''}${w.rainStart && !w.nowWet ? ' · Niederschlag ab ' + w.rainStart : ''}</div>` : ''}
-      ${r.oev[0] ? `<div class="dv-row">ÖV: ab ${hhmm(new Date(r.oev[0].ab))} · ${r.oev[0].dauer} h · ${r.oev[0].produkte || ''}${r.oev[0].verspaetung_min ? ' · +' + r.oev[0].verspaetung_min + ' min' : ''}</div>` : ''}
+      ${r.oev[0] ? `<div class="dv-row">ÖV: ab ${hhmm(new Date(String(r.oev[0].ab).replace(/([+-]\d{2})(\d{2})$/, "$1:$2")))} · ${r.oev[0].dauer} h · ${r.oev[0].produkte || ''}${r.oev[0].verspaetung_min ? ' · +' + r.oev[0].verspaetung_min + ' min' : ''}</div>` : ''}
       <div class="dv-btns"><a class="dv-go" href="${r.apple}" target="_blank" rel="noopener">In Apple Karten starten</a><a href="${r.google}" target="_blank" rel="noopener">Google Maps</a></div>
       <div class="dv-src">Start: ${r.start.name}${r.start.gps ? ' (GPS)' : ''} · Strecke OSRM${r.live ? ' · Verkehr TomTom' : ''} · Wetter Open-Meteo · Stand ${hhmm(r.at)}</div>`;
     card.querySelector('.dv-x').onclick = stopDrive;
@@ -146,7 +146,7 @@
   function advise(r) { const out = [`${r.ziel.name.split(',')[0]}: ${r.min} Minuten für ${r.km} Kilometer, Ankunft ${hhmm(r.arrive)}.`];
     if (r.live) out.push(r.stau ? `Auf der Strecke ${r.stau} Minuten Stau.` : 'Verkehr fliessend.');
     const alt = (r.alt || []).filter(m => m - r.min <= 6); if (alt.length) out.push(`Eine Alternative dauert ${alt[0]} Minuten${alt[0] <= r.min ? ' – gleich schnell, du kannst wählen' : ''}.`);
-    const t = (r.oev || []).find(c => c.ab && new Date(c.ab) > Date.now()); if (t && t.dauer) { const [hh, mm] = t.dauer.split(':').map(Number), om = hh * 60 + mm; out.push(`Mit dem Zug ${om} Minuten, nächste Abfahrt ${hhmm(new Date(t.ab))}${t.verspaetung_min ? ` (+${t.verspaetung_min} Min.)` : ''}${om + 10 < r.min ? ' – schneller als mit dem Auto' : ''}.`); }
+    const pd = x => new Date(String(x).replace(/([+-]\d{2})(\d{2})$/, '$1:$2')), t = (r.oev || []).find(c => c.ab && pd(c.ab) > Date.now() - 6e4);   // Zeitzone «+0100» auch für Safari lesbar if (t && t.dauer) { const [hh, mm] = t.dauer.split(':').map(Number), om = hh * 60 + mm; out.push(`Mit dem Zug ${om} Minuten, nächste Abfahrt ${hhmm(pd(t.ab))}${t.verspaetung_min ? ` (+${t.verspaetung_min} Min.)` : ''}${om + 10 < r.min ? ' – schneller als mit dem Auto' : ''}.`); }
     const w = r.wx; if (w) { if (w.snow >= .5) out.push(`Am Ziel ${w.snow} cm Neuschnee prognostiziert – plane Reserve ein.`); else if (w.ice) out.push('Am Ziel Glättegefahr.'); else if (w.nowWet) out.push(`Am Ziel regnet es${w.rainEnd ? ` bis etwa ${w.rainEnd} Uhr` : ''}.`); else if (w.rainStart) out.push(`Am Ziel Regen ab etwa ${w.rainStart} Uhr.`); }
     if (!r.live) out.push('Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus.');
     return out.join(' '); }
