@@ -201,7 +201,7 @@
   $('#oxDiag').onclick = () => { localStorage.setItem('ox_diag', '0'); $('#oxDiag').hidden = true; };
   setInterval(() => { const el = $('#oxDiag'); el.hidden = !diagOn(); if (el.hidden || !window.RX) return; const d = RX.diag(), l = d.life || {};
     el.textContent = [`BUILD ${d.build} · ${d.engine} · ${d.gl || ''}`, `Quelle 3D: ${d.source || '–'} · Kacheln ok ${d.tiles ? d.tiles.ok : '–'} / Fehler ${d.tiles ? d.tiles.fail : '–'} · geladen ${d.tilesLoaded}`,
-      `Modus ${d.mode} · ${d.lat}°N ${d.lon}°E · Kurs ${d.heading}° · Neigung ${d.pitch}°`, `Höhe ü. M. ${d.heightASL} m · Gelände ü. M. ${d.groundASL ?? '–'} m · Über Gelände ${d.heightAGL ?? '–'} m`,
+      `Modus ${d.mode} · ${d.lat}°N ${d.lon}°E · Kurs ${d.heading}° · Neigung ${d.pitch}°`, `Sicht ${d.sight ? JSON.stringify(d.sight) : '–'} · Prüfungen ${d.clearRuns ?? 0} · Versuche ${d.viewTries ?? 0} · über Kacheln ${d.under ?? '–'} m`, `Höhe ü. M. ${d.heightASL} m · Gelände ü. M. ${d.groundASL ?? '–'} m · Über Gelände ${d.heightAGL ?? '–'} m`,
       `Grafik ${d.gfx} · Auflösung ${d.resolution} · SSE ${d.sse} · ${d.fps} FPS ${d.gfxAdapt && d.gfxAdapt.note ? '· ' + d.gfxAdapt.note : ''}`,
       `Leben: ${l.status || '–'} · ${l.fahrzeuge || 0} Fz · ${l.menschen || 0} Ps · im Bild ${l.imBild ? Object.entries(l.imBild).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') : '–'} · SIMULATION`,
       `OSM echt: Ampeln ${l.ampelnEcht ?? '–'} · Laternen ${l.laternenEcht ?? '–'} (+${l.laternenErgaenzt ?? 0} ergänzt) · Netz ${l.netzKm ? Object.entries(l.netzKm).map(x => x[0] + ' ' + x[1] + ' km').join(', ') : '–'}`,
