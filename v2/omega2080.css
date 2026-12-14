@@ -463,3 +463,4 @@ body:has(#cinBar.on) #ox>*:not(#oxCap){opacity:0;pointer-events:none;transition:
 .gx-hs i{width:9px;height:9px;box-shadow:0 0 0 4px rgba(255,255,255,.14);animation:none}
 .gx-hs span{max-width:0;overflow:hidden;white-space:nowrap;padding:4px 0;opacity:0;transition:max-width .4s,opacity .3s,padding .3s}
 .gx-hs:hover span,.gx-hs:focus span,.gx-hs.pick span{max-width:180px;opacity:1;padding:4px 8px}
+.ex-card header small{letter-spacing:normal;text-transform:none;font:500 12px var(--ox-font);color:rgba(225,232,245,.55)}
