@@ -225,7 +225,7 @@
   function closePanel() { const h = $('#oxPanel'); if (h) h.hidden = true; openKey = null; document.body.classList.remove('ox-pop'); }
   function refreshOpenRoom() { if (openKey && $('#oxPanel') && !$('#oxPanel').hidden) openPanel(openKey); const n = document.querySelector('#oxNow'); if (n) nowCard().then(h => { n.innerHTML = h; }); }
   const PANELS = {
-    memory: { head: ['Gedächtnis', 'INTELLIGENCE'], body: async () => {
+    memory: { head: ['Gedächtnis', 'INTELLIGENZ'], body: async () => {
       const P = (window.DRIVE && DRIVE.places) || {}; const wd = [1, 2, 3, 4, 5, 6, 0];
       let srv = ''; if (window.VAULT && VAULT.tok) { try { const d = await VAULT.call('list'); srv = `<h3>Server-Gedächtnis (verschlüsselt) · ${d.anzahl ?? d.eintraege.length} Einträge</h3><div class="ox-mem">${d.eintraege.slice(0, 40).map(m => `<div class="ox-mi"><span>${esc(m.kategorie)} · ${esc(m.quelle)}</span><b>${esc(m.thema)}</b><p contenteditable="true" data-memedit="${esc(m.id)}" data-kat="${esc(m.kategorie)}" data-thema="${esc(m.thema)}">${esc(m.inhalt)}</p><div><button class="ox-mini" data-memsave="${esc(m.id)}">Korrektur speichern</button><button class="ox-mini" data-memdel="${esc(m.id)}">Löschen</button></div></div>`).join('')}</div>`; } catch (e) { srv = `<p>${tag('OFFLINE')} ${esc(e.message)}</p>`; } }
       else srv = `<p>Das dauerhafte Server-Gedächtnis ist mit Face ID geschützt. <button class="ox-btn" data-act2="login">Mit Face ID anmelden</button></p>`;
@@ -238,21 +238,21 @@
           ${[['projekte', 'Projekte', 'NEXORA (Webdesign-Agentur), HEVRA (App), AZZYNO (Musik), Onlyhair …'], ['interessen', 'Interessen', 'z. B. Autos, Kurdistan, Musik, Börse'], ['gewohnheiten', 'Gewohnheiten', 'z. B. Training Di/Do 19 Uhr'], ['ziele', 'Ziele', 'z. B. 5. Filiale bis 2028']].map(([k, n, ph]) => `<label class="ox-field"><span>${n}</span><textarea name="${k}" rows="2" placeholder="${ph}">${esc(PROF[k])}</textarea></label>`).join('')}
           <div class="ox-row"><button class="ox-btn">Profil speichern</button>${window.VAULT && VAULT.tok ? '<button type="button" class="ox-btn" data-act2="sync">Auch im Server-Gedächtnis sichern</button>' : ''}<button type="button" class="ox-btn" data-act2="wipe">Profil auf diesem Gerät löschen</button></div>
         </form>${srv}`; } },
-    hints: { head: ['Hinweise', 'LIFE · WÄCHTER'], body: async () => {
+    hints: { head: ['Hinweise', 'ALLTAG · WÄCHTER'], body: async () => {
       HINTS.forEach(h => { h.seen = true; }); saveHints(); paintBadge();
       const list = HINTS.slice().reverse().slice(0, 30);
-      return `<p class="ox-dim">Letzte Prüfung: ${W.last.at ? zh(new Date(W.last.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'noch keine'} · ${(W.last.jobs || []).map(j => esc(j[0]) + ': ' + (j[1] === 'ok' ? '✓' : esc(j[1]))).join(' · ')}</p>
+      return `<p class="ox-dim">Letzte Prüfung: ${W.last.at ? zh(new Date(W.last.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'noch keine'} · ${(W.last.jobs || []).map(j => esc(j[0]) + ': ' + (j[1] === 'ok' ? '✓' : /fetch|network|load failed|timed? ?out|abort/i.test(j[1]) ? 'nicht erreichbar' : esc(j[1]))).join(' · ')}</p>
         <div class="ox-row"><button class="ox-btn" data-act2="watch">Jetzt prüfen</button><button class="ox-btn" data-act2="notif">Mitteilungen erlauben</button></div>
         ${list.length ? list.map(h => `<div class="ox-hint p${h.prio}"><b>${esc(h.titel)}</b><p>${esc(h.text)}</p><span>${zh(new Date(h.at), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(h.quelle)}</span></div>`).join('') : '<p>Keine Hinweise. JARVIS prüft alle 10 Minuten, solange er geöffnet ist.</p>'}
         <p class="ox-dim">iOS erlaubt Web-Apps keine Prüfungen im Hintergrund. Bei geschlossener App meldet nur der Server-Takt per Push – dafür fehlt noch der Takt-Schlüssel (Verbindungen → Hintergrund-Takt).</p>`; } },
-    rem: { head: ['Erinnerungen', 'LIFE'], body: async () => {
+    rem: { head: ['Erinnerungen', 'ALLTAG'], body: async () => {
       const open = REM.filter(r => !r.erledigt).sort((a, b) => new Date(a.at) - new Date(b.at));
       return `<form data-form="rem" class="ox-inline"><input name="txt" placeholder="z. B. «Reifenwechsel Audi morgen 17 Uhr» – die KI erkennt die Zeit"><button>Anlegen</button></form>
         ${open.length ? open.map(r => `<div class="ox-hint"><b>${esc(r.titel)}</b><p>${zh(new Date(r.at), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.notiz ? ' · ' + esc(r.notiz) : ''}</p><div><button class="ox-mini" data-ics="${r.id}">In iPhone-Kalender</button><button class="ox-mini" data-remdone="${r.id}">Erledigt</button><button class="ox-mini" data-remdel="${r.id}">Löschen</button></div></div>`).join('') : '<p class="ox-dim">Keine offenen Erinnerungen. Sag z. B. «Erinnere mich daran» nach einer Antwort von JARVIS.</p>'}`; } },
-    connect: { head: ['Universal Connection Center', 'INTELLIGENCE · VERBINDUNGEN'], body: async () => { const st = await checkServices();
+    connect: { head: ['Verbindungen', 'INTELLIGENZ · DIENSTE'], body: async () => { const st = await checkServices();
       return `<p class="ox-dim">Jeder Status ist eine echte Prüfung von eben. Wo «deine Freigabe» steht, braucht es eine persönliche Autorisierung – alles andere ist vorbereitet. Keine Kosten ohne deine Zustimmung.</p>
         <div class="ox-svc">${SERVICES.map(([k, n, b, need, act]) => { const s = st[k] || { s: '–', d: '' }; return `<div class="ox-si"><div><b>${esc(n)}</b><small>${esc(b)}</small></div>${tag(s.s)}<p>${esc(s.d || '')}</p><p class="ox-dim">${esc(need)}</p>${act ? `<button class="ox-mini" data-act3="${act}">Öffnen</button>` : ''}</div>`; }).join('')}</div>`; } },
-    voice: { head: ['Stimme', 'INTELLIGENCE'], body: async () => { const cur = LS.get('jv_voice', 'Charon');
+    voice: { head: ['Stimme', 'INTELLIGENZ'], body: async () => { const cur = LS.get('jv_voice', 'Charon');
       return `<p>Tiefe, ruhige Stimmen von Google (Gemini-TTS, kostenlose Stufe über deinen bestehenden Schlüssel). Standard: Charon.</p><div class="ox-avsel">${[['Charon', 'tief, ruhig, souverän'], ['Orus', 'fest, klar'], ['Iapetus', 'warm, gelassen'], ['Algenib', 'rau, tief'], ['Fenrir', 'energisch'], ['Alnilam', 'bestimmt']].map(([v, d]) => `<button data-voice="${v}" class="${cur === v ? 'on' : ''}"><b>${v}</b><small>${d}</small></button>`).join('')}</div><p class="ox-dim">Antippen = auswählen und Probe hören.</p>`; } },
   };
   /* ================= FULL AUTONOMY: Einrichtungszentrum, Control Room, Verbrauch ================= */
