@@ -235,3 +235,18 @@ Priorität: Er soll seinen eigenen S3 Sportback 8Y klar wiedererkennen. Die Fahr
 
 - Felgen-Vorlage: **unverändert lassen**.
 - Nach dem Release prüft der Boss die Garage auf seinem Link: https://azzyno.github.io/jarvis/2080/
+
+## iOS-Absturz (14.12., 15:00 – höchste Priorität) – Build 2080-12141530
+Ursache (wahrscheinlich): unbegrenzter Kachel-Überlaufspeicher (Cesium-Standard 512 MB) während des Anflugs aus dem All,
+plus HDR-Puffer, ein versteckter, weiterrendernder MapLibre-Globus und nicht freigegebene Grafikkontexte (Garage, Präsenz).
+Massnahmen in v2/reality.js, v2/app.js, v2/garage.js, v2/presence.js, v2/holo.js, v2/universe3d.js, v2/omega2080.js:
+- MEM-Budget iPhone 230 MB, Überlauf 24 MB, cacheBytes ≤ 45 % Budget, dynamicScreenSpaceError, cullRequestsWhileMoving
+- Anflug: SSE ×2,2 während Kamerabewegung auf Mobil; iOS/sicherer Modus ohne Weltraum-Etappe
+- Speicherwächter (1,5 s): über Budget → Detail ↓, trimLoadedTiles, weniger Leben; erholt sich langsam
+- Kein HDR auf Mobil; Bloom aus bei Anflug/Knappheit; Wetter-Pass aus bei starker Knappheit
+- GUARD (localStorage rx_guard): Absturz = Seite lief noch und wurde nicht sauber beendet.
+  1× → sicherer Modus (ECO), 2× → 3D pausiert mit Knopf «3D im sicheren Modus starten». Hintergrund-Tabs zählen nicht.
+  Nach 5 min stabil wird der Zähler zurückgesetzt. Parameter ?safe=1 / ?safe=0.
+- webglcontextlost abgefangen → Hinweis + «3D neu laden», übrige Bereiche laufen weiter
+- RX.diag(): mem {MB, spitzeMB, budgetMB, k}, guard, lost
+- Dauertest: gh workflow run world-test.yml --ref omega-command -f only=endurance -f base=https://azzyno.github.io/jarvis/2080/
