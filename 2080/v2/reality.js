@@ -232,17 +232,18 @@
     try { return await S.booting; } catch (e) { err('Start', e); S.booting = null; throw e; }
   }
 
-  function look(lon, lat, range, heading, pitch, dur = 3) {   // Kamera um einen Punkt (Höhe aus Gelände)
-    const c = C(), v = S.v; if (!v) return;
+  function look(lon, lat, range, heading, pitch, dur = 3, tries = 0) {   // Kamera um einen Punkt (Höhe aus Gelände)
+    const c = C(), v = S.v; if (!v) return; S.lastLook = { lon, lat, range, heading, pitch, tries };
     const go = h => { const tgt = c.Cartesian3.fromDegrees(lon, lat, h); const hpr = new c.HeadingPitchRange(c.Math.toRadians(heading), c.Math.toRadians(pitch), range);
       if (!dur) v.camera.lookAt(tgt, hpr), v.camera.lookAtTransform(c.Matrix4.IDENTITY);
       else v.camera.flyToBoundingSphere(new c.BoundingSphere(tgt, 1), { offset: hpr, duration: dur, easingFunction: c.EasingFunction.QUINTIC_IN_OUT }); };
-    groundAt(lon, lat).then(go, () => go(560)).then(() => setTimeout(clearView, (dur || 0) * 1000 + 250));
+    groundAt(lon, lat).then(go, () => go(560)).then(() => setTimeout(clearView, (dur || 0) * 1000 + 350));
   }
   // Kamera nie in Gebäuden oder im Gelände: Höhe unter der Kamera (Gelände + 3D-Kacheln) prüfen und notfalls anheben
   async function clearView() { const c = C(), v = S.v; if (!v || S.mode === 'walk') return; const cg = v.camera.positionCartographic.clone();
     let g = null; try { const [p] = await v.scene.sampleHeightMostDetailed([new c.Cartographic(cg.longitude, cg.latitude)]); if (Number.isFinite(p.height)) g = p.height; } catch (e) {}
     if (g == null) try { g = await groundAt(c.Math.toDegrees(cg.longitude), c.Math.toDegrees(cg.latitude)); } catch (e) {}
+    const L0 = S.lastLook; if (g != null && cg.height < g + 2.5 && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }   // verdeckt: steiler und weiter weg – der Blick bleibt auf dem Ziel
     if (g != null && cg.height < g + 2.5) { const dir = v.camera.direction.clone(), up = v.camera.up.clone(); v.camera.setView({ destination: c.Cartesian3.fromRadians(cg.longitude, cg.latitude, g + 4), orientation: { direction: dir, up } }); S.lift = Math.round((g + 4 - cg.height) * 10) / 10; } }
   async function groundAt(lon, lat) {
     const c = C();
