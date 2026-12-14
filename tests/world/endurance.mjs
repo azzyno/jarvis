@@ -36,7 +36,7 @@ while (Date.now() - t0 < MIN * 60e3 && !R.crashed) {
 }
 await p.screenshot({ path: `${OUT}/ende.png` }).catch(() => {});
 const last = R.samples[R.samples.length - 1] || {}, peak = Math.max(0, ...R.samples.map(s => (s.mem && s.mem.spitzeMB) || 0)), budget = (last.mem && last.mem.budgetMB) || 0;
-const maxCanvas = Math.max(0, ...R.samples.map(s => s.canvases || 0)), endCanvas = last.canvases || 0, firstCanvas = (R.samples[0] || {}).canvases || 0;
+const maxCanvas = Math.max(0, ...R.samples.map(s => s.canvases || 0)), back = R.samples.filter(s => s.tag === 'zurueck').map(s => s.canvases || 0), endCanvas = back[back.length - 1] || 0, firstCanvas = back[0] || 0;   // nur zurück auf der Erde vergleichen (Universum hat 2D-Kacheln)
 R.checks = {
   keinAbsturz: !R.crashed,
   dreiDGeladen: !!boot.ready,
