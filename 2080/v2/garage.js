@@ -224,7 +224,8 @@
     const key = new T3.SpotLight(0xffffff, 1.3, 30, .62, .55, 1.2); key.position.set(2.5, 8.5, 3.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.radius = 4; sc.add(key); sc.add(key.target);
     const rim = new T3.DirectionalLight(0x9fc4ff, .55); rim.position.set(-6, 3, -5); sc.add(rim);
     const sweep = new T3.PointLight(0xffffff, 0, 6, 2); sweep.position.set(0, 2.2, 2.4); sc.add(sweep);
-    return { sc, floor, strips, wall, dust, hemi, key, rim, sweep, stripMat, slat, envStrips, relight, env };
+    const freeEnv = () => { try { envRT.dispose(); pm.dispose(); } catch (e) {} };
+    return { sc, floor, strips, wall, dust, hemi, key, rim, sweep, stripMat, slat, envStrips, relight, env, freeEnv };
   }
 
   let G = null;
@@ -323,7 +324,7 @@
     applyCfg();
     function config(k, v) { CFG[k] = v; try { localStorage.setItem('gx_cfg', JSON.stringify(CFG)); } catch (e) {} applyCfg(); }
     G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove());   /* alles freigeben: Geometrien, Materialien, Texturen, Umgebungslicht und Grafikkontext */
-      const tx = new Set(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k] && m[k].isTexture) tx.add(m[k]); m.dispose(); }); }); tx.forEach(t => t.dispose()); try { envRT && envRT.dispose(); pm && pm.dispose(); } catch (e) {} sc.environment = null; R.renderLists && R.renderLists.dispose(); R.dispose(); try { R.forceContextLoss(); } catch (e) {} cv.remove(); }, view, setLights, setNight, paint, drive, unlock, ceiling, tour, photo, get touring() { return !!st.tour; }, get ceil() { return !!st.ceil; }, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
+      const tx = new Set(); [S.sc, S.env].forEach(scn => scn && scn.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k] && m[k].isTexture) tx.add(m[k]); m.dispose(); }); })); tx.forEach(t => t.dispose()); S.freeEnv(); S.sc.environment = null; R.renderLists && R.renderLists.dispose(); R.dispose(); try { R.forceContextLoss(); } catch (e) {} cv.remove(); }, view, setLights, setNight, paint, drive, unlock, ceiling, tour, photo, get touring() { return !!st.tour; }, get ceil() { return !!st.ceil; }, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
     return G;
   }
   function unmount() { if (G) { G.stop(); G = null; } }

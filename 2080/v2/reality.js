@@ -58,7 +58,7 @@
     v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.4, P.res * adapt.scale * (MEM.k > 1.5 ? .85 : 1));
     v.targetFrameRate = P.fps;
     if (S.tiles) { S.tiles.maximumScreenSpaceError = Math.min(64, (S.mode === 'walk' ? Math.min(P.sse, mobile ? 10 : 6) : P.sse) / Math.max(.5, adapt.scale) * MEM.k * (S.flying && mobile ? 2.2 : 1));   // Augenhöhe fein, Anflug grob, Speicherwächter multipliziert
-      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow; S.tiles.dynamicScreenSpaceError = mobile && !!S.flying; S.tiles.cullRequestsWhileMoving = mobile && !!S.flying;   /* nur im Anflug – auf Strassenhöhe volle Nahdetails */ S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
+      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow;   /* dynamicScreenSpaceError/cullRequestsWhileMoving bleiben auf Cesium-Standard */ S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
     try { v.scene.msaaSamples = P.msaa; } catch (e) {}
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
