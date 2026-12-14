@@ -117,4 +117,28 @@ Werkzeuge für spätere Assets:
   - Wintermäntel von November bis März.
   - Fehler behoben: Die Loft-Deckel waren bei absteigender Reihenfolge der Querschnitte unsichtbar (Bus und Tram vorne offen).
 - [x] Testversion Build 2080-12140800 veröffentlicht (nur GitHub Pages, kein Vercel).
-- [ ] CI nacheinander: w11/w12 läuft (Run 49229554523), danach transcend, universe, rooms.
+- [x] **Strassenblick w11 behoben (sichtbar geprüft):** Die Kamera erkennt verdeckte Blicke über die Bildmitten-Tiefe (`pickPosition`) und einen Abstand unter 8 m zum Dach. Sie weicht aus und zeigt jetzt den Bärenplatz mit Zytglogge, Strassen und Leben.
+  - Rest: Die Ausweichbewegung ist bis zum 3. Versuch recht steil (−56°, 154 m) und könnte sanfter abgestuft werden.
+- [x] **Fahrassistent:** Der Zugvergleich holt die Daten direkt bei transport.opendata.ch, falls der Server keine ÖV-Daten liefert (vorher immer 0 Verbindungen). Die Zeitzone «+0100» wird jetzt auch in Safari gelesen; das ist in Build 2080-12141100 veröffentlicht, aber noch nicht per CI geprüft.
+  - Offen: Bern→Thun zeigt 49 Minuten Zug. Der Startpunkt ist vermutlich eine Tram-/Bushaltestelle in der Altstadt, nicht Bern HB; das prüfen.
+- [x] **Abfahrtsfrage:** «Wann sollte ich losfahren?» beantwortet JARVIS fest aus der Berechnung (AE_LOCAL), nicht mehr frei von der KI. Grund: Gemini Flash Lite hat sich eigene Reserven ausgedacht.
+- [x] **Stimme:** Der Fehler 502 ist das erschöpfte Gratis-Kontingent der Gemini-Stimme (429 quota). Die App schaltet dann für 1 Stunde auf die Gerätestimme und meldet das verständlich. Der Test markiert ein erschöpftes Kontingent als WARN, nicht als App-Fehler.
+  - **Achtung:** Die CI-Tests verbrauchen das Stimmen-Kontingent mit.
+- [x] Wikipedia im Weltentdecker: mit `Api-User-Agent` und zweitem Versuch. Der letzte CI-Lauf bestand.
+- [x] Szenentest wahlweise nur mit WebKit (`engines=webkit`). Grund: **Google 3D meldete 429**, das Cesium-ion-Kontingent ist zu schonen.
+- CI-Stand (Build 2080-12141030):
+  - Transcendence 26/27: Der einzige Fehler war der Zugsatz im Fahrassistenten, jetzt behoben, aber nicht nachgeprüft.
+  - Funktionen 10/10 + WARN Stimme
+  - Universum 19/19
+  - Räume alle bestanden
+  - w11 OK mit freiem Blick
+
+### Als Nächstes (Runde 3)
+1. Ein Transcendence-Lauf, um den Zugsatz in WebKit zu bestätigen.
+2. Prüfen, warum Bern→Thun mit dem Zug 49 Minuten dauert (Haltestelle beim Start). Ziel: bei weniger als ~600 m zu einem Bahnhof den Bahnhof bevorzugen.
+3. Die Kamera-Ausweichbewegung sanfter abstufen (erst seitlich drehen, dann leicht steiler).
+4. Die neuen KI-Werkzeuge (`api/chat.js`) erst nach deiner Freigabe und mit freiem Vercel-Kontingent veröffentlichen.
+5. Visuell weiter verfeinern:
+   - Bus und Tram nachts (Innenbeleuchtung, Zielanzeige leuchtend)
+   - Autos mit Rückleuchten-Signatur
+   - Passanten mit Taschen und Schirmen bei Regen
