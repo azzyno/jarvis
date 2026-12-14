@@ -133,8 +133,11 @@ Werkzeuge für spätere Assets:
   - Räume alle bestanden
   - w11 OK mit freiem Blick
 
+- [x] **Zugsatz bestätigt (Build 2080-12141200):** Transcendence 27/27, Funktionen 11/11.
+  - Ursache war ein Zeilenkommentar, der den Code dahinter verschluckt hat.
+  - **Regel:** In einzeiligem Code keine `//`-Kommentare mitten in der Zeile, nur `/* */`.
+
 ### Als Nächstes (Runde 3)
-1. Ein Transcendence-Lauf, um den Zugsatz in WebKit zu bestätigen.
 2. Prüfen, warum Bern→Thun mit dem Zug 49 Minuten dauert (Haltestelle beim Start). Ziel: bei weniger als ~600 m zu einem Bahnhof den Bahnhof bevorzugen.
 3. Die Kamera-Ausweichbewegung sanfter abstufen (erst seitlich drehen, dann leicht steiler).
 4. Die neuen KI-Werkzeuge (`api/chat.js`) erst nach deiner Freigabe und mit freiem Vercel-Kontingent veröffentlichen.
