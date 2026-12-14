@@ -244,14 +244,18 @@
     const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Zeit')), ms))]);
     // 1) Sichtlinie Kamera → Ziel: trifft der Strahl deutlich vor dem Ziel etwas (Dach, Fassade), ist der Blick verdeckt
     let blocked = false; if (L0 && L0.tgt) try { const cp = v.camera.positionWC, dist = c.Cartesian3.distance(cp, L0.tgt), dir = c.Cartesian3.normalize(c.Cartesian3.subtract(L0.tgt, cp, new c.Cartesian3()), new c.Cartesian3());
-      const hit = v.scene.pickFromRay(new c.Ray(cp, dir), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); S.sight = { dist: Math.round(dist), hit: hit && hit.position ? Math.round(c.Cartesian3.distance(cp, hit.position)) : null };
+      // Tiefe in der Bildmitte (zuverlässiger als Strahl-Picking bei Google-Kacheln), sonst Strahl
+      let hp = null; const cv = v.scene.canvas; if (v.scene.pickPositionSupported) try { v.scene.render(); hp = v.scene.pickPosition(new c.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2)); } catch (e) {}
+      if (!hp) { const hit = v.scene.pickFromRay(new c.Ray(cp, dir), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); hp = hit && hit.position; }
+      S.sight = { dist: Math.round(dist), hit: hp ? Math.round(c.Cartesian3.distance(cp, hp)) : null };
       if (S.sight.hit != null) blocked = S.sight.hit < dist * .8 && dist - S.sight.hit > 8; } catch (e) { S.sight = { fehler: e.message.slice(0, 40) }; }
     if (blocked && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.35, L0.heading + 25, Math.min(-20, L0.pitch - 10), 0, L0.tries + 1); return; }
     // 2) Höhe unter der Kamera (3D-Kacheln, sonst Gelände)
     let g = null; if (v.scene.sampleHeightSupported) try { const [p] = await within(v.scene.sampleHeightMostDetailed([new c.Cartographic(cg.longitude, cg.latitude)]), 2500); if (Number.isFinite(p.height)) g = p.height; } catch (e) {}
     if (g == null) try { g = await within(groundAt(c.Math.toDegrees(cg.longitude), c.Math.toDegrees(cg.latitude)), 2500); } catch (e) {}
     S.under = g != null ? Math.round((cg.height - g) * 10) / 10 : null;
-    if (g != null && cg.height < g + 2.5 && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }
+    // dicht über einem Dach (< 8 m) ist im Orbit-Blick fast immer eine verdeckte Sicht → steiler und weiter weg
+    if (g != null && cg.height < g + (L0 && L0.range > 25 ? 8 : 2.5) && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }
     if (g != null && cg.height < g + 2.5) { const dir = v.camera.direction.clone(), up = v.camera.up.clone(); v.camera.setView({ destination: c.Cartesian3.fromRadians(cg.longitude, cg.latitude, g + 4), orientation: { direction: dir, up } }); S.lift = Math.round((g + 4 - cg.height) * 10) / 10; } }
   async function groundAt(lon, lat) {
     const c = C();
