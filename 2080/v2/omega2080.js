@@ -108,7 +108,7 @@
       ${card('connect', 'Fahrzeugdaten (Audi connect)', `<p>${tag('NICHT EINGERICHTET')} Tankstand, Kilometer, Standort des Fahrzeugs gibt es nur mit offizieller Audi-Schnittstelle. Nichts wird simuliert.</p>`)}` },
   };
   function greet() { const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Zurich' }); return (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht') + ', Boss.'; }
-  function presenceSub() { if (window.MIND && MIND.state && MIND.state.top.length) return esc(MIND.state.top[0].t);
+  function presenceSub() { const K = window.OMNI && OMNI.KNOW, f = window.MIND && MIND.state ? MIND.state.top.filter(x => !K || K.status(x.key || x.t, x.t) !== 'bekannt') : []; if (f.length) return esc(f[0].t);
     return presenceSub0(); }
   function presenceSub0() { const n = window.OXI ? (OXI.hints || []).length : 0, v = localStorage.getItem('jv_voice') || 'Charon'; return `Bereit · Stimme ${esc(v)} · ${n ? n + (n === 1 ? ' neuer Hinweis' : ' Hinweise') : 'keine offenen Hinweise'}`; }
   function openWorld(w) {

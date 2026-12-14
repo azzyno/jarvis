@@ -189,7 +189,7 @@ body.ox-pop #oxRoom{visibility:hidden}body.ox-pop #oxPanel{background:rgba(2,4,8
 body[data-world=garage] #oxRoom{background:radial-gradient(90% 40% at 50% 0%,rgba(255,60,60,.07),transparent 60%),linear-gradient(#05070a,#05070a)}
 .gx-stage{grid-column:1/-1}
 /* PRESENCE · JARVIS-Erscheinung */
-.px-stage{grid-column:1/-1;position:relative;height:min(52vh,460px);min-height:320px;margin:0 -12px 4px;border-radius:30px;overflow:hidden;background:#020409;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px rgba(143,123,255,.18);isolation:isolate}
+.px-stage{grid-column:1/-1;position:relative;height:min(40vh,380px);min-height:290px;margin:0 -12px 4px;border-radius:30px;overflow:hidden;background:#020409;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px rgba(143,123,255,.18);isolation:isolate}
 @media (min-width:900px){.px-stage{margin:0 0 6px}}
 .px-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .px-txt{position:absolute;left:18px;top:16px;right:18px;z-index:1;display:flex;flex-direction:column;gap:3px;pointer-events:none}
