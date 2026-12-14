@@ -116,7 +116,7 @@
       sprites.forEach(s => { const n = s.userData.n, on = !hl || hl === n.id || E.some(x => (x.a === hl && x.b === n.id) || (x.b === hl && x.a === n.id)); s.material.opacity = on ? .95 : .12; s.scale.setScalar(s.userData.k * (1 + .08 * Math.sin(t / 700 + s.userData.k * 3))); });
       lines.material.opacity = hl ? .14 : .4; R.render(sc, cam);
       const r = cv.getBoundingClientRect(); labels.forEach(({ d, n }) => { const v = n.p.clone().project(cam); const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; d.style.opacity = vis ? (hl && hl !== n.id ? .2 : .9) : 0; d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-160%)`; }); };
-    requestAnimationFrame(loop); return { stop() { alive = false; ro.disconnect(); R.dispose(); } }; } };
+    requestAnimationFrame(loop); return { stop() { alive = false; ro.disconnect(); R.dispose(); try { R.forceContextLoss(); } catch (e) {} } }; } };
 
   /* ================= LEBENDE WELT ================= */
   V.welt = { kicker: 'LEBENDE WELT', title: 'Die Erde – jetzt', async mount(el) {

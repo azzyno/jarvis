@@ -306,5 +306,12 @@
   openWorld(QS.get('world') || 'earth');
   stat();
   const boot = () => RX.boot($('#rxWorld')).then(() => { stat(); B.classList.add('rx-on'); }).catch(e => { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Welt nicht verfügbar</b><span>${esc(e.message)}</span><a href="${/\/2080\/(index.html)?$/.test(location.pathname) ? "test.html" : "2080-test.html"}">Kartenansicht (Testszene) öffnen</a></div>`; });
-  if (window.RX && !QS.has('no3d')) boot();
+  // Absturzschutz: nach zwei Abstürzen startet die 3D-Erde nicht automatisch; alle anderen Bereiche laufen normal
+  const G3 = window.RX && RX.GUARD;
+  if (window.RX && !QS.has('no3d')) {
+    if (G3 && G3.hold) { B.classList.add('rx-fail'); $('#rxWorld').innerHTML = `<div class="ox-fail"><b>3D-Erde pausiert</b><span>Die 3D-Ansicht wurde zuletzt ${G3.crashes}× vom iPhone beendet. Alles andere läuft normal. Du kannst sie im sicheren Modus starten – mit reduzierter Detailstufe.</span><button class="ox-btn" id="rxSafe">3D im sicheren Modus starten</button></div>`;
+      $('#rxSafe').onclick = () => { G3.reset(); location.search = (location.search ? location.search + '&' : '?') + 'safe=1'; }; }
+    else { boot(); if (G3 && G3.safe) setTimeout(() => caption('Sicherer Modus', 'Nach einem Absturz mit reduzierter Detailstufe gestartet'), 4000); }
+  }
+  document.addEventListener('rx-lost', () => { B.classList.add('rx-fail'); const w = $('#rxWorld'); const d = document.createElement('div'); d.className = 'ox-fail'; d.innerHTML = '<b>3D-Grafik vom System beendet</b><span>iOS hat den Grafikspeicher zurückgefordert. Alle anderen Bereiche funktionieren weiter.</span><button class="ox-btn">3D neu laden</button>'; d.querySelector('button').onclick = () => location.reload(); w.append(d); });
 })();
