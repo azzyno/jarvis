@@ -60,7 +60,7 @@ void main(){
       S += (tS - S) * .05; A += (tA - A) * .2; for (let i = 0; i < 3; i++) { c1[i] += (p[0][i] - c1[i]) * .04; c2[i] += (p[1][i] - c2[i]) * .04; }
       gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, (performance.now() - t0) / 1000); gl.uniform1f(uS, S); gl.uniform1f(uA, A); gl.uniform3fv(uC1, c1); gl.uniform3fv(uC2, c2); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     loop();
-    return { stop() { alive = false; io.disconnect(); ro.disconnect(); cv.remove(); } };
+    return { stop() { alive = false; io.disconnect(); ro.disconnect(); try { const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); } catch (e) {} cv.remove(); } };
   }
 
   /* ---------- Projektwelten: generative Szenen ---------- */

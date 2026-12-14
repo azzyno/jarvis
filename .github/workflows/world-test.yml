@@ -15,19 +15,22 @@ concurrency: { group: "world-test-${{ inputs.only }}", cancel-in-progress: true 
 jobs:
   world:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@latest && npx playwright install --with-deps chromium webkit
       - name: Funktionen mit echten Daten (KI, Erinnerung, Wächter, Verbindungen, Stimme)
-        if: ${{ inputs.base != '' }}
+        if: ${{ inputs.base != '' && inputs.only != 'endurance' }}
         continue-on-error: true
         run: BASE_URL='${{ inputs.base }}' node tests/world/functions.mjs
       - name: Universum (veröffentlichte Testversion, echte Quellen)
         if: ${{ inputs.only == 'universe' }}
         run: BASE_URL='${{ inputs.base }}' node tests/world/universe.mjs
+      - name: Dauertest iPhone (30 min, echte 3D-Erde, Anflüge und Bereichswechsel)
+        if: ${{ inputs.only == 'endurance' }}
+        run: BASE_URL='${{ inputs.base }}' MINUTES=30 ENGINE=webkit node tests/world/endurance.mjs
       - name: Transcendence (veröffentlichte Testversion, echte Quellen und KI)
         if: ${{ inputs.only == 'transcend' }}
         run: BASE_URL='${{ inputs.base }}' node tests/world/transcend.mjs
@@ -40,7 +43,7 @@ jobs:
           if [ '${{ inputs.only }}' != 'garage' ]; then node tests/world/pulse.mjs || rc=1; fi
           exit $rc
       - name: Reality Engine + alle Bereiche
-        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' && inputs.only != 'transcend' }}
+        if: ${{ inputs.only != 'none' && inputs.only != 'garage' && inputs.only != 'pulse' && inputs.only != 'ui' && inputs.only != 'universe' && inputs.only != 'transcend' && inputs.only != 'endurance' }}
         run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && BASE_URL='${{ inputs.base }}' ONLY='${{ inputs.only }}' ENGINES='${{ inputs.engines || 'chromium,webkit' }}' node tests/world/os2080.mjs
       - name: Kartentestszene
         if: ${{ inputs.map == 'ja' }}

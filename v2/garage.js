@@ -322,7 +322,8 @@
       const r = { gloss: [.65, .3], matt: [.2, .7] }[CFG.rim || 'gloss']; C.M.rim.metalness = r[0]; C.M.rim.roughness = r[1]; C.M.glass.color.setHex(CFG.tint ? 0x010101 : 0x020304); }
     applyCfg();
     function config(k, v) { CFG[k] = v; try { localStorage.setItem('gx_cfg', JSON.stringify(CFG)); } catch (e) {} applyCfg(); }
-    G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove()); R.dispose(); cv.remove(); }, view, setLights, setNight, paint, drive, unlock, ceiling, tour, photo, get touring() { return !!st.tour; }, get ceil() { return !!st.ceil; }, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
+    G = { config, get cfg() { return Object.assign({ mirror: 'body', rim: 'gloss', tint: false }, CFG); }, stop() { alive = false; ro.disconnect(); hsEl.forEach(s => s.b.remove());   /* alles freigeben: Geometrien, Materialien, Texturen, Umgebungslicht und Grafikkontext */
+      const tx = new Set(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m) if (m[k] && m[k].isTexture) tx.add(m[k]); m.dispose(); }); }); tx.forEach(t => t.dispose()); try { envRT && envRT.dispose(); pm && pm.dispose(); } catch (e) {} sc.environment = null; R.renderLists && R.renderLists.dispose(); R.dispose(); try { R.forceContextLoss(); } catch (e) {} cv.remove(); }, view, setLights, setNight, paint, drive, unlock, ceiling, tour, photo, get touring() { return !!st.tour; }, get ceil() { return !!st.ceil; }, get state() { return { fps, view: st.goal ? 'wechselt' : 'frei', lights: st.lights, night: st.night }; }, get lights() { return st.lights; }, get night() { return st.night; } };
     return G;
   }
   function unmount() { if (G) { G.stop(); G = null; } }
