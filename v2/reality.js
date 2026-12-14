@@ -17,7 +17,7 @@
      Safari beendet eine Seite, wenn Grafik- und Arbeitsspeicher zu gross werden. Darum auf Mobilgeräten:
      feste Speichergrenze für 3D-Kacheln (inkl. Überlauf), kein HDR-Puffer, beim Anflug grobere Kacheln,
      Speicherwächter, der Detailstufe und Auflösung stufenweise senkt, und ein Absturzschutz beim nächsten Start. */
-  const MEM = { budget: (IOS ? 230 : mobile ? 320 : 900) * 1048576, overflow: (IOS ? 24 : mobile ? 48 : 256) * 1048576, k: 1, calm: 0, peak: 0, note: '' };
+  const MEM = { budget: (IOS ? 230 : mobile ? 320 : 4000) * 1048576, overflow: (IOS ? 24 : mobile ? 48 : 256) * 1048576, k: 1, calm: 0, peak: 0, note: '' };
   const GUARD = (() => { const K = 'rx_guard'; let g; try { g = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { g = {}; }
     const crashed = g.state === 'run' && Date.now() - (g.beat || 0) < 10 * 60e3;   // lief beim letzten Mal noch und wurde nicht sauber beendet → Absturz
     const crashes = crashed ? (g.crashes || 0) + 1 : (Date.now() - (g.beat || 0) > 30 * 60e3 ? 0 : g.crashes || 0);
@@ -58,7 +58,7 @@
     v.resolutionScale = QS.get('res') ? +QS.get('res') : Math.max(.4, P.res * adapt.scale * (MEM.k > 1.5 ? .85 : 1));
     v.targetFrameRate = P.fps;
     if (S.tiles) { S.tiles.maximumScreenSpaceError = Math.min(64, (S.mode === 'walk' ? Math.min(P.sse, mobile ? 10 : 6) : P.sse) / Math.max(.5, adapt.scale) * MEM.k * (S.flying && mobile ? 2.2 : 1));   // Augenhöhe fein, Anflug grob, Speicherwächter multipliziert
-      S.tiles.cacheBytes = Math.min(P.cache * 1048576, MEM.budget * .45); S.tiles.maximumCacheOverflowBytes = MEM.overflow;   /* dynamicScreenSpaceError/cullRequestsWhileMoving bleiben auf Cesium-Standard */ S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
+      S.tiles.cacheBytes = mobile ? Math.min(P.cache * 1048576, MEM.budget * .45) : P.cache * 1048576; if (mobile) S.tiles.maximumCacheOverflowBytes = MEM.overflow;   /* Grenzen nur auf Mobilgeräten; Desktop unverändert */   /* dynamicScreenSpaceError/cullRequestsWhileMoving bleiben auf Cesium-Standard */ S.tiles.shadows = P.shadows ? C().ShadowMode.RECEIVE : C().ShadowMode.DISABLED; }
     v.shadows = !!P.shadows; if (P.shadows) { v.shadowMap.softShadows = !mobile; v.shadowMap.size = mobile ? 1024 : 2048; v.shadowMap.maximumDistance = 600; }
     try { v.scene.msaaSamples = P.msaa; } catch (e) {}
     v.scene.postProcessStages.fxaa.enabled = P.msaa < 2;
@@ -212,7 +212,7 @@
         if (!tk.token) throw new Error('CESIUM_TOKEN fehlt');
         c.Ion.defaultAccessToken = tk.token;
         if (window.OX_G3D) try { OX_G3D(); } catch (e) {}
-        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse * (mobile ? 1.5 : 1), cacheBytes: Math.min(PROFILES[pick].cache * 1048576, MEM.budget * .45), maximumCacheOverflowBytes: MEM.overflow }), 20000, 'Google 3D Zeitüberschreitung');
+        google = await deadline(c.createGooglePhotorealistic3DTileset(undefined, { maximumScreenSpaceError: PROFILES[pick].sse * (mobile ? 1.5 : 1), cacheBytes: mobile ? Math.min(PROFILES[pick].cache * 1048576, MEM.budget * .45) : PROFILES[pick].cache * 1048576, maximumCacheOverflowBytes: mobile ? MEM.overflow : 536870912 }), 20000, 'Google 3D Zeitüberschreitung');
       } catch (e) { err('Google 3D', e); }
       try { S.terrain = await deadline(c.CesiumTerrainProvider.fromUrl(CH + 'terrain.3d/v1/'), 12000); } catch (e) { err('Gelände swisstopo', e); }
       if (google) { S.tiles = google; S.source = 'Google Photorealistic 3D'; sc.primitives.add(google); if (!QS.has('noshader')) google.customShader = S.shader = tileShader(true); S.hOff = GEOID_CH; }   // Google = Ellipsoidhöhe, swissALTI3D = Meereshöhe → Startwert, Feinabgleich im Leben-Modul
@@ -222,7 +222,7 @@
         v.imageryLayers.addImageryProvider(new c.UrlTemplateImageryProvider({ url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maximumLevel: 18, credit: 'Esri, Maxar, Earthstar Geographics' }));
         v.imageryLayers.addImageryProvider(new c.UrlTemplateImageryProvider({ url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', maximumLevel: 19, rectangle: c.Rectangle.fromDegrees(5.8, 45.7, 10.6, 47.95), credit: '© swisstopo' }));
         if (S.terrain) v.terrainProvider = S.terrain;
-        try { S.tiles = await deadline(c.Cesium3DTileset.fromUrl(CH + 'swissbuildings3d.3d/v1/tileset.json', { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: MEM.budget * .4, maximumCacheOverflowBytes: MEM.overflow, credit: '© swisstopo swissBUILDINGS3D' }), 15000); sc.primitives.add(S.tiles); S.tiles.customShader = S.shader = tileShader(false); } catch (e) { err('swissBUILDINGS3D', e); }
+        try { S.tiles = await deadline(c.Cesium3DTileset.fromUrl(CH + 'swissbuildings3d.3d/v1/tileset.json', { maximumScreenSpaceError: PROFILES[pick].sse, cacheBytes: mobile ? MEM.budget * .4 : PROFILES[pick].cache * 1048576, maximumCacheOverflowBytes: mobile ? MEM.overflow : 536870912, credit: '© swisstopo swissBUILDINGS3D' }), 15000); sc.primitives.add(S.tiles); S.tiles.customShader = S.shader = tileShader(false); } catch (e) { err('swissBUILDINGS3D', e); }
         S.source = S.tiles ? 'swisstopo swissBUILDINGS3D + swissALTI3D + SWISSIMAGE' : 'Satellitenbild (ohne 3D-Gebäude)';
       }
       if (S.tiles) { S.tileStats = { ok: 0, fail: 0 }; S.tiles.tileLoad.addEventListener(() => S.tileStats.ok++); S.tiles.tileFailed.addEventListener(e => { S.tileStats.fail++; if (S.tileStats.fail < 4) err('Kachel', e && e.message); }); }
