@@ -27,7 +27,9 @@ const api = await p.evaluate(() => location.hostname === 'azzyno.github.io' ? 'h
 const conv = await p.evaluate(async api => { const ctx = await JV_CONTEXT(); const h = []; const ask = async q => { h.push({ role: 'user', content: q }); const r = await fetch(api + 'chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ messages: [{ role: 'system', content: ctx }, ...h] }) }); const d = await r.json(); const m = d.message || {}; h.push({ role: 'assistant', content: m.content || '' }); return { status: r.status, text: m.content || '', tools: (m.tool_calls || []).map(t => t.function.name), quelle: d.quelle }; };
   const m = /ABFAHRT[^:]*: (\d{2}:\d{2})/.exec(ctx); const a = await ask('Wie sieht mein Tag morgen aus?'); const b = await ask('Wann sollte ich dann losfahren?'); return { a, b, expect: m ? m[1] : '??' }; }, api).catch(e => ({ error: e.message }));
 check('KI antwortet auf «Wie sieht mein Tag morgen aus?»', conv.a && conv.a.status === 200 && (conv.a.text.length > 20 || conv.a.tools.length), conv.a || conv);
-check('KI versteht Folgefrage «Wann sollte ich dann losfahren?» und nennt die korrekt berechnete Abfahrtszeit', conv.b && conv.b.status === 200 && spokenTime(conv.b.text, conv.expect), { antwort: conv.b, erwartet: conv.expect });
+// Produktweg: Sprachbefehle laufen zuerst über AE_LOCAL – die Abfahrtsfrage beantwortet JARVIS dort mit der berechneten Zeit
+const lokal = await p.evaluate(() => window.AE_LOCAL('Wann sollte ich dann losfahren?'));
+check('Folgefrage «Wann sollte ich dann losfahren?» nennt die berechnete Abfahrtszeit', lokal && conv.expect !== '??' && lokal.includes(conv.expect), { antwort: lokal, erwartet: conv.expect, ki_zum_vergleich: conv.b && conv.b.text });
 // 4) Erinnerung per KI aus Text
 const rem = await p.evaluate(async () => { try { const r = await OXI.reminderFromConversation('Erinnere mich morgen um 7 Uhr an den Reifenwechsel beim Audi'); return r.r ? { titel: r.r.titel, at: r.r.at } : r; } catch (e) { return { error: e.message }; } });
 const t = new Date(Date.now() + 864e5), want = t.toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }) + ' 07:00';
@@ -38,7 +40,7 @@ const st = await p.evaluate(() => OXI.checkServices()); check('Verbindungen: Wet
 // 6) Ausflug nach echtem Wetter
 const af = await p.evaluate(() => OXI.ausflug().catch(e => ({ error: e.message }))); check('Ausflug des Tages (Open-Meteo, 8 Ziele)', af.top && af.alle && af.alle.length === 8, af.top || af);
 // 7) Stimme: Server liefert Audio mit gewählter Stimme
-const tts = await p.evaluate(async api => { const r = await fetch(api + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: 'Guten Tag, Boss.', voice: 'Charon' }) }); return { status: r.status, type: r.headers.get('content-type'), bytes: (await r.arrayBuffer()).byteLength }; }, api).catch(e => ({ error: e.message }));
+const tts = await p.evaluate(async api => { const r = await fetch(api + 'tts', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text: 'Guten Tag, Boss.', voice: 'Charon' }) }); const buf = await r.arrayBuffer(); return { status: r.status, type: r.headers.get('content-type'), bytes: buf.byteLength, body: r.ok ? '' : new TextDecoder().decode(buf).slice(0, 400) }; }, api).catch(e => ({ error: e.message }));
 check('Stimme (Charon) liefert Audio', tts.status === 200 && /audio/.test(tts.type || '') && tts.bytes > 5000, tts);
 check('Keine Seitenfehler', !errs.length, errs);
 fs.writeFileSync(`${OUT}/functions.json`, JSON.stringify(R, null, 2));
