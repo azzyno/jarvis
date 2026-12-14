@@ -240,16 +240,18 @@
     groundAt(lon, lat).then(go, () => go(560)).then(() => { for (const t of [350, 2500, 6000]) setTimeout(() => { if (S.lastLook && S.lastLook.lon === lon && S.lastLook.lat === lat && !S.userMoved) clearView(); }, (dur || 0) * 1000 + t); });
   }
   // Kamera nie in Gebäuden oder im Gelände: Höhe unter der Kamera (Gelände + 3D-Kacheln) prüfen und notfalls anheben
-  async function clearView() { const c = C(), v = S.v; if (!v || S.mode === 'walk') return; const cg = v.camera.positionCartographic.clone();
-    let g = null; if (v.scene.sampleHeightSupported) try { const [p] = await v.scene.sampleHeightMostDetailed([new c.Cartographic(cg.longitude, cg.latitude)]); if (Number.isFinite(p.height)) g = p.height; } catch (e) {}
-    if (g == null) try { const top = c.Cartesian3.fromRadians(cg.longitude, cg.latitude, cg.height + 300), down = c.Cartesian3.negate(c.Cartesian3.normalize(top, new c.Cartesian3()), new c.Cartesian3()); const hit = v.scene.pickFromRay(new c.Ray(top, down), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); if (hit && hit.position) g = c.Cartographic.fromCartesian(hit.position).height; } catch (e) {}
-    if (g == null) try { g = await groundAt(c.Math.toDegrees(cg.longitude), c.Math.toDegrees(cg.latitude)); } catch (e) {}
-    const L0 = S.lastLook;
-    // Sichtlinie Kamera → Ziel: trifft der Strahl deutlich vor dem Ziel etwas (Dach, Fassade), ist der Blick verdeckt
+  async function clearView() { const c = C(), v = S.v; if (!v || S.mode === 'walk') return; const cg = v.camera.positionCartographic.clone(), L0 = S.lastLook; S.clearRuns = (S.clearRuns || 0) + 1;
+    const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Zeit')), ms))]);
+    // 1) Sichtlinie Kamera → Ziel: trifft der Strahl deutlich vor dem Ziel etwas (Dach, Fassade), ist der Blick verdeckt
     let blocked = false; if (L0 && L0.tgt) try { const cp = v.camera.positionWC, dist = c.Cartesian3.distance(cp, L0.tgt), dir = c.Cartesian3.normalize(c.Cartesian3.subtract(L0.tgt, cp, new c.Cartesian3()), new c.Cartesian3());
-      const hit = v.scene.pickFromRay(new c.Ray(cp, dir), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); if (hit && hit.position) { const hd = c.Cartesian3.distance(cp, hit.position); blocked = hd < dist * .8 && dist - hd > 8; S.sight = { dist: Math.round(dist), hit: Math.round(hd) }; } } catch (e) {}
+      const hit = v.scene.pickFromRay(new c.Ray(cp, dir), window.RXLIFE && RXLIFE.exclude ? RXLIFE.exclude() : []); S.sight = { dist: Math.round(dist), hit: hit && hit.position ? Math.round(c.Cartesian3.distance(cp, hit.position)) : null };
+      if (S.sight.hit != null) blocked = S.sight.hit < dist * .8 && dist - S.sight.hit > 8; } catch (e) { S.sight = { fehler: e.message.slice(0, 40) }; }
     if (blocked && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.35, L0.heading + 25, Math.min(-20, L0.pitch - 10), 0, L0.tries + 1); return; }
-    if (g != null && cg.height < g + 2.5 && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }   // verdeckt: steiler und weiter weg – der Blick bleibt auf dem Ziel
+    // 2) Höhe unter der Kamera (3D-Kacheln, sonst Gelände)
+    let g = null; if (v.scene.sampleHeightSupported) try { const [p] = await within(v.scene.sampleHeightMostDetailed([new c.Cartographic(cg.longitude, cg.latitude)]), 2500); if (Number.isFinite(p.height)) g = p.height; } catch (e) {}
+    if (g == null) try { g = await within(groundAt(c.Math.toDegrees(cg.longitude), c.Math.toDegrees(cg.latitude)), 2500); } catch (e) {}
+    S.under = g != null ? Math.round((cg.height - g) * 10) / 10 : null;
+    if (g != null && cg.height < g + 2.5 && L0 && L0.tries < 3) { look(L0.lon, L0.lat, L0.range * 1.5, L0.heading, Math.min(-22, L0.pitch - 12), 0, L0.tries + 1); return; }
     if (g != null && cg.height < g + 2.5) { const dir = v.camera.direction.clone(), up = v.camera.up.clone(); v.camera.setView({ destination: c.Cartesian3.fromRadians(cg.longitude, cg.latitude, g + 4), orientation: { direction: dir, up } }); S.lift = Math.round((g + 4 - cg.height) * 10) / 10; } }
   async function groundAt(lon, lat) {
     const c = C();
@@ -405,7 +407,7 @@
     const cg = v.camera.positionCartographic; o.lon = +c.Math.toDegrees(cg.longitude).toFixed(5); o.lat = +c.Math.toDegrees(cg.latitude).toFixed(5);
     o.heightEllipsoid = Math.round(cg.height); o.heightASL = Math.round(cg.height - GEOID_CH);
     const g = (S.mode === 'walk' || S.mode === 'drone') && CAM.h != null ? CAM.h : groundNow(cg);
-    o.groundASL = g != null ? Math.round(g - GEOID_CH) : null; o.heightAGL = g != null ? +(cg.height - g).toFixed(1) : null; o.sight = S.sight || null; o.viewTries = S.lastLook ? S.lastLook.tries : 0;
+    o.groundASL = g != null ? Math.round(g - GEOID_CH) : null; o.heightAGL = g != null ? +(cg.height - g).toFixed(1) : null; o.sight = S.sight || null; o.viewTries = S.lastLook ? S.lastLook.tries : 0; o.clearRuns = S.clearRuns || 0; o.under = S.under ?? null;
     o.heading = Math.round(c.Math.toDegrees(v.camera.heading)); o.pitch = Math.round(c.Math.toDegrees(v.camera.pitch));
     o.tiles = S.tileStats || null; o.tilesLoaded = S.tiles ? S.tiles.tilesLoaded : null; o.gl = (() => { try { const gl = v.scene.context._gl, e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { return '?'; } })();
     o.resolution = +v.resolutionScale.toFixed(2); o.sse = S.tiles ? S.tiles.maximumScreenSpaceError : null;
