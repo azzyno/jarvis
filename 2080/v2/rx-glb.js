@@ -62,8 +62,9 @@
     R.forEach((ring, i) => ring.forEach((p, j) => { g.p.push(...p); g.n.push(...N[i][j]); const cc = colTopFrom != null && p[2] >= colTopFrom ? colTop : col; g.c.push(cc[0], cc[1], cc[2]); }));
     for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < seg; j++) { const a = o0 + i * seg + j, b = o0 + i * seg + (j + 1) % seg, c = a + seg, d = b + seg; g.i.push(a, c, b, b, c, d); }
     // Deckel vorne/hinten
-    for (const [i, dir] of [[0, -1], [R.length - 1, 1]]) { const ring = R[i], cx = ring[0][0], cz = (st[i].b + st[i].t) / 2; const oc = g.p.length / 3; g.p.push(cx, 0, cz); g.n.push(dir, 0, 0); g.c.push(...col);
-      const ob = g.p.length / 3; ring.forEach(p => { g.p.push(...p); g.n.push(dir, 0, 0); g.c.push(...col); }); for (let j = 0; j < seg; j++) { const a = ob + j, b = ob + (j + 1) % seg; if (dir > 0) g.i.push(oc, a, b); else g.i.push(oc, b, a); } }
+    for (const [i, i2] of [[0, 1], [R.length - 1, R.length - 2]]) { const dir = R.length > 1 && R[i][0][0] < R[i2][0][0] ? -1 : 1; /* Deckel zeigt immer nach aussen */ const ring = R[i], cx = ring[0][0], cz = (st[i].b + st[i].t) / 2; const oc = g.p.length / 3; g.p.push(cx, 0, cz); g.n.push(dir, 0, 0); g.c.push(...col);
+      const ob = g.p.length / 3; ring.forEach(p => { g.p.push(...p); g.n.push(dir, 0, 0); g.c.push(...col); }); const P = k => g.p.slice(k * 3, k * 3 + 3), O = P(oc), A = P(ob), B = P(ob + 1), nx = (A[1] - O[1]) * (B[2] - O[2]) - (A[2] - O[2]) * (B[1] - O[1]), keep = Math.sign(nx) === dir;   /* Wicklung an der Flächennormale ausrichten */
+      for (let j = 0; j < seg; j++) { const a = ob + j, b = ob + (j + 1) % seg; if (keep) g.i.push(oc, a, b); else g.i.push(oc, b, a); } }
   }
   function loftZ(g, st, col, seg = 12) {   // senkrechter Loft (Körperteile): st [{z, w (Breite y), d (Tiefe x), cx}]
     const t = G(); loft(t, st.map(q => ({ x: q.z, w: q.w, b: (q.cx || 0) - q.d / 2, t: (q.cx || 0) + q.d / 2, n: q.n || 2.4 })), col, seg);
@@ -88,11 +89,12 @@
     loft(glass, [ { x: ws, w: W - .2, b: belt - .02, t: belt + .02, n: 4 }, { x: ws - .5, w: W - .26, b: belt - .02, t: H - .14, n: 5 }, { x: ws - .9, w: W - .3, b: belt - .02, t: H - .02, n: 6 },
       { x: rf + .4, w: W - .3, b: belt - .02, t: H - .03, n: 6 }, { x: rf, w: W - .34, b: belt - .02, t: kind === 'sedan' ? H - .25 : H - .1, n: 5 }, { x: rt, w: W - .4, b: belt - .02, t: belt + .06, n: 4 } ], GLASS, 20, H - .1, c);
     // Felgen, Reifen, Bremssättel
-    for (const x of [wb / 2 - .02, -wb / 2 - .02]) for (const s of [1, -1]) { cyl(matte, x, s * (W / 2 - .13), r, r, .24, 'y', TYRE, 24); cyl(metal, x, s * (W / 2 - .005), r, r * .66, .025, 'y', rimCol || RIM, 18);
+    for (const x of [wb / 2 - .02, -wb / 2 - .02]) for (const s of [1, -1]) { cyl(matte, x, s * (W / 2 - .13), r, r, .24, 'y', TYRE, 24); cyl(metal, x, s * (W / 2 - .005), r, r * .66, .025, 'y', rimCol ? rimCol : hex(0x50555b), 18); cyl(metal, x, s * (W / 2 - .002), r * .66, r * .64, .012, 'y', rimCol || RIM, 18);   // dunkler Felgenstern-Grund, heller Felgenring
       for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; box(metal, x + Math.cos(a) * r * .3 - .03, s * (W / 2 - .01) - .012, r + Math.sin(a) * r * .3 - .03, x + Math.cos(a) * r * .3 + .03, s * (W / 2 - .01) + .012, r + Math.sin(a) * r * .3 + .03, rimCol || RIM); }
       if (caliper) box(paint, x + .12, s * (W / 2 - .08) - .03, r + .02, x + .26, s * (W / 2 - .08) + .03, r + .18, caliper); }
     // Lichter: schmale LED-Leisten, Rückleuchten über die Breite (Sportback-Stil)
-    for (const s of [1, -1]) { box(head, hl - .16, s * (W / 2 - .36) - .18, hood - .2, hl - .1, s * (W / 2 - .36) + .18, hood - .15, [1, 1, 1]);
+    for (const s of [1, -1]) { box(glass, hl - .13, s * (W / 2 - .34) - .21, nose - .13, hl - .015, s * (W / 2 - .34) + .21, nose + .02, hex(0x3a4450));   // Scheinwerfergehäuse
+      box(head, hl - .1, s * (W / 2 - .34) - .19, nose - .03, hl - .005, s * (W / 2 - .34) + .19, nose + .005, [1, 1, 1]); box(metal, hl - .1, s * (W / 2 - .3) - .06, nose - .11, hl - .005, s * (W / 2 - .3) + .06, nose - .04, CHROME);
       box(tail, -hl + .035, s * (W / 2 - .3) - .2, deck - .19, -hl + .085, s * (W / 2 - .3) + .2, deck - .13, [1, 1, 1]);
       box(paint, ws - .05, s * (W / 2 + .06) - .07, belt + .02, ws + .1, s * (W / 2 + .06) + .07, belt + .13, c); }
     box(matte, hl - .06, -.45, .3, hl + .01, .45, nose - .04, BLACK); box(matte, hl - .04, -.26, .27, hl + .02, .26, .38, PLATE); box(matte, -hl - .02, -.26, .46, -hl + .03, .26, .58, PLATE);
@@ -175,30 +177,37 @@
     for (const s of [1, -1]) { box(head, 4.42, s * .9 - .18, .95, 4.47, s * .9 + .18, 1.12, [1, 1, 1]); box(tail, -4.64, s * 1.05 - .1, .9, -4.58, s * 1.05 + .1, 1.1, [1, 1, 1]); }
     return write(one('truck', { paint, glass, head, tail, matte, metal }));
   }
-  function bus(color) {   // Schweizer Stadtbus, 12 m, Niederflur
-    const paint = G(), glass = G(), head = G(), tail = G(), matte = G(), metal = G(); const c = hex(color), hw = 1.275, hl = 6;
-    box(paint, -hl, -hw, .32, hl, hw, 1.05, c); box(paint, -hl, -hw, 2.62, hl, hw, 3.0, c);
-    for (const s of [1, -1]) { box(glass, -hl + .3, s * hw - .02, 1.05, hl - .35, s * hw + .02, 2.62, GLASS); for (let x = -hl + 1.4; x < hl - .4; x += 1.45) box(paint, x - .05, s * hw - .03, 1.05, x + .05, s * hw + .03, 2.62, c); }
-    box(glass, hl - .04, -hw + .08, .95, hl + .03, hw - .08, 2.75, GLASS); box(glass, -hl - .03, -hw + .25, 1.4, -hl + .02, hw - .25, 2.55, GLASS);
-    box(paint, -hl, -hw, 1.05, -hl + .3, hw, 2.62, c); box(paint, hl - .35, -hw, 1.05, hl, hw, .95, c);
-    box(matte, -2.5, -1.0, 3.0, 1.5, 1.0, 3.32, hex(0xd9dbdc));   // Klimaanlage
-    wheels(matte, metal, [hl - 2.65, -hl + 3.0], hw - .22, .5, .32);
-    for (const s of [1, -1]) { box(head, hl - .02, s * .9 - .18, .55, hl + .05, s * .9 + .18, .72, [1, 1, 1]); box(tail, -hl - .05, s * 1.05 - .1, .55, -hl + .01, s * 1.05 + .1, 1.0, [1, 1, 1]); }
-    box(head, hl - .01, -.8, 2.7, hl + .04, .8, 2.92, [1, .7, .2]);   // Zielanzeige
+  function bus(color) {   // Schweizer Stadtbus 12 m, Niederflur: gerundete Karosserie, geneigte Frontscheibe, Fensterband, Türen, Dachaufbau
+    const paint = G(), glass = G(), head = G(), tail = G(), matte = G(), metal = G(); const c = hex(color), W = 2.55, hl = 6;
+    const sec = (x, w, b, t) => ({ x, w, b, t, n: 7 });
+    loft(paint, [sec(-hl, W - .06, .32, 3.0), sec(-hl + .12, W, .3, 3.08), sec(hl - .55, W, .3, 3.08), sec(hl - .1, W - .04, .3, 3.0), sec(hl, W - .16, .34, 2.85)].reverse(), c, 28, 2.98, hex(0xd9dbdc));
+    loft(glass, [sec(-hl + .02, W - .05, 1.12, 2.62), sec(-hl + .2, W + .03, 1.05, 2.66), sec(hl - .55, W + .03, 1.0, 2.7), sec(hl - .1, W - .01, .95, 2.65), sec(hl + .03, W - .12, .98, 2.55)].reverse(), GLASS, 28);
+    for (const sd of [1, -1]) { for (let x = -hl + 1.5; x < hl - .9; x += 1.45) box(paint, x - .045, sd * (W / 2 + .02) - .02, 1.06, x + .045, sd * (W / 2 + .02) + .02, 2.6, c);
+      for (const dx of [hl - 1.4, .2, -hl + 2.2]) { box(glass, dx - .62, sd * (W / 2 + .028) - .01, .38, dx + .62, sd * (W / 2 + .028) + .01, 2.55, hex(0x26333f)); box(metal, dx - .01, sd * (W / 2 + .035) - .01, .38, dx + .01, sd * (W / 2 + .035) + .01, 2.55, DARK); } }
+    box(matte, -2.6, -1.0, 3.05, 1.6, 1.0, 3.36, hex(0xd9dbdc)); box(matte, -hl + .4, -.9, 3.0, -hl + 1.8, .9, 3.25, hex(0xcfd1d3));   // Klimaanlage, Batterie
+    box(matte, hl - .04, -W / 2 + .1, .32, hl + .06, W / 2 - .1, .55, BLACK); box(matte, -hl - .06, -W / 2 + .1, .32, -hl + .04, W / 2 - .1, .55, BLACK);
+    wheels(matte, metal, [hl - 2.65, -hl + 3.0], W / 2 - .22, .5, .32);
+    for (const sd of [1, -1]) { box(head, hl + .02, sd * .95 - .16, .6, hl + .07, sd * .95 + .16, .74, [1, 1, 1]); box(tail, -hl - .07, sd * 1.05 - .09, .6, -hl - .02, sd * 1.05 + .09, 1.05, [1, 1, 1]); }
+    box(head, hl - .02, -.78, 2.62, hl + .05, .78, 2.82, [1, .7, .2]);   // Zielanzeige
     return write(one('bus', { paint, glass, head, tail, matte, metal }));
   }
   /* Tram-Glied (Kopf vorne, Mitte, Kopf hinten) – Niederflur, 2.3 m breit */
-  function tram(color, part) {
-    const paint = G(), glass = G(), head = G(), tail = G(), matte = G(), metal = G(); const c = hex(color), hw = 1.15, hl = part === 'mid' ? 4.6 : 5.2;
-    box(paint, -hl, -hw, .3, hl, hw, .95, c); box(paint, -hl, -hw, 2.55, hl, hw, 3.05, c);
-    for (const s of [1, -1]) { box(glass, -hl + .2, s * hw - .02, .95, hl - .2, s * hw + .02, 2.55, GLASS); for (let x = -hl + 1.3; x < hl - .2; x += 1.3) box(paint, x - .06, s * hw - .03, .95, x + .06, s * hw + .03, 2.55, c); }
-    box(matte, -hl + .3, -hw + .1, .05, hl - .3, hw - .1, .3, BLACK);
-    if (part !== 'mid') { const nose = part === 'head' ? 1 : -1;
-      prism(glass, nose > 0 ? [[hl, .95], [hl + .55, .95], [hl + .25, 2.6], [hl, 2.6]] : [[-hl - .55, .95], [-hl, .95], [-hl, 2.6], [-hl - .25, 2.6]], hw - .05, hw - .25, GLASS);
-      prism(paint, nose > 0 ? [[hl, .3], [hl + .6, .3], [hl + .55, .95], [hl, .95]] : [[-hl - .6, .3], [-hl, .3], [-hl, .95], [-hl - .55, .95]], hw - .05, hw - .1, c);
-      for (const s of [1, -1]) box(nose > 0 ? head : tail, nose * (hl + .52) - .03, s * .72 - .14, .62, nose * (hl + .52) + .03, s * .72 + .14, .76, [1, 1, 1]);
-      if (part === 'head') { box(metal, -.6, -.03, 3.05, .6, .03, 3.5, DARK); box(metal, -.7, -.5, 3.48, .7, .5, 3.52, DARK); } }
-    else box(matte, -.9, -.7, 3.05, .9, .7, 3.35, hex(0xd0d2d4));
+  function tram(color, part) {   // Combino-Glied (Bernmobil): 2.3 m breit, Fensterband rundum, Doppeltüren, Dachmodule, Kopf mit geneigter Panoramascheibe
+    const paint = G(), glass = G(), head = G(), tail = G(), matte = G(), metal = G(); const c = hex(color), W = 2.3, hl = part === 'mid' ? 4.6 : 5.2, nose = part === 'head' ? 1 : part === 'tail' ? -1 : 0;
+    const sec = (x, w, b, t) => ({ x, w, b, t, n: 8 }), roof = hex(0xb9bcc0);
+    const xs = [-hl, hl]; const body = [sec(-hl, W, .3, 3.3), sec(hl, W, .3, 3.3)], band = [sec(-hl, W + .03, .98, 2.52), sec(hl, W + .03, .98, 2.52)];
+    if (nose) { const e = nose * hl; const nb = [sec(e + nose * .35, W - .06, .3, 3.24), sec(e + nose * .62, W - .3, .34, 3.0), sec(e + nose * .78, W - .7, .4, 2.6)], ng = [sec(e + nose * .35, W - .03, .96, 2.55), sec(e + nose * .64, W - .27, .94, 2.62), sec(e + nose * .8, W - .68, .96, 2.4)];
+      if (nose > 0) { body.push(...nb); band.push(...ng); } else { body.unshift(...nb.reverse()); band.unshift(...ng.reverse()); } }
+    loft(paint, body.reverse(), c, 30, 3.22, roof); loft(glass, band.reverse(), GLASS, 30);   // Querschnitte von vorne (+x) nach hinten
+    for (const sd of [1, -1]) { for (let x = -hl + 1.1; x < hl - .3; x += 1.25) box(paint, x - .05, sd * (W / 2 + .025) - .02, 1.0, x + .05, sd * (W / 2 + .025) + .02, 2.5, c);
+      for (const dx of part === 'mid' ? [0] : [nose * (hl - 1.6) * -1 + nose * .2]) { box(glass, dx - .68, sd * (W / 2 + .032) - .01, .34, dx + .68, sd * (W / 2 + .032) + .01, 2.48, hex(0x2a3744)); box(metal, dx - .012, sd * (W / 2 + .04) - .01, .34, dx + .012, sd * (W / 2 + .04) + .01, 2.48, DARK); box(head, dx + .72, sd * (W / 2 + .035) - .01, 1.9, dx + .78, sd * (W / 2 + .035) + .01, 2.0, [.4, 1, .5]); } }
+    box(matte, -hl + .35, -W / 2 + .12, .04, hl - .35, W / 2 - .12, .32, BLACK);   // Fahrwerksschürze
+    box(metal, -1.2, -.85, 3.3, 1.2, .85, 3.62, roof);   // Dachmodul (Klima/Stromrichter)
+    if (nose) { const f = nose * (hl + .78);
+      for (const sd of [1, -1]) box(nose > 0 ? head : tail, f - .03, sd * .62 - .13, .6, f + .03, sd * .62 + .13, .74, [1, 1, 1]);
+      box(nose > 0 ? head : matte, f - .03 - nose * .05, -.55, 2.42, f + .03 - nose * .05, .55, 2.58, nose > 0 ? [1, .72, .2] : DARK);   // Zielanzeige
+      box(matte, f - .04, -.75, .4, f + .04, .75, .55, BLACK); }
+    if (part === 'mid') { box(metal, -.55, -.03, 3.62, .55, .03, 4.05, DARK); box(metal, -.7, -.48, 4.02, .7, .48, 4.06, DARK); }   // Stromabnehmer
     return write(one('tram', { paint, glass, head, tail, matte, metal }));
   }
   function trainCar(kind) {   // SBB: Lok rot, Doppelstockwagen weiss/rot/grau
@@ -220,12 +229,12 @@
   /* Mensch: Körper + Kopf + zwei Gelenkgruppen (linkes Bein + rechter Arm / rechtes Bein + linker Arm) */
   function person(top, bottom, skin, hair, h = 1.76, bag) {   // anatomisch: Becken, Taille, Brust, Schultern, Hals, Kopf mit Frisur; Beine (Knie, Schuhe) schwingen an der Hüfte, Arme (Ellbogen, Hände) an der Schulter
     const tc = hex(top), b = hex(bottom), sk = hex(skin), hr = hex(hair), sh = hex(0x1b1b1d), sole = hex(0x3a3a3c);
-    const k = h / 1.76, seed = (top * 7 + hair * 3 + Math.round(h * 100)) % 97, slim = .9 + (seed % 5) * .045, longHair = seed % 3 === 0, jacket = seed % 4 === 1;
+    const k = h / 1.76, seed = (top * 7 + hair * 3 + Math.round(h * 100)) % 97, slim = .9 + (seed % 5) * .045, longHair = seed % 3 === 0, winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), jacket = winter ? seed % 4 !== 3 : seed % 4 === 1, coatC = hex([0x23272d, 0x1d2433, 0x8a6a4a, 0x4a4d52, 0x2e3a2e][seed % 5]);   // im Winter tragen die meisten einen Mantel
     const body = G(), LA = G(), LB = G(), AA = G(), AB = G(); const hip = .92 * k, sho = 1.45 * k, w = slim;
     // Rumpf (Kleidung oben), Becken (Hose)
     loftZ(body, [{ z: hip - .06, w: .33 * w, d: .21, n: 2.2 }, { z: hip + .06, w: .335 * w, d: .21, n: 2.2 }], b, 16);
     loftZ(body, [{ z: hip + .04, w: .325 * w, d: .205, n: 2.3 }, { z: hip + .2, w: .29 * w, d: .19, n: 2.3 }, { z: hip + .36, w: .32 * w, d: .21, n: 2.3 }, { z: sho - .12, w: .37 * w, d: .22, n: 2.4 }, { z: sho - .04, w: .4 * w, d: .2, n: 2.6 }, { z: sho + .02, w: .3 * w, d: .15, n: 2.2 }, { z: sho + .045, w: .13, d: .12, n: 2 }], tc, 18);
-    if (jacket) loftZ(body, [{ z: hip - .02, w: .345 * w, d: .225, n: 2.3 }, { z: hip + .2, w: .31 * w, d: .21, n: 2.3 }, { z: sho - .14, w: .385 * w, d: .235, n: 2.4 }], hex(0x23272d), 16);
+    if (jacket) loftZ(body, [...(winter ? [{ z: hip - .17, w: .37 * w, d: .25, n: 2.3 }] : []), { z: hip - .02, w: .345 * w, d: .225, n: 2.3 }, { z: hip + .2, w: .31 * w, d: .21, n: 2.3 }, { z: sho - .14, w: .385 * w, d: .235, n: 2.4 }, { z: sho - .02, w: .3 * w, d: .2, n: 2.4 }], coatC, 16);
     // Hals, Kopf (Ei-Form), Nase, Ohren, Frisur
     loftZ(body, [{ z: sho + .03, w: .1, d: .105, n: 2 }, { z: sho + .1 * k, w: .095, d: .1, n: 2 }], sk, 10);
     const hz = sho + .2 * k; sphere(body, .012, 0, hz, .098 * k, .078 * k, .118 * k, sk, 16);
@@ -243,7 +252,7 @@
       loftZ(s, [{ z: kz(-hip), w: .1, d: .28, cx: .05, n: 3 }, { z: kz(-hip + .012), w: .1, d: .28, cx: .05, n: 3 }], sole, 10);
       for (let i = o; i < g.p.length; i += 3) g.p[i + 1] += y; for (let i = o2; i < s.p.length; i += 3) s.p[i + 1] += y; };
     // Arme (Ursprung Schultergelenk): Oberarm, Ellbogen leicht gebeugt, Unterarm, Hand
-    const arm = (g, f, y) => { const o = g.p.length, o2 = f.p.length, sleeve = jacket ? hex(0x23272d) : tc;
+    const arm = (g, f, y) => { const o = g.p.length, o2 = f.p.length, sleeve = jacket ? coatC : tc;
       loftZ(g, [{ z: .02, w: .1 * w, d: .11, n: 2 }, { z: -.14 * k, w: .085 * w, d: .095, n: 2 }, { z: -EZ - .01, w: .075, d: .08, n: 2 }], sleeve, 10);
       const ez = z => z + EZ;
       loftZ(f, [{ z: ez(-EZ + .005), w: .074, d: .078, n: 2 }, { z: ez(-.43 * k), w: .062, d: .064, cx: .006, n: 2 }, { z: ez(-.52 * k), w: .055, d: .058, cx: .008, n: 2 }], jacket ? sleeve : seed % 2 ? tc : sk, 10);
