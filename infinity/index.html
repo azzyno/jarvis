@@ -2,44 +2,55 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04060a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#020306">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jarvis-iota-weld.vercel.app; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jarvis-iota-weld.vercel.app; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <title>JARVIS INFINITY</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="stylesheet" href="css/design.css">
 </head>
-<body data-route="home" data-quality="auto">
-  <!-- Atmosphäre: nur CSS, kein Grafikkontext -->
-  <div class="atmo" aria-hidden="true"><i class="atmo-a"></i><i class="atmo-b"></i><i class="atmo-c"></i><i class="grain"></i></div>
+<body data-route="home" data-mode="ruhe" data-presence="idle" data-phase="nacht" data-wx="unbekannt">
+  <!-- Atmosphäre: Tageszeit und echtes Wetter, reines CSS -->
+  <div class="atmo" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="wx wx-stars"></i><i class="wx wx-fog"></i><i class="wx wx-rain"></i><i class="wx wx-snow"></i><i class="grain"></i></div>
 
-  <header class="topbar glass-chip-row" role="banner">
-    <a class="brand" href="#/" aria-label="JARVIS INFINITY, Startseite"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">JARVIS</span><span class="brand-sub">INFINITY</span></a>
-    <div class="topbar-right">
-      <span class="chip" id="chipTime" aria-label="Uhrzeit">--:--</span>
-      <span class="chip" id="chipWx" aria-live="polite">Wetter …</span>
+  <header class="topbar" role="banner">
+    <a class="brand" href="#/" aria-label="JARVIS INFINITY, Zentrale"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">JARVIS</span></a>
+    <a class="pill back" href="#/" aria-label="Zurück zur Zentrale"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Zentrale</span></a>
+    <div class="right">
+      <button class="pill" id="chipWx" type="button" aria-label="Wetter">Wetter …</button>
+      <span class="pill" id="chipTime" aria-label="Uhrzeit">--:--</span>
     </div>
   </header>
 
-  <main id="view" class="view" tabindex="-1" aria-live="polite">
-    <!-- Ohne JavaScript bleibt diese Navigation nutzbar -->
-    <noscript><section class="panel glass"><h1 class="h1">JARVIS INFINITY</h1><p class="muted">JARVIS braucht JavaScript. Das bisherige System: <a href="../2080/">JARVIS 2080</a>.</p></section></noscript>
+  <main id="view" class="view" tabindex="-1">
+    <noscript><section class="panel glass"><h1>JARVIS INFINITY</h1><p>JARVIS braucht JavaScript. Das bisherige System: <a href="../2080/">JARVIS 2080</a>.</p>
+      <p><a href="#/">Zentrale</a> · <a href="../2080/">Welten im bisherigen JARVIS</a></p></section></noscript>
   </main>
 
-  <nav class="dock glass" aria-label="Hauptnavigation">
-    <a href="#/" data-nav="home"><span class="ico ico-home" aria-hidden="true"></span><span>Zentrale</span></a>
-    <a href="#/welten" data-nav="welten"><span class="ico ico-worlds" aria-hidden="true"></span><span>Welten</span></a>
-    <a href="#/system" data-nav="system"><span class="ico ico-system" aria-hidden="true"></span><span>System</span></a>
-    <a href="#/einstellungen" data-nav="einstellungen"><span class="ico ico-settings" aria-hidden="true"></span><span>Einstellungen</span></a>
-  </nav>
+  <!-- Befehlskapsel: Portal zu den Welten · Eingabe · Stimme -->
+  <form class="capsule" id="capsule" role="search" autocomplete="off">
+    <button class="cap-btn portal-btn" id="portalBtn" type="button" aria-label="Welten öffnen" aria-expanded="false" aria-controls="portal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.6" stroke-opacity=".5"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3" stroke-opacity=".7"/></svg>
+    </button>
+    <input id="cmd" type="text" enterkeyhint="send" placeholder="Sag oder schreib, Boss …" aria-label="Nachricht an JARVIS" maxlength="800">
+    <button class="cap-btn mic" id="micBtn" type="button" aria-label="Spracheingabe" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    </button>
+    <button class="cap-btn go" id="sendBtn" type="submit" aria-label="Senden" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    </button>
+  </form>
 
+  <div id="portal" class="portal" hidden></div>
   <div id="toast" class="toast glass" role="status" hidden></div>
   <script type="module" src="src/main.js"></script>
 </body>
