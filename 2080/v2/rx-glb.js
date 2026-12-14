@@ -110,6 +110,7 @@
     tail: { pbrMetallicRoughness: { baseColorFactor: [1, .1, .08, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [.85, .04, .03] },
     amber: { pbrMetallicRoughness: { baseColorFactor: [1, .6, .1, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [1, .55, .08] },
     green: { pbrMetallicRoughness: { baseColorFactor: [.2, 1, .5, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [.15, 1, .45] },
+    cabin: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: .15, roughnessFactor: .08 }, emissiveFactor: [.075, .062, .042] },   /* Fensterband mit Innenraumlicht (Bus, Tram) */
     lamp: { pbrMetallicRoughness: { baseColorFactor: [1, .9, .7, 1], metallicFactor: 0, roughnessFactor: .3 }, emissiveFactor: [1, .82, .55] },
   };
   /* nodes: [{ name, t:[x,y,z], prims: { matName: G } }] */
@@ -189,7 +190,7 @@
     wheels(matte, metal, [hl - 2.65, -hl + 3.0], W / 2 - .22, .5, .32);
     for (const sd of [1, -1]) { box(head, hl + .02, sd * .95 - .16, .6, hl + .07, sd * .95 + .16, .74, [1, 1, 1]); box(tail, -hl - .07, sd * 1.05 - .09, .6, -hl - .02, sd * 1.05 + .09, 1.05, [1, 1, 1]); }
     box(head, hl - .02, -.78, 2.62, hl + .05, .78, 2.82, [1, .7, .2]);   // Zielanzeige
-    return write(one('bus', { paint, glass, head, tail, matte, metal }));
+    return write(one('bus', { paint, cabin: glass, head, tail, matte, metal }));
   }
   /* Tram-Glied (Kopf vorne, Mitte, Kopf hinten) – Niederflur, 2.3 m breit */
   function tram(color, part) {   // Combino-Glied (Bernmobil): 2.3 m breit, Fensterband rundum, Doppeltüren, Dachmodule, Kopf mit geneigter Panoramascheibe
@@ -208,7 +209,7 @@
       box(nose > 0 ? head : matte, f - .03 - nose * .05, -.55, 2.42, f + .03 - nose * .05, .55, 2.58, nose > 0 ? [1, .72, .2] : DARK);   // Zielanzeige
       box(matte, f - .04, -.75, .4, f + .04, .75, .55, BLACK); }
     if (part === 'mid') { box(metal, -.55, -.03, 3.62, .55, .03, 4.05, DARK); box(metal, -.7, -.48, 4.02, .7, .48, 4.06, DARK); }   // Stromabnehmer
-    return write(one('tram', { paint, glass, head, tail, matte, metal }));
+    return write(one('tram', { paint, cabin: glass, head, tail, matte, metal }));
   }
   function trainCar(kind) {   // SBB: Lok rot, Doppelstockwagen weiss/rot/grau
     const paint = G(), glass = G(), head = G(), tail = G(), matte = G(), metal = G(); const hw = 1.45;
@@ -311,7 +312,7 @@
         box(nodes[k + ph], px - .11 * Math.abs(nx) - .03, py - .11 * Math.abs(ny) - .03, z + hz - .11, px + .11 * Math.abs(nx) + .03, py + .11 * Math.abs(ny) + .03, z + hz + .11, [1, 1, 1]); }); }
     return write([{ name: 'pole', prims: { matte: pole } }, { name: 'RA', prims: { tail: nodes.RA } }, { name: 'YA', prims: { amber: nodes.YA } }, { name: 'GA', prims: { green: nodes.GA } }, { name: 'RB', prims: { tail: nodes.RB } }, { name: 'YB', prims: { amber: nodes.YB } }, { name: 'GB', prims: { green: nodes.GB } }]);
   }
-  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, schwarze Felgen, rote Bremssättel, kein Panoramadach, Singleframe-Grill, 4 Endrohre
+  function audi() {   // Ihr Audi S3 Sportback 8Y: Gletscherweiss, Rotorfelgen anthrazit glanzgedreht, rote Bremssättel, kein Panoramadach, Singleframe-Grill, 4 Endrohre
     const paint = G(), glass = G(), head = G(), tail = G(), metal = G(), matte = G(); const c = hex(0xf4f4f2);
     smoothCar({ paint, glass, head, tail, metal, matte, c, kind: 'hatch', L: 4.35, W: 1.82, H: 1.43, wb: 2.63, r: .34, belt: .94, hood: .84, rimCol: hex(0x1b1c1e), caliper: hex(0xc4161c) });
     loft(matte, [{ x: 2.16, w: .95, b: .3, t: .66, n: 5 }, { x: 2.2, w: .9, b: .32, t: .64, n: 5 }], BLACK, 16);   // Singleframe

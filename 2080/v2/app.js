@@ -23,7 +23,8 @@
   const COS = B.classList.contains('cosmos') && !!window.THREE;      // Start im Kosmos: Karte wartet schon fertig bei Bern
   const OPEN = { center: HOME, zoom: mobile ? 0.95 : 1.9, padding: { top: mobile ? 150 : 80, bottom: mobile ? 170 : 140 } };
   const zStage = () => (innerWidth < 500 ? 0.82 : innerWidth < 900 ? 1.1 : 1.45);
-  let map; try { map = new maplibregl.Map({
+  let map; try { if (B.dataset.world) throw new Error('2080: Globus ausgeblendet – kein zweiter Grafikkontext');   /* OMEGA 2080 nutzt die Cesium-Erde; der versteckte Globus würde parallel weiterrendern */
+    map = new maplibregl.Map({
     container: 'globe', attributionControl: { compact: true }, center: COS ? HOME : [HOME[0] - 40, 18], zoom: COS ? OPEN.zoom : zStage(), maxZoom: 18, renderWorldCopies: false, fadeDuration: 200,
     interactive: false, pixelRatio: Math.min(devicePixelRatio || 1, mobile ? 2 : 2),
     style: {
@@ -52,7 +53,7 @@
     },
   });
   } catch (e) {               // ohne 3D-Grafik läuft trotzdem alles andere
-    console.warn('Karte', e);
+    if (!B.dataset.world) console.warn('Karte', e);
     const noop = () => stub; const stub = new Proxy(function () {}, { get: (_, k) => k === 'getCenter' ? () => ({ lng: HOME[0], lat: HOME[1] }) : k === 'getZoom' ? () => 1 : k === 'getSource' ? () => ({ setData() {} }) : noop, apply: () => stub });
     map = stub;
   }

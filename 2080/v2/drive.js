@@ -78,7 +78,7 @@
     const min = live ? live.minuten_mit_verkehr : main ? Math.round(main.duration / 60) : srv.auto && srv.auto.minuten_ohne_verkehr;
     const km = main ? Math.round(main.distance / 100) / 10 : srv.auto && srv.auto.km;
     const pdt = x => new Date(String(x).replace(/([+-]\d{2})(\d{2})$/, '$1:$2')).getTime();
-    let oev = (srv && srv.oev) || []; if (!oev.some(c => c.ab && pdt(c.ab) > Date.now() - 6e4)) oev = await oevDirect(start, ziel).catch(() => oev);   // keine kommende Verbindung (leer oder veraltet) → direkt und frisch abfragen   // Server lieferte keine ÖV-Daten → direkt bei transport.opendata.ch fragen
+    let oev = await oevDirect(start, ziel).catch(() => []); if (!oev.some(c => c.ab && pdt(c.ab) > Date.now() - 6e4)) oev = (srv && srv.oev) || [];   /* eigene Abfrage bevorzugt Bahnhöfe; Serverdaten als Rückfall */   // keine kommende Verbindung (leer oder veraltet) → direkt und frisch abfragen   // Server lieferte keine ÖV-Daten → direkt bei transport.opendata.ch fragen
     const s = `${start.lat},${start.lon}`, z = `${ziel.lat},${ziel.lon}`;
     return { start, ziel, min, km, live: !!live, stau: live ? live.stau_minuten : null, arrive: new Date(Date.now() + min * 60e3),
       lines: rs.map(r => r.geometry.coordinates), alt: rs.slice(1).map(r => Math.round(r.duration / 60)),
@@ -152,7 +152,11 @@
     if (!r.live) out.push('Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus.');
     return out.join(' '); }
   async function oevDirect(a, b) { const T = 'https://transport.opendata.ch/v1/', get = u => fetch(u, { signal: AbortSignal.timeout(9000) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    const st = async p => { const j = await get(`${T}locations?x=${p.lat}&y=${p.lon}&type=station`); const L = (j.stations || []).filter(x => x.id); return (L.find(x => x.icon === 'train') || L[0] || {}).name; };
+    const km = (a, b) => { const R = 6371, dLa = (b.x - a.lat) * Math.PI / 180, dLo = (b.y - a.lon) * Math.PI / 180; return 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.x * Math.PI / 180) * Math.sin(dLo / 2) ** 2)); };
+    // Bahnhof bevorzugen: nächster Bahnhof in der Umgebung, sonst der Hauptbahnhof des Ortes (bis 2.5 km), sonst die nächste Haltestelle
+    const st = async p => { const j = await get(`${T}locations?x=${p.lat}&y=${p.lon}&type=station`); const L = (j.stations || []).filter(x => x.id); const tr = L.find(x => x.icon === 'train'); if (tr) return tr.name;
+      const ort = String(p.name || '').split(/[,(]/)[0].trim(); if (ort) try { const q = await get(`${T}locations?query=${encodeURIComponent(ort)}&type=station`); const m = (q.stations || []).find(x => x.icon === 'train' && x.coordinate && km(p, x.coordinate) < 2.5); if (m) return m.name; } catch (e) {}
+      return (L[0] || {}).name; };
     const [x, y] = await Promise.all([st(a), st(b)]); if (!x || !y || x === y) return [];
     const j = await get(`${T}connections?from=${encodeURIComponent(x)}&to=${encodeURIComponent(y)}&limit=4`);
     return (j.connections || []).map(c => ({ ab: c.from && c.from.departure, an: c.to && c.to.arrival, dauer: (c.duration || '').replace(/^00d/, '').slice(0, 5), umstiege: c.transfers, verspaetung_min: c.from ? c.from.delay : null, gleis: (c.from && c.from.platform) || '', produkte: (c.products || []).join(' · '), von: c.from && c.from.station && c.from.station.name })); }

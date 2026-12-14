@@ -68,7 +68,7 @@
     [['nexora', 'NEXORA', 'Webdesign-Agentur Schweiz Kundenanfragen Website'], ['hevra', 'HEVRA', 'App Kurdish Connection Community Expo Supabase kurdisch'], ['azzyno', 'AZZYNO', 'Musik Artist Spotify YouTube'], ['onlyhair', 'Onlyhair', 'Coiffeur Salon Filialen Köniz Shoppyland Thun Münsingen'], ['jarvis', 'JARVIS', 'Betriebssystem Assistent KI']].forEach(([id, l, t]) => add(id, l, 'Projekt', t, 'boss'));
     ((window.HUB && HUB.FILIALEN) || []).forEach(f => add('f-' + f.k, f.k, 'Ort', 'Filiale Onlyhair ' + f.n, 'onlyhair'));
     const P = (window.DRIVE && DRIVE.places) || {}; if (P.home) add('home', 'Zuhause', 'Ort', P.home.name || '', 'boss');
-    add('audi', 'Audi S3', 'Fahrzeug', 'Sportback 8Y weiss schwarze Felgen rote Bremssättel Garage', 'boss');
+    add('audi', 'Audi S3', 'Fahrzeug', 'Sportback 8Y weiss Rotorfelgen anthrazit glanzgedreht rote Bremssättel Garage', 'boss');
     String((D.prof.consent && D.prof.interessen) || 'Kurdistan, Autos, Musik').split(/[,;·]+/).map(s => s.trim()).filter(Boolean).slice(0, 8).forEach(s => add('i-' + s, s, 'Interesse', s, 'boss'));
     (D.rem || []).filter(r => !r.erledigt).slice(0, 12).forEach(r => add('r-' + r.id, r.titel, 'Erinnerung', r.notiz || '', null));
     if (D.mem) (D.mem.eintraege || []).filter(m => m.status === 'gueltig').slice(0, 140).forEach(m => { add('k-' + m.kategorie, m.kategorie, 'Kategorie', '', 'boss'); add('m-' + m.id, m.thema, 'Gedächtnis', m.inhalt, 'k-' + m.kategorie); });
@@ -116,7 +116,7 @@
       sprites.forEach(s => { const n = s.userData.n, on = !hl || hl === n.id || E.some(x => (x.a === hl && x.b === n.id) || (x.b === hl && x.a === n.id)); s.material.opacity = on ? .95 : .12; s.scale.setScalar(s.userData.k * (1 + .08 * Math.sin(t / 700 + s.userData.k * 3))); });
       lines.material.opacity = hl ? .14 : .4; R.render(sc, cam);
       const r = cv.getBoundingClientRect(); labels.forEach(({ d, n }) => { const v = n.p.clone().project(cam); const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; d.style.opacity = vis ? (hl && hl !== n.id ? .2 : .9) : 0; d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-160%)`; }); };
-    requestAnimationFrame(loop); return { stop() { alive = false; ro.disconnect(); R.dispose(); } }; } };
+    requestAnimationFrame(loop); return { stop() { alive = false; ro.disconnect(); R.dispose(); try { R.forceContextLoss(); } catch (e) {} } }; } };
 
   /* ================= LEBENDE WELT ================= */
   V.welt = { kicker: 'LEBENDE WELT', title: 'Die Erde – jetzt', async mount(el) {
