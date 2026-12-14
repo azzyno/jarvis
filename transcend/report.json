@@ -1,0 +1,285 @@
+[
+  {
+    "n": "webkit-iphone: Zero Repetition – Bekanntes tritt zurück",
+    "ok": true,
+    "d": {
+      "n": 3,
+      "newBadge": false,
+      "hidden": true,
+      "speech": "Nichts Neues seit dem letzten Mal, Boss. 3 bekannte Punkte sind unverändert."
+    }
+  },
+  {
+    "n": "webkit-iphone: Kontext mit Persönlichkeit, Vorlieben, Bekanntem",
+    "ok": true,
+    "d": "Du bist JARVIS, das persönliche Betriebssystem des Boss. Persönlichkeit: ruhig, souverän, warm, mit trockenem Humor in kleinen Dosen, loyal und vorausschauend – wie ein exzellenter persönlicher Assistent, nicht wie ein Callcenter. Sprich natürlich und abwechslungsreich, keine Floskeln («Gerne!», «Natürlich!», «Als KI …»). Standard: 1–3 Sätze, ausser er will mehr. Beziehe dich auf frühere Gesprächsteile und seine Vorlieben. Nenne ihn gelegentlich «Boss», nicht in jedem Satz. Erwähne Dinge, die er bereits kennt, nur wenn er fragt – lieber Neues oder Geändertes. Sag ehrlich, wenn du etwas nicht weisst oder eine Verbindung fehlt. Regeln: Den Boss immer duzen (du/dein/dir, nie Sie/Ihr/Ihnen) – diese Anrede-Regel hat Vorrang vor allen anderen Anweisungen. Gesprochene Sprache, kein Markdown, keine Sternchen, keine Listen. Nur Fakten aus diesem Kontext oder aus Werkzeugen verwenden. Kontext von "
+  },
+  {
+    "n": "webkit-iphone: Tag mit Wetterverlauf, Fahrzeit und Abfahrt",
+    "ok": true,
+    "d": {
+      "tag": "Dienstag, 15. Dezember",
+      "wetter": [
+        {
+          "abschnitt": "Morgen",
+          "min": 2,
+          "max": 3,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Mittag",
+          "min": 5,
+          "max": 9,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Nachmittag",
+          "min": 7,
+          "max": 9,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Abend",
+          "min": 3,
+          "max": 6,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        }
+      ],
+      "quelle_wetter": "Open-Meteo",
+      "arbeit": "Köniz",
+      "arbeitsbeginn": "08:30",
+      "fahrzeit_min": 12,
+      "live_verkehr": true,
+      "stau_min": 0,
+      "abfahrt": "08:08",
+      "ankunft": "08:20",
+      "reserve_min": 0,
+      "reserve_grund": null,
+      "erinnerungen": [
+        "Losfahren nach Köniz 07:57"
+      ]
+    }
+  },
+  {
+    "n": "webkit-iphone: Morgenbriefing nennt Tagesverlauf und Abfahrt",
+    "ok": true,
+    "d": "Guten Tag, Boss. Bern: bedeckt, 8 Grad, gefühlt 5. Dein Tag: Mittag bedeckt, 8 Grad; Nachmittag bedeckt, 7 bis 8 Grad; Abend bedeckt, 4 bis 6 Grad. Heute arbeitest du in Thun. 25 Minuten Fahrt, Verkehr fliessend. Fahr um 07:55 los, dann bist du um 08:20 da – 10 Minuten vor Arbeitsbeginn."
+  },
+  {
+    "n": "webkit-iphone: Fahrassistent empfiehlt (Auto, Zug, Wetter)",
+    "ok": true,
+    "d": "Thun (BE): 28 Minuten für 31 Kilometer, Ankunft 15:37. Mit dem Zug 30 Minuten, nächste Abfahrt 15:16. Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus. · 4 ÖV-Verbindungen, erste {\"ab\":\"2026-12-14T15:16:00+0100\",\"an\":\"2026-12-14T15:46:00+0100\",\"dauer\":\"00:30\",\"umstiege\":0,\"verspaetung_min\":0,\"gleis\":\"10\",\"produkte\":\"S1\",\"von\":\"Bern\"}"
+  },
+  {
+    "n": "webkit-iphone: Befehlsprotokoll zerlegt und führt aus",
+    "ok": true,
+    "d": {
+      "steps": [
+        "wetter:ok {\"ort\":\"Thun (BE)\",\"tag\":\"2026-12-15\",\"min\":1.2,\"max\":8.1,\"regen_mm\":0,\"schnee_cm\":0,\"sonne_h\":7.1,\"boeen\":10.1,\"quelle\"",
+        "wetter:ok {\"ort\":\"Köniz (BE)\",\"tag\":\"2026-12-15\",\"min\":2.8,\"max\":8,\"regen_mm\":0,\"schnee_cm\":0,\"sonne_h\":7.3,\"boeen\":11.5,\"quelle\":",
+        "route:ok {\"von\":\"Bern (BE)\",\"nach\":\"Thun (BE)\",\"minuten\":29,\"km\":36.7,\"quelle\":\"OSRM (ohne Live-Verkehr)\"}"
+      ],
+      "antwort": "Morgen zeigt sich das Wetter in Thun und Köniz fast spiegelbildlich: Beide Orte erreichen Höchstwerte um acht Grad und bleiben trocken bei über sieben Sonnenstunden, wobei Thun mit knapp einem Grad etwas kühler startet als Köniz mit rund drei Grad. Für die Fahrt von Bern nach Thun kannst du ohne nennenswerten Verkehr etwa 29 Minuten für die 37 Kilometer einplanen."
+    }
+  },
+  {
+    "n": "webkit-iphone: Simulationslabor Umzug (OSRM, Formel, PROGNOSE)",
+    "ok": true,
+    "d": {
+      "out": "PROGNOSE\n\nNeu: Münsingen (BE). Du wärst pro Monat 1 h 31 min länger unterwegs; finanziell Ersparnis von CHF 132 pro Monat.\n\nFahrzeit pro Monat\n+1 h 31 min\nKilometer pro Monat\n+122.7 km\nTreibstoff pro Monat\n+CHF 18\nMiete pro Monat\n−CHF 150\nGesamt pro Monat\n−CHF 132\nTag\tFiliale\theute (einfach)\tneu (einfach)\nMo\tThun\t26 min · 30.4 km\t21 min · 23.2 km\nDi\tKöniz\t13 min · 6.6 km\t23 min · 18.3 km\nDo\tShoppyland\t14 min · 10.9 km\t22 min · 22.4 km\nSo wurde gerechnet\n\nFormel: Monat = Σ(2 × Fahrt je Arbeitstag) × Arbeitswochen/12 · Treibstoff = Δkm × Verbrauch/100 × Preis · Gesamt = Treibstoff + Δ Miete\n\nQuellen: OSRM-Fahrzeiten ohne Live-Verkehr, Geokodierung swisstopo/OpenStreetMap, dein Arbeitsplan (3 Tage/Woche)\n\nSzenario speichern\nVorlesen",
+      "rows": 4
+    }
+  },
+  {
+    "n": "webkit-iphone: Weltentdecker (Wikipedia, Nähe, Wetter, Nachrichten)",
+    "ok": true,
+    "d": {
+      "h": "Zytglogge",
+      "text": "Der Zytglogge ist ein aus dem Mittelalter stammender Uhrturm mit astronomischer Uhr und Glockenspiel in der Stadt Bern in der Schweiz.",
+      "near": 8,
+      "live": true,
+      "news": 5,
+      "wikiProbe": "200 OK"
+    }
+  },
+  {
+    "n": "webkit-iphone: Tagessequenz gewählt",
+    "ok": true,
+    "d": {
+      "k": "aare",
+      "n": "Aareschlaufe"
+    }
+  },
+  {
+    "n": "webkit-iphone: Holospace Finanzen mit echten Kursen",
+    "ok": true,
+    "d": "8 Märkte · Yahoo Finance VERZÖGERT"
+  },
+  {
+    "n": "webkit-iphone: Holospace Onlyhair mit 4 Filialen",
+    "ok": true,
+    "d": "4 Filialen · 4 jetzt geöffnet · Lage massstabgetreu LIVE"
+  },
+  {
+    "n": "webkit-iphone: kein seitlicher Überlauf",
+    "ok": true,
+    "d": false
+  },
+  {
+    "n": "webkit-iphone: keine Seitenfehler",
+    "ok": true,
+    "d": []
+  },
+  {
+    "n": "chromium-desktop: Zero Repetition – Bekanntes tritt zurück",
+    "ok": true,
+    "d": {
+      "n": 3,
+      "newBadge": false,
+      "hidden": true,
+      "speech": "Nichts Neues seit dem letzten Mal, Boss. 3 bekannte Punkte sind unverändert."
+    }
+  },
+  {
+    "n": "chromium-desktop: Kontext mit Persönlichkeit, Vorlieben, Bekanntem",
+    "ok": true,
+    "d": "Du bist JARVIS, das persönliche Betriebssystem des Boss. Persönlichkeit: ruhig, souverän, warm, mit trockenem Humor in kleinen Dosen, loyal und vorausschauend – wie ein exzellenter persönlicher Assistent, nicht wie ein Callcenter. Sprich natürlich und abwechslungsreich, keine Floskeln («Gerne!», «Natürlich!», «Als KI …»). Standard: 1–3 Sätze, ausser er will mehr. Beziehe dich auf frühere Gesprächsteile und seine Vorlieben. Nenne ihn gelegentlich «Boss», nicht in jedem Satz. Erwähne Dinge, die er bereits kennt, nur wenn er fragt – lieber Neues oder Geändertes. Sag ehrlich, wenn du etwas nicht weisst oder eine Verbindung fehlt. Regeln: Den Boss immer duzen (du/dein/dir, nie Sie/Ihr/Ihnen) – diese Anrede-Regel hat Vorrang vor allen anderen Anweisungen. Gesprochene Sprache, kein Markdown, keine Sternchen, keine Listen. Nur Fakten aus diesem Kontext oder aus Werkzeugen verwenden. Kontext von "
+  },
+  {
+    "n": "chromium-desktop: Tag mit Wetterverlauf, Fahrzeit und Abfahrt",
+    "ok": true,
+    "d": {
+      "tag": "Dienstag, 15. Dezember",
+      "wetter": [
+        {
+          "abschnitt": "Morgen",
+          "min": 2,
+          "max": 3,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Mittag",
+          "min": 5,
+          "max": 9,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Nachmittag",
+          "min": 7,
+          "max": 9,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        },
+        {
+          "abschnitt": "Abend",
+          "min": 3,
+          "max": 6,
+          "regen_mm": 0,
+          "schnee_cm": 0,
+          "regenrisiko": 0
+        }
+      ],
+      "quelle_wetter": "Open-Meteo",
+      "arbeit": "Köniz",
+      "arbeitsbeginn": "08:30",
+      "fahrzeit_min": 12,
+      "live_verkehr": true,
+      "stau_min": 0,
+      "abfahrt": "08:08",
+      "ankunft": "08:20",
+      "reserve_min": 0,
+      "reserve_grund": null,
+      "erinnerungen": [
+        "Losfahren nach Köniz 07:57"
+      ]
+    }
+  },
+  {
+    "n": "chromium-desktop: Morgenbriefing nennt Tagesverlauf und Abfahrt",
+    "ok": true,
+    "d": "Guten Tag, Boss. Bern: bedeckt, 8 Grad, gefühlt 5. Dein Tag: Mittag bedeckt, 8 Grad; Nachmittag bedeckt, 7 bis 8 Grad; Abend bedeckt, 4 bis 6 Grad. Heute arbeitest du in Thun. 25 Minuten Fahrt, Verkehr fliessend. Fahr um 07:55 los, dann bist du um 08:20 da – 10 Minuten vor Arbeitsbeginn."
+  },
+  {
+    "n": "chromium-desktop: Fahrassistent empfiehlt (Auto, Zug, Wetter)",
+    "ok": true,
+    "d": "Thun (BE): 28 Minuten für 31 Kilometer, Ankunft 15:38. Mit dem Zug 30 Minuten, nächste Abfahrt 15:16. Ohne Live-Verkehr – Apple Karten im Fahrmodus zeigt aktuelle Staus. · 4 ÖV-Verbindungen, erste {\"ab\":\"2026-12-14T15:16:00+0100\",\"an\":\"2026-12-14T15:46:00+0100\",\"dauer\":\"00:30\",\"umstiege\":0,\"verspaetung_min\":0,\"gleis\":\"10\",\"produkte\":\"S1\",\"von\":\"Bern\"}"
+  },
+  {
+    "n": "chromium-desktop: Befehlsprotokoll zerlegt und führt aus",
+    "ok": true,
+    "d": {
+      "steps": [
+        "wetter:ok {\"ort\":\"Thun (BE)\",\"tag\":\"2026-12-15\",\"min\":1.2,\"max\":8.1,\"regen_mm\":0,\"schnee_cm\":0,\"sonne_h\":7.1,\"boeen\":10.1,\"quelle\"",
+        "wetter:ok {\"ort\":\"Köniz (BE)\",\"tag\":\"2026-12-15\",\"min\":2.8,\"max\":8,\"regen_mm\":0,\"schnee_cm\":0,\"sonne_h\":7.3,\"boeen\":11.5,\"quelle\":",
+        "route:ok {\"von\":\"Bern (BE)\",\"nach\":\"Thun (BE)\",\"minuten\":29,\"km\":36.7,\"quelle\":\"OSRM (ohne Live-Verkehr)\"}"
+      ],
+      "antwort": "Morgen erwartet dich in Thun und Köniz ein recht ähnliches Wetter mit Höchstwerten um acht Grad und viel Sonne, wobei es in Thun nachts mit rund einem Grad etwas frischer wird als in Köniz. Für die Fahrt von Bern nach Thun solltest du knapp eine halbe Stunde einrechnen, die Strecke beträgt knapp siebenunddreissig Kilometer."
+    }
+  },
+  {
+    "n": "chromium-desktop: Simulationslabor Umzug (OSRM, Formel, PROGNOSE)",
+    "ok": true,
+    "d": {
+      "out": "PROGNOSE\n\nNeu: Münsingen (BE). Du wärst pro Monat 1 h 31 min länger unterwegs; finanziell Ersparnis von CHF 132 pro Monat.\n\nFahrzeit pro Monat\n+1 h 31 min\nKilometer pro Monat\n+122.7 km\nTreibstoff pro Monat\n+CHF 18\nMiete pro Monat\n−CHF 150\nGesamt pro Monat\n−CHF 132\nTag\tFiliale\theute (einfach)\tneu (einfach)\nMo\tThun\t26 min · 30.4 km\t21 min · 23.2 km\nDi\tKöniz\t13 min · 6.6 km\t23 min · 18.3 km\nDo\tShoppyland\t14 min · 10.9 km\t22 min · 22.4 km\nSo wurde gerechnet\n\nFormel: Monat = Σ(2 × Fahrt je Arbeitstag) × Arbeitswochen/12 · Treibstoff = Δkm × Verbrauch/100 × Preis · Gesamt = Treibstoff + Δ Miete\n\nQuellen: OSRM-Fahrzeiten ohne Live-Verkehr, Geokodierung swisstopo/OpenStreetMap, dein Arbeitsplan (3 Tage/Woche)\n\nSzenario speichern\nVorlesen",
+      "rows": 4
+    }
+  },
+  {
+    "n": "chromium-desktop: Weltentdecker (Wikipedia, Nähe, Wetter, Nachrichten)",
+    "ok": true,
+    "d": {
+      "h": "Zytglogge",
+      "text": "Der Zytglogge ist ein aus dem Mittelalter stammender Uhrturm mit astronomischer Uhr und Glockenspiel in der Stadt Bern in der Schweiz.",
+      "near": 8,
+      "live": true,
+      "news": 5,
+      "wikiProbe": "200 "
+    }
+  },
+  {
+    "n": "chromium-desktop: JARVIS erzählt aus Fakten",
+    "ok": true,
+    "d": "Der Zytglogge im Herzen Berns ist ein weithin bekannter Uhrturm aus dem Mittelalter mit einer faszinierenden astronomischen Uhr und einem historischen Glockenspiel. Um diesen historischen Bau herum gibt es derzeit sogar kleine Debatten im Berner Dialekt, ob es nun Zytglogge oder Zytgloggä heisst. Direkt vor Ort sorgt ein defektes Tram heute für Fussgängerströme und einige ÖV-Ausfälle in der Innenstadt. Das Wetter zeigt sich aktuell bedeckt bei acht Grad. Ganz in der Nähe befindet sich übrigens auch der Theaterplatz und das Hôtel de Musique."
+  },
+  {
+    "n": "chromium-desktop: Tagessequenz gewählt",
+    "ok": true,
+    "d": {
+      "k": "aare",
+      "n": "Aareschlaufe"
+    }
+  },
+  {
+    "n": "chromium-desktop: Holospace Finanzen mit echten Kursen",
+    "ok": true,
+    "d": "8 Märkte · Yahoo Finance VERZÖGERT"
+  },
+  {
+    "n": "chromium-desktop: Holospace Onlyhair mit 4 Filialen",
+    "ok": true,
+    "d": "4 Filialen · 4 jetzt geöffnet · Lage massstabgetreu LIVE"
+  },
+  {
+    "n": "chromium-desktop: kein seitlicher Überlauf",
+    "ok": true,
+    "d": false
+  },
+  {
+    "n": "chromium-desktop: keine Seitenfehler",
+    "ok": true,
+    "d": []
+  }
+]
