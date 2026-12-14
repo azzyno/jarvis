@@ -20,11 +20,11 @@
   // ---------- Masse (Werksangaben S3 Sportback 8Y, gerundet): Länge 4.35 m, Breite 1.80 m, Höhe 1.43 m, Radstand 2.63 m ----------
   const XS = [-2.19, -2.16, -2.05, -1.8, -1.36, -0.8, 0, .6, 1.27, 1.7, 1.98, 2.12, 2.19];
   const ZB = curve(XS, [.34, .26, .21, .17, .155, .145, .14, .145, .155, .165, .18, .2, .23]);
-  const ZL = curve(XS, [.9, .955, .985, .995, .985, .955, .93, .905, .855, .8, .755, .725, .69]);
+  const ZL = curve(XS, [.9, .965, 1.0, 1.02, 1.015, .99, .962, .93, .87, .81, .76, .728, .69]);   /* Gürtellinie nach Fotos höher, steigt nach hinten */
   const WW = curve(XS, [.7, .79, .855, .89, .9, .905, .905, .9, .895, .87, .82, .74, .58]);
-  const RX = [-1.93, -1.86, -1.62, -1.2, -.6, -.2, .18, .48, .66];
-  const ZR = curve(RX, [.99, 1.13, 1.3, 1.395, 1.43, 1.42, 1.27, 1.07, .915]);
-  const WR = curve(RX, [.56, .6, .63, .65, .66, .66, .64, .6, .56]);
+  const RX = [-1.93, -1.86, -1.62, -1.2, -.6, -.08, .32, .62, .82];   /* Windschutzscheibe 16 cm weiter vorne → kürzere Haube wie auf den Fotos */
+  const ZR = curve(RX, [1.02, 1.15, 1.33, 1.405, 1.43, 1.42, 1.27, 1.08, .945]);
+  const WR = curve(RX, [.58, .62, .65, .675, .685, .685, .665, .625, .585]);   /* Greenhouse breiter, weniger «Blase» */
   const AX = [1.27, -1.36], WC = .33, TRACK = .775, RT = .33;
   const arch = x => { let z = -1; for (const a of AX) { const d = x - a; if (Math.abs(d) < .395) z = Math.max(z, WC + Math.sqrt(.395 * .395 - d * d) * .97); } return z; };
 
@@ -95,11 +95,11 @@
       for (let k = 6; k >= 0; k--) { const t = k / 6, e = Math.sin(t * Math.PI / 2); pts.push([-lerp(wb, wr + .045, e), lerp(zl, zr - .045, t)]); }
       return pts;
     };
-    const cab = loft(T3, stationsOf(-1.93, .66, 90, true), cabRing, (x, j, n) => {
+    const cab = loft(T3, stationsOf(-1.93, .82, 94, true), cabRing, (x, j, n, z) => {
       const side = j < 6 || j >= n - 6, roofEdge = j === 6 || j === 5 || j === n - 7 || j === n - 6;
-      if (side) { if (x > -1.4 && x < .5) { if (x > -.52 && x < -.43) return 2; if (j === 5 || j === n - 6) return 2; return 1; } return 0; }
-      if (roofEdge && x > -1.5 && x < .45) return 2;
-      return x > -.27 || x < -1.53 ? 1 : 0;
+      if (side) { if (x > -1.33 && x < .66) {   /* breitere C-Säule wie beim Sportback */ if (x > -.4 && x < -.31) return 2; if (j === 5 || j === n - 6) return 2; return 1; } return 0; }
+      if (roofEdge && x > -1.5 && x < .6) return 2;
+      return x > -.15 || x < -1.53 ? 1 : 0;
     }, [M.paint, M.glass, M.trim]);
     car.add(cab);
     // Unterboden
@@ -124,6 +124,10 @@
       const hlTop = x => ZL(x) - .03 - .02 * clamp((x - 1.86) / .3, 0, 1), hlBot = x => hlTop(x) - lerp(.035, .07, clamp((x - 1.86) / .3, 0, 1));
       const hl = patch(T3, 1.86, 2.185, hlTop, hlBot, M.lens.clone(), .004); side.add(hl);
       const hlF = flat(T3, [[.585, hlBot(2.185) - .004], [.585, hlTop(2.185)], [.43, hlTop(2.185) - .012], [.4, hlBot(2.185) + .012]], M.lens.clone()); hlF.rotation.y = Math.PI / 2; hlF.position.x = 2.205; hlF.scale.x = -1; side.add(hlF);
+      // Tagfahrlicht-«Haken» nach Foto: Block unter dem äusseren Scheinwerferende mit waagrechten LED-Lamellen
+      const hkTop = x => hlBot(x) + .004, hkBot = x => hlBot(x) - .075 * clamp((1.99 - x) / .09, 0, 1);
+      side.add(patch(T3, 1.88, 1.99, hkTop, hkBot, M.lens.clone(), .004, 8, 3));
+      for (let k = 0; k < 4; k++) { const z0 = hlBot(1.925) - .015 - k * .016, seg = new T3.Mesh(new T3.BoxGeometry(.075, .006, .006), drlMat()); seg.position.set(1.925, z0, surfLat(1.925, z0) + .006); seg.rotation.y = -Math.atan2(surfLat(1.935, z0) - surfLat(1.915, z0), .02); side.add(seg); const gl = glow(0xffffff, .05); gl.position.copy(seg.position); side.add(gl); lights.drl.push({ m: seg, g: gl, k: 11 + k, s }); }
       // innerer Reflektor / Projektoren
       for (const [x, z] of [[2.12, hlTop(2.12) - .025], [2.05, hlTop(2.05) - .022]]) { const pj = new T3.Mesh(new T3.SphereGeometry(.018, 14, 10), new T3.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 1, roughness: .15, emissive: 0xe8f1ff, emissiveIntensity: 0 })); pj.position.set(x, z, surfLat(x, z) - .004); side.add(pj); const pg = glow(0xe8f1ff, .22); pg.position.set(x + .02, z, surfLat(x, z) + .03); side.add(pg); lights.head.push({ m: pj, g: pg }); }
       // DRL-Segmente entlang der Unterkante (Seite → Front)
@@ -143,14 +147,14 @@
       const intake = flat(T3, [[.56, .25], [.76, .27], [.78, .44], [.62, .47]], new T3.MeshStandardMaterial({ map: hex, metalness: .4, roughness: .45 })); intake.rotation.y = Math.PI / 2; intake.position.x = 2.16; intake.scale.x = -1; side.add(intake);
       const strut = new T3.Mesh(new T3.BoxGeometry(.012, .012, .15), M.trim); strut.position.set(2.165, .35, .67); strut.rotation.x = -.35; side.add(strut);
       // Aussenspiegel (Wagenfarbe) mit schwarzem Fuss
-      const mir = new T3.Mesh(new T3.SphereGeometry(.1, 24, 16), M.mirror); mir.scale.set(.8, .55, 1.1); mir.position.set(.4, 1.0, .985); side.add(mir);
-      const ft = new T3.Mesh(new T3.BoxGeometry(.1, .035, .09), M.trim); ft.position.set(.44, .955, .905); side.add(ft);
+      const mir = new T3.Mesh(new T3.SphereGeometry(.1, 24, 16), M.mirror); mir.scale.set(.8, .55, 1.1); mir.position.set(.56, 1.04, .985); side.add(mir);
+      const ft = new T3.Mesh(new T3.BoxGeometry(.1, .035, .09), M.trim); ft.position.set(.6, .995, .905); side.add(ft);
       // Türgriffe
-      for (const dx of [.12, -.86]) { const dh = new T3.Mesh(new T3.BoxGeometry(.15, .022, .016), M.paint); dh.position.set(dx, .835, surfLat(dx, .835) + .004); side.add(dh); }
+      for (const dx of [.22, -.82]) { const dh = new T3.Mesh(new T3.BoxGeometry(.15, .022, .016), M.paint); dh.position.set(dx, .875, surfLat(dx, .875) + .004); side.add(dh); }
     }
     // Türfugen (dezente dunkle Linien auf der Seite)
     const seamMat = new T3.LineBasicMaterial({ color: 0x8d9298, transparent: true, opacity: .55 });
-    for (const s of [-1, 1]) for (const xx of [.66, -.47, -1.2]) { const p = []; for (let z = .22; z <= ZL(xx) - .01; z += .03) { const w = WW(xx); const zc = (ZB(xx) + ZL(xx)) / 2, h = (ZL(xx) - ZB(xx)) / 2, up = (z - zc) / h; const sn = clamp(sp(clamp(up, -1, 1), 2.5), -1, 1), cs = Math.sqrt(1 - sn * sn); p.push(new T3.Vector3(xx, z, s * (w * Math.pow(cs, 2 / 6.5) * (up > 0 ? 1 - .075 * up * up : 1 - .07 * up * up) + .003))); } car.add(new T3.Line(new T3.BufferGeometry().setFromPoints(p), seamMat)); }
+    for (const s of [-1, 1]) for (const xx of [.8, -.36, -1.2]) { const p = []; for (let z = .22; z <= ZL(xx) - .01; z += .03) { const w = WW(xx); const zc = (ZB(xx) + ZL(xx)) / 2, h = (ZL(xx) - ZB(xx)) / 2, up = (z - zc) / h; const sn = clamp(sp(clamp(up, -1, 1), 2.5), -1, 1), cs = Math.sqrt(1 - sn * sn); p.push(new T3.Vector3(xx, z, s * (w * Math.pow(cs, 2 / 6.5) * (up > 0 ? 1 - .075 * up * up : 1 - .07 * up * up) + .003))); } car.add(new T3.Line(new T3.BufferGeometry().setFromPoints(p), seamMat)); }
     // Heck: Diffusor + vier Endrohre (S-typisch)
     for (const s of [-1, 1]) for (const l of [.53, .65]) {   /* zwei Rohrpaare aussen, wie auf dem Heckfoto */ const ex = new T3.Mesh(new T3.CylinderGeometry(.047, .047, .12, 24, 1, true), M.chrome); ex.material = M.chrome; ex.rotation.z = Math.PI / 2; ex.position.set(-2.17, .28, s * l); car.add(ex);
       const inner = new T3.Mesh(new T3.CircleGeometry(.04, 20), M.under); inner.rotation.y = -Math.PI / 2; inner.position.set(-2.225, .28, s * l); car.add(inner); }
