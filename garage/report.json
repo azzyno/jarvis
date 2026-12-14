@@ -1,0 +1,40 @@
+{
+  "runs": [
+    {
+      "tag": "webkit-iphone",
+      "ok": true,
+      "state": {
+        "fps": 1,
+        "view": "frei",
+        "lights": 1,
+        "night": false
+      },
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "tag": "chromium-iphone",
+      "ok": true,
+      "state": {
+        "fps": 1,
+        "view": "frei",
+        "lights": 1,
+        "night": false
+      },
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "tag": "chromium-desktop",
+      "ok": true,
+      "state": {
+        "fps": 1,
+        "view": "frei",
+        "lights": 1,
+        "night": false
+      },
+      "overflow": 0,
+      "errors": []
+    }
+  ]
+}
