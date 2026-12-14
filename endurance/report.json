@@ -1,0 +1,1041 @@
+{
+  "engine": "webkit",
+  "minutes": 30,
+  "samples": [
+    {
+      "t": 15,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 3,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 0
+    },
+    {
+      "t": 38,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 1,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 1
+    },
+    {
+      "t": 43,
+      "tag": "raum-intel",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 1,
+      "canvases": 6,
+      "world": "intel",
+      "fail": false,
+      "lost": false,
+      "errors": 1
+    },
+    {
+      "t": 60,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 0,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 1
+    },
+    {
+      "t": 117,
+      "tag": "anflug",
+      "mem": {
+        "MB": 1,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 2
+    },
+    {
+      "t": 179,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 16,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 2
+    },
+    {
+      "t": 194,
+      "tag": "raum-life",
+      "mem": {
+        "MB": 25,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "life",
+      "fail": false,
+      "lost": false,
+      "errors": 2
+    },
+    {
+      "t": 201,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 0,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 2
+    },
+    {
+      "t": 233,
+      "tag": "anflug",
+      "mem": {
+        "MB": 3,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 283,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 7,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 306,
+      "tag": "raum-uni",
+      "mem": {
+        "MB": 13,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "uni",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 311,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 57,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 5,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 326,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 3,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 364,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 2,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 373,
+      "tag": "raum-fin",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "fin",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 387,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 402,
+      "tag": "anflug",
+      "mem": {
+        "MB": 5,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 453,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 20,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 477,
+      "tag": "raum-garage",
+      "mem": {
+        "MB": 20,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "garage",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 497,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 20,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 529,
+      "tag": "anflug",
+      "mem": {
+        "MB": 21,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 564,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 34,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 576,
+      "tag": "raum-garage",
+      "mem": {
+        "MB": 36,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "garage",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 619,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 36,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 677,
+      "tag": "anflug",
+      "mem": {
+        "MB": 36,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 736,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 62,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 744,
+      "tag": "raum-intel",
+      "mem": {
+        "MB": 62,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "intel",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 787,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 62,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 824,
+      "tag": "anflug",
+      "mem": {
+        "MB": 62,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 905,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 83,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 932,
+      "tag": "raum-life",
+      "mem": {
+        "MB": 83,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "life",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 964,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 86,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 1022,
+      "tag": "anflug",
+      "mem": {
+        "MB": 93,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 1053,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 93,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 3
+    },
+    {
+      "t": 1065,
+      "tag": "raum-uni",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "uni",
+      "fail": false,
+      "lost": false,
+      "errors": 4
+    },
+    {
+      "t": 1108,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 4
+    },
+    {
+      "t": 1122,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 4
+    },
+    {
+      "t": 1170,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 4
+    },
+    {
+      "t": 1191,
+      "tag": "raum-fin",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "fin",
+      "fail": false,
+      "lost": false,
+      "errors": 4
+    },
+    {
+      "t": 1207,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1261,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1304,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1318,
+      "tag": "raum-garage",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "garage",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1340,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1359,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1411,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1424,
+      "tag": "raum-garage",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "garage",
+      "fail": false,
+      "lost": false,
+      "errors": 5
+    },
+    {
+      "t": 1446,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1461,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1511,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1537,
+      "tag": "raum-intel",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 6,
+      "world": "intel",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1565,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1644,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1710,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1737,
+      "tag": "raum-life",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "life",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1764,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1803,
+      "tag": "anflug",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1843,
+      "tag": "fahrten",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 5,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1856,
+      "tag": "raum-uni",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "uni",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    },
+    {
+      "t": 1885,
+      "tag": "zurueck",
+      "mem": {
+        "MB": 103,
+        "spitzeMB": 103,
+        "budgetMB": 230,
+        "k": 1,
+        "note": ""
+      },
+      "fps": 0,
+      "canvases": 18,
+      "world": "earth",
+      "fail": false,
+      "lost": false,
+      "errors": 6
+    }
+  ],
+  "cycles": 15,
+  "crashed": false,
+  "checks": {
+    "keinAbsturz": true,
+    "dreiDGeladen": true,
+    "keinKontextverlust": true,
+    "speicherImBudget": true,
+    "keineSeitenfehler": true,
+    "grafikkontexteStabil": false,
+    "dauer": true
+  },
+  "peakMB": 103,
+  "budgetMB": 230,
+  "maxCanvas": 18,
+  "errors": []
+}
