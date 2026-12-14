@@ -59,6 +59,8 @@ for (const eng of engines) {
     if (chk.life && !(l.fahrzeuge > 5)) qc.push('FAIL Leben nicht geladen (' + l.status + ')');
     if (chk.life && !(onScreen > 3)) qc.push('FAIL zu wenig Leben im Bild (' + onScreen + ')');
     if (chk.walk && !(d && d.heightAGL != null && d.heightAGL > .5 && d.heightAGL < 4.5)) qc.push('FAIL Fussgängerhöhe falsch (' + (d && d.heightAGL) + ' m über Gelände)');
+    if (chk.life && /lifek/.test(q) && d && d.bild && Object.values(d.bild).reduce((a, b) => a + b, 0) < 2) qc.push('FAIL kaum Leben im Bild – Blick verdeckt oder falsch ausgerichtet');
+    if (d && d.sight && d.sight.hit < d.sight.dist * .8 && d.sight.dist - d.sight.hit > 8) qc.push('FAIL Sichtlinie zum Ziel verdeckt (' + JSON.stringify(d.sight) + ')');
     if (vis && vis.dominant > 55) qc.push('FAIL Bild verdeckt – eine Farbe füllt ' + vis.dominant + ' % (Kamera in Gebäude oder Gelände?)');
     if (d && d.heightAGL != null && d.heightAGL < .3 && !chk.walk) qc.push('FAIL Kamera unter dem Gelände (' + d.heightAGL + ' m)');
     if (vis && vis.colors < 30) qc.push('FAIL Bild zu eintönig (' + vis.colors + ')');
