@@ -1,7 +1,7 @@
 /* JARVIS OMEGA 2080 · GARAGE
    Dein Audi S3 Sportback 8Y (2021) als detailliertes Echtzeit-Modell in einem eigenen Showroom.
    Eigene Geometrie (keine fremden Modelle, keine Markenlogos): Karosserie aus Querschnitten mit Radhäusern,
-   Singleframe-Grill, LED-Scheinwerfer mit animierter Lichtsignatur, vier Endrohre, schwarze Felgen, rote Bremssättel,
+   Singleframe-Grill, LED-Scheinwerfer mit animierter Lichtsignatur, vier Endrohre, 19-Zoll-Rotorfelgen anthrazit glanzgedreht (5 geteilte Speichen), rote S3-Bremssättel,
    Glasdach NICHT vorhanden (Blechdach). Spiegelnder Boden, Lichtdecke, Schatten, Bloom.
    Bedienung: ziehen = drehen, zwei Finger / Mausrad = Zoom, Doppeltipp = Ausgangsansicht. */
 (() => {
@@ -64,7 +64,8 @@
       glass: new T3.MeshPhysicalMaterial({ color: 0x010203, metalness: .1, roughness: .02, clearcoat: .7, clearcoatRoughness: 0, envMapIntensity: .32 }),   /* dunkel getönt wie auf den Fotos, Spiegelung gedämpft */
       trim: new T3.MeshStandardMaterial({ color: 0x0b0c0e, metalness: .55, roughness: .28, envMapIntensity: 1.2 }),
       plastic: new T3.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0, roughness: .62 }),
-      rim: new T3.MeshPhysicalMaterial({ color: 0x0f1012, metalness: .65, roughness: .3, clearcoat: .8, clearcoatRoughness: .1 }),
+      rim: new T3.MeshPhysicalMaterial({ color: 0x1f2226, metalness: .6, roughness: .32, clearcoat: .8, clearcoatRoughness: .1 }),   /* Anthrazit */
+      rimFace: new T3.MeshPhysicalMaterial({ color: 0xd9dcdf, metalness: 1, roughness: .16, clearcoat: 1, clearcoatRoughness: .05, side: T3.DoubleSide }),   /* glanzgedrehte Speichenfront */
       tyre: new T3.MeshStandardMaterial({ color: 0x08090a, metalness: 0, roughness: .92 }),
       disc: new T3.MeshStandardMaterial({ color: 0x7d8186, metalness: .9, roughness: .42 }),
       caliper: new T3.MeshPhysicalMaterial({ color: 0xc8101c, metalness: .2, roughness: .3, clearcoat: 1, clearcoatRoughness: .08 }),
@@ -160,24 +161,28 @@
       const spo = new T3.Mesh(new T3.BoxGeometry(.2, .025, 1.16), M.paint); spo.position.set(-1.9, ZR(-1.9) + .01, 0); spo.rotation.z = .12; car.add(spo);
       for (const l of [-.17, 0, .17]) { const sl = new T3.Mesh(new T3.BoxGeometry(.01, .018, .12), M.plastic); sl.position.set(2.208, .655, l); car.add(sl); } }
     // Keine Kontrollschilder (Wunsch des Boss)
-    // --- Räder: schwarze Felgen (5 Doppelspeichen), Reifen, Bremsscheiben, rote Sättel ---
+    // --- Räder: Rotorfelgen anthrazit glanzgedreht (Foto des Boss), Reifen, Bremsscheiben, rote S3-Sättel ---
     const wheels = [];
     const tyreProfile = []; for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; tyreProfile.push(new T3.Vector2(.245 + (RT - .245) * Math.pow(Math.sin(a), .35), -.117 * Math.cos(a))); }
     const tyreGeo = new T3.LatheGeometry(tyreProfile, 48);
+    const s3tex = canvasTex(T3, 128, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f4f4f4'; g.font = 'bold italic 44px Arial'; g.textAlign = 'center'; g.fillText('S3', w / 2, 48); });
     for (const a of AX) for (const s of [-1, 1]) {
       const wg = new T3.Group(); wg.position.set(a, WC, s * TRACK); const spin = new T3.Group(); wg.add(spin);
       spin.name = 'spin'; const tyre = new T3.Mesh(tyreGeo, M.tyre); tyre.rotation.x = Math.PI / 2; tyre.castShadow = true; spin.add(tyre);
-      const barrel = new T3.Mesh(new T3.CylinderGeometry(.24, .24, .2, 40, 1, true), M.rim); barrel.rotation.x = Math.PI / 2; spin.add(barrel);
+      const barrel = new T3.Mesh(new T3.CylinderGeometry(.24, .24, .2, 40, 1, true), M.under || M.rim); barrel.rotation.x = Math.PI / 2; spin.add(barrel);
       const lip = new T3.Mesh(new T3.TorusGeometry(.24, .009, 8, 48), M.rim); lip.position.z = s * .1; spin.add(lip);
       const hub = new T3.Mesh(new T3.CylinderGeometry(.058, .065, .05, 24), M.rim); hub.rotation.x = Math.PI / 2; hub.position.z = s * .085; spin.add(hub);
-      // 5 Y-Speichen: Stamm von der Nabe, dann Gabelung zum Felgenhorn
-      for (let k = 0; k < 5; k++) { const ang = k / 5 * Math.PI * 2;
-        const stem = new T3.Mesh(new T3.BoxGeometry(.085, .036, .032), M.rim); stem.position.set(Math.cos(ang) * .1, Math.sin(ang) * .1, s * .08); stem.rotation.z = ang; spin.add(stem);
-        for (const d of [-1, 1]) { const a2 = ang + d * .2, r0 = .14, r1 = .232, mx = (Math.cos(ang) * r0 + Math.cos(a2) * r1) / 2, my = (Math.sin(ang) * r0 + Math.sin(a2) * r1) / 2;
-          const arm = new T3.Mesh(new T3.BoxGeometry(Math.hypot(Math.cos(a2) * r1 - Math.cos(ang) * r0, Math.sin(a2) * r1 - Math.sin(ang) * r0) + .01, .024, .028), M.rim); arm.position.set(mx, my, s * .078); arm.rotation.z = Math.atan2(Math.sin(a2) * r1 - Math.sin(ang) * r0, Math.cos(a2) * r1 - Math.cos(ang) * r0); spin.add(arm); } }
+      // 5 geteilte Rotor-Speichen: je ein gerades und ein geschwungenes Blatt, Front glanzgedreht, Flanken anthrazit
+      const blade = (a0, sweep, w0, w1, mats = [M.rimFace, M.rim], dz = 0) => { const sh = new T3.Shape(), L = [], R = []; for (let k = 0; k <= 14; k++) { const t = k / 14, r = .068 + (.236 - .068) * t, th = a0 + sweep * t, w = (w0 + (w1 - w0) * t) / r; L.push([Math.cos(th + w) * r, Math.sin(th + w) * r]); R.push([Math.cos(th - w) * r, Math.sin(th - w) * r]); }
+        [...L, ...R.reverse()].forEach(([x, y], k) => k ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
+        const m = new T3.Mesh(new T3.ExtrudeGeometry(sh, { depth: .026, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 1, curveSegments: 4 }), mats); m.position.z = s * (.062 + dz); m.scale.z = s; return m; };
+      for (let k = 0; k < 5; k++) { const ang = k / 5 * Math.PI * 2; for (const [o, sw, w0, w1] of [[0, .12, .013, .027], [.17, .3, .012, .03]]) { spin.add(blade(ang + o, sw, w0, w1, [M.rim, M.rim])); spin.add(blade(ang + o + .004, sw, w0 * .5, w1 * .45, [M.rimFace, M.rimFace], .006)); }   /* kantige Doppelspeiche wie auf dem Foto: zwei gerade Blätter, die sich zum Felgenhorn V-förmig öffnen */ }
+      const cap = new T3.Mesh(new T3.CylinderGeometry(.04, .042, .012, 32), new T3.MeshPhysicalMaterial({ color: 0x08090a, metalness: .3, roughness: .2, clearcoat: 1 })); cap.rotation.x = Math.PI / 2; cap.position.z = s * .113; spin.add(cap);   /* schwarzer Nabendeckel */
+      for (let q = 0; q < 4; q++) { const ring = new T3.Mesh(new T3.TorusGeometry(.0105, .0018, 6, 24), M.chrome); ring.position.set((q - 1.5) * .0145, 0, s * .12); spin.add(ring); }   /* silberne Ringe */
       for (let k = 0; k < 5; k++) { const ln = new T3.Mesh(new T3.CylinderGeometry(.01, .01, .02, 8), M.chrome); const ang = k / 5 * Math.PI * 2 + Math.PI / 5; ln.rotation.x = Math.PI / 2; ln.position.set(Math.cos(ang) * .04, Math.sin(ang) * .04, s * .108); spin.add(ln); }
       const disc = new T3.Mesh(new T3.CylinderGeometry(.17, .17, .028, 40), M.disc); disc.rotation.x = Math.PI / 2; disc.position.z = s * -.01; wg.add(disc);
       const cal = new T3.Mesh(new T3.TorusGeometry(.15, .04, 10, 20, a > 0 ? 1.15 : .9), M.caliper); cal.scale.z = .9; cal.position.z = s * .035; cal.rotation.z = 1.85; wg.add(cal);
+      const lab = new T3.Mesh(new T3.PlaneGeometry(.07, .035), new T3.MeshBasicMaterial({ map: s3tex, transparent: true })); const la = 1.85 + (a > 0 ? 1.15 : .9) / 2; lab.position.set(Math.cos(la) * .15, Math.sin(la) * .15, s * (.035 + .036)); lab.rotation.z = la - Math.PI / 2; if (s < 0) lab.rotation.y = Math.PI; wg.add(lab);   /* weisser S3-Schriftzug auf dem Sattel */
       car.add(wg); wheels.push(spin);
     }
     car.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -263,7 +268,7 @@
     function paint() { st.sweep = 0; }
     function drive() { st.drive = performance.now(); }
     // Hotspots (echte Fakten deines Fahrzeugs)
-    const HS = [['Rote Bremssättel', [1.27, .5, .9], 'wheel', [0, 0, 1]], ['Schwarze Felgen', [-1.36, .33, .92], 'wheel', [0, 0, 1]], ['Blechdach · kein Panoramadach', [-.6, 1.47, 0], 'top', [0, 1, 0]], ['LED-Lichtsignatur', [2.02, .66, .62], 'light', [.8, 0, .6]], ['Vier Endrohre', [-2.22, .3, .5], 'rear', [-1, 0, 0]]];
+    const HS = [['Rote Bremssättel', [1.27, .5, .9], 'wheel', [0, 0, 1]], ['Rotorfelgen anthrazit, glanzgedreht', [-1.36, .33, .92], 'wheel', [0, 0, 1]], ['Blechdach · kein Panoramadach', [-.6, 1.47, 0], 'top', [0, 1, 0]], ['LED-Lichtsignatur', [2.02, .66, .62], 'light', [.8, 0, .6]], ['Vier Endrohre', [-2.22, .3, .5], 'rear', [-1, 0, 0]]];
     const hsEl = HS.map(([t, p, v, nrm]) => { const b = document.createElement('button'); b.className = 'gx-hs'; b.innerHTML = `<i></i><span>${t}</span>`; b.onclick = () => { stage.querySelectorAll('.gx-hs.pick').forEach(x => x !== b && x.classList.remove('pick')); b.classList.toggle('pick'); view(v); if (v === 'light') setLights(true); }; stage.append(b); return { b, p: new T3.Vector3(...p), n: new T3.Vector3(...nrm).normalize() }; });
     let alive = true, last = performance.now(), frames = 0, fpsT = last, fps = 0;
     const loop = now => {

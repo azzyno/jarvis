@@ -193,3 +193,12 @@ Werkzeuge für spätere Assets:
   - Rückleuchten mit Pfeil-Signatur.
   - Felgendesign: Fotos mit Kontrollschild zeigen graue Doppelspeichen, andere Fotos schwarze Felgen → Rückfrage an den Boss.
   - Showroom: Spiegelboden mit Rauheit und eine Lichtdecke, die auf die Lackfarbe reagiert.
+
+### VERBINDLICH: Felgen (Foto des Boss, 14.12. 12:50) – gilt für alle künftigen Überarbeitungen
+- 19-Zoll-Felge mit fünf markanten, kantigen Doppelspeichen. Pro Speiche zwei gerade Blätter, die sich zum Felgenhorn V-förmig öffnen, leichter Rotor-Schwung.
+- Dunkles Anthrazit mit glanzgedrehten Metallflächen auf den Speichenfronten.
+- Schwarzer Nabendeckel mit silbernen Ringen.
+- Rote Bremssättel mit weissem S3-Schriftzug, sichtbare Bremsscheiben, Niederquerschnittsreifen.
+- **Nicht** komplett schwarz, **keine** Y-Speichen.
+- Spiegel in Wagenfarbe (weiss).
+- Umgesetzt in `v2/garage.js` (`blade()`: Grundblatt anthrazit, darüber das glanzgedrehte Band; Nabendeckel, Ringe, S3-Schrift auf dem Sattel). Der Konfigurator heisst jetzt «Felgen anthrazit · glanzgedreht/matt».
