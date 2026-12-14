@@ -104,3 +104,17 @@ Werkzeuge für spätere Assets:
    - Bernmobil-Bus und Combino-Tram nach Originalmassen (31.5 m × 2.3 m × 3.83 m).
    - Passanten mit Kleidungsvarianten (Mantel im Winter).
 7. Leistung auf dem iPhone mit `?diag=1` messen; bei Bedarf das Profil BALANCED für das iPhone 17 Pro Max anpassen (`res`, `sse`).
+
+---
+## Runde 2 (14.12.2026, ab 07:35) – Fortschritt
+- [x] Kamera: Sichtlinien-Prüfung Kamera→Ziel (`clearView`, `S.sight` in der Diagnose); bei Verdeckung steiler, weiter und seitlich versetzt. Der Szenentest wertet verdeckte Sicht und leere Strassenbilder (w11/w12) als FAIL.
+- [x] Stimme: zweiter Versuch bei Serverfehler 5xx, danach die Gerätestimme.
+- [x] Panels durchgehend auf Deutsch (Verbindungen, Stimme, Hinweise, Erinnerungen). Prüfmeldungen sagen «nicht erreichbar» statt «Failed to fetch».
+- [x] Präsenz in «Intelligenz» kompakter (40vh), Untertitel ohne bereits Bekanntes.
+- [x] Reality X:
+  - Bus (12 m) und Combino-Tram neu: gerundete Karosserie, Fensterband rundum, Doppeltüren, Dachmodule, Stromabnehmer am Mittelglied, Zielanzeige.
+  - Autos mit Scheinwerfergehäuse und LED-Leiste sowie zweifarbigen Felgen.
+  - Wintermäntel von November bis März.
+  - Fehler behoben: Die Loft-Deckel waren bei absteigender Reihenfolge der Querschnitte unsichtbar (Bus und Tram vorne offen).
+- [x] Testversion Build 2080-12140800 veröffentlicht (nur GitHub Pages, kein Vercel).
+- [ ] CI nacheinander: w11/w12 läuft (Run 49229554523), danach transcend, universe, rooms.
