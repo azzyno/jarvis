@@ -13,6 +13,9 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   define('os', 'JARVIS-Backend', 'os?a=health', 'Datenbank, Tresor, Sicherung');
   define('auth', 'Anmeldung', 'os?a=me', 'Passkey-Sitzung des bisherigen JARVIS');
   define('tts', 'Stimme', 'tts', 'Gemini-Stimme · Phase 3');
+  define('flights', 'Flugdaten', 'flights', 'ADS-B über das Backend · Welt');
+  define('sats', 'Satelliten', 'sats', 'CelesTrak-Bahnelemente über das Backend · Welt');
+  define('news', 'Nachrichten', 'news', 'Brennpunkte über das Backend · Welt');
   define('memory', 'Gedächtnis', 'os?a=list', 'verschlüsselt · Phase 2, nur mit Zustimmung');
 
   function mark(id, status, detail) {

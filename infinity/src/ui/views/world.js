@@ -5,6 +5,7 @@ import { worldById } from '../worlds-data.js';
 import { OS } from '../../os.js';
 
 export async function mount(root, { params }) {
+  if (params[0] === 'erde') { const { mountEarth } = await import('../../world/earth.js'); return mountEarth(root); }
   const w = worldById(params[0]);
   if (!w) {
     root.append(h('section', { class: 'space' }, h('div', { class: 'fault glass' }, h('p', { class: 'eyebrow', text: 'Unbekannt' }), h('h2', { text: 'Diese Welt gibt es nicht.' }), h('a', { class: 'liquid-btn primary', href: '#/', text: 'Zur Zentrale' }))));

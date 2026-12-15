@@ -1,0 +1,119 @@
+/* WELT ERDE – die Welt dominiert, Glas schwebt darüber und verschwindet, wenn es nicht gebraucht wird */
+.earth { position: fixed; inset: 0; z-index: 5; background: #000; overflow: clip; color: var(--text); --accent: #7fd0ff; touch-action: none; }
+.earth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.earth-canvas:active { cursor: grabbing; }
+.earth-veil { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 55%, #08121f, #000 70%); transition: opacity .9s var(--soft); z-index: 8; }
+.earth-veil.gone { opacity: 0; pointer-events: none; }
+.earth-load { display: grid; justify-items: center; gap: 6px; padding: 22px 26px; border-radius: var(--r-l); text-align: center; }
+.earth-load small { color: var(--text-3); font-size: var(--fs-xs); }
+.spin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); border-top-color: var(--ice); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Kopf: Ort und Wetter am betrachteten Ort */
+.earth-top { position: absolute; z-index: 6; left: calc(10px + var(--safe-l)); right: calc(64px + var(--safe-r)); top: calc(var(--safe-t) + 58px); display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.earth-place, .earth-wx { pointer-events: auto; border-radius: 20px; padding: 9px 14px; display: grid; gap: 1px; min-width: 0; }
+.earth-place b { font-size: var(--fs-l); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.earth-place small, .earth-wx small { font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.earth-place { flex: 0 1 auto; max-width: 100%; }
+.earth-wx { border: 0; color: var(--text); text-align: left; cursor: pointer; flex: 0 0 auto; }
+.earth-wx .ew-t { font-size: var(--fs-l); font-weight: 600; }
+
+/* Kamera-Säule rechts */
+.earth-ctl { position: absolute; z-index: 6; right: calc(10px + var(--safe-r)); top: calc(var(--safe-t) + 58px); display: grid; gap: 2px; padding: 5px; border-radius: 24px; }
+.earth-ctl button { width: 42px; height: 42px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font-size: 19px; cursor: pointer; position: relative; z-index: 3; transition: background var(--t2), transform var(--t2) var(--spring); }
+.earth-ctl button:active { transform: scale(.9); background: rgba(255,255,255,.1); }
+.earth-ctl button[aria-pressed="true"] { background: color-mix(in oklab, var(--accent) 30%, transparent); box-shadow: 0 0 22px -4px var(--accent); }
+.earth-ctl .ec-north i { font-style: normal; font-size: 12px; font-weight: 700; color: #ff9a8a; }
+.earth-ctl .ec-tilt { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+
+/* Ebenen-Chips über der Befehlskapsel */
+.earth-chips { position: absolute; z-index: 6; left: 0; right: 0; bottom: calc(var(--safe-b) + var(--cap-h) + 22px + var(--kb)); display: flex; gap: 7px; overflow-x: auto; padding: 4px calc(12px + var(--safe-r)) 4px calc(12px + var(--safe-l)); scrollbar-width: none; scroll-snap-type: x proximity; -webkit-mask: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.earth-chips::-webkit-scrollbar { display: none; }
+.earth .chip { flex: 0 0 auto; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px; border-radius: 999px; border: 0; cursor: pointer; color: var(--text-2); font-size: var(--fs-s);
+  background: linear-gradient(160deg, rgba(255,255,255,.11), rgba(255,255,255,.03)); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 12px 30px -16px rgba(0,0,0,.8); transition: color var(--t2), box-shadow var(--t2), transform var(--t2) var(--spring); }
+.earth .chip:active { transform: scale(.94); }
+.earth .chip i { font-style: normal; opacity: .85; }
+.earth .chip em { font-style: normal; font-size: 10px; letter-spacing: .06em; font-weight: 600; }
+.earth .chip[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--ice)) 60%, transparent), 0 0 24px -8px var(--c, var(--ice)), 0 12px 30px -16px rgba(0,0,0,.8); }
+.earth .chip[data-s="live"] { --c: var(--ok); } .earth .chip[data-s="live"] em { color: var(--ok); }
+.earth .chip[data-s="sim"] { --c: var(--warn); } .earth .chip[data-s="sim"] em { color: var(--warn); }
+.earth .chip[data-s="warn"] em { color: var(--warn); } .earth .chip[data-s="off"] em { color: var(--bad); } .earth .chip[data-s="na"] em { color: var(--titanium); }
+
+/* Kennzeichnungen (Simulation, stilisiert, Datenlage) */
+.earth-badges { position: absolute; z-index: 6; left: calc(10px + var(--safe-l)); right: calc(64px + var(--safe-r)); top: calc(var(--safe-t) + 122px); display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.eb { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: 11px; color: var(--text-2); background: rgba(6,10,16,.48); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.eb b { font-size: 9.5px; letter-spacing: .08em; font-weight: 700; }
+.eb.live b { color: var(--ok); } .eb.sim b { color: var(--warn); } .eb.warn b { color: var(--warn); } .eb.off b { color: var(--bad); } .eb.na b { color: var(--titanium); }
+
+/* Glas-Markierungen an echten Koordinaten */
+.wm-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.wm { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; padding: 0; color: var(--text); opacity: 0; visibility: hidden; transition: opacity .35s var(--soft), visibility 0s .35s; cursor: pointer; will-change: transform; }
+.wm.on { opacity: 1; visibility: visible; transition: opacity .35s var(--soft); }
+.wm-dot { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ice)); box-shadow: 0 0 0 3px rgba(255,255,255,.16), 0 0 18px var(--c, var(--ice)); }
+.wm-card { position: absolute; left: 10px; bottom: 8px; display: grid; gap: 1px; padding: 6px 10px; border-radius: 14px; white-space: nowrap; text-align: left; max-width: 220px;
+  background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px -14px rgba(0,0,0,.9); transform-origin: 0 100%; transition: transform .3s var(--spring); }
+.wm-card b { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.wm-card small { display: none; font-size: 11px; color: var(--text-2); white-space: pre-line; max-width: 240px; }
+.wm.open { z-index: 2; } .wm.open .wm-card { transform: scale(1.04); white-space: normal; } .wm.open .wm-card small { display: block; }
+.wm-flug { --c: #ffd27a; } .wm-sat { --c: #9fe3ff; } .wm-news { --c: #ffb3c7; } .wm-ort { --c: var(--gold); } .wm-oev { --c: #e33; }
+.wm-beben { --c: #ff8a66; }
+.wm-beben .wm-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--c); animation: quake 2.4s var(--soft) infinite; transform: scale(var(--pulse, 1)); }
+@keyframes quake { from { opacity: .9; scale: .4; } to { opacity: 0; scale: 2.2; } }
+.wm-flug .wm-card, .wm-sat .wm-card { padding: 4px 8px; } .wm-flug .wm-card b, .wm-sat .wm-card b { font-size: 11px; font-family: var(--mono); }
+
+/* Aufklappendes Glas an Ort und Stelle */
+.earth-pop { position: absolute; z-index: 7; left: var(--ax, 12px); top: calc(var(--ab) + 8px); width: min(340px, calc(100% - 24px)); max-height: min(62vh, 520px); overflow: auto; padding: 14px 16px; border-radius: var(--r-m); opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: 20% 0; transition: opacity .22s var(--soft), transform .32s var(--spring); }
+.earth-pop.above { top: auto; bottom: calc(100% - var(--ay) + 8px); transform-origin: 20% 100%; transform: translateY(6px) scale(.97); }
+.earth-pop.in { opacity: 1; transform: none; }
+.earth-pop h3 { margin: 2px 0 4px; font-size: var(--fs-l); font-weight: 600; }
+.earth-pop p { margin: 4px 0; font-size: var(--fs-s); color: var(--text-2); line-height: 1.45; }
+.earth-pop .eyebrow { margin: 0 0 4px; }
+.earth-pop dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 8px 0 4px; font-size: 12px; } .earth-pop dt { color: var(--text-3); } .earth-pop dd { margin: 0; color: var(--text-2); }
+.lp-hint { font-size: 11px !important; color: var(--text-3) !important; }
+.pop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0 10px; }
+.pop-grid button { min-height: 40px; border-radius: 14px; border: 0; background: rgba(255,255,255,.07); color: var(--text); font-size: var(--fs-s); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.pop-grid button.on { background: color-mix(in oklab, var(--accent) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent); }
+.hours { display: flex; gap: 4px; overflow-x: auto; margin: 8px 0; } .hours span { display: grid; justify-items: center; min-width: 38px; padding: 6px 2px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 12px; } .hours small { font-size: 10px; color: var(--text-3); }
+
+/* Holografische Analyse */
+.earth.holo .earth-canvas { filter: saturate(1.15) contrast(1.05); }
+.earth-holo { position: absolute; z-index: 6; left: calc(10px + var(--safe-l)); right: calc(66px + var(--safe-r)); bottom: calc(var(--safe-b) + var(--cap-h) + 70px + var(--kb)); max-width: 360px; padding: 12px 14px; border-radius: var(--r-m); --accent: #4fd6ff;
+  background: linear-gradient(160deg, rgba(79,214,255,.16), rgba(20,60,90,.12)); box-shadow: inset 0 0 0 1px rgba(120,220,255,.35), 0 0 40px -12px rgba(79,214,255,.6); animation: holo-in .5s var(--spring); }
+@keyframes holo-in { from { opacity: 0; transform: translateX(10px) scale(.96); } }
+.earth-holo::after { background: repeating-linear-gradient(0deg, rgba(120,220,255,.06) 0 1px, transparent 1px 4px) !important; }
+.hg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hg span { display: grid; gap: 1px; padding: 7px 9px; border-radius: 12px; background: rgba(0,20,30,.35); box-shadow: inset 0 0 0 1px rgba(120,220,255,.14); }
+.hg small { font-size: 10px; color: rgba(190,235,255,.7); letter-spacing: .04em; } .hg b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg em { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--titanium); } .hg em.live { color: var(--ok); } .hg em.sim { color: var(--warn); } .hg em.off { color: var(--bad); }
+
+/* JARVIS bleibt auf der Erde präsent – CSS, kein zweiter Grafikkontext */
+.earth-presence { position: absolute; z-index: 6; left: calc(14px + var(--safe-l)); bottom: calc(var(--safe-b) + var(--cap-h) + 72px + var(--kb)); width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #bfe8ff 18%, #4a9ed8 48%, #0b2a44 80%); box-shadow: 0 0 22px rgba(127,208,255,.55), inset 0 -4px 10px rgba(0,0,0,.4); animation: breathe 5s var(--soft) infinite; pointer-events: none; }
+.earth-presence span { position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(160,220,255,.35); }
+.earth-presence[data-s="thinking"] span, .earth-presence[data-s="listening"] span { animation: quake 1.4s var(--soft) infinite; }
+.earth-presence[data-s="listening"] { box-shadow: 0 0 30px rgba(143,230,196,.8); }
+.earth-legal { position: absolute; z-index: 5; right: calc(10px + var(--safe-r)); bottom: calc(var(--safe-b) + var(--cap-h) + 66px + var(--kb)); margin: 0; font-size: 9px; color: rgba(255,255,255,.42); text-align: right; max-width: 60%; pointer-events: none; }
+
+/* Weltraumhöhe: weniger Bedienung, mehr Planet */
+.earth[data-level="space"] .earth-badges { opacity: .8; }
+
+/* Sichere Ansicht ohne WebGL */
+.flat { position: absolute; inset: 0; display: grid; place-items: center; gap: 16px; padding: calc(var(--safe-t) + 70px) 14px calc(var(--safe-b) + var(--cap-h) + 40px); background: radial-gradient(70% 60% at 50% 40%, #071423, #000 75%); overflow: auto; }
+.flat canvas { width: min(78vw, 380px); height: auto; aspect-ratio: 1; filter: drop-shadow(0 0 40px rgba(80,160,255,.35)); }
+.flat-info { max-width: 420px; padding: 16px 18px; border-radius: var(--r-l); }
+.flat-info h2 { margin: 2px 0 6px; font-size: var(--fs-xl); }
+.flat-places { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.flat-wx { display: grid; gap: 4px; min-height: 24px; font-size: var(--fs-s); } .flat-wx small { color: var(--text-2); }
+
+@media (min-width: 900px) {
+  .earth-top { right: auto; max-width: 520px; }
+  .earth-chips { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .wm, .earth-pop, .earth-veil { transition: none; } .earth-presence { animation: none; } }
+body[data-motion="reduziert"] .earth-presence { animation: none; }
+
+.earth[data-state="flach"] :is(.earth-ctl, .earth-chips, .earth-top, .earth-badges, .earth-presence, .earth-legal, .earth-holo, .earth-pop, .earth-canvas) { display: none; }
+/* über hellen Landschaften: Glas mit dunklerem Grund, damit Text immer lesbar bleibt */
+.earth .glass, .earth .chip, .earth .wm-card { background-color: rgba(8, 12, 18, .46); }
+.earth .chip { background-image: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); }
+@media (min-width: 900px) { .earth-holo { left: auto; bottom: auto; top: calc(var(--safe-t) + 58px); width: 320px; } }

@@ -83,6 +83,7 @@ export function initShell() {
       feedback.both('light', 'tap');
       if (c.type === 'back') return history.back();
       if (c.type === 'form') { store.set({ form: c.form }); bus.emit('form', c.form); toast('Erscheinungsform: ' + c.form[0].toUpperCase() + c.form.slice(1)); return; }
+      if (c.type === 'earth') { closePortal(true); if (OS.earth) { OS.earth.command(c); return; } OS.earthQueue = c; return go('#/welt/erde'); }
       if (c.to === '#/portal') return openPortal();
       closePortal(true); return go(c.to);
     }
@@ -114,7 +115,7 @@ export function initShell() {
       h('div', { class: 'portal-head' }, h('h2', { text: 'Wohin, Boss?' }), h('small', { text: 'Sag es oder tippe' })),
       h('div', { class: 'worlds' },
         item({ id: '', name: 'Zentrale', c1: '#9fd8ff', c2: '#d4f0ff' }, here === '/' ? 'Du bist hier' : 'Zurück zu JARVIS', '#/', 'here'),
-        WORLDS.map(w => item(w, here === '/welt/' + w.id ? 'Du bist hier' : 'In Entwicklung', '#/welt/' + w.id))),
+        WORLDS.map(w => item(w, here === '/welt/' + w.id ? 'Du bist hier' : w.ready ? 'Bereit · Test' : 'In Entwicklung', '#/welt/' + w.id))),
       h('div', { class: 'portal-sys' },
         h('button', { class: 'liquid-btn', type: 'button', text: 'System', onclick: () => pick('#/system') }),
         h('button', { class: 'liquid-btn', type: 'button', text: 'Einstellungen', onclick: () => pick('#/einstellungen') })));
