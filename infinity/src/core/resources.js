@@ -20,6 +20,8 @@ export function detectDevice(nav = navigator, win = globalThis) {
   return { ios, mobile, dpr: win.devicePixelRatio || 1, memoryGB: nav.deviceMemory || null, cores: nav.hardwareConcurrency || null };
 }
 
+/* Laborschalter nur für lokale Tests mit Software-Grafik (localStorage inf:labor = 1): kein Leistungsrückfall */
+const LAB = (() => { try { return localStorage.getItem('inf:labor') === '1'; } catch (e) { return false; } })();
 export function createResources({ bus, log, device = detectDevice(), guard, store }) {
   const budgetMB = device.ios ? 160 : device.mobile ? 220 : 600;    // Grafik-Budget für INFINITY selbst
   const s = store.settings();
@@ -63,7 +65,7 @@ export function createResources({ bus, log, device = detectDevice(), guard, stor
       frameMs = ms; if (paused) return;
       /* Leistungsrückfall: kann das Gerät selbst die sparsamste Stufe nicht flüssig zeichnen (> 120 ms pro Bild, 3 Messungen),
          wird 3D für diese Sitzung beendet – die ruhige CSS-Gestalt übernimmt, Prozessor und Akku werden entlastet. */
-      if (tier === 'sparsam' && ms > 120) { if (++overload >= 3 && !overloaded) { overloaded = true; log.warn('gpu', `Leistungsrückfall: ${ms.toFixed(0)} ms pro Bild`); bus.emit('gpu:overload', ms); if (lease) api.release(lease.id); } } else overload = 0;
+      if (tier === 'sparsam' && ms > 120 && !LAB) { if (++overload >= 3 && !overloaded) { overloaded = true; log.warn('gpu', `Leistungsrückfall: ${ms.toFixed(0)} ms pro Bild`); bus.emit('gpu:overload', ms); if (lease) api.release(lease.id); } } else overload = 0;
       if (!auto) return;
       const target = 1000 / TIERS[tier].fps, t = performance.now(), i = ORDER.indexOf(tier);
       if (ms > target * 1.6 && t - lastShift > 4000 && i > 0) return setTier(ORDER[i - 1], `${ms.toFixed(1)} ms pro Bild`);

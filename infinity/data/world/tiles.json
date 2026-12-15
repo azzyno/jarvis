@@ -1,0 +1,138 @@
+{
+ "luftbild": [
+  {
+   "region": "schweiz",
+   "box": [
+    5.95,
+    45.82,
+    10.49,
+    47.81
+   ],
+   "zoom": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "kacheln": 191,
+   "bytes": 4167597,
+   "fehlend": 0
+  },
+  {
+   "region": "bern-thun",
+   "box": [
+    7.22,
+    46.7,
+    7.75,
+    47.06
+   ],
+   "zoom": [
+    11,
+    12,
+    13
+   ],
+   "kacheln": 234,
+   "bytes": 4419919,
+   "fehlend": 0
+  },
+  {
+   "region": "bern",
+   "box": [
+    7.4,
+    46.925,
+    7.48,
+    46.965
+   ],
+   "zoom": [
+    14,
+    15
+   ],
+   "kacheln": 63,
+   "bytes": 1588553,
+   "fehlend": 0
+  },
+  {
+   "region": "altstadt",
+   "box": [
+    7.432,
+    46.942,
+    7.462,
+    46.952
+   ],
+   "zoom": [
+    16,
+    17
+   ],
+   "kacheln": 100,
+   "bytes": 2308666,
+   "fehlend": 0
+  }
+ ],
+ "hoehe": [
+  {
+   "region": "schweiz",
+   "box": [
+    5.95,
+    45.82,
+    10.49,
+    47.81
+   ],
+   "zoom": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "kacheln": 191,
+   "bytes": 26361931,
+   "fehlend": 0
+  },
+  {
+   "region": "bern-thun",
+   "box": [
+    7.22,
+    46.7,
+    7.75,
+    47.06
+   ],
+   "zoom": [
+    11,
+    12
+   ],
+   "kacheln": 65,
+   "bytes": 7929193,
+   "fehlend": 0
+  },
+  {
+   "region": "bern",
+   "box": [
+    7.4,
+    46.925,
+    7.48,
+    46.965
+   ],
+   "zoom": [
+    13,
+    14
+   ],
+   "kacheln": 21,
+   "bytes": 1929378,
+   "fehlend": 0
+  },
+  {
+   "region": "altstadt",
+   "box": [
+    7.432,
+    46.942,
+    7.462,
+    46.952
+   ],
+   "zoom": [
+    15
+   ],
+   "kacheln": 12,
+   "bytes": 777290,
+   "fehlend": 0
+  }
+ ]
+}

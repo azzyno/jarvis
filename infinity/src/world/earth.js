@@ -1,0 +1,338 @@
+/* WELT ERDE · Zusammenspiel aller Ebenen der World Engine
+   SPACE (Planet) → REGION (Gelände + swisstopo-Luftbild) → CITY (OSM-Gebäude, Strassen, Bäume) → STREET (Referenz Bern) → ANALYSIS (holografisch)
+   Ein einziger Grafikkontext über die Ressourcenverwaltung; Ebenen werden nach Kamerahöhe geladen und wieder freigegeben.
+   Fällt 3D aus, bleibt eine hochwertige 2D-Ansicht – Chat, Navigation und Einstellungen funktionieren weiter. */
+import { OS } from '../os.js';
+import { toast as uiToast } from '../ui/dom.js';
+import { PLACES, distance, sunElevation } from './geo.js';
+import { LAYER_DEFS, wmoArt } from './layers.js';
+import { MODES } from './camera.js';
+
+const CITIES = [
+  { id: 'bern', name: 'Bern', lat: 46.948, lon: 7.4474, r: 1500 }, { id: 'thun', name: 'Thun', lat: 46.758, lon: 7.628, r: 700 },
+  { id: 'koeniz', name: 'Köniz', lat: 46.924, lon: 7.414, r: 600 }, { id: 'muensingen', name: 'Münsingen', lat: 46.873, lon: 7.561, r: 500 },
+  { id: 'muenchenbuchsee', name: 'Münchenbuchsee', lat: 47.021, lon: 7.451, r: 500 },
+  { id: 'steffisburg', name: 'Steffisburg', lat: 46.779, lon: 7.633, r: 500 }, { id: 'schoenbuehl', name: 'Schönbühl', lat: 46.999, lon: 7.485, r: 600 },
+];
+/* echte Wahrzeichen (Lage aus OpenStreetMap/swisstopo) – ergänzen die benannten OSM-Punkte */
+const LANDMARKS = [
+  ['Zytglogge', 46.94797, 7.44787, 'Wahrzeichen · Uhrturm'], ['Berner Münster', 46.94716, 7.45109, 'Kirche · Spätgotik'], ['Bundeshaus', 46.94660, 7.44434, 'Parlament'],
+  ['Käfigturm', 46.94817, 7.44365, 'Turm · Marktgasse'], ['Bärenpark', 46.94812, 7.45967, 'Bärengraben · Aare'], ['Bahnhof Bern', 46.94891, 7.43915, 'Hauptbahnhof'],
+  ['Rosengarten', 46.95187, 7.45960, 'Park · Aussicht'], ['Kunstmuseum Bern', 46.95075, 7.44458, 'Museum'], ['Zentrum Paul Klee', 46.94892, 7.47436, 'Museum'],
+  ['Nydeggbrücke', 46.94824, 7.45852, 'Brücke'], ['Kirchenfeldbrücke', 46.94468, 7.44975, 'Brücke'], ['Bärenplatz', 46.94785, 7.44357, 'Platz'],
+  ['Schloss Thun', 46.75930, 7.62790, 'Schloss'], ['Schloss Köniz', 46.92340, 7.41510, 'Schloss'],
+];
+const STATUS_CLASS = s => ({ 'LIVE': 'live', 'SIMULATION': 'sim', 'PROGNOSE': 'sim', 'VERZÖGERT': 'warn', 'OFFLINE': 'off', 'NICHT EINGERICHTET': 'na', 'PRÜFE': 'warn', 'AUS': 'na' }[s] || 'na');
+
+export async function mountEarth(root) {
+  const { bus, log, resources, api, guard, feedback } = OS;
+  const el = document.createElement('section'); el.className = 'earth'; el.dataset.state = 'lade'; el.setAttribute('aria-label', 'Erde');
+  el.innerHTML = `
+    <canvas class="earth-canvas" aria-label="Die Erde in 3D. Ziehen dreht, zwei Finger zoomen."></canvas>
+    <div class="earth-veil"><div class="earth-load glass"><span class="spin"></span><b>Erde wird aufgebaut</b><small>Planet, Licht und Daten werden geladen …</small></div></div>
+    <header class="earth-top">
+      <div class="earth-place glass"><b class="ep-name">Erde</b><small class="ep-sub">frei im Raum</small></div>
+      <button class="earth-wx glass" type="button" hidden><span class="ew-t"></span><small class="ew-s"></small></button>
+    </header>
+    <nav class="earth-ctl glass" aria-label="Kamera">
+      <button type="button" data-z="in" aria-label="Näher">+</button><button type="button" data-z="out" aria-label="Weiter weg">−</button>
+      <button type="button" class="ec-north" aria-label="Nach Norden ausrichten"><i>N</i></button>
+      <button type="button" class="ec-tilt" aria-label="Neigen">3D</button>
+      <button type="button" class="ec-mode" aria-label="Kameramodus">◎</button>
+      <button type="button" class="ec-time" aria-label="Zeit und Wetter">☀</button>
+      <button type="button" class="ec-holo" aria-label="Holografische Analyse" aria-pressed="false">⌬</button>
+    </nav>
+    <div class="earth-chips" role="toolbar" aria-label="Realitätsebenen"></div>
+    <aside class="earth-holo glass" hidden></aside>
+    <div class="earth-badges"></div>
+    <div class="earth-presence" aria-hidden="true"><span></span></div>
+    <p class="earth-legal">NASA · Natural Earth · © swisstopo · © OpenStreetMap-Mitwirkende · USGS · HYG</p>
+    <div class="earth-pop glass" hidden></div>`;
+  root.append(el);
+  const $ = s => el.querySelector(s), canvas = $('.earth-canvas');
+  const off = []; const on = (ev, fn) => off.push(bus.on(ev, fn));
+  let engine = null, lease = null, dead = false, city = null, life = null, cityId = null, cityLoading = false, analysis = false, timeMode = 'jetzt', wxMode = 'live', fallback = null;
+  const parts = {};
+  let hudT = 0, lastStats = null, places = null, fbStarting = false;
+
+  /* ---------- 3D starten oder sichere Ansicht ---------- */
+  const est = { hoch: 150, ausgewogen: 110, sparsam: 70 }[resources.tier()] || 110;
+  const req = resources.request('erde', Math.min(est, resources.budgetMB), () => teardown(resources.snapshot().overloaded ? 'Dieses Gerät zeichnet 3D gerade zu langsam' : 'Die Grafik wurde freigegeben'));
+  const glOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (!req.ok || !glOk) { startFallback(!glOk ? 'WebGL ist auf diesem Gerät nicht verfügbar' : req.reason); return api0(); }
+  lease = req.id;
+  try {
+    const [{ createEngine }, { createGlobe }, T, { createAtmosphere }, { createLayers }, { createCamera }, { createControls }, { createMarkers }] = await Promise.all([
+      import('./engine.js'), import('./globe.js'), import('./terrain.js'), import('./atmo.js'), import('./layers.js'), import('./camera.js'), import('./controls.js'), import('./markers.js')]);
+    if (dead) return api0();
+    const tier = resources.tier();
+    engine = createEngine({ canvas, resources, bus, log, tier });
+    const ctx = engine.ctx; ctx.cityUniforms = [];
+    Object.assign(engine.view, { lat: 38, lon: 12, range: 1.6e7, pitch: -90, heading: 0 }); Object.assign(engine.cam, engine.view);
+    const globe = await createGlobe(ctx); if (dead || !engine) return api0();
+    parts.globe = engine.add(globe);
+    const idx = await T.loadTileIndex(); if (dead || !engine) return api0();
+    parts.heights = T.createHeights(idx);
+    parts.region = engine.add(T.createRegion(ctx, idx, parts.heights));
+    parts.atmo = engine.add(createAtmosphere(ctx, { tier }));
+    parts.markers = createMarkers(el, engine, { onOpen: (d, open) => open && feedback.haptic('light') });
+    parts.layers = engine.add(createLayers(ctx, { api, bus, log, markers: parts.markers, atmo: parts.atmo, getCity: () => city }));
+    parts.camera = createCamera(engine, { heights: parts.heights, getCity: () => city, getLife: () => life, bus, log });
+    ctx.constrain = parts.camera.constrain;
+    parts.controls = createControls(engine, canvas, { onInteract: () => { if (parts.camera.mode !== 'frei' && parts.camera.mode !== 'weltraum') { parts.camera.stop(); parts.camera.setMode('frei'); } closePop(); }, minRange: 25 });
+    parts.controls.resumeSoon(1500);
+    engine.add({ name: 'hud', update: hudUpdate });
+    engine.start();
+    el.dataset.state = 'bereit';
+    setTimeout(() => el.querySelector('.earth-veil') && el.querySelector('.earth-veil').classList.add('gone'), 350);
+    on('world:lost', () => { log.warn('welt', 'Kontext verloren'); teardown('Das System hat die Grafik beendet'); });
+    on('world:hint', t => toast(t));
+    on('world:mode', m => { el.dataset.mode = m; $('.ec-mode').textContent = m === 'frei' ? '◎' : '●'; });
+    on('world:tour', n => toast(n));
+    on('world:layer', s => renderChip(s));
+    on('world:layer-fault', n => toast('Ebene «' + n + '» wurde wegen eines Fehlers abgeschaltet – der Rest läuft weiter.'));
+    on('world:weather', d => showWx(d));
+    on('world:stats', s => { lastStats = s; if (analysis) renderHolo(); if (s.totalMB > resources.budgetMB * .92) { log.warn('welt', `Speicher ${s.totalMB} MB nahe am Budget`); parts.region && parts.region.trim && parts.region.trim(); } });
+    on('ai:state', s => { $('.earth-presence').dataset.s = s; });
+    on('voice:listening', v => { $('.earth-presence').dataset.s = v ? 'listening' : 'idle'; if (v) parts.controls && parts.controls.stop(); });
+    LAYER_DEFS.forEach(d => renderChip(parts.layers.get(d.id)));
+    loadPlaces();
+  } catch (e) {
+    if (dead) return api0();
+    log.error('welt', e && e.stack || e);
+    teardown('3D konnte nicht starten: ' + (e && e.message || e));
+  }
+  wireUi();
+  const queued = OS.earthQueue; OS.earthQueue = null; if (queued) setTimeout(() => command(queued), 400);
+  return api0();
+
+  function api0() {
+    OS.earth = { command, setTime, setWx, setMode, setAnalysis, toggleLayer: (id, v) => parts.layers && parts.layers.toggle(id, v),
+      jump(v) { if (!engine) return; engine.stopAnim(); parts.camera.stop(); if (v.h == null) v = { ...v, h: parts.heights.height(v.lat, v.lon) ?? 0 }; Object.assign(engine.view, v); Object.assign(engine.cam, engine.view); parts.controls.stop(); },
+      fly: (v, o) => parts.camera && parts.camera.fly(v, o), stand: (lat, lon, hd, pt) => parts.camera && parts.camera.stand(lat, lon, hd, pt), debug: () => ({ engine, parts, city, life }), pause: on => engine && engine.pause(on), renderFrame: ms => engine && engine.renderFrame(ms), stats: () => engine && engine.stats(),
+      state: () => ({ mode: parts.camera && parts.camera.mode, view: engine && { ...engine.view }, city: cityId, stats: lastStats, layers: parts.layers && parts.layers.state(), life: life && { ...life.stats }, fallback: !!fallback, analysis, time: timeMode, wx: parts.atmo && parts.atmo.weather, cityStats: city && city.stats }) };
+    return { unmount };
+  }
+
+  /* ---------- Bild für Bild: Stadt laden/entladen, Markierungen, Kopfzeile ---------- */
+  function hudUpdate(c) {
+    parts.controls.update(c.dt || .016); parts.camera.update(); parts.markers.update();
+    c.perf = resources.tier() === 'sparsam' ? .5 : 1;
+    const now = performance.now(); if (now - hudT < 250) return; hudT = now;
+    /* Stadt: in Reichweite laden, sonst freigeben (immer nur eine Stadt im Speicher) */
+    const v = engine.view;
+    const near = v.range < 30000 ? CITIES.map(k => ({ k, d: distance(k.lat, k.lon, v.lat, v.lon) })).filter(x => x.d < x.k.r + 3500).sort((a, b) => a.d - b.d)[0] : null;
+    if (near && near.k.id !== cityId && !cityLoading) openCity(near.k);
+    if ((!near || v.range > 60000) && city && !cityLoading) closeCity();
+    /* Ort, Höhe, Zeit */
+    const name = placeName(v), alt = Math.round(c.alt), g = parts.heights.height(v.lat, v.lon);
+    $('.ep-name').textContent = name;
+    $('.ep-sub').textContent = `${v.lat.toFixed(3)}° N · ${v.lon.toFixed(3)}° E · ${alt > 20000 ? Math.round(alt / 1000).toLocaleString('de-CH') + ' km' : alt.toLocaleString('de-CH') + ' m'} über ${g != null && alt < 20000 ? 'Meer' : 'der Erde'}`;
+    el.dataset.level = c.alt > 1e6 ? 'space' : c.alt > 40000 ? 'region' : c.alt > 2500 ? 'city' : 'street';
+    const badges = [];
+    if (timeMode !== 'jetzt') badges.push(['SIMULATION', 'Zeit: ' + timeLabel()]);
+    if (wxMode !== 'live') badges.push(['SIMULATION', 'Wetter: ' + wxMode]);
+    if (city && c.alt < 25000) badges.push(['info', 'Gebäude: OSM-Grundrisse und -Höhen · Fassaden stilisiert']);
+    if (life && c.alt < 2500) badges.push(['SIMULATION', `Verkehr und Personen simuliert · ${life.stats.fahrzeuge} Fahrzeuge, ${life.stats.personen} Personen`]);
+    if (cityLoading) badges.push(['PRÜFE', 'Stadt wird geladen …']);
+    if (c.alt < 30000 && !parts.heights.covered(v.lat, v.lon)) badges.push(['info', 'Ausserhalb der Schweiz: nur Satellitenbild aus dem All – kein Detailgelände']);
+    if (c.alt > 250000) badges.push(['info', 'Wolken stilisiert – kein Live-Wolkenbild']);
+    const warn = parts.camera.warn; if (warn) badges.push(['info', warn]);
+    $('.earth-badges').innerHTML = badges.map(([s, t]) => `<span class="eb ${STATUS_CLASS(s)}">${s === 'info' ? '' : `<b>${s}</b>`}${escapeHtml(t)}</span>`).join('');
+  }
+  async function openCity(k) {
+    cityLoading = true; const id = k.id;
+    try {
+      const [{ loadCity, createCity }, { createLife }] = await Promise.all([import('./city.js'), import('./life.js')]);
+      const data = await loadCity(id);
+      if (dead || !engine) return;
+      closeCity();
+      const made = await createCity(engine.ctx, { data, heights: parts.heights });
+      if (dead || !engine) return;   /* Erde inzwischen geschlossen: Kontext ist bereits freigegeben */
+      city = made;
+      city.name = 'stadt:' + id; city.title = k.name;
+      city.pois = poisFor(data, city);
+      engine.add(city); engine.ctx.cityUniforms = [city.uniforms];
+      life = engine.add(createLife(engine.ctx, city, { tier: resources.tier() }));
+      cityId = id; parts.layers.cityChanged(); setAnalysis(analysis);
+      log.info('welt', `Stadt ${k.name} geladen`);
+    } catch (e) { log.warn('welt', `Stadt ${k.name}: ${e.message}`); cityId = id; toast(`${k.name}: keine Gebäudedaten vorhanden – Gelände und Luftbild bleiben sichtbar.`); }
+    finally { cityLoading = false; }
+  }
+  function closeCity() { if (!city) return; engine.remove('leben'); engine.remove(city.name); city = null; life = null; cityId = null; engine.ctx.cityUniforms = []; }
+  function poisFor(data, c) {
+    const out = (c.pois || []).slice();
+    LANDMARKS.forEach(([name, lat, lon, art]) => { if (distance(lat, lon, c.center[0], c.center[1]) < c.radius * 1.3 && !out.some(o => o.name === name)) out.unshift({ name, lat, lon, art }); });
+    return out;
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function wireUi() {
+    el.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { if (!engine) return; feedback.haptic('light'); parts.camera.stop(); engine.flyTo({ range: Math.max(30, Math.min(2.6e7, engine.view.range * (b.dataset.z === 'in' ? .4 : 2.5))) }, { arc: false, duration: 700 }); }));
+    $('.ec-north').addEventListener('click', () => engine && engine.flyTo({ heading: 0 }, { arc: false, duration: 600 }));
+    $('.ec-tilt').addEventListener('click', () => { if (!engine) return; const flat = engine.view.pitch < -70; engine.flyTo({ pitch: flat ? -32 : -90 }, { arc: false, duration: 800 }); $('.ec-tilt').textContent = flat ? '2D' : '3D'; });
+    $('.ec-mode').addEventListener('click', e => openPop(e.currentTarget, modesPop()));
+    $('.ec-time').addEventListener('click', e => openPop(e.currentTarget, timePop()));
+    $('.ec-holo').addEventListener('click', () => setAnalysis(!analysis));
+    $('.earth-wx').addEventListener('click', e => openPop(e.currentTarget, wxPop()));
+    el.addEventListener('click', e => { if (!e.target.closest('.earth-pop, .earth-ctl, .earth-chips, .earth-wx, .wm')) closePop(); });
+  }
+  function renderChip(s) {
+    if (!s) return; const box = $('.earth-chips'); let b = box.querySelector(`[data-l="${s.id}"]`);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.l = s.id; b.innerHTML = `<i></i><span></span><em></em>`; box.append(b);
+      b.addEventListener('click', () => { feedback.haptic('light'); const cur = parts.layers.get(s.id); if (cur.on && b.classList.contains('open')) { parts.layers.toggle(s.id, false); closePop(); return; } if (!cur.on) parts.layers.toggle(s.id, true); openPop(b, layerPop(s.id)); }); }
+    b.querySelector('i').textContent = s.icon; b.querySelector('span').textContent = s.name; b.querySelector('em').textContent = s.on ? s.status : '';
+    b.dataset.s = s.on ? STATUS_CLASS(s.status) : 'off'; b.setAttribute('aria-pressed', String(!!s.on));
+    const pop = $('.earth-pop'); if (!pop.hidden && pop.dataset.for === s.id) pop.innerHTML = layerPop(s.id);
+  }
+  function layerPop(id) {
+    const s = parts.layers.get(id);
+    return `<p class="eyebrow">${escapeHtml(s.name)}</p><p class="lp-st"><span class="eb ${STATUS_CLASS(s.status)}"><b>${s.status}</b></span></p>
+      <p>${escapeHtml(s.detail || '')}</p><dl><dt>Quelle</dt><dd>${escapeHtml(s.quelle || '—')}</dd><dt>Stand</dt><dd>${s.stand ? new Date(s.stand).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}</dd></dl>
+      <p class="lp-hint">Nochmals tippen blendet die Ebene aus.</p>`;
+  }
+  function modesPop() {
+    const m = parts.camera ? parts.camera.mode : 'frei';
+    setTimeout(() => el.querySelectorAll('.earth-pop [data-m]').forEach(b => b.addEventListener('click', () => { closePop(); setMode(b.dataset.m); })), 0);
+    return `<p class="eyebrow">Kamera</p><div class="pop-grid">${Object.entries(MODES).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === m ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="lp-hint">Strassen- und Fussgängeransicht nur in der geprüften Referenzumgebung Bern (Bahnhofplatz – Marktgasse).</p>`;
+  }
+  function timePop() {
+    setTimeout(() => { el.querySelectorAll('.earth-pop [data-t]').forEach(b => b.addEventListener('click', () => { setTime(b.dataset.t); closePop(); }));
+      el.querySelectorAll('.earth-pop [data-w]').forEach(b => b.addEventListener('click', () => { setWx(b.dataset.w); closePop(); })); }, 0);
+    const T = [['jetzt', 'Jetzt (live)'], ['morgen', 'Morgen'], ['mittag', 'Mittag'], ['abend', 'Abend'], ['nacht', 'Nacht']], W = [['live', 'Live-Wetter'], ['klar', 'Klar'], ['regen', 'Regen'], ['schnee', 'Schnee'], ['nebel', 'Nebel']];
+    return `<p class="eyebrow">Licht</p><div class="pop-grid">${T.map(([k, n]) => `<button type="button" data-t="${k}" class="${k === timeMode ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="eyebrow">Wetter</p><div class="pop-grid">${W.map(([k, n]) => `<button type="button" data-w="${k}" class="${k === wxMode ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="lp-hint">Alles ausser «Jetzt» und «Live-Wetter» ist als SIMULATION gekennzeichnet.</p>`;
+  }
+  function wxPop() {
+    const s = parts.layers.get('wetter'), d = s.data;
+    if (!d) return `<p class="eyebrow">Wetter am betrachteten Ort</p><p>${escapeHtml(s.detail || 'noch nicht geladen')}</p>`;
+    return `<p class="eyebrow">Wetter am betrachteten Ort</p><h3>${Math.round(d.jetzt.temp)}° · ${escapeHtml(d.jetzt.wetter)}</h3>
+      <p>Gefühlt ${Math.round(d.jetzt.gefuehlt)}° · Wind ${Math.round(d.jetzt.wind)} km/h · Niederschlag ${d.jetzt.niederschlag} mm</p>
+      <div class="hours">${(d.stunden || []).slice(0, 8).map(h => `<span><small>${h.zeit}</small><b>${Math.round(h.temp)}°</b><small>${h.regen_prozent ?? 0}%</small></span>`).join('')}</div>
+      <p class="lp-hint"><span class="eb live"><b>LIVE</b></span> Open-Meteo · Stand ${new Date(d.stand).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} · Die Stunden sind eine <b>PROGNOSE</b>. Getrennt vom Wetter an deinem Standort.</p>`;
+  }
+  function showWx(d) { const b = $('.earth-wx'); b.hidden = false; b.querySelector('.ew-t').textContent = `${Math.round(d.jetzt.temp)}°`; b.querySelector('.ew-s').textContent = `${d.jetzt.wetter} · hier`; }
+  function openPop(anchor, html) {
+    const p = $('.earth-pop'); p.innerHTML = html; p.hidden = false; p.dataset.for = anchor.dataset.l || '';
+    el.querySelectorAll('.chip.open').forEach(x => x.classList.remove('open')); anchor.classList && anchor.classList.add('open');
+    const r = anchor.getBoundingClientRect(), R = el.getBoundingClientRect();
+    p.style.setProperty('--ax', `${Math.max(12, Math.min(R.width - 12 - Math.min(340, R.width - 24), r.left - R.left))}px`);
+    p.classList.toggle('above', r.top - R.top > R.height / 2); p.style.setProperty('--ay', `${r.top - R.top}px`); p.style.setProperty('--ab', `${r.bottom - R.top}px`);
+    requestAnimationFrame(() => p.classList.add('in'));
+  }
+  function closePop() { const p = $('.earth-pop'); if (p.hidden) return; p.classList.remove('in'); el.querySelectorAll('.chip.open').forEach(x => x.classList.remove('open')); setTimeout(() => { if (!p.classList.contains('in')) p.hidden = true; }, 220); }
+
+  /* ---------- Modi, Zeit, Wetter, Analyse ---------- */
+  function setMode(m) {
+    if (!engine) return;
+    if ((m === 'fussgaenger' || m === 'fahrzeug' || m === 'verfolgen') && cityId !== 'bern') {
+      toast('Strassenansichten gibt es nur in der geprüften Referenzumgebung Bern. Ich fliege dich hin.');
+      parts.camera.fly({ ...PLACES.bern, range: 1800, pitch: -35, heading: 0 }).then(async () => {
+        for (let i = 0; i < 60 && !dead && (cityId !== 'bern' || cityLoading || !city); i++) await new Promise(r => setTimeout(r, 500));
+        if (!dead && city && cityId === 'bern') parts.camera.setMode(m); else toast('Bern ist noch nicht geladen – sichere Ansicht bleibt aktiv.');
+      }); return;
+    }
+    if (m === 'fussgaenger' && city && !city.stats.gebaeude) { toast('Gebäudedaten fehlen – sichere Ansicht: Drohne'); m = 'drohne'; }
+    parts.camera.setMode(m);
+  }
+  function timeLabel() { return { morgen: 'Morgen', mittag: 'Mittag', abend: 'Abend', nacht: 'Nacht' }[timeMode] || 'Jetzt'; }
+  function setTime(t) {
+    timeMode = t; if (!engine) return;
+    if (t === 'jetzt') { engine.ctx.timeOffset = 0; return; }
+    /* Ortszeit am betrachteten Ort (Sonnenzeit aus der Länge) – Ziel: gewählte Uhrzeit heute */
+    const target = { morgen: 7.6, mittag: 12.5, abend: 16.9, nacht: 21.5 }[t], now = new Date(), utcH = now.getUTCHours() + now.getUTCMinutes() / 60;
+    const local = utcH + engine.view.lon / 15; let diff = target - local; while (diff < -12) diff += 24; while (diff > 12) diff -= 24;
+    engine.ctx.timeOffset = diff * 3600e3;
+  }
+  function setWx(w) {
+    wxMode = w; if (!parts.atmo) return;
+    if (w === 'live') { parts.atmo.setWeather({ sim: false }); parts.layers.refreshWeather(); const s = parts.layers.get('wetter'); if (s.data) parts.atmo.setWeather({ art: wmoArt(s.data.jetzt.code), menge: .5 }); }
+    else parts.atmo.setWeather({ art: w, menge: .8, sim: true });
+  }
+  function setAnalysis(onv) {
+    analysis = onv; $('.ec-holo').setAttribute('aria-pressed', String(onv)); el.classList.toggle('holo', onv);
+    const val = onv ? 1 : 0;
+    [parts.globe, parts.region, city].forEach(p => p && p.uniforms && p.uniforms.analysis && (p.uniforms.analysis.value = val));
+    $('.earth-holo').hidden = !onv; if (onv) { if (!parts.layers.get('flugzeuge').on) parts.layers.toggle('flugzeuge', true); renderHolo(); }
+  }
+  function renderHolo() {
+    if (!engine) return; const v = engine.view, s = lastStats || {}, w = parts.layers.get('wetter'), f = parts.layers.get('flugzeuge'), sa = parts.layers.get('satelliten');
+    const el2 = $('.earth-holo'), g = parts.heights.height(v.lat, v.lon), sun = sunElevation(engine.ctx.time, v.lat, v.lon);
+    el2.innerHTML = `<p class="eyebrow">Analyse · ${escapeHtml(placeName(v))}</p>
+      <div class="hg">
+        <span><small>Gelände</small><b>${g != null ? Math.round(g) + ' m ü. M.' : '—'}</b></span>
+        <span><small>Sonnenhöhe</small><b>${sun.toFixed(1)}°</b></span>
+        <span><small>Wetter</small><b>${w.data ? Math.round(w.data.jetzt.temp) + '° ' + escapeHtml(w.data.jetzt.wetter) : '—'}</b><em class="${STATUS_CLASS(w.status)}">${w.status}</em></span>
+        <span><small>Flugzeuge</small><b>${f.on ? (f.detail || '').split(' ')[0] : '—'}</b><em class="${STATUS_CLASS(f.status)}">${f.status}</em></span>
+        <span><small>Satelliten</small><b>${sa.on ? (sa.detail || '').split(' ')[0] : 'aus'}</b><em class="${STATUS_CLASS(sa.status)}">${sa.on ? sa.status : 'AUS'}</em></span>
+        <span><small>Verkehr (sim.)</small><b>${life ? life.stats.fahrzeuge + ' Fz · ' + life.stats.trams + ' Tram' : '—'}</b><em class="sim">SIMULATION</em></span>
+        <span><small>Gebäude</small><b>${city ? city.stats.gebaeude.toLocaleString('de-CH') : '—'}</b><em class="live">OSM</em></span>
+        <span><small>Grafik</small><b>${s.totalMB ?? '—'} / ${resources.budgetMB} MB</b><em>${s.fps ?? '—'} B/s</em></span>
+      </div>`;
+  }
+
+  /* ---------- Befehle (Sprache, Eingabe, KI) ---------- */
+  async function command(c) {
+    if (!engine) { if (c.action === 'fly') toast('3D ist gerade nicht aktiv – sichere Ansicht.'); return { status: 'OFFLINE' }; }
+    parts.controls.stop();
+    if (c.time) setTime(c.time);
+    if (c.action === 'layer') { parts.layers.toggle(c.layer, true); if (c.layer === 'flugzeuge' && engine.view.range > 3e6) await parts.camera.fly({ ...PLACES.schweiz }); return { status: 'LIVE' }; }
+    if (c.action === 'mine') { parts.layers.toggle('persoenlich', true); return { status: 'NICHT EINGERICHTET', hinweis: 'Arbeitsplatz ist nicht hinterlegt.' }; }
+    if (c.action === 'nearby') { await parts.camera.fly({ ...PLACES.bern, range: 2200, pitch: -40 }); parts.layers.toggle('orte', true); toast('Ohne Standortfreigabe zeige ich die Umgebung von Bern.'); return { status: 'LIVE' }; }
+    if (c.action === 'alpen') { await parts.camera.fly({ lat: 46.6, lon: 7.95, range: 60000, pitch: -28, heading: 160 }); parts.camera.setMode('orbit'); return { status: 'LIVE' }; }
+    if (c.action === 'fly' || c.action === 'weather') {
+      const p = await resolvePlace(c.ort); if (!p) { toast(`«${c.ort}» habe ich nicht gefunden.`); return { status: 'OFFLINE', hinweis: 'Ort nicht gefunden' }; }
+      if (p.note) toast(p.note);
+      await parts.camera.fly({ lat: p.lat, lon: p.lon, range: p.range || 6000, pitch: p.range > 200000 ? -90 : -35, heading: 0 });
+      if (c.action === 'weather') { parts.layers.refreshWeather(); setTimeout(() => openPop($('.earth-wx'), wxPop()), 2200); }
+      return { status: 'LIVE', ort: p.name, lat: p.lat, lon: p.lon };
+    }
+    return { status: 'NICHT EINGERICHTET' };
+  }
+  async function resolvePlace(q) {
+    const k = String(q || '').toLowerCase().trim().replace(/^(die |den |das )/, '');
+    if (PLACES[k]) return PLACES[k];
+    try { const d = await api.call('weather', `weather?q=${encodeURIComponent(q)}`); if (d.ort && Number.isFinite(d.ort.lat)) return { name: d.ort.name, lat: d.ort.lat, lon: d.ort.lon, range: 9000 }; } catch (e) {}
+    return null;
+  }
+  async function loadPlaces() { try { places = await (await fetch('data/world/places.json')).json(); } catch (e) { places = []; } }
+  function placeName(v) {
+    if (v.range > 9e6) return 'Erde';
+    const c = CITIES.find(k => distance(k.lat, k.lon, v.lat, v.lon) < k.r + 1200 && v.range < 40000); if (c) return c.name;
+    if (!places) return v.range > 6e5 ? 'Erde' : '…';
+    let best = null, bd = 1e12; const lim = Math.max(15000, v.range * .6);
+    for (const p of places) { const d = distance(p[1], p[2], v.lat, v.lon); const score = d / Math.log10(10 + (p[3] || 1)); if (d < lim && score < bd) { bd = score; best = p; } }
+    return best ? best[0] : (v.range > 2e6 ? 'Erde' : 'Unterwegs');
+  }
+
+  /* ---------- Rückfall: sichere 2D-Ansicht ohne WebGL ---------- */
+  function teardown(why) {
+    if (engine) { try { engine.destroy(); } catch (e) {} engine = null; }
+    if (parts.markers) { parts.markers.destroy(); parts.markers = null; }
+    if (lease) { const l = lease; lease = null; resources.release(l); }
+    city = null; life = null;
+    if (!dead) startFallback(why);
+  }
+  async function startFallback(why) {
+    if (fallback || fbStarting || dead) return; fbStarting = true;
+    el.dataset.state = 'flach'; el.querySelector('.earth-veil') && el.querySelector('.earth-veil').classList.add('gone');
+    const { createFlatEarth } = await import('./flat.js');
+    fallback = createFlatEarth(el, { why, api, onRetry: guard.hold3d ? null : () => { location.reload(); } });
+  }
+
+  function toast(t) { uiToast(t, 3600); }
+  function unmount() {
+    dead = true; off.forEach(f => f && f());
+    if (fallback) { fallback.destroy(); fallback = null; }
+    if (engine) { try { engine.destroy(); } catch (e) { log.error('welt', e); } engine = null; }
+    if (parts.markers) parts.markers.destroy();
+    if (lease) { const l = lease; lease = null; resources.release(l); }
+    /* alle grossen Objekte loslassen – auch wenn die Ansicht noch kurz referenziert bleibt, ist der Speicher sofort frei */
+    for (const k in parts) parts[k] = null;
+    city = null; life = null; places = null; lastStats = null;
+    OS.earth = null; el.remove();
+  }
+}
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

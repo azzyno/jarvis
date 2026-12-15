@@ -48,7 +48,17 @@ OS.ai = await kernel.start('ki', async () => {
       return { status: 'LIVE', geoeffnet: k, hinweis: k === 'system' || k === 'einstellungen' || k === 'zentrale' ? '' : 'Diese Welt ist in INFINITY noch in Entwicklung.' };
     },
     async jarvis_show_module(a) { return tools.jarvis_open(a); },
+    /* Erde (Phase 3): Befehle gehen an die offene Erde, sonst wird sie zuerst geöffnet */
+    async jarvis_city_3d({ ort } = {}) { return earth({ type: 'earth', action: 'fly', ort }); },
+    async jarvis_explore({ ort } = {}) { const r = await earth({ type: 'earth', action: 'fly', ort }); setTimeout(() => OS.earth && OS.earth.command({ type: 'earth', action: 'layer', layer: 'orte' }), 3500); return r; },
+    async jarvis_flights({ ort } = {}) { if (ort) await earth({ type: 'earth', action: 'fly', ort }); return earth({ type: 'earth', action: 'layer', layer: 'flugzeuge' }); },
+    async jarvis_satellites() { return earth({ type: 'earth', action: 'layer', layer: 'satelliten' }); },
   };
+  async function earth(c) {
+    if (OS.earth) return { ...(await OS.earth.command(c)), hinweis: 'In der Erde angezeigt.' };
+    OS.earthQueue = c; OS.go('#/welt/erde');
+    return { status: 'LIVE', hinweis: 'Die Erde öffnet sich und fliegt hin. Live-Daten sind gekennzeichnet; Verkehr in der Stadt ist eine Simulation.' };
+  }
   return createAI({ api, bus, log, tools });
 });
 
@@ -86,6 +96,7 @@ window.INFINITY = {
   build: OS.BUILD,
   state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), form: store.settings().form, portal: OS.portalOpen(), layer: document.body.dataset.layer || null,
     modules: kernel.status(), gpu: resources.snapshot(), entity: document.body.dataset.entity || 'css', guard: guard.raw(), phase: document.body.dataset.phase, wx: document.body.dataset.wx,
-    interfaces: api.list().map(({ id, status }) => ({ id, status })), errors: log.items().filter(i => i.level === 'error').map(i => i.src + ': ' + i.msg.split('\n')[0]) }),
+    interfaces: api.list().map(({ id, status }) => ({ id, status })), errors: log.items().filter(i => i.level === 'error').map(i => i.src + ': ' + i.msg.split('\n')[0]), earth: OS.earth ? OS.earth.state() : null }),
+  earth: () => OS.earth,
 };
 document.documentElement.dataset.ready = '1';

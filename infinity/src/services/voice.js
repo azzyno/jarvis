@@ -43,6 +43,7 @@ export function createVoice({ bus, store, log }) {
 }
 
 /* Lokale Sprachbefehle für die Navigation – ohne Sprachmodell, ohne Kosten. Alles andere geht an die KI. */
+import { PLACES as GEO } from '../world/geo.js';
 export const PLACES = { zentrale: '#/', start: '#/', erde: '#/welt/erde', intelligenz: '#/welt/intelligenz', alltag: '#/welt/alltag', projekte: '#/welt/projekte', finanzen: '#/welt/finanzen', garage: '#/welt/garage', universum: '#/welt/universum', system: '#/system', einstellungen: '#/einstellungen', welten: '#/portal' };
 const FORMS_SPOKEN = { core: 'core', kern: 'core', sentinel: 'sentinel', wächter: 'sentinel', neural: 'neural', netz: 'neural', minimal: 'minimal' };
 export function parseCommand(text) {
@@ -54,5 +55,24 @@ export function parseCommand(text) {
   const nav = t.match(/^(?:öffne|zeig(?:e)?(?: mir)?|geh(?:e)? (?:zu|zur|zum|in die|in den|ins)|wechsle (?:zu|zur|zum|in die)|navigiere zu)\s+(?:die |den |das |meine |meinen )?(\w+)/);
   if (nav && PLACES[nav[1]]) return { type: 'nav', to: PLACES[nav[1]], name: nav[1] };
   if (PLACES[t]) return { type: 'nav', to: PLACES[t], name: t };
+  return parseEarth(t);
+}
+/** Erd-Befehle: «Zeig mir Bern», «Flieg nach Kurdistan», «Zeig mir die Schweiz bei Nacht», «Wie ist das Wetter in Thun?» … */
+export function parseEarth(text) {
+  const t = String(text || '').toLowerCase().replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  let time = null; const tm = t.match(/\s+(?:bei|in der|am)\s+(nacht|morgen|mittag|abend)$/); if (tm) time = tm[1];
+  const s = tm ? t.slice(0, tm.index).trim() : t;
+  if (/(arbeitsplatz|meine arbeit|mein büro)/.test(s)) return { type: 'earth', action: 'mine' };
+  if (/(flugzeug|flieger|flugverkehr)/.test(s)) return { type: 'earth', action: 'layer', layer: 'flugzeuge' };
+  if (/satellit|\biss\b|raumstation/.test(s)) return { type: 'earth', action: 'layer', layer: 'satelliten' };
+  if (/erdbeben/.test(s)) return { type: 'earth', action: 'layer', layer: 'erdbeben' };
+  if (/interessante orte|sehenswürdigkeiten|in meiner (umgebung|nähe)/.test(s)) return { type: 'earth', action: 'nearby' };
+  if (/(flieg|fliege)\s+über\s+die\s+alpen/.test(s)) return { type: 'earth', action: 'alpen' };
+  const wx = s.match(/^(?:wie ist das |wie wird das )?wetter\s+(?:in|im|auf|am)\s+(.+)$/); if (wx) return { type: 'earth', action: 'weather', ort: wx[1].trim() };
+  const fly = s.match(/^(?:zeig(?:e)?(?: mir)?|flieg(?:e)?(?: mich)?\s+(?:nach|zu|zur|zum|über|in die|in den|ins)|bring mich (?:nach|zu)|zoom(?:e)? (?:auf|nach))\s+(?:die |den |das )?(.+)$/);
+  if (fly) { const ort = fly[1].replace(/\s+in 3d$/, '').trim(), known = !!GEO[ort], verb = !/^zeig/.test(s);
+    if (ort && (known || verb) && !/^(dich|mir|was|wie|alles)$/.test(ort)) return { type: 'earth', action: 'fly', ort, time }; }
+  if (/^(erde|die erde|planet)$/.test(s)) return { type: 'nav', to: '#/welt/erde', name: 'erde' };
   return null;
 }

@@ -1,0 +1,67 @@
+{
+ "erstellt": "2026-12-15T00:26:19Z",
+ "quellen": {
+  "erde_tag": {
+   "quelle": "NASA Blue Marble: Shaded Relief & Bathymetry (GIBS)",
+   "lizenz": "gemeinfrei (NASA)"
+  },
+  "erde_nacht": {
+   "quelle": "NASA VIIRS_Black_Marble (GIBS)",
+   "lizenz": "gemeinfrei (NASA)"
+  },
+  "wasser": {
+   "quelle": "Natural Earth 1:50m Land und Seen",
+   "lizenz": "gemeinfrei"
+  },
+  "orte": {
+   "quelle": "Natural Earth 1:10m Populated Places",
+   "lizenz": "gemeinfrei",
+   "anzahl": 2502
+  },
+  "grenzen": {
+   "quelle": "Natural Earth 1:110m Landesgrenzen",
+   "lizenz": "gemeinfrei"
+  },
+  "mond": {
+   "quelle": "NASA SVS CGI Moon Kit (LRO)",
+   "lizenz": "gemeinfrei (NASA)"
+  },
+  "sterne": {
+   "quelle": "HYG-Sternkatalog (astronexus)",
+   "lizenz": "CC BY-SA 4.0",
+   "anzahl": 3248
+  },
+  "luftbild": {
+   "quelle": "swisstopo SWISSIMAGE (WMTS geo.admin.ch)",
+   "lizenz": "Freie Geodaten swisstopo – Quellenangabe «© swisstopo»"
+  },
+  "hoehe": {
+   "quelle": "Terrain Tiles (Mapzen/AWS Open Data, Terrarium)",
+   "lizenz": "Quellenangabe: SRTM, GMTED, swissALTI3D u. a. via Mapzen/AWS"
+  },
+  "osm": {
+   "quelle": "OpenStreetMap über Overpass API",
+   "lizenz": "ODbL 1.0 – © OpenStreetMap-Mitwirkende"
+  }
+ },
+ "dateien": {
+  "earth-day-4096.jpg": 1096754,
+  "earth-day-2048.jpg": 362317,
+  "earth-night-2048.jpg": 150100,
+  "earth-water-2048.png": 32166,
+  "places.json": 115790,
+  "borders.json": 44083,
+  "moon-1024.jpg": 131907,
+  "stars.json": 87361,
+  "stadt/bern.json": 4713959,
+  "stadt/thun.json": 584886,
+  "stadt/koeniz.json": 437875,
+  "stadt/muenchenbuchsee.json": 200754,
+  "stadt/muensingen.json": 207904
+ },
+ "fehler": [
+  "stadt steffisburg: Overpass nicht erreichbar",
+  "stadt schoenbuehl: Overpass nicht erreichbar"
+ ],
+ "gesamt_bytes": 8165856
+}

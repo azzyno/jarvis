@@ -1,7 +1,7 @@
 /* Die Welten von JARVIS INFINITY. Noch nicht entwickelte Welten sind eindeutig gekennzeichnet.
    Keine persönlichen Daten: Inhalte kommen später ausschliesslich aus dem verschlüsselten Tresor. */
 export const WORLDS = [
-  { id: 'erde', name: 'Erde', c1: '#7fd0ff', c2: '#7fe0c0', desc: 'Die lebende Erde in 3D – mit festem Speicherbudget neu gebaut.', coming: ['Bern und die Welt in 3D, ruhig und stabil', 'Wetter, Verkehr, Flugzeuge und Webcams', 'Tag und Nacht wie draussen'] },
+  { id: 'erde', name: 'Erde', ready: true, c1: '#7fd0ff', c2: '#7fe0c0', desc: 'Der Planet frei im Raum, Bern in 3D, lebende Strassen – Phase 3.', coming: ['Bern und die Welt in 3D, ruhig und stabil', 'Wetter, Verkehr, Flugzeuge und Webcams', 'Tag und Nacht wie draussen'] },
   { id: 'intelligenz', name: 'Intelligenz', c1: '#e7ebf0', c2: '#9fb7e8', desc: 'Nachrichten, Weltlage, Recherche und Simulation – mit Quellen.', coming: ['Lagebild mit Quellenangaben', 'Recherche auf Zuruf', 'Simulationen mit Annahmen'] },
   { id: 'alltag', name: 'Alltag', c1: '#cfeeff', c2: '#f2d9c4', desc: 'Dein Tag: Wetter, Arbeitsweg, beste Abfahrt, Erinnerungen.', coming: ['Tagesbriefing am Morgen', 'Abfahrtszeit mit Winterreserve', 'Erinnerungen und Termine'] },
   { id: 'projekte', name: 'Projekte', c1: '#a99ad9', c2: '#e6def2', desc: 'Deine Vorhaben und Unternehmen an einem Ort.', coming: ['Projekte mit Stand und nächstem Schritt', 'Aufgaben, die JARVIS vorbereitet', 'Agenten mit Not-Aus'] },
