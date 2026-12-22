@@ -1,0 +1,13 @@
+Kartenbilder der Himmelskoerper (verkleinert, neu komprimiert)
+
+Jupiter: Askaniy Anpilogov, NASA/JPL-Caltech/SSI/SwRI/MSSS/ASI/INAF/JIRAM/Bjoern Jonsson, CC BY 3.0
+Saturn: Askaniy Anpilogov, NASA/JPL-Caltech/Bjoern Jonsson, CC BY 3.0
+Ganymed: Askaniy Anpilogov, NASA/JPL-Caltech/ASI/USGS/Bjoern Jonsson/SwRI/MSSS/Brian Swift, CC BY 3.0
+Triton: Askaniy Anpilogov, NASA/JPL-Caltech/ASI/USGS, CC BY 3.0
+Io: ItzImcool, AstroChara, NASA/JPL-Caltech/ASI/USGS/SwRI/MSSS/Gerald Eichstaedt/Jason Perry/John Rogers, CC BY 4.0
+Titan: Gordan Ugarkovic, Kevin M. Gill, ShadowDragon777, AstroChara, CC BY 4.0
+Neptun: ItzImcool, NASA/JPL, CC BY 4.0
+Mars, Merkur, Mond, Kallisto, Europa, Venus, Saturnringe, Hoehenkarten: Celestia Content (NASA, USGS, Bjoern Jonsson, John van Vliet, FarGetaNik u. a.), GPL-2.0-or-later, https://github.com/CelestiaProject/CelestiaContent
+Uranus ist berechnet, nicht fotografiert.
+
+Aktuelle Wolken der Erde: Matt Eason, live-cloud-maps (CC0). Contains modified EUMETSAT data.

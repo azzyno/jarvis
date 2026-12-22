@@ -4,6 +4,8 @@ import { unfold, swipeDown, edgeBack, initLight } from './liquid.js';
 import { ambience, hints as hintsFor } from '../services/context.js';
 import { parseCommand } from '../services/voice.js';
 import { parseIntent } from '../mind/intents.js';
+import { parseScene } from '../mind/regie.js';
+import { KOSMOS } from '../mind/kosmos.js';
 import { OS } from '../os.js';
 
 const $ = s => document.querySelector(s);
@@ -81,7 +83,8 @@ export function initShell() {
 
   async function handle(text, via) {
     text = String(text || '').trim(); if (!text) return;
-    const it = parseIntent(text);
+    const it = parseIntent(text), sc = it ? null : parseScene(text);
+    if (sc) { feedback.both('light', 'tap'); return scene(sc, text); }
     if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
     const c = parseCommand(text);
     if (c) {
@@ -97,6 +100,25 @@ export function initShell() {
     ai ? ai.send(text) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
   }
   OS.handle = handle;
+  /* ---------- Regie: gesprochene Sätze bewegen den Raum sofort, ohne Sprachmodell ---------- */
+  async function scene(c, said = '') {
+    const say = t => { if (said) reply(t); else voice.resume(); };
+    if (c.type === 'flug') { if (OS.earth) return OS.earth.command({ type: 'earth', action: 'fly', ort: c.ort }); if (OS.raum) return OS.raum.dive({ type: 'earth', action: 'fly', ort: c.ort }); return; }
+    if (c.type === 'ruf') { voice.talking() ? voice.speak('Ja, Boss?') : OS.listen(); return; }
+    if (c.type === 'messen') { OS.messung = { lang: false }; if (home()) { go('#/system'); setTimeout(() => go('#/'), 350); } else go('#/'); return; }
+    if (c.type === 'lage') { const l = OS.lage(); return say(l.length ? l.slice(0, 3).map(x => x.text).join(' ') : 'Nichts Dringendes, Boss. Keine Frist, keine offene Aufgabe für heute.'); }
+    if (c.type === 'gespraeche') { if (!store.settings().memoryConsent) return say('An frühere Gespräche erinnere ich mich erst, wenn du das Gedächtnis einschaltest. Alles bleibt auf diesem Gerät.'); return say((OS.talks && OS.talks.recap(c.wann)) || 'Dazu habe ich nichts gespeichert, Boss.'); }
+    if (c.type === 'wache') { const w = OS.wachen && OS.wachen.add(c); return say(w ? `Ich beobachte ${w.name}. ${w.wert != null ? `Ich melde mich ${w.ueber ? 'über' : 'unter'} ${w.wert.toLocaleString('de-CH')}` : 'Ich melde mich ab drei Prozent Bewegung am Tag'}, solange JARVIS offen ist.` : `Zu «${c.was}» kenne ich kein Kürzel. Beobachten kann ich Aktien, Indizes, Währungen und Krypto.`); }
+    if (!home()) { OS.nextPlace = c.type === 'ort' ? c.ort : c.type === 'kosmos' ? 'universum' : null; OS.nextZiel = c.ziel || null; go('#/'); if (c.type === 'kosmos') say(`${KOSMOS[c.ziel].name}. ${KOSMOS[c.ziel].fakt}`); else voice.resume(); return; }
+    const R = OS.raum; if (!R) return;
+    if (c.type === 'ort') { R.travel(c.ort); return voice.resume(); }
+    if (c.type === 'kosmos') { if (R.place() === 'universum' || OS.space) { R.visit(c.ziel); return say(`${KOSMOS[c.ziel].name}. ${KOSMOS[c.ziel].fakt}`); } return say(KOSMOS[c.ziel].fakt); }
+    if (c.type === 'blick') { R.look(c.was); return voice.resume(); }
+    if (c.type === 'zeit') { const t = await R.time(c); return say(t || 'So weit reicht die Prognose nicht, Boss.'); }
+    if (c.type === 'sparen') return say(await R.save(c.betrag));
+  }
+  bus.on('ai:szene', c => scene(c));
+  bus.on('wache:meldet', w => { feedback.haptic('warn'); if (home()) reply(w.neu); else toast(w.neu, 7000); });
 
   /* Wetter hier: sofort aus den vorhandenen Daten, ohne Sprachmodell */
   async function wetterHier(said = 'Wie ist das Wetter?') { bus.emit('ai:message', { role: 'user', content: said, local: true }); if (OS.raum) OS.raum.follow('wetter'); else { OS.nextPlace = 'wetter'; go('#/'); } let w = wx; try { w = await OS.weather.get(); } catch (e) {} if (!w || !w.jetzt) return reply('Ich habe gerade keine Wetterdaten, Boss.'); const d = (w.tage || [])[0]; reply(`${Math.round(w.jetzt.temp)} Grad, ${w.jetzt.wetter}.${d && d.max != null ? ` Heute bis ${Math.round(d.max)} Grad${d.regen_prozent > 40 ? `, Regenrisiko ${d.regen_prozent} Prozent` : ''}.` : ''}`); }
@@ -155,6 +177,9 @@ export function initShell() {
   OS.takePlace = () => { const p = OS.nextPlace; OS.nextPlace = null; return p; };
   /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
   OS.listen = () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/') go('#/'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); voice.dialog(true); };
+  /* Sagt der Boss nach dem Antippen nichts, meldet sich JARVIS selbst mit dem Wichtigsten. Höchstens alle drei Stunden. */
+  bus.on('voice:still', n => { if (n !== 1 || Date.now() - (store.read('gemeldet') || 0) < 108e5) return; const l = OS.lage(); if (!l.length) return; store.write('gemeldet', Date.now()); reply(l.slice(0, 2).map(x => x.text).join(' ')); });
+  bus.on('voice:bereit', on => { on ? document.body.dataset.bereit = '' : delete document.body.dataset.bereit; });
   bus.on('voice:dialog', on => { on ? document.body.dataset.dialog = '' : delete document.body.dataset.dialog; mic.setAttribute('aria-label', on ? 'Gespräch beenden' : 'Sprechen'); });
   /* Schreiben: Die Zeile erscheint nur, wenn man sie braucht */
   const writeBtn = $('#writeBtn'); writeBtn.addEventListener('click', () => { feedback.haptic('light'); writing(true); input.focus(); }); input.addEventListener('blur', () => { if (!input.value.trim()) writing(false); }); input.addEventListener('focus', () => writing(true));

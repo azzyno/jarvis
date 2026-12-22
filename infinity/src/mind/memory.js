@@ -1,6 +1,6 @@
 /* Gedächtnis und Aufgaben – nur auf diesem Gerät (inf:*), einsehbar und löschbar.
    Merken nur mit Zustimmung. Passwörter, PINs, Karten- und Kontonummern werden nie gespeichert. */
-const words = s => [...new Set(String(s).toLowerCase().match(/[a-zäöüß0-9]{3,}/g) || [])].filter(w => !STOP.has(w));
+export const words = s => [...new Set(String(s).toLowerCase().match(/[a-zäöüß0-9]{3,}/g) || [])].filter(w => !STOP.has(w));
 const STOP = new Set('der die das und ist mein meine meinen ich bin hat habe wie was wer wann welche welcher mir mich dir dich ein eine einen einem für von mit auf aus über dass nicht noch sind war wird werden kann kannst heute bitte'.split(' '));
 export const secret = s => /passwor|passcode|\bpin\b|\btan\b|\bcvv?\b|kennwort|zugangscode|seed ?phrase|private key|api.?key|\bCH\d{2}[ ]?[0-9A-Z]{4}/i.test(s) || /(?:\d[ -]?){13,}/.test(s);
 

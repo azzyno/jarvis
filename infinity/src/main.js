@@ -42,12 +42,17 @@ const weather = await kernel.start('wetter', async () => (await import('./servic
 OS.weather = weather;
 OS.memory = await kernel.start('gedächtnis', async () => (await import('./mind/memory.js')).createMemory({ store, bus }));
 OS.tasks = await kernel.start('aufgaben', async () => (await import('./mind/memory.js')).createTasks({ store, bus }));
+OS.talks = await kernel.start('gespräche', async () => { const t = (await import('./mind/talks.js')).createTalks({ store, bus }); bus.on('ai:exchange', x => t.add(x.frage, x.antwort)); return t; });
 OS.ventures = await kernel.start('zentralen', async () => (await import('./mind/ventures.js')).createVentures({ store, bus }));
 OS.forge = await kernel.start('schmiede', async () => (await import('./mind/forge.js')).createForge({ store, bus, log, api }));
 OS.live = await kernel.start('livedaten', async () => (await import('./mind/live.js')).createLive({ api, weather, tasks: OS.tasks, ventures: OS.ventures }));
+OS.wachen = await kernel.start('wachen', async () => (await import('./mind/wachen.js')).createWachen({ store, bus, live: OS.live, stopped: () => control.stopped() }));
+const { lage } = await import('./mind/lage.js');
+/** Was der Boss jetzt wissen sollte, wichtigstes zuerst */
+OS.lage = () => lage({ wx: weather && weather.current ? weather.current() : null, tasks: OS.tasks ? OS.tasks.open() : [], due: OS.ventures ? OS.ventures.due() : [], facts: OS.memory && store.settings().memoryConsent ? OS.memory.list() : [], wachen: OS.wachen ? OS.wachen.list() : [] });
 OS.ai = await kernel.start('ki', async () => {
   const { createAI } = await import('./services/ai.js');
-  const { PLACES } = await import('./services/voice.js');
+  const { PLACES } = await import('./services/voice.js'), { REGIE } = await import('./mind/regie.js'), { ago } = await import('./mind/talks.js');
   const tools = {
     async jarvis_weather({ ort } = {}) { if (!weather) throw new Error('Wetterdienst ausgefallen'); const w = await weather.get({ ort }); return { status: w._status, ort: w.ort, jetzt: w.jetzt, tage: (w.tage || []).slice(0, 4), quelle: w.quelle }; },
     async jarvis_open({ ziel, bereich, modul, module } = {}) {
@@ -80,7 +85,8 @@ OS.ai = await kernel.start('ki', async () => {
     return { status: 'LIVE', hinweis: 'Die Erde öffnet sich und fliegt hin. Live-Daten sind gekennzeichnet; Verkehr in der Stadt ist eine Simulation.' };
   }
   const context = q => { const f = OS.memory ? OS.memory.find(q) : [], a = OS.tasks ? OS.tasks.open().slice(0, 6) : [];
-    return [OS.ventures && OS.ventures.context(q), f.length && 'Vom Boss gemerkt (nur nutzen, wenn es zur Frage passt): ' + f.map(x => x.text).join(' | '), a.length && /aufgabe|erinner|heute|morgen|tag|ansteh/i.test(q) && 'Offene Aufgaben: ' + a.map(x => x.text + (x.um ? ' (' + new Date(x.um).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + ')' : '')).join(' | ')].filter(Boolean).join('\n'); };
+    const g = OS.talks ? OS.talks.find(q) : [], L0 = (f.length || g.length) && bus.emit('erinnert'), L = /\b(heute|morgen|ansteh|wichtig|plan|lage|tag|vergess)/i.test(q) ? OS.lage().slice(0, 4) : [];
+    return [REGIE, OS.ventures && OS.ventures.context(q), g.length && 'Aus früheren Gesprächen mit dem Boss (nur nutzen, wenn es passt; erwähne ruhig, wann es war): ' + g.map(x => `${ago(x.am, Date.now())}: Frage «${x.f}», Antwort «${x.a}»`).join(' | '), L.length && 'Das hast du selbst bemerkt: ' + L.map(x => x.text).join(' '), f.length && 'Vom Boss gemerkt (nur nutzen, wenn es zur Frage passt): ' + f.map(x => x.text).join(' | '), a.length && /aufgabe|erinner|heute|morgen|tag|ansteh/i.test(q) && 'Offene Aufgaben: ' + a.map(x => x.text + (x.um ? ' (' + new Date(x.um).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + ')' : '')).join(' | ')].filter(Boolean).join('\n'); };
   return createAI({ api, bus, log, tools, control, context });
 });
 
@@ -114,12 +120,15 @@ OS.space = await kernel.start('raum', async () => {
 bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
 if (OS.space) { const sp = OS.space; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
   bus.on('presence', s => sp.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 })); bus.on('voice:pulse', v => sp.pulse(Math.min(1, v * 2)));
+  /* Licht mit Bedeutung: Knoten sind echte Einträge, Wurzeln leuchten bei echten Aufrufen */
+  let acts = 0; bus.on('act:start', () => { acts++; sp.setState({ act: 1 }); }); bus.on('act:end', () => { acts = Math.max(0, acts - 1); sp.setState({ act: acts ? 1 : 0 }); }); const count = () => sp.mind.memories((OS.memory ? OS.memory.list().length : 0) + (OS.talks ? OS.talks.list().length : 0) + (OS.tasks ? OS.tasks.open().length : 0)); count(); ['fakten', 'gespraeche', 'aufgaben'].forEach(e => bus.on(e, count)); bus.on('erinnert', () => sp.mind.recall());
+  bus.on('presence', s => sp.setState({ sleep: s.standby ? 1 : 0 }));
   bus.on('route', r => { const home = r.name === 'home'; if (sp.borrowed() || !sp.alive()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
 await router.start();
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
 else if (guard.safe) toast('Sicherer Modus: Nach einem unerwarteten Ende startet die Grafik sparsam.', 5000);
-guard.stage('bereit');
+guard.stage('bereit'); try { performance.mark('inf:bereit'); } catch (e) {}
 
 /* Prüfschnittstelle für automatisierte Tests – enthält keine Schlüssel */
 window.INFINITY = {

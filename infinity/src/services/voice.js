@@ -21,10 +21,12 @@ export function createVoice({ bus, store, log, api = null }) {
     }
     finish(id);
   }
-  function finish(id) { if (id !== utter) return; utter++; pending = false; src = null; if (speaking) { speaking = false; bus.emit('voice:speaking', false); } resume(); }
+  function finish(id) { if (id !== utter) return; touch(); utter++; pending = false; src = null; if (speaking) { speaking = false; bus.emit('voice:speaking', false); } resume(); }
   const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
   const synth = globalThis.speechSynthesis;
-  let rec = null, listening = false, speaking = false, dlg = false, quiet = 0, utter = 0;
+  let rec = null, listening = false, speaking = false, dlg = false, quiet = 0, utter = 0, turn = 0, ready = false;
+  /* Bereitschaft: Nach 25 Sekunden ohne Gespräch zählt nur noch, was mit «Jarvis» beginnt. So landet kein Gespräch im Zimmer beim Sprachmodell. Nach vier Minuten Stille schaltet das Mikrofon ab. */
+  const [WACH, ENDE] = store.read('stimmzeit') || [25e3, 24e4] /* nur Tests verkürzen das */, NAME = /\b(?:j[aä]r?[vw][ie]s|jarves|jervis|tscharwis|travis|charvis)\b/i, setReady = on => { if (ready !== on) { ready = on; bus.emit('voice:bereit', on); } }, touch = () => { turn = Date.now(); quiet = 0; setReady(false); };
 
   let halted = false; bus.on('not-aus', on => { halted = on; if (on) { dialog(false); stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} } });
   function listen() {
@@ -39,11 +41,12 @@ export function createVoice({ bus, store, log, api = null }) {
       let text = '', final = false;
       for (let i = e.resultIndex; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = true; }
       bus.emit('voice:pulse', .35);
-      if (final && text.trim()) { heard = true; quiet = 0; }
+      if (dlg && Date.now() - turn > WACH && !NAME.test(text)) { if (final) bus.emit('voice:ignoriert', true); return; }
+      if (final && text.trim()) { heard = true; touch(); }
       bus.emit(final ? 'voice:final' : 'voice:interim', text.trim());
     };
     r.onerror = e => { log.warn('stimme', e.error); if (dlg && (e.error === 'no-speech' || e.error === 'aborted')) return; const denied = e.error === 'not-allowed' || e.error === 'service-not-allowed'; if (dlg) dialog(false); bus.emit('voice:error', denied ? 'Mikrofon nicht freigegeben.' : e.error === 'no-speech' ? 'Ich habe nichts gehört.' : 'Spracheingabe unterbrochen.'); };
-    r.onend = () => { listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (dlg && !heard) { if (++quiet >= 3) { dialog(false); bus.emit('voice:quiet'); } else resume(); } };
+    r.onend = () => { listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (dlg && !heard) { bus.emit('voice:still', ++quiet); if (Date.now() - turn > ENDE) { dialog(false); bus.emit('voice:quiet'); } else { if (Date.now() - turn > WACH) setReady(true); resume(); } } };
     try { r.start(); return true; } catch (e) { rec = null; log.warn('stimme', e.message); return false; }
   }
 
@@ -51,7 +54,7 @@ export function createVoice({ bus, store, log, api = null }) {
   function dialog(on) {
     if (on && !SR) { bus.emit('voice:error', 'Live-Gespräch braucht Spracheingabe. Dieser Browser unterstützt sie nicht.'); return false; }
     if (dlg === on) return dlg;
-    dlg = on; quiet = 0; bus.emit('voice:dialog', on);
+    dlg = on; touch(); bus.emit('voice:dialog', on);
     if (on) listen(); else { stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} }
     return dlg;
   }
@@ -73,7 +76,7 @@ export function createVoice({ bus, store, log, api = null }) {
     if (!synth) { finish(id); return false; }
     const u = new SpeechSynthesisUtterance(clean);
     const v = pickVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'de-DE'; u.rate = 1; u.pitch = .82;
-    const end = () => { clearTimeout(safety); if (id !== utter) return; utter++; speaking = false; bus.emit('voice:speaking', false); resume(); };
+    const end = () => { clearTimeout(safety); if (id !== utter) return; touch(); utter++; speaking = false; bus.emit('voice:speaking', false); resume(); };
     const safety = setTimeout(end, 6000 + clean.length * 130);   /* manche Browser melden das Ende nicht */
     u.onstart = () => { if (id !== utter) return; speaking = true; bus.emit('voice:speaking', true); };
     u.onboundary = () => bus.emit('voice:pulse', .5);        /* echte Wortgrenzen → Präsenz pulsiert synchron */
