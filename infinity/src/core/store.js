@@ -3,7 +3,7 @@
    Gelesen wird vom bisherigen System nur die Anmeldung («jv-tok») – nie geschrieben. */
 
 const P = 'inf:';
-const DEFAULTS = { v: 1, quality: 'auto', motion: 'auto', entity3d: true, memoryConsent: false, form: 'core', intro: 'auto', particles: true, sounds: false, haptics: true, speakReplies: false };
+const DEFAULTS = { v: 2, quality: 'auto', motion: 'auto', entity3d: true, memoryConsent: false, form: 'jarvis', intro: 'auto', particles: true, sounds: false, haptics: true, speakReplies: false, stimme: 'jarvis' };
 
 function safe(fn, fb) { try { return fn(); } catch (e) { return fb; } }
 
@@ -11,7 +11,7 @@ export function createStore() {
   const read = k => safe(() => JSON.parse(localStorage.getItem(P + k)), null);
   const write = (k, v) => safe(() => (localStorage.setItem(P + k, JSON.stringify(v)), true), false);
   let settings = { ...DEFAULTS, ...(read('settings') || {}) };
-  if (settings.v !== DEFAULTS.v) settings = { ...DEFAULTS, ...settings, v: DEFAULTS.v };   // spätere Schema-Migrationen hier, kontrolliert und versioniert
+  if (settings.v !== DEFAULTS.v) settings = { ...DEFAULTS, ...settings, form: 'jarvis', v: DEFAULTS.v };   /* v2: Das Gesicht ist die Gestalt von JARVIS */
   const subs = new Set();
   return {
     read, write,

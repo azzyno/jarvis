@@ -12,11 +12,14 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   define('weather', 'Wetter', 'weather', 'Open-Meteo über das Backend');
   define('os', 'JARVIS-Backend', 'os?a=health', 'Datenbank, Tresor, Sicherung');
   define('auth', 'Anmeldung', 'os?a=me', 'Passkey-Sitzung des bisherigen JARVIS');
-  define('tts', 'Stimme', 'tts', 'Gemini-Stimme · Phase 3');
+  define('tts', 'Stimme', 'tts', 'Tiefe Stimme «Charon» über Gemini');
   define('flights', 'Flugdaten', 'flights', 'ADS-B über das Backend · Welt');
   define('sats', 'Satelliten', 'sats', 'CelesTrak-Bahnelemente über das Backend · Welt');
   define('news', 'Nachrichten', 'news', 'Brennpunkte über das Backend · Welt');
-  define('memory', 'Gedächtnis', 'os?a=list', 'verschlüsselt · Phase 2, nur mit Zustimmung');
+  define('quotes', 'Kurse', 'quotes', 'Yahoo Finance über das Backend · verzögert');
+  define('search', 'Recherche', 'search', 'GDELT, Google News, Bing News über das Backend');
+  define('route', 'Routen', 'route', 'OSRM und transport.opendata.ch über das Backend');
+  define('memory', 'Gedächtnis', '', 'auf diesem Gerät, nur mit Zustimmung');
 
   function mark(id, status, detail) {
     const f = ifaces.get(id); if (!f) return;
@@ -25,25 +28,35 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     bus.emit('api:status', { ...f });
   }
 
-  async function call(id, path, { method = 'GET', body, timeout = 12000, auth = false, retry = method === 'GET' } = {}) {
+  /* Not-Aus: sperrt neue Aufrufe und bricht laufende ab */
+  let stopped = false, seq = 0; const live = new Set();
+  bus.on('not-aus', on => { stopped = on; if (on) live.forEach(ac => ac.abort()); });
+  async function call(id, path, opt) {
+    if (stopped) throw Object.assign(new Error('Not-Aus ist aktiv'), { code: 'STOP' });
+    const act = { id: 'n' + ++seq, kind: 'api', name: id, label: (ifaces.get(id) || {}).label || id }; bus.emit('act:start', act);
+    try { const d = await request(id, path, opt); bus.emit('act:end', { ...act, ok: true }); return d; } catch (e) { bus.emit('act:end', { ...act, ok: false, error: e.message }); throw e; }
+  }
+  async function request(id, path, { method = 'GET', body, timeout = 12000, auth = false, retry = method === 'GET', raw = false } = {}) {
     const f = ifaces.get(id);
     if (f && f.openUntil > Date.now()) throw Object.assign(new Error(`${f.label} vorübergehend pausiert nach wiederholten Fehlern`), { code: 'CIRCUIT' });
     const headers = {};
     if (body) headers['Content-Type'] = 'application/json';
     if (auth) { const t = store.legacySession(); if (!t) throw Object.assign(new Error('Nicht angemeldet'), { code: 'AUTH' }); headers.Authorization = 'Bearer ' + t; }
     for (let attempt = 0; ; attempt++) {
-      const ac = new AbortController(), to = setTimeout(() => ac.abort(), timeout);
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), timeout); live.add(ac);
       try {
         const r = await fetchImpl(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ac.signal, credentials: 'omit', cache: 'no-store' });
+        if (raw && r.ok) return await r.arrayBuffer();
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: r.status, data: d });
         return d;
       } catch (e) {
+        if (stopped) throw Object.assign(new Error('Durch Not-Aus abgebrochen'), { code: 'STOP' });
         const transient = e.name === 'AbortError' || e.code === undefined || e.code >= 500;
         if (retry && transient && attempt === 0) { await new Promise(r => setTimeout(r, 600)); continue; }
         if (f) { f.fails++; if (f.fails >= 3) { f.openUntil = Date.now() + 60e3; log.warn('api', f.label + ': Schutzschalter 60 s'); } }
         throw e.name === 'AbortError' ? Object.assign(new Error('Zeitüberschreitung'), { code: 'TIMEOUT' }) : e;
-      } finally { clearTimeout(to); }
+      } finally { clearTimeout(to); live.delete(ac); }
     }
   }
 
@@ -52,8 +65,8 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     async chat() { const d = await call('chat', 'chat', { timeout: 8000 }); return d.groq || d.gemini ? ['LIVE', `eingerichtet: ${[d.groq && 'Groq', d.gemini && 'Gemini'].filter(Boolean).join(', ')}`] : ['NICHT EINGERICHTET', 'kein Schlüssel im Backend']; },
     async os() { const d = await call('os', 'os?a=health', { timeout: 8000 }); return d.datenbank ? ['LIVE', `Version ${d.version || '?'} · Datenbank ${d.tabellen ? 'bereit' : 'ohne Tabellen'} · Tresor ${d.vault ? 'bereit' : 'aus'}`] : ['NICHT EINGERICHTET', 'keine Datenbank konfiguriert']; },
     async auth() { if (!store.legacySession()) return ['ANMELDUNG', 'auf diesem Gerät nicht angemeldet']; const d = await call('auth', 'os?a=me', { auth: true, timeout: 8000 }); return ['LIVE', `angemeldet · ${(d.geraete || []).length} Gerät(e)`]; },
-    async tts() { return ['NICHT EINGERICHTET', 'in INFINITY noch nicht angebunden (Phase 3)']; },
-    async memory() { return store.settings().memoryConsent ? ['NICHT EINGERICHTET', 'Zustimmung erteilt · Anbindung folgt in Phase 2'] : ['NICHT EINGERICHTET', 'ohne Zustimmung nicht aktiv']; },
+    async tts() { const f = ifaces.get('tts'); return f.checked && f.status !== 'PRÜFE' ? [f.status, f.detail] : ['PRÜFE', 'wird beim ersten Satz geprüft, das schont das Kontingent']; },
+    async memory() { return store.settings().memoryConsent ? ['LIVE', 'aktiv, nur auf diesem Gerät'] : ['NICHT EINGERICHTET', 'ohne Zustimmung nicht aktiv']; },
   };
   async function probe(id) {
     const p = probes[id]; if (!p) return;
@@ -61,5 +74,5 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     catch (e) { mark(id, e.code === 401 || e.code === 403 || e.code === 'AUTH' ? 'ANMELDUNG' : 'OFFLINE', e.message); }
   }
 
-  return { call, mark, probe, probeAll: () => Promise.all(Object.keys(probes).map(probe)), list: () => [...ifaces.values()].map(f => ({ ...f })) };
+  return { call, mark, halt: () => { stopped = true; }, probe, probeAll: () => Promise.all(Object.keys(probes).map(probe)), list: () => [...ifaces.values()].map(f => ({ ...f })) };
 }

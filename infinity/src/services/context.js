@@ -40,9 +40,9 @@ export function ambience(date, wx) {
 }
 
 const GREET = {
-  morgen: ['Guten Morgen, Boss.', 'Morgen, Boss. Alles bereit.', 'Guten Morgen. Der Tag gehört dir.'],
-  tag: ['Guten Tag, Boss.', 'Hallo, Boss.', 'Schön, dich zu sehen, Boss.'],
-  abend: ['Guten Abend, Boss.', 'Abend, Boss. Ruhiger Ausklang?', 'Guten Abend. Ich bin da.'],
+  morgen: ['Guten Morgen, Boss.', 'Morgen, Boss.', 'Los gehts, Boss.'],
+  tag: ['Guten Tag, Boss.', 'Hallo, Boss.', 'Hey, Boss.'],
+  abend: ['Guten Abend, Boss.', 'Abend, Boss.', 'Ich bin da, Boss.'],
   nacht: ['Noch wach, Boss?', 'Späte Stunde, Boss.', 'Ruhige Nacht, Boss.'],
 };
 /** Begrüssung: passend zur Tageszeit, nie zweimal hintereinander gleich */

@@ -1,0 +1,2 @@
+/* WMO-Wettercode → Bewölkung c, Regen r, Schnee s, Gewitter g, Nebel f (0 bis 1) */
+export const SKY_OF = code => (code >= 95 ? { c: .95, r: 1, s: 0, g: 1 } : code >= 85 ? { c: .85, r: 0, s: 1 } : code >= 80 ? { c: .8, r: .8, s: 0 } : code >= 71 ? { c: .85, r: 0, s: .8 } : code >= 51 ? { c: .85, r: code >= 61 ? .85 : .4, s: 0 } : code >= 45 ? { c: .6, r: 0, s: 0, f: 1 } : code === 3 ? { c: .8, r: 0, s: 0 } : code === 2 ? { c: .45, r: 0, s: 0 } : code === 1 ? { c: .22, r: 0, s: 0 } : { c: .05, r: 0, s: 0 });

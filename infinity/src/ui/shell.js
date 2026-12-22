@@ -1,9 +1,9 @@
 /* Shell: Befehlskapsel, Portal zu den Welten, Kopfzeile, Umgebungslicht, Tastatur, Gesten, Sprachbefehle, Startsequenz. */
 import { h, toast, fmtTime } from './dom.js';
 import { unfold, swipeDown, edgeBack, initLight } from './liquid.js';
-import { WORLDS } from './worlds-data.js';
 import { ambience, hints as hintsFor } from '../services/context.js';
 import { parseCommand } from '../services/voice.js';
+import { parseIntent } from '../mind/intents.js';
 import { OS } from '../os.js';
 
 const $ = s => document.querySelector(s);
@@ -58,6 +58,8 @@ export function initShell() {
     }, { label: 'Wetter', bus, feedback });
   }
 
+  addEventListener('scroll', () => { scrollY > 60 ? document.body.dataset.scrolled = '' : delete document.body.dataset.scrolled; }, { passive: true });
+
   /* ---------- Tastatur (iPhone): Kapsel bleibt über der Bildschirmtastatur ---------- */
   if (globalThis.visualViewport) {
     const vv = visualViewport, upd = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', (kb > 60 ? kb : 0) + 'px'); };
@@ -65,25 +67,29 @@ export function initShell() {
   }
 
   /* ---------- Kapsel: Eingabe, Senden, Stimme ---------- */
+  const writing = on => { on ? document.body.dataset.write = '' : delete document.body.dataset.write; };
   const syncBtns = () => { const has = !!input.value.trim(); send.hidden = !has; mic.hidden = has && voice.canListen; if (!voice.canListen) mic.hidden = true; };
   syncBtns();
   input.addEventListener('input', syncBtns);
   input.addEventListener('focus', () => bus.emit('input:focus', true));
   input.addEventListener('blur', () => bus.emit('input:focus', false));
-  form.addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; syncBtns(); handle(t, 'text'); });
-  mic.addEventListener('click', () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/') go('#/'); voice.listen(); });
+  form.addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; syncBtns(); if (t.trim()) { input.blur(); writing(false); } handle(t, 'text'); });
+  mic.addEventListener('click', () => OS.listen());
   bus.on('voice:listening', on => { mic.setAttribute('aria-pressed', String(on)); });
   bus.on('voice:final', t => handle(t, 'voice'));
   bus.on('voice:error', msg => { toast(msg); feedback.haptic('warn'); });
 
   async function handle(text, via) {
     text = String(text || '').trim(); if (!text) return;
+    const it = parseIntent(text);
+    if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
     const c = parseCommand(text);
     if (c) {
+      setTimeout(() => voice.resume(), 900);
       feedback.both('light', 'tap');
       if (c.type === 'back') return history.back();
-      if (c.type === 'form') { store.set({ form: c.form }); bus.emit('form', c.form); toast('Erscheinungsform: ' + c.form[0].toUpperCase() + c.form.slice(1)); return; }
-      if (c.type === 'earth') { closePortal(true); if (OS.earth) { OS.earth.command(c); return; } OS.earthQueue = c; return go('#/welt/erde'); }
+      if (c.type === 'earth') { if (OS.earth) { OS.earth.command(c); return; } if (c.action === 'weather' && /^bern$/i.test(c.ort || 'bern')) return wetterHier(text); if (OS.raum) return OS.raum.dive(c); OS.earthQueue = c; return go('#/welt/erde'); }
+      if (c.type === 'ort') { if (OS.raum) return OS.raum.travel(c.ort); OS.nextPlace = c.ort; return go('#/'); }
       if (c.to === '#/portal') return openPortal();
       closePortal(true); return go(c.to);
     }
@@ -92,92 +98,66 @@ export function initShell() {
   }
   OS.handle = handle;
 
+  /* Wetter hier: sofort aus den vorhandenen Daten, ohne Sprachmodell */
+  async function wetterHier(said = 'Wie ist das Wetter?') { bus.emit('ai:message', { role: 'user', content: said, local: true }); if (OS.raum) OS.raum.follow('wetter'); else { OS.nextPlace = 'wetter'; go('#/'); } let w = wx; try { w = await OS.weather.get(); } catch (e) {} if (!w || !w.jetzt) return reply('Ich habe gerade keine Wetterdaten, Boss.'); const d = (w.tage || [])[0]; reply(`${Math.round(w.jetzt.temp)} Grad, ${w.jetzt.wetter}.${d && d.max != null ? ` Heute bis ${Math.round(d.max)} Grad${d.regen_prozent > 40 ? `, Regenrisiko ${d.regen_prozent} Prozent` : ''}.` : ''}`); }
+  OS.wetterHier = wetterHier;
+
+  /* ---------- Absichten, die JARVIS selbst erledigt (mind/intents.js) ---------- */
+  const home = () => !location.hash || location.hash === '#/' || location.hash === '#';
+  const when = um => new Date(um).toLocaleString('de-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function reply(text, action) { if (home()) bus.emit('ai:message', { role: 'assistant', content: text, local: true, action }); else { toast(text, 5000, action); voice.speak(text); } }
+  OS.reply = reply;
+  async function act(it, said) {
+    const echo = () => { if (home()) bus.emit('ai:message', { role: 'user', content: said, local: true }); };
+    if (it.type === 'wetter') return wetterHier(said);
+    if (it.type === 'ort') { voice.resume(); if (OS.raum) return OS.raum.travel(it.ort); OS.nextPlace = it.ort; return go('#/'); }
+    if (it.type === 'halt') return OS.control.stop();
+    if (it.type === 'release') { OS.control.release(); return reply('Ich bin wieder da, Boss.'); }
+    if (it.type === 'stop') { voice.talking() ? voice.dialog(false) : voice.stopSpeaking(); return; }
+    if (it.type === 'dialog') { go('#/'); return voice.dialog(true); }
+    if (it.type === 'go') { go(it.to); return voice.resume(); }
+    if (it.type === 'briefing') { OS.readBriefing = voice.talking() || store.settings().speakReplies; if (location.hash === '#/welt/alltag') bus.emit('briefing:start'); else go('#/welt/alltag'); return; }
+    if (it.type === 'research') { OS.researchTopic = it.thema; if (location.hash === '#/welt/intelligenz') bus.emit('research', it.thema); else go('#/welt/intelligenz'); return voice.resume(); }
+    if (it.type === 'task') { if (!OS.tasks) return reply('Die Aufgaben sind gerade nicht verfügbar.'); echo(); const t = OS.tasks.add(it.text, it.um); return reply(it.um ? `Notiert: ${it.text}, ${when(it.um)}. Ich melde mich, solange JARVIS geöffnet ist.` : `Notiert: ${it.text}.`, { text: 'Rückgängig', run: () => { OS.tasks.remove(t.id); toast('Entfernt'); } }); }
+    if (it.type === 'remember') { if (!OS.memory) return reply('Das Gedächtnis ist gerade nicht verfügbar.'); echo(); const r = OS.memory.save(it.text);
+      if (r.ok) return reply('Gemerkt.', { text: 'Ansehen', run: () => go('#/gedaechtnis') });
+      if (r.grund === 'geheim') return reply('Das speichere ich nicht, Boss. Passwörter, PINs, Karten- und Kontonummern gehören in einen Passwortmanager.');
+      return reply('Dafür brauche ich deine Zustimmung. Alles bleibt auf diesem Gerät. Passende Notizen gebe ich mit deiner Frage an das Sprachmodell weiter.', { text: 'Zustimmen und merken', run: () => { store.set({ memoryConsent: true }); OS.memory.save(it.text); reply('Danke, Boss. Gemerkt.'); } }); }
+    if (it.type === 'forge') { if (!OS.forge) return reply('Die Schmiede ist gerade nicht verfügbar.'); OS.forgeWish = it.wish; if (location.hash === '#/welt/projekte') bus.emit('forge:wish', it.wish); else go('#/welt/projekte'); return voice.resume(); }
+  }
+
+  /* ---------- Not-Aus: überall sichtbar, bis der Boss freigibt ---------- */
+  const bar = h('div', { class: 'haltbar', role: 'alert', hidden: true }, h('span', { text: 'Not-Aus aktiv. JARVIS sendet und hört nichts.' }), h('button', { type: 'button', text: 'Freigeben', onclick: () => OS.control.release() })); document.body.append(bar);
+  const halt = on => { bar.hidden = !on; on ? document.body.dataset.halt = '' : delete document.body.dataset.halt; }; halt(OS.control.stopped()); bus.on('not-aus', on => { halt(on); feedback.haptic('warn'); });
+  bus.on('freigabe', a => toast(`${a.title}: ${a.detail.slice(0, 60)}`, 9000, { text: 'Freigeben', run: async () => { const r = await OS.control.answer(a.id, true).catch(e => ({ hinweis: e.message })); toast(r && r.status === 'LIVE' ? 'Erledigt, Boss.' : r && r.hinweis || 'Nicht ausgeführt'); } }));
+
+  /* ---------- Wecker: fällige Erinnerungen und abgelaufene Timer, solange JARVIS offen ist ---------- */
+  function ring(title, sub) { feedback.haptic('warn'); feedback.sound('warn'); if (!voice.listening()) voice.speak(title); unfold(null, sh => sh.append(h('p', { class: 'eyebrow', text: sub }), h('h2', { text: title })), { label: title, bus, feedback }); }
+  setInterval(() => {
+    if (OS.tasks) OS.tasks.due().forEach(t => ring(t.text, 'Erinnerung'));
+    if (OS.forge) OS.forge.list().forEach(m => m.plan.bloecke.forEach(b => { const e = b.typ === 'timer' && m.werte[b.id]; if (e && e <= Date.now()) { OS.forge.set(m.id, b, 0); bus.emit('timer:done', m.id); ring(b.label || m.plan.titel, 'Timer abgelaufen'); } }));
+  }, 1000);
+
   /* ---------- Navigation mit Richtung ---------- */
-  function go(hash) { document.documentElement.dataset.dir = hash === '#/' ? 'back' : 'forward'; if (location.hash === hash) return; location.hash = hash; }
+  function go(hash) { if (hash.startsWith('../')) { location.href = hash; return; } document.documentElement.dataset.dir = hash === '#/' ? 'back' : 'forward'; if (location.hash === hash) return; location.hash = hash; }
   OS.go = go;
   edgeBack(() => { if (document.body.dataset.layer) return; if (location.hash && location.hash !== '#/') { document.documentElement.dataset.dir = 'back'; history.back(); } });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== input && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.focus(); }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); togglePortal(); }
-    if (e.key === 'Escape' && portalOpen) closePortal();
+    if (e.key === 'Escape' && OS.portalOpen()) togglePortal();
   });
 
-  /* ---------- Portal: räumliche Übersicht aller Welten ---------- */
-  const portal = $('#portal'); let portalOpen = false;
-  portalBtn.addEventListener('click', () => togglePortal());
-  function togglePortal() { portalOpen ? closePortal() : openPortal(); }
-  function openPortal() {
-    if (portalOpen) return; portalOpen = true;
-    feedback.both('light', 'open');
-    const here = (location.hash || '#/').replace('#', '') || '/';
-    const sheet = h('section', { class: 'portal-sheet glass enter', 'aria-label': 'Welten' },
-      h('div', { class: 'grab', 'aria-hidden': 'true' }),
-      h('div', { class: 'portal-head' }, h('h2', { text: 'Wohin, Boss?' }), h('small', { text: 'Sag es oder tippe' })),
-      h('div', { class: 'worlds' },
-        item({ id: '', name: 'Zentrale', c1: '#9fd8ff', c2: '#d4f0ff' }, here === '/' ? 'Du bist hier' : 'Zurück zu JARVIS', '#/', 'here'),
-        WORLDS.map(w => item(w, here === '/welt/' + w.id ? 'Du bist hier' : w.ready ? 'Bereit · Test' : 'In Entwicklung', '#/welt/' + w.id))),
-      h('div', { class: 'portal-sys' },
-        h('button', { class: 'liquid-btn', type: 'button', text: 'System', onclick: () => pick('#/system') }),
-        h('button', { class: 'liquid-btn', type: 'button', text: 'Einstellungen', onclick: () => pick('#/einstellungen') })));
-    const bg = h('div', { class: 'portal-bg', onclick: () => closePortal() });
-    portal.replaceChildren(bg, sheet); portal.hidden = false;
-    document.body.dataset.layer = 'portal'; portalBtn.setAttribute('aria-expanded', 'true'); portalBtn.setAttribute('aria-label', 'Welten schliessen');
-    bus.emit('entity:hold', true);
-    history.pushState({ portal: 1 }, '');
-    swipeDown(sheet, () => closePortal());
-    sheet.querySelector('.orb-item') && sheet.querySelector('.orb-item').focus({ preventScroll: true });
-  }
-  function item(w, sub, hash, cls) {
-    const ball = h('span', { class: 'glassball', 'aria-hidden': 'true', style: { '--c1': w.c1, '--c2': w.c2 } });
-    return h('button', { class: 'orb-item ' + (cls || ''), type: 'button', 'data-world': w.id || 'zentrale', onclick: () => { ball.style.viewTransitionName = 'world-orb'; pick(hash); } },
-      ball, h('span', {}, h('b', { text: w.name }), h('small', { text: sub })));
-  }
-  function pick(hash) { feedback.both('light', 'tap'); OS.afterSwap = () => closePortal(true, true); if (location.hash === hash || (hash === '#/' && (!location.hash || location.hash === '#/'))) { closePortal(); return; } go(hash); }
-  function closePortal(instant = false, fromNav = false) {
-    if (!portalOpen) return; portalOpen = false;
-    portalBtn.setAttribute('aria-expanded', 'false'); portalBtn.setAttribute('aria-label', 'Welten öffnen');
-    delete document.body.dataset.layer; bus.emit('entity:hold', false);
-    const sheet = portal.querySelector('.portal-sheet');
-    portal.querySelectorAll('[style*="view-transition-name"]').forEach(e => { if (!instant) e.style.viewTransitionName = ''; });
-    const done = () => { portal.hidden = true; portal.replaceChildren(); };
-    if (instant || reduced() || !sheet) done(); else { sheet.classList.remove('enter'); sheet.classList.add('leave'); feedback.sound('close'); setTimeout(done, 330); }
-    if (!fromNav && history.state && history.state.portal) history.back();
-  }
-  addEventListener('popstate', e => { if (portalOpen && !OS.afterSwap && !(e.state && e.state.portal)) closePortal(false, true); });   /* Navigation aus dem Portal schliesst es im Übergang selbst */
-  OS.openPortal = openPortal; OS.closePortal = closePortal; OS.portalOpen = () => portalOpen;
+  /* ---------- Orte: Die Kamera steigt auf und zeigt den ganzen Raum ---------- */
+  const togglePortal = () => { feedback.both('light', 'open'); if (OS.raum) return OS.raum.karte(); OS.nextPlace = 'karte'; go('#/'); };
+  const closePortal = () => {};
+  portalBtn.addEventListener('click', togglePortal); OS.openPortal = togglePortal; OS.closePortal = closePortal; OS.portalOpen = () => !!(OS.raum && OS.raum.place() === 'karte');
+  OS.takePlace = () => { const p = OS.nextPlace; OS.nextPlace = null; return p; };
+  /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
+  OS.listen = () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/') go('#/'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); voice.dialog(true); };
+  bus.on('voice:dialog', on => { on ? document.body.dataset.dialog = '' : delete document.body.dataset.dialog; mic.setAttribute('aria-label', on ? 'Gespräch beenden' : 'Sprechen'); });
+  /* Schreiben: Die Zeile erscheint nur, wenn man sie braucht */
+  const writeBtn = $('#writeBtn'); writeBtn.addEventListener('click', () => { feedback.haptic('light'); writing(true); input.focus(); }); input.addEventListener('blur', () => { if (!input.value.trim()) writing(false); }); input.addEventListener('focus', () => writing(true));
+  bus.on('route:swap', () => { const t = $('#toast'); if (t && t.querySelector('button')) t.hidden = true; });   /* Rückgängig gilt nur auf der Seite, auf der es entstand */
   bus.on('route:swap', () => { if (OS.afterSwap) { const f = OS.afterSwap; OS.afterSwap = null; f(); } });
-}
-
-/* ---------- Startsequenz: überspringbar, nie zweimal gleich, ohne Kamerafahrt ---------- */
-export function planIntro(store) {
-  const s = store.settings().intro || 'auto';
-  if (s === 'aus' || reduced() || new URLSearchParams(location.search).has('nointro')) return { ms: 0, variant: 0, full: false };
-  const log = store.read('intro') || { n: 0, last: 0 };
-  const recent = Date.now() - log.last < 6 * 3600e3;
-  const full = s === 'voll' || (s === 'auto' && !recent);
-  store.write('intro', { n: log.n + 1, last: Date.now() });
-  return { ms: full ? 3200 : 1300, variant: log.n % 3, full };
-}
-export function showIntro(plan, bus) {
-  if (!plan.ms) return;
-  const el = h('div', { class: 'intro', style: { '--dur': plan.ms / 1000 + 's' }, 'aria-label': 'JARVIS erwacht' });
-  const n = plan.full ? 22 : 10;
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2 + plan.variant, r = 38 + (i % 4) * 9;
-    let sx = Math.cos(a) * r + 'vmin', sy = Math.sin(a) * r + 'vmin';
-    if (plan.variant === 1) { sx = Math.cos(a * 2) * r * (1 + i / n) + 'vmin'; sy = Math.sin(a * 2) * r * (1 + i / n) + 'vmin'; }
-    if (plan.variant === 2) { sx = (i / n - .5) * 80 + 'vmin'; sy = 50 + (i % 5) * 6 + 'vmin'; }
-    el.append(h('i', { class: 'spark', style: { '--sx': sx, '--sy': sy, '--sd': (plan.ms / 1000) * (.45 + (i % 5) * .06) + 's', '--sdelay': (i % 6) * .05 + 's' } }));
-  }
-  if (plan.full) el.append(h('div', { class: 'word', text: 'JARVIS' }));
-  const skip = h('button', { class: 'liquid-btn skip', type: 'button', text: 'Überspringen' });
-  el.append(skip);
-  let gone = false;
-  const end = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 460); };
-  const doSkip = () => { bus.emit('intro:skip'); end(); };
-  skip.addEventListener('click', e => { e.stopPropagation(); doSkip(); });
-  el.addEventListener('click', doSkip);
-  document.body.append(el);
-  bus.on('intro:done', () => setTimeout(end, 150));
-  setTimeout(end, plan.ms + 900);
 }

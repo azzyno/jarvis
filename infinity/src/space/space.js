@@ -1,0 +1,114 @@
+/* REGIE des Raums: Orte, Kamerafahrten, Gesten, Licht, Übergabe an die World Engine. Es gibt nur diese eine Szene. */
+import { createStage, THREE, WATER } from './stage.js';
+import { createMind } from './mind.js';
+import { createWeather, createWealth, createEarth, createWork } from './phenomena.js';
+import { createCosmos } from './cosmos.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+/* Lage auf dem Wasser; Kamera relativ zum Ort. d: Abstand im Hochformat */
+export const PLACES = {
+  kern: { name: 'JARVIS', at: V(0, 0, 0), dir: V(0, -.055, 1), d: 5.3, look: V(0, -.17, 0), rays: .55 },
+  wetter: { name: 'Wetter', at: V(1.9, 0, -8), dir: V(-.08, .30, 1), d: 3.5, look: V(0, -.66, 0), rays: .10 },
+  erde: { name: 'Erde', at: V(-1.9, 0, -15), dir: V(0, -.02, 1), d: 4.5, look: V(0, -.24, 0), rays: .12 },
+  universum: { name: 'Universum', at: V(-1.9, 0, -15), rays: .30 },
+  geld: { name: 'Vermögen', at: V(2.0, 0, -22), dir: V(-.12, .06, 1), d: 4.0, look: V(0, -.50, 0), rays: .10 },
+  arbeit: { name: 'Arbeit', at: V(-1.8, 0, -29), dir: V(.05, -.05, 1), d: 4.25, look: V(0, -.44, 0), rays: .16 },
+  innen: { name: 'Im Innern', at: V(0, 0, 0), dir: V(.55, .20, .82), d: 1.95, look: V(0, .06, 0), rays: .5 },
+  karte: { name: 'Orte', at: V(0, 0, -13), dir: V(0, .42, .9), d: 31, look: V(0, -2.4, 0), rays: .12 },
+  fern: { name: '', at: V(0, 0, 0), dir: V(.1, -.03, 1), d: 7.6, look: V(0, .55, 0), rays: .3 },
+};
+export const ORDER = ['kern', 'wetter', 'erde', 'universum', 'geld', 'arbeit', 'innen'];
+const QUAL = { hoch: { dpr: 2, samples: 4, reflect: .5, crown: 1500, roots: 420 }, ausgewogen: { dpr: 1.7, samples: 4, reflect: .42, crown: 1250, roots: 360 }, sparsam: { dpr: 1.2, samples: 0, reflect: .3, crown: 760, roots: 220 } };
+const smooth = x => x * x * x * (x * (x * 6 - 15) + 10);
+
+export function createSpace({ canvas, bus, log, resources, tier, reduced = () => false, workItems = [] }) {
+  let Q = QUAL[tier] || QUAL.ausgewogen; const LAB = (() => { try { return localStorage.getItem('inf:labor') === '1' ? .25 : 0; } catch (e) { return 0; } })(), D = q => LAB || Math.min(devicePixelRatio || 1, q.dpr);   /* Laborschalter: Software-Grafik in Tests */
+  const S = createStage({ canvas, dpr: D(Q), samples: Q.samples, reflect: Q.reflect }), { scene, camera } = S; resources.contextCreated();
+  const mind = createMind({ crown: Q.crown, roots: Q.roots }); scene.add(mind.group); const obj = { kern: mind };
+  const make = { wetter: () => createWeather(), erde: () => createEarth(), geld: () => createWealth(), arbeit: () => createWork(workItems), universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
+  const show = {}, need = id => { if (id === 'innen' || id === 'fern' || id === 'karte') id = 'kern'; if (!obj[id]) { const o = obj[id] = make[id](); o.group.visible = false; if (id !== 'universum') o.group.position.add(V(PLACES[id].at.x, 0, PLACES[id].at.z)); scene.add(o.group); show[id] = 0; bus.emit('raum:entstanden', id); } return obj[id]; };
+  let alive = true, borrowed = false, place = 'kern', from = null, t0 = performance.now(), last = 0, clock = 0, grow = 0, grown = false, zoom = 1, zoomV = 1, frozen = false, blur = 0, dim = 1, level = 0, lvlTo = 0, acc = 0, cnt = 0, ghost = null, seat = null;
+  const st = { think: 0, speak: 0, listen: 0, warn: 0 }, cur = { p: V(0, .35, 9.5), l: V(0, .1, 0), f: 38 }, off = { x: 0, y: 0, vx: 0, tx: 0, ty: 0 }, A = V(0, 0, 0), B = V(0, 0, 0), T = V(0, 0, 0), light = V(0, 0, 0), labels = new Map(); let fly = null;
+  mind.U.uGrow.value = 0;
+  const aspect = () => canvas.clientWidth / Math.max(1, canvas.clientHeight), fit = () => { const a = aspect(); return a < .5 ? .475 / a * .97 : a < .8 ? 1 - (a - .5) * .5 : .80; };
+  const cosmosPose = () => { const c = need('universum'), e = need('erde'); return { c, e }; };
+
+  /** Zielhaltung der Kamera für einen Ort */
+  function pose(id, out) {
+    const P = PLACES[id];
+    if (id === 'universum') { const { c } = cosmosPose(), E = V(P.at.x, 0, P.at.z), sun = c.pos('sonne', V(0, 0, 0)), z = zoomV, k1 = Math.min(1, z), k2 = Math.max(0, Math.min(1, z - 1)), k3 = Math.max(0, z - 2), d = Math.exp(Math.log(4.5) + k1 * 3.05 + k2 * 1.15 + k3 * 3.6) * fit(), dir = V(.25, .10 + .52 * Math.min(1, z), 1).normalize(); dir.applyAxisAngle(V(0, 1, 0), off.x * 2.4); out.l.copy(E).lerp(sun, smooth(Math.min(1, z * .9))); if (k3 > 0) out.l.lerp(c.galaxy(T), smooth(Math.min(1, k3)) * .55); out.p.copy(out.l).addScaledVector(dir, d); out.f = 38; return out; }
+    out.l.copy(P.at).add(P.look); const d = V(P.dir.x, P.dir.y, P.dir.z).normalize(), k = id === 'karte' ? .62 : id === 'erde' || id === 'innen' ? .25 : 1; d.applyAxisAngle(V(0, 1, 0), off.x * k); out.p.copy(out.l).addScaledVector(d, P.d * (id === 'karte' ? Math.max(.7, fit()) : fit())); out.p.y = Math.max(WATER + .16, out.p.y + off.y * k); out.f = id === 'karte' ? 32 : 38; return out;
+  }
+  const goal = { p: V(0, 0, 0), l: V(0, 0, 0), f: 38 };
+  function goto(id, { quick = false, z } = {}) {
+    if (!PLACES[id] || !alive) return Promise.resolve(false); need(id === 'universum' ? 'erde' : id); if (id === 'universum') alignCosmos();
+    if (z != null) zoom = z; else if (id === 'universum' && place !== 'universum') { zoom = 1; zoomV = 0; }
+    const same = id === place; const before = place; from = before; place = id; off.tx = off.ty = 0; frozen = false; if (fly) fly.done(true); if (same) return Promise.resolve(true);
+    const dist = cur.p.distanceTo(pose(id, goal).p), dur = reduced() ? .01 : quick ? 1.1 : id === 'universum' ? 5.2 : before === 'universum' ? 3.4 : Math.min(4.2, 1.9 + dist * .045); if (id === 'universum') zoomV = 0;
+    bus.emit('raum:ort', { id, from: before });
+    return new Promise(res => { fly = { a: { p: cur.p.clone(), l: cur.l.clone(), f: cur.f }, t: 0, dur, up: id === 'karte' || before === 'karte' || id === 'universum' || before === 'universum' ? 0 : Math.min(1.5, dist * .07), z0: 0, uni: id === 'universum', done: x => { fly = null; res(x); if (!x) bus.emit('raum:da', id); } }; });
+  }
+  /* Sonnensystem so an die Erde im Wasser legen, dass Ort, Grösse und Sonnenrichtung übereinstimmen */
+  function alignCosmos() { const { c, e } = cosmosPose(); e.update(0, clock, {}); scene.updateMatrixWorld(); e.update(0, clock, {}); c.group.quaternion.identity(); c.group.position.set(0, 0, 0); c.group.updateMatrixWorld(true); const E = c.pos('Erde', V(0, 0, 0)), s = E.clone().negate().normalize(), w = e.U.uSunL.value.clone(); if (Math.abs(w.y) > .55) { w.y = Math.sign(w.y) * .55; w.normalize(); } c.group.quaternion.setFromUnitVectors(s, w); c.group.updateMatrixWorld(true); c.pos('Erde', E); c.group.position.set(PLACES.erde.at.x, 0, PLACES.erde.at.z).sub(E); c.group.updateMatrixWorld(true); c.planets.find(m => m.userData.n === 'Erde').visible = false; }
+
+  function frame(dt) {
+    clock += dt; const h = S.size[1]; if (!grown) { grow = Math.min(1, grow + dt / (reduced() ? .1 : 3.4)); mind.U.uGrow.value = smooth(Math.min(1, grow)) * 1.02; if (grow >= 1) { grown = true; mind.U.uGrow.value = 1; } }
+    off.tx += off.vx * dt; off.vx *= Math.pow(.02, dt); off.x += (off.tx - off.x) * Math.min(1, dt * 7); off.y += (off.ty - off.y) * Math.min(1, dt * 7);
+    zoomV += (zoom - zoomV) * Math.min(1, dt * (fly ? .9 : 1.5)); pose(place, goal);
+    if (fly) { fly.t += dt; const k = Math.min(1, fly.t / fly.dur), e = smooth(k); cur.p.lerpVectors(fly.a.p, goal.p, e); cur.l.lerpVectors(fly.a.l, goal.l, smooth(Math.min(1, k * 1.12))); const arc = Math.sin(Math.PI * e); cur.p.y += arc * fly.up * .55; cur.f = goal.f + arc * (fly.up ? 9 : 4); if (k >= 1) fly.done(false); }
+    else { const k = Math.min(1, dt * (grown ? 5 : 1.15)); cur.p.lerp(goal.p, k); cur.l.lerp(goal.l, k); cur.f += (goal.f - cur.f) * k; }
+    /* Atem der Kamera: kaum merklich, nie starr */
+    const br = reduced() ? 0 : place === 'universum' ? 0 : place === 'karte' ? .15 : .016; camera.position.copy(cur.p); camera.position.x += Math.sin(clock * .23) * br; camera.position.y += Math.sin(clock * .31 + 1) * br * .7; camera.up.set(fly && fly.up ? Math.sin(Math.PI * smooth(Math.min(1, fly.t / fly.dur))) * .05 : 0, 1, 0); camera.lookAt(cur.l); camera.fov = cur.f;
+    const uni = place === 'universum' || (from === 'universum' && fly), uf = place === 'universum' ? Math.min(1, zoomV * 2.2) : from === 'universum' && fly ? 1 - Math.min(1, fly.t / fly.dur * 1.5) : 0; camera.near = uf > .5 ? .3 : .02; camera.far = uf > 0 ? 60000 : 400; const px = 2 * Math.tan(cur.f * Math.PI / 360) / h;
+    S.wU.uFade.value = 1 - uf; S.water.visible = S.dome.visible = uf < .995; S.wU.uC.value.set(0, 0, 0); level += (lvlTo - level) * Math.min(1, dt * 26); lvlTo *= Math.pow(.0006, dt);
+    /* Sichtbar ist, was nah ist oder gerade verlassen wird */
+    for (const id in obj) { const o = obj[id], P = PLACES[id], on = id === 'universum' ? uni : id === 'erde' ? place === 'erde' || place === 'universum' || (from === 'erde' && fly) || (from === 'universum' && fly) || place === 'karte' : id === 'kern' ? !uni || uf < .9 && cur.p.distanceTo(mind.group.position) < 22 : place === id || (from === id && fly) || place === 'karte';
+      const want = on ? 1 : 0; show[id] = (show[id] ?? 1) + (want - (show[id] ?? 1)) * Math.min(1, dt * (want ? 1.5 : 3.2)); const s = show[id]; o.group.visible = s > .01 && (id !== 'kern' || on || s > .05); if (!o.group.visible) continue;
+      if (id === 'kern') { mind.U.uPx.value = px; mind.U.uFade.value = s * (1 - uf); mind.update(dt, clock, { ...st, level }); }
+      else { if (o.U && o.U.uShow) o.U.uShow.value = id === 'universum' ? uf : s; o.update(dt, clock, { px, show: s, zoom: zoomV - 1 + (zoomV > 2 ? (zoomV - 2) * .8 : 0), idle: id === 'erde' && place !== 'erde' ? place === 'universum' : !drag && !seat, date: new Date() }); if (id === 'universum') o.U.uK.value = 6.4; }
+      if (id === 'erde' && place === 'universum') o.group.visible = zoomV < 1.75; }
+    const L = place === 'universum' && zoomV > .35 ? obj.universum : obj[place] || mind; light.copy(L === mind ? mind.group.position : L.light); scene.updateMatrixWorld();
+    const P = PLACES[place]; S.render(clock % 1000, { light: uf > .1 && zoomV > 2.3 ? null : light, rays: P.rays, level: level * .6, blur, exposure: 1.25 * dim, bloom: place === 'erde' ? .10 : .15 }); project();
+  }
+  /* Beschriftungen folgen ihren Dingen im Raum */
+  function project() { if (!labels.size) return; const w = canvas.clientWidth, h = canvas.clientHeight; for (const [el, fn] of labels) { const p = fn(T); if (!p || p.visible === false) { el.style.opacity = 0; el.style.pointerEvents = 'none'; continue; } const d = camera.position.distanceTo(T); T.project(camera); const vis = T.z < 1 && T.z > -1 && Math.abs(T.x) < 1.15 && Math.abs(T.y) < 1.1; const x = Math.max(8, Math.min(w - 8, (T.x * .5 + .5) * w)), y = (-T.y * .5 + .5) * h; el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; const hw = el.offsetWidth / 2 + 10; el.dataset.side = x < hw ? 'l' : x > w - hw ? 'r' : ''; el.style.opacity = vis && (!fly || fly.t > fly.dur * .72) ? 1 : 0; el.style.pointerEvents = vis && !fly ? '' : 'none'; } }
+
+  let raf = 0; function loop(now) { if (!alive || borrowed) return; raf = requestAnimationFrame(loop); if (document.hidden || hold) { last = now; return; } const ms = last ? now - last : 16; if (ms < 14.5) return; last = now; if (frozen && !fly) return; frame(Math.min(.05, ms / 1000)); if (frozenSoon && !fly && ++settle > 40) { frozen = true; } acc += ms; cnt++; if (acc > 2000) { resources.report(acc / cnt); acc = cnt = 0; } }
+  let hold = false, frozenSoon = false, settle = 0;
+
+  /* ---------- Gesten: ziehen = ansehen und bedienen, nach oben oder unten wischen = weiterreisen, zwei Finger = Entfernung ---------- */
+  let drag = null, pinch = 0; const pts = new Map();
+  function bind(el) {
+    el.addEventListener('pointerdown', e => { if (borrowed) return; pts.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = null; } else drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), ax: null }; });
+    el.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (place === 'universum') { zoom = Math.max(.12, Math.min(3, zoom - Math.log(d / pinch) * .9)); bus.emit('raum:zug', place); } else if (Math.abs(d - pinch) > 70) { const inn = d > pinch; pts.clear(); bus.emit('raum:kneifen', inn); } pinch = d; return; } if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.ax && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 9) drag.ax = Math.abs(e.clientX - drag.x0) > Math.abs(e.clientY - drag.y0) * .9 ? 'x' : 'y'; if (drag.ax) { const o = obj[place]; if (o && o.drag && place !== 'universum' && (drag.ax === 'x' || place === 'erde' && Math.abs(e.clientY - drag.y0) < 60)) { if (o.drag(dx, dy)) bus.emit('raum:tick', place); if (place !== 'erde') off.tx = Math.max(-.22, Math.min(.22, off.tx - dx * .0006)); bus.emit('raum:zug', place); } else if (drag.ax === 'x') { off.tx = place === 'karte' ? Math.max(-.3, Math.min(.3, off.tx - dx * .002)) : off.tx - dx * .0052; off.vx = -dx * .10; } else off.ty = Math.max(-.3, Math.min(1.1, off.ty + dy * .0022)); } drag.x = e.clientX; drag.y = e.clientY; });
+    const up = e => { const d = drag; pts.delete(e.pointerId); if (!d || pts.size) return; drag = null; const dy = e.clientY - d.y0, dt = performance.now() - d.t; if (d.ax === 'y' && (Math.abs(dy) > 56 && dt < 700 || Math.abs(dy) > 130)) { off.ty = 0; return bus.emit('raum:reise', dy < 0 ? 1 : -1); } if (!d.ax && dt < 450) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(e.clientX / canvas.clientWidth * 2 - 1, 1 - e.clientY / canvas.clientHeight * 2), camera); let hit = null; if (place === 'arbeit' && obj.arbeit) hit = obj.arbeit.hit(r); bus.emit('raum:tipp', { place, hit, x: e.clientX, y: e.clientY }); } }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { pts.delete(e.pointerId); drag = null; });
+    el.addEventListener('wheel', e => { if (borrowed) return; e.preventDefault(); if (place === 'universum') { zoom = Math.max(.12, Math.min(3, zoom + e.deltaY * .0014)); bus.emit('raum:zug', place); } else if (!fly && Math.abs(e.deltaY) > 24 && performance.now() - wheelAt > 900) { wheelAt = performance.now(); bus.emit('raum:reise', e.deltaY > 0 ? 1 : -1); } }, { passive: false });
+  }
+  let wheelAt = 0, diveD = 0;
+  const step = d => { if (place === 'universum') { const n = Math.round(zoom) + d; if (n >= 1 && n <= 3) { zoom = n; bus.emit('raum:zug', place); return null; } } const i = ORDER.indexOf(place === 'karte' || place === 'fern' ? 'kern' : place), id = ORDER[(i + d + ORDER.length) % ORDER.length]; return goto(id, id === 'universum' && d < 0 ? { z: 3 } : {}); };
+
+  const ro = new ResizeObserver(() => { if (!borrowed && alive) { S.resize(canvas.clientWidth, canvas.clientHeight, S.dpr); frozen = false; settle = 0; } }); ro.observe(canvas);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; log.warn('raum', 'Grafikkontext verloren'); if (borrowed) bus.emit('world:lost'); alive = false; bus.emit('raum:aus', 'Grafik verloren'); });
+  const offTier = bus.on('gpu:tier', t => { const q = QUAL[t.tier]; if (!q || borrowed || !alive) return; Q = q; S.resize(canvas.clientWidth, canvas.clientHeight, D(q)); });
+  /* Schnappschuss des letzten Bildes: überdeckt den Wechsel zur World Engine und blendet weich aus */
+  function still() { frame(.001); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); c.className = 'raum-still'; canvas.after(c); return c; }
+  const reveal = (ms = 900) => { const g = ghost; ghost = null; if (!g) return; setTimeout(() => { g.style.transition = `opacity ${ms}ms ease`; g.style.opacity = 0; setTimeout(() => { g.width = g.height = 0; g.remove(); }, ms + 60); }, 260); };
+
+  /* gleiche scheinbare Grösse der Erde trotz anderem Blickwinkel der World Engine */
+  function matchRange(d) { const a = aspect(), fe = a < 1 ? Math.min(75 * Math.PI / 180, 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) / Math.max(.45, a) * .82)) : Math.PI / 4, size = Math.tan(Math.asin(Math.min(.95, .64 / d))) / Math.tan(cur.f * Math.PI / 360), ang = Math.atan(size * Math.tan(fe / 2)); return Math.max(1.5e6, Math.min(3e7, 6371000 * (1 / Math.sin(ang) - 1))); }
+  raf = requestAnimationFrame(loop);
+  return {
+    PLACES, ORDER, bind, goto, step, need, obj, labels, mind, camera, alive: () => alive, place: () => place, flying: () => !!fly, zoom: () => zoom, setZoom(z) { zoom = z; }, setState(s) { Object.assign(st, s); }, pulse(v) { lvlTo = Math.max(lvlTo, v); },
+    /** Hintergrund für Werkzeuge: fern, weich, dunkel; steht nach der Fahrt still */
+    recede(on) { blur = on ? 1 : 0; dim = on ? .26 : 1; frozenSoon = on; frozen = false; settle = 0; },
+    hold(v) { hold = v; }, wake() { frozen = false; settle = 0; },
+    /** Eintauchen: Kamera stürzt auf die Erde zu, danach übernimmt die World Engine dieselbe Ansicht */
+    async dive(lat = 46.9, lon = 7.45) { if (!alive) return; const e = need('erde'); if (place !== 'erde') await goto('erde'); seat = { lat, lon }; const v0 = e.view(), P = PLACES.erde, d0 = P.d, l0 = P.look.y, n = reduced() ? 2 : 60; for (let i = 1; i <= n && alive; i++) { const k = smooth(i / n); let dl = lon - v0.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; e.place(v0.lat + (lat - v0.lat) * k, v0.lon + dl * k); P.d = d0 * (1 - k * .56); P.look.y = l0 * (1 - k); await new Promise(r => setTimeout(r, 26)); } ghost = still(); diveD = cur.p.distanceTo(P.at); P.d = d0; P.look.y = l0; seat = null; },
+    earthView() { const v = obj.erde ? obj.erde.view() : { lat: 40, lon: 8 }; return { lat: v.lat, lon: v.lon, range: matchRange(diveD || cur.p.distanceTo(PLACES.erde.at)) }; },
+    borrow() { if (!ghost) ghost = still(); borrowed = true; cancelAnimationFrame(raf); S.free(); return S.renderer; }, reveal, borrowed: () => borrowed,
+    giveBack() { if (!borrowed || !alive) return; borrowed = false; diveD = 0; S.own(); last = 0; frozen = false; raf = requestAnimationFrame(loop); if (ghost) reveal(300); },
+    snapshot: () => ({ place, zoom: +zoom.toFixed(2), flying: !!fly, borrowed, alive, fibres: mind.fibres, dpr: S.dpr, size: S.size, level: +level.toFixed(3), state: { ...st }, frozen }),
+    frame, stage: S,
+    dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); offTier && offTier(); Object.values(obj).forEach(o => o.dispose()); S.dispose(); resources.contextDestroyed(); },
+  };
+}
