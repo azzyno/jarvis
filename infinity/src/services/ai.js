@@ -3,6 +3,7 @@
    Nicht angebundene Werkzeuge antworten ehrlich mit «noch nicht angebunden».
    Gesprächsverlauf nur im Arbeitsspeicher; dauerhaft merkt sich JARVIS nur, was im Gedächtnis steht. */
 
+import { directive } from '../mind/regie.js';
 const MAX_TOOL_ROUNDS = 3;
 
 export function createAI({ api, bus, log, tools, control = null, context = () => '' }) {
@@ -48,10 +49,12 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
           for (const c of m.tool_calls) history.push({ role: 'tool', tool_call_id: c.id, content: await exec(c) });
           continue;
         }
-        const content = (m.content || '').trim() || 'Ich habe dazu gerade keine Antwort, Boss.';
+        const { text: rein, szene } = directive(m.content), content = rein || 'Ich habe dazu gerade keine Antwort, Boss.';
         history.push({ role: 'assistant', content });
         api.mark('chat', 'LIVE', d.quelle || 'Sprachmodell');
+        if (szene) bus.emit('ai:szene', szene);
         bus.emit('ai:message', { role: 'assistant', content, source: d.quelle || null });
+        bus.emit('ai:exchange', { frage: text, antwort: content });
         setState('idle');
         return content;
       }

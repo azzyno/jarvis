@@ -24,7 +24,7 @@ export async function mount(root) {
       sw('Systemklänge', 'Dezente Klänge beim Öffnen und Zuhören', s.sounds, v => { store.set({ sounds: v }); if (v) feedback.sound('open'); }, 'setSounds'),
       sw('Haptik', 'Spürbare Rückmeldung, wo das Gerät es unterstützt', s.haptics, v => store.set({ haptics: v }), 'setHaptics')))),
     fold('Stimme', 'Spracheingabe und Vorlesen', b => b.append(h('div', { class: 'rows' },
-      h('div', { class: 'row' }, h('div', {}, h('b', { text: 'Spracheingabe' }), h('small', { text: voice.canListen ? 'Tippe auf das Mikrofon in der Kapsel' : 'Wird von diesem Browser nicht unterstützt' })), h('span', { class: 'badge', 'data-s': voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET', text: voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET' })),
+      h('div', { class: 'row' }, h('div', {}, h('b', { text: 'Spracheingabe' }), h('small', { text: voice.canListen ? 'Ein Tipp beginnt das Gespräch. Nach 25 Sekunden Stille höre ich nur noch auf «Jarvis», nach vier Minuten schaltet das Mikrofon ab. Die Erkennung macht der Browser (Apple oder Google).' : 'Wird von diesem Browser nicht unterstützt' })), h('span', { class: 'badge', 'data-s': voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET', text: voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET' })),
       sw('Antworten vorlesen', voice.canSpeak ? 'Im Live-Gespräch spricht JARVIS immer' : 'Nicht verfügbar', s.speakReplies, v => store.set({ speakReplies: v }), 'setSpeak')),
       head('Klang', 'Die JARVIS-Stimme erzeugt Google Gemini über dein Backend. Fällt sie aus, übernimmt die Gerätestimme.'),
       seg([['jarvis', 'JARVIS, tief'], ['geraet', 'Gerätestimme']], s.stimme, v => { store.set({ stimme: v }); }, 'Klang der Stimme'),
@@ -36,5 +36,5 @@ export async function mount(root) {
         h('a', { class: 'liquid-btn', href: '#/gedaechtnis', text: 'Gedächtnis ansehen' }),
         h('button', { class: 'liquid-btn', type: 'button', text: 'Einstellungen sichern', onclick: () => { const blob = new Blob([JSON.stringify(store.exportAll(), null, 2)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'jarvis-infinity-einstellungen.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Sicherung erstellt (ohne Anmeldeschlüssel)'); } }),
         guard.crashes ? h('button', { class: 'liquid-btn', type: 'button', text: 'Absturzschutz zurücksetzen', onclick: e => { guard.reset(); store.set({ entity3d: true }); e.currentTarget.remove(); toast('Zurückgesetzt – 3D startet wieder normal'); } }) : null))),
-    h('p', { class: 'muted', style: { fontSize: '12px' }, text: `JARVIS INFINITY 2080 · ${OS.BUILD}` })));
+    h('p', { class: 'muted', style: { fontSize: '12px' } }, `JARVIS INFINITY 2080 · ${OS.BUILD} · `, h('a', { href: 'assets/kosmos/QUELLEN.txt', target: '_blank', rel: 'noopener', text: 'Bildquellen' }))));
 }

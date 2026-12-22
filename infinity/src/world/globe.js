@@ -1,19 +1,12 @@
 /* WORLD ENGINE · Ebene SPACE: der Planet
    Tag: NASA Blue Marble · Nacht: NASA Black Marble (echte Stadtlichter) · Ozeane mit Sonnenglanz (Wassermaske Natural Earth)
-   Echte Tag-/Nachtgrenze aus dem Sonnenstand · Wolken (stilisiert, bewegt) · Atmosphäre mit Dämmerungsfarben
+   Echte Tag-/Nachtgrenze aus dem Sonnenstand · Wolken vom Satelliten, langsam treibend · Atmosphäre mit Dämmerungsfarben
    Sterne aus dem HYG-Katalog · Mond mit echter Phase · Sonne */
 import { THREE } from './engine.js';
+import { ERDE, aktuelleWolken } from './erde-glsl.js';
 import { ecef, starDir, moonPosition, R } from './geo.js';
 
 const DATA = 'data/world/';
-const NOISE = `
-float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
-`;
-
 /* Kugel direkt in ECEF (z = Norden), UV = Länge/Breite für Equirektangular-Bilder */
 function sphere(radius, seg = 192) {
   const rows = seg / 2, pos = [], uv = [], idx = [];
@@ -28,13 +21,16 @@ export async function createGlobe(ctx) {
   const { earthGroup, sky, texture, trackGeometry } = ctx;
   const hi = ctx.tier === 'hoch';
   const fallbackTex = color => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 4, 4); const t = new THREE.CanvasTexture(c); t.userData.shared = true; return t; };
-  const [day, night, water, moonTex] = await Promise.all([
+  const [day, night, water, moonTex, normal, wolk] = await Promise.all([
     texture(DATA + (hi ? 'earth-day-4096.jpg' : 'earth-day-2048.jpg')), texture(DATA + 'earth-night-2048.jpg', { srgb: false }),
     texture(DATA + 'earth-water-2048.png', { srgb: false }), texture(DATA + 'moon-1024.jpg'),
+    texture(DATA + 'earth-normal-2048.jpg', { srgb: false }), texture(DATA + 'earth-clouds-2048.jpg', { srgb: false }),
   ]);
   const status = { tag: !!day, nacht: !!night, wasser: !!water, mond: !!moonTex };
 
+  if (wolk) { wolk.wrapS = THREE.RepeatWrapping; wolk.needsUpdate = true; }
   const U = {
+    uNm: { value: normal || fallbackTex('#8080ff') }, uCloud: { value: wolk || fallbackTex('#000') }, uLive: { value: 0 }, uCT: { value: 0 },
     dayMap: { value: day || fallbackTex('#26476b') }, nightMap: { value: night || fallbackTex('#000') }, waterMap: { value: water || fallbackTex('#fff') },
     sunDir: { value: new THREE.Vector3(1, 0, 0) }, camPos: { value: new THREE.Vector3() }, time: { value: 0 }, clouds: { value: .55 }, analysis: { value: 0 }, nightBoost: { value: 1 },
   };
@@ -44,38 +40,28 @@ export async function createGlobe(ctx) {
     void main(){ vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `
     uniform sampler2D dayMap, nightMap, waterMap; uniform vec3 sunDir, camPos; uniform float time, clouds, analysis, nightBoost;
-    varying vec3 vP; varying vec2 vUv;` + NOISE + `
-    float cloudField(vec3 n){                                     /* gleiche Formel wie die Wolkenschicht – für Schatten */
-      float lat = n.z;
-      vec3 q = n * 3.2 + vec3(time * .006, 0., 0.);
-      float w = fbm(q + fbm(q * 1.7) * 1.4);
-      float band = .55 + .25 * cos(lat * 6.2) + .2 * smoothstep(.3, .8, abs(lat));
-      return smoothstep(.56 - clouds * .18, .78, w * band + .12); }
+    uniform sampler2D uNm; varying vec3 vP; varying vec2 vUv;` + ERDE + `
     void main(){
-      vec3 N = normalize(vP), V = normalize(camPos - vP), L = normalize(sunDir);
-      float ndl = dot(N, L), day = smoothstep(-.08, .14, ndl);
-      vec3 dc = texture2D(dayMap, vUv).rgb;
-      float water = smoothstep(.35, .65, texture2D(waterMap, vUv).r);   /* Maske: hell = Wasser (Natural Earth) */
-      float cs = cloudField(normalize(N + L * .006)) * .55;   /* Wolkenschatten */
-      vec3 col = dc * (.012 + 1.15 * max(ndl, 0.) * (1. - cs));
-      /* Dämmerung: warmes Licht an der Tag-/Nachtgrenze */
-      float dusk = exp(-pow(ndl * 7., 2.));
-      col += dc * vec3(1., .45, .2) * dusk * .35;
-      /* Ozean: Sonnenglanz mit Fresnel */
-      vec3 H = normalize(L + V); float fr = .02 + .98 * pow(1. - max(dot(N, V), 0.), 5.);
-      col += vec3(1., .93, .8) * pow(max(dot(N, H), 0.), 600.) * .55 * water * day * (1. - cs);
-      col += vec3(.06, .12, .2) * fr * water * day;
-      /* Nachtlichter: echte Stadtbeleuchtung, nur auf der Nachtseite, gedämpft durch Wolken */
+      vec3 N = normalize(vP), V = normalize(camPos - vP), L = normalize(sunDir), A = vec3(0., 0., 1.);
+      vec3 E = normalize(cross(A, N) + 1e-6), No = cross(N, E), nm = texture2D(uNm, vUv).rgb * 2. - 1.;
+      float alt = length(camPos) / ${R.toFixed(1)} - 1., hoch = smoothstep(.05, .35, alt);       /* 320 bis 2200 km: volle Lufthülle, darunter übernimmt das Gelände */
+      vec3 Nb = normalize(N + (E * nm.x + No * nm.y) * 2.6); float mu = dot(N, L), nl = max(0., dot(Nb, L)), day = smoothstep(-.10, .06, mu);
+      vec3 dc = pow(texture2D(dayMap, vUv).rgb, vec3(1.12)) * 1.05; float water = smoothstep(.35, .65, texture2D(waterMap, vUv).r);   /* Maske: hell = Wasser (Natural Earth) */
+      vec3 d = mix(dc, dc * vec3(.62, .80, 1.05) + vec3(.002, .008, .018), water);
+      float cs = wolkenschatten(vUv, N, L, A) * hoch * step(.01, clouds);
+      vec3 sl = sunAt(max(0., mu)) * smoothstep(-.02, .03, mu);
+      vec3 col = d * sl * nl * 1.55 * (1. - cs * .6) + d * vec3(.05, .08, .13) * smoothstep(-.15, .25, mu) * .5;
+      vec3 H = normalize(L + V); float nh = max(0., dot(N, H)), fr = .02 + .98 * pow(1. - max(0., dot(V, H)), 5.);
+      col += sl * (pow(nh, 220.) * 1.7 + pow(nh, 38.) * .20) * (fr * 4. + .25) * water * (1. - cs) * smoothstep(0., .1, mu);
+      /* Nachtlichter: echte Stadtbeleuchtung; Mondlicht auf Schnee und Eis ist kein Stadtlicht */
       float snow = smoothstep(.5, .75, dot(dc, vec3(.33))) * (1. - smoothstep(.05, .15, max(dc.r, max(dc.g, dc.b)) - min(dc.r, min(dc.g, dc.b))));
-      float lights = smoothstep(.3, .95, texture2D(nightMap, vUv).r) * (1. - snow) * (1. - water);   /* Mondlicht auf Schnee/Eis ist kein Stadtlicht */   /* Black Marble enthält Mondlicht-Grundhelligkeit – nur echte Lichter */
-      col += dc * vec3(.35, .45, .7) * .02 * (1. - day);                 /* schwaches Mondlicht */
-      col += vec3(1., .68, .36) * pow(lights, 1.3) * 1.9 * nightBoost * (1. - smoothstep(-.18, .04, ndl)) * (1. - cs * 1.4);
-      /* Atmosphärischer Dunst zum Rand hin */
-      float mu = max(dot(N, V), 0.), haze = pow(1. - mu, 3.2);
-      vec3 hazeCol = mix(vec3(.35, .6, 1.), vec3(1., .55, .3), dusk);
-      col = mix(col, hazeCol * max(day, .04), haze * .55);
+      float lights = smoothstep(.3, .95, texture2D(nightMap, vUv).r) * (1. - snow) * (1. - water);
+      col += dc * vec3(.35, .45, .7) * .02 * (1. - day) + vec3(1., .68, .36) * pow(lights, 1.3) * 1.9 * nightBoost * (1. - day) * (1. - cs);
+      vec3 T, lu = luft(camPos / ${R.toFixed(1)}, -V, L, length(camPos - vP) / ${R.toFixed(1)}, T); col = mix(col, col * T + lu, hoch);
+      float mu2 = max(dot(N, V), 0.); col = mix(col, vec3(.35, .6, 1.) * max(day, .04), pow(1. - mu2, 3.2) * .55 * (1. - hoch));
+      { float mc = dot(normalize(camPos), L); col *= mix(1., 1. / clamp(mc * 1.05 + .30, .45, 1.), smoothstep(.0, .2, mc) * (1. - smoothstep(1.2, 2.5, alt))); }   /* Belichtung wie bei einer Kamera: tiefe Sonne, längere Zeit */
       /* Analyse: holografische Tönung */
-      vec3 holo = vec3(.3, .85, 1.) * (.12 + .5 * pow(1. - mu, 2.)) + vec3(.2, .7, 1.) * step(.985, fract(vUv.x * 36.)) * .25 + vec3(.2, .7, 1.) * step(.985, fract(vUv.y * 18.)) * .25;
+      vec3 holo = vec3(.3, .85, 1.) * (.12 + .5 * pow(1. - mu2, 2.)) + vec3(.2, .7, 1.) * step(.985, fract(vUv.x * 36.)) * .25 + vec3(.2, .7, 1.) * step(.985, fract(vUv.y * 18.)) * .25;
       col = mix(col, holo + col * .25, analysis);
       gl_FragColor = vec4(col, 1.);
       #include <tonemapping_fragment>
@@ -86,18 +72,13 @@ export async function createGlobe(ctx) {
 
   /* ---------- Wolkenschicht (eigene Kugel 9 km höher: Tiefe und Parallaxe) ---------- */
   const cloudMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `
-    varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform vec3 sunDir, camPos; uniform float time, clouds, analysis; varying vec3 vP;` + NOISE + `
+    varying vec3 vP; varying vec2 vUv; void main(){ vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform vec3 sunDir, camPos; uniform float time, clouds, analysis; varying vec3 vP; varying vec2 vUv;` + ERDE + `
     void main(){
-      vec3 N = normalize(vP), L = normalize(sunDir), V = normalize(camPos - vP);
-      float lat = N.z; vec3 q = N * 3.2 + vec3(time * .006, 0., 0.);
-      float w = fbm(q + fbm(q * 1.7) * 1.4), band = .55 + .25 * cos(lat * 6.2) + .2 * smoothstep(.3, .8, abs(lat));
-      float a = smoothstep(.56 - clouds * .18, .78, w * band + .12);
-      float ndl = dot(N, L), lit = smoothstep(-.12, .3, ndl);
-      vec3 c = mix(vec3(.08, .1, .14), vec3(1.), lit) * (.85 + .15 * fbm(q * 6.));
-      c = mix(c, vec3(1., .6, .4), exp(-pow(ndl * 6., 2.)) * .5);
-      float edge = pow(max(dot(N, V), 0.), .35);
-      gl_FragColor = vec4(c, a * .92 * edge * (1. - analysis * .7));
+      vec3 N = normalize(vP), L = normalize(sunDir), V = normalize(camPos - vP), A = vec3(0., 0., 1.); float alt = length(camPos) / ${R.toFixed(1)} - 1.;
+      float w = wolke(vUv), a = w * step(.01, clouds); vec3 c = wolkenlicht(vUv, N, V, L, A, w) + vec3(.004, .006, .010);
+      vec3 T, lu = luft(camPos / ${R.toFixed(1)}, -V, L, length(camPos - vP) / ${R.toFixed(1)}, T); c = c * T + lu;
+      gl_FragColor = vec4(c, a * .93 * smoothstep(.02, .16, alt) * (1. - analysis * .7));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -106,17 +87,13 @@ export async function createGlobe(ctx) {
   /* ---------- Atmosphäre (Rand): Rayleigh-Blau, Dämmerung orange ---------- */
   const atmMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: `
     varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform vec3 sunDir, camPos; varying vec3 vP;
-    void main(){
-      vec3 N = normalize(vP), V = normalize(vP - camPos), L = normalize(sunDir);
-      float rim = pow(1. - abs(dot(N, -V)), 2.6);
-      float sunSide = smoothstep(-.35, .4, dot(N, L));
-      float dusk = exp(-pow(dot(N, L) * 4., 2.));
-      vec3 c = mix(vec3(.25, .5, 1.), vec3(1., .5, .25), dusk * .8) * rim * (sunSide * 1.6 + .05);
-      c += vec3(1., .8, .6) * pow(max(dot(V, L), 0.), 12.) * rim * .6;    /* Vorwärtsstreuung gegen die Sonne */
-      gl_FragColor = vec4(c, 1.);
+    fragmentShader: `uniform vec3 sunDir, camPos; varying vec3 vP;` + ERDE + `
+    void main(){ vec3 d = normalize(vP - camPos), o = camPos / ${R.toFixed(1)}, T; float q = dot(o, d); if (q < 0. && q * q - dot(o, o) + 1. > 0.) discard;
+      gl_FragColor = vec4(luft(o, d, normalize(sunDir), -1., T) * smoothstep(.01, .08, length(o) - 1.), 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }` });
-  const atm = new THREE.Mesh(trackGeometry(sphere(R * 1.028, 128)), atmMat); atm.renderOrder = 3; earthGroup.add(atm);
+  const atm = new THREE.Mesh(trackGeometry(sphere(R * 1.034, 160)), atmMat); atm.renderOrder = 3; earthGroup.add(atm);
 
   /* ---------- Himmel: Sterne, Mond, Sonne (nur Drehung) ---------- */
   const skyGroup = new THREE.Group(); skyGroup.matrixAutoUpdate = false; sky.add(skyGroup);
@@ -149,6 +126,7 @@ export async function createGlobe(ctx) {
   const sunMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xfff2dc, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   const sun = new THREE.Sprite(sunMat); sun.scale.setScalar(9e6); skyGroup.add(sun);
 
+  let weg = false; aktuelleWolken().then(w => { if (weg || !w.bild) return; const t = new THREE.Texture(w.bild); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; U.uCloud.value = t; U.uLive.value = 1; status.wolken = w.stand ? w.stand.toISOString() : 'LIVE'; live = t; }); let live = null;
   let lastStars = 0;
   const v3 = new THREE.Vector3();
   return {
@@ -157,7 +135,7 @@ export async function createGlobe(ctx) {
       const sp = ecef(c.sun.lat, c.sun.lon); U.sunDir.value.set(sp[0], sp[1], sp[2]).normalize();
       /* Kamera in ECEF für die Shader */
       const inv = new THREE.Matrix4().copy(c.earthGroup.matrix).invert(); v3.copy(c.camera.position).applyMatrix4(inv); U.camPos.value.copy(v3);
-      U.time.value = performance.now() / 1000;
+      U.time.value = U.uCT.value = performance.now() / 1000 % 4000;
       /* Himmel dreht wie die Erde (ohne Verschiebung) */
       skyGroup.matrix.extractRotation(c.earthGroup.matrix); skyGroup.matrixWorldNeedsUpdate = true;
       if (performance.now() - lastStars > 60000) { buildStars(c.time); lastStars = performance.now(); }
@@ -169,7 +147,7 @@ export async function createGlobe(ctx) {
       starMat.uniforms.fade.value = c.alt > 80000 ? 1 : 1 - dayHere;
       cloudMesh.visible = c.alt > 2500;
     },
-    dispose(c) { c.freeObject(skyGroup); [earth, cloudMesh, atm].forEach(o => c.freeObject(o)); },
+    dispose(c) { weg = true; live && live.dispose(); c.freeObject(skyGroup); [earth, cloudMesh, atm].forEach(o => c.freeObject(o)); },
   };
 }
 

@@ -138,7 +138,7 @@ export async function mountEarth(root) {
     if (life && c.alt < 2500) badges.push(['SIMULATION', `Verkehr und Personen simuliert · ${life.stats.fahrzeuge} Fahrzeuge, ${life.stats.personen} Personen`]);
     if (cityLoading) badges.push(['PRÜFE', 'Stadt wird geladen …']);
     if (c.alt < 30000 && !parts.heights.covered(v.lat, v.lon)) badges.push(['info', 'Ausserhalb der Schweiz: nur Satellitenbild aus dem All – kein Detailgelände']);
-    if (c.alt > 250000) badges.push(['info', 'Wolken stilisiert – kein Live-Wolkenbild']);
+    if (c.alt > 250000) { const w = parts.globe && parts.globe.status.wolken; badges.push(w ? ['info', `Wolken: Satellit${w === 'LIVE' ? '' : ', Stand ' + new Date(w).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} (EUMETSAT)`] : ['info', 'Wolken: NASA-Archivbild, nicht von heute']); };
     const warn = parts.camera.warn; if (warn) badges.push(['info', warn]);
     $('.earth-badges').innerHTML = badges.map(([s, t]) => `<span class="eb ${STATUS_CLASS(s)}">${s === 'info' ? '' : `<b>${s}</b>`}${escapeHtml(t)}</span>`).join('');
   }
@@ -291,7 +291,7 @@ export async function mountEarth(root) {
     if (c.action === 'fly' || c.action === 'weather') {
       const p = await resolvePlace(c.ort); if (!p) { toast(`«${c.ort}» habe ich nicht gefunden.`); return { status: 'OFFLINE', hinweis: 'Ort nicht gefunden' }; }
       if (p.note) toast(p.note);
-      await parts.camera.fly({ lat: p.lat, lon: p.lon, range: p.range || 6000, pitch: p.range > 200000 ? -90 : -35, heading: 0 });
+      await parts.camera.fly({ lat: p.lat, lon: p.lon, range: p.range || 6000, pitch: p.pitch ?? (p.range > 200000 ? -90 : -35), heading: p.heading || 0 });
       if (c.action === 'weather') { parts.layers.refreshWeather(); setTimeout(() => openPop($('.earth-wx'), wxPop()), 2200); }
       return { status: 'LIVE', ort: p.name, lat: p.lat, lon: p.lon };
     }

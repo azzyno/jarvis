@@ -96,6 +96,8 @@ export const PLACES = {
   'köniz': { name: 'Köniz', lat: 46.9240, lon: 7.4140, range: 2000 }, koeniz: { name: 'Köniz', lat: 46.9240, lon: 7.4140, range: 2000 },
   steffisburg: { name: 'Steffisburg', lat: 46.7790, lon: 7.6330, range: 2000 }, 'münchenbuchsee': { name: 'Münchenbuchsee', lat: 47.0210, lon: 7.4510, range: 2000 },
   'münsingen': { name: 'Münsingen', lat: 46.8730, lon: 7.5610, range: 2000 }, 'schönbühl': { name: 'Schönbühl', lat: 46.9990, lon: 7.4850, range: 2000 },
+  zytglogge: { name: 'Zytglogge', lat: 46.94797, lon: 7.44765, range: 150, pitch: -14, heading: 268 }, zeitglockenturm: { name: 'Zytglogge', lat: 46.94797, lon: 7.44765, range: 150, pitch: -14, heading: 268 }, 'münster': { name: 'Berner Münster', lat: 46.94716, lon: 7.45109, range: 330, pitch: -16, heading: 20 }, 'berner münster': { name: 'Berner Münster', lat: 46.94716, lon: 7.45109, range: 330, pitch: -16, heading: 20 },
+  bundeshaus: { name: 'Bundeshaus', lat: 46.94655, lon: 7.44420, range: 420, pitch: -17, heading: 5 }, 'bärengraben': { name: 'Bärenpark', lat: 46.94812, lon: 7.45967, range: 420, pitch: -24, heading: 270 }, 'bärenpark': { name: 'Bärenpark', lat: 46.94812, lon: 7.45967, range: 420, pitch: -24, heading: 270 }, aare: { name: 'Aareschlaufe', lat: 46.9484, lon: 7.4545, range: 1500, pitch: -30, heading: 285 },
   schweiz: { name: 'Schweiz', lat: 46.80, lon: 8.23, range: 420000 }, alpen: { name: 'Alpen', lat: 46.55, lon: 8.0, range: 160000 },
   kurdistan: { name: 'Kurdistan', lat: 36.9, lon: 43.6, range: 900000, note: 'Region in der Türkei, im Irak, in Syrien und im Iran' },
   europa: { name: 'Europa', lat: 50, lon: 12, range: 3500000 }, welt: { name: 'Erde', lat: 30, lon: 10, range: 14000000 },

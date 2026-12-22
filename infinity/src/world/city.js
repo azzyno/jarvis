@@ -13,7 +13,10 @@ const FOOT = new Set(['footway', 'pedestrian', 'path', 'steps', 'living_street',
 /* Berner Altstadt: Lauben im Erdgeschoss, Sandstein, steile Ziegeldächer (Gebiet um Zytglogge, Halbinsel) */
 const ALTSTADT = { lat: 46.9479, lon: 7.4510, r: 620 };
 
-export async function loadCity(name) { const r = await fetch(DATA + name + '.json'); if (!r.ok) throw new Error('Stadtdaten fehlen: ' + name); return r.json(); }
+export async function loadCity(name) { const [r, d] = await Promise.all([fetch(DATA + name + '.json'), DACH.has(name) ? fetch(DATA + name + '-dach.json').catch(() => null) : null]); if (!r.ok) throw new Error('Stadtdaten fehlen: ' + name); const data = await r.json(); try { data.dach = d && d.ok ? await d.json() : null; } catch (e) { data.dach = null; } return data; }
+/* echte Dachfarben aus dem swisstopo-Luftbild (tools/dachfarben.py) */
+const DACH = new Set(['bern', 'koeniz']);
+const PARLAMENT = 254958900, ZYTGLOGGE = 39374439, KUPFER = [.17, .33, .27];
 
 export async function createCity(ctx, { data, heights }) {
   const { earthGroup, trackGeometry } = ctx;
@@ -37,7 +40,7 @@ export async function createCity(ctx, { data, heights }) {
   const ways = data.ways, parts = ways.filter(w => w.t['building:part']);
   const partGrid = new Map(); parts.forEach(p => { const c = centroid(p.g); const k = Math.round(c[0] / 50) + ',' + Math.round(c[1] / 50); (partGrid.get(k) || partGrid.set(k, []).get(k)).push(c); });
   const hasParts = g => { const bb = bbox(g); for (let x = Math.floor(bb[0] / 50); x <= Math.ceil(bb[2] / 50); x++) for (let y = Math.floor(bb[1] / 50); y <= Math.ceil(bb[3] / 50); y++) for (const c of partGrid.get(x + ',' + y) || []) if (inside(c, g)) return true; return false; };
-  let nB = 0; const bRings = [];
+  let nB = 0, uhr = null; const bRings = [];
   for (const w of ways) {
     const t = w.t; if (!t.building && !t['building:part']) continue;
     if (t.building && !t['building:part'] && parts.length && hasParts(w.g)) continue;
@@ -49,14 +52,17 @@ export async function createCity(ctx, { data, heights }) {
     let H = num(t.height) || (lv ? lv * (old ? 3.4 : 3.1) + 1.5 : 0);
     if (!H) H = old ? 17 : t.building === 'house' || t.building === 'detached' ? 8.5 : t.building === 'garage' || t.building === 'shed' ? 3 : t.building === 'church' ? 22 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : 13;
     const minH = num(t.min_height) || (+t['building:min_level'] || 0) * 3.2;
-    let shape = t['roof:shape'] || (old && A < 900 ? 'gabled' : (t.building === 'house' || t.building === 'detached' || t.building === 'farm') ? 'hipped' : 'flat');
+    const hex = data.dach && data.dach[w.id], dach = hex ? new THREE.Color('#' + hex) : null, rot = dach ? parseInt(hex.slice(0, 2), 16) / Math.max(1, parseInt(hex.slice(4), 16)) : 0, obb0 = orientedBox(ring), eckig = A / (obb0.w * obb0.l);
+    /* Fehlt die Dachform in OSM, verrät die Farbe im Luftbild das Ziegeldach */
+    let shape = t['roof:shape'] || (!old && rot > 1.13 && A < 800 && eckig > .72 && H < 24 ? 'hipped' : null) || (old && A < 900 ? 'gabled' : (t.building === 'house' || t.building === 'detached' || t.building === 'farm') ? 'hipped' : 'flat');
     let roofH = num(t['roof:height']) || (shape === 'flat' ? 0 : Math.min(8, Math.max(2.5, Math.sqrt(A) * .32)));
-    if (roofH > H * .6) roofH = H * .35;
+    const spitz = shape === 'pyramidal' && H >= 38 && A < 400; if (spitz && !num(t['roof:height'])) roofH = H * (H > 80 ? .40 : .46); else if (roofH > H * .6) roofH = H * .35;
+    if (w.id === PARLAMENT) { H = 27; shape = 'flat'; roofH = 0; }
     const gs = ring.map(p => ground(p[0], p[1])), gMin = Math.min(...gs), gMax = Math.max(...gs);
     const bottom = (minH ? gMin + minH : gMin - 1.2), eave = gMin + H - roofH + Math.max(0, gMax - gMin) * .5;
-    const style = old ? 0 : t.building === 'industrial' || t.building === 'warehouse' || t.building === 'garage' ? 3 : (H > 22 || t.building === 'commercial' || t.building === 'office') ? 2 : 1;
+    const style = spitz || w.id === ZYTGLOGGE ? 4 : old ? 0 : t.building === 'industrial' || t.building === 'warehouse' || t.building === 'garage' ? 3 : (H > 22 || t.building === 'commercial' || t.building === 'office') ? 2 : 1;
     const seed = (w.id % 997) / 997;
-    const wallCol = colorFor(style, seed, t['building:colour']);
+    const wallCol = colorFor(style === 4 ? 0 : style, seed, t['building:colour']);
     const floorH = old ? 3.4 : style === 2 ? 3.6 : 3.1;
     /* Wände */
     let u = 0;
@@ -71,22 +77,27 @@ export async function createCity(ctx, { data, heights }) {
       u += len;
     }
     /* Dach */
-    roof(ring, eave, roofH, shape, old, seed, A);
+    roof(ring, eave, roofH, shape, old, seed, A, wallCol, dach);
+    if (w.id === PARLAMENT) bundeshaus(obb0, eave, gMin); if (w.id === ZYTGLOGGE) uhr = { obb: obb0, h: gMin + 21 };
     if (!minH) bRings.push(ring);
     nB++;
   }
-  function roof(ring, eave, rh, shape, old, seed, A) {
-    const col = old ? [.36, .19, .13] : shape === 'flat' ? [.36, .36, .35] : [.38, .22, .17];
-    const jitter = .9 + seed * .2, c3 = col.map(v => v * jitter);
+  function roof(ring, eave, rh, shape, old, seed, A, wallCol, dach) {
+    const col = dach ? satt(dach) : old ? [.36, .19, .13] : shape === 'flat' ? [.36, .36, .35] : [.38, .22, .17];
+    const jitter = dach ? 1 : .9 + seed * .2, c3 = col.map(v => v * jitter);
     const obb = orientedBox(ring), rect = A / (obb.w * obb.l);
-    if (shape !== 'flat' && rect > .78 && rh > 0) {
+    if (shape === 'dome' && rh > 0 && A < 700) { const q = Math.min(obb.w, obb.l) / 2; kuppel(obb.c[0], obb.c[1], q, eave, Math.max(rh, q), dach ? satt(dach) : KUPFER); return; }
+    if (shape === 'pyramidal' && rh > 30) { const q = Math.min(obb.w, obb.l) / 2, st = wallCol.map(v => v * .9), [x, y] = obb.c; dreh(x, y, [[q * 1.08, eave - .8], [q * 1.08, eave], [q * .86, eave + .2], [q * .86, eave + rh * .34], [q * .92, eave + rh * .36], [q * .62, eave + rh * .40], [.35, eave + rh * .97], [.05, eave + rh]], st, 8); for (const [a, e] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const px = x + (obb.ax[0] * a + obb.ay[0] * e) * q * .86, py = y + (obb.ax[1] * a + obb.ay[1] * e) * q * .86; dreh(px, py, [[q * .17, eave], [q * .17, eave + rh * .17], [q * .21, eave + rh * .18], [.03, eave + rh * .34]], st, 6); } return; }   /* Münster: Achteck, Helm und vier Fialen */
+    if (shape !== 'flat' && rect > .72 && rh > 0) {
       /* Satteldach / Walmdach über dem ausgerichteten Rechteck */
-      const { c, ax, ay, l, w } = obb; const hl = l / 2, hw = w / 2, hip = shape === 'hipped' || shape === 'pyramidal' ? Math.min(hw, hl * .45) : 0;
+      const { c, ax, ay, l, w } = obb; const vor = shape === 'pyramidal' ? .35 : old ? .95 : .6; /* Vordach */ eave -= vor * rh / (w / 2 + vor) * .9; const hl = l / 2 + vor * .7, hw = w / 2 + vor, hip = shape === 'pyramidal' ? hl - .02 : shape === 'hipped' ? Math.min(hw, hl * .72) : 0;
       const P = (s, t2, h) => [c[0] + ax[0] * s + ay[0] * t2, c[1] + ax[1] * s + ay[1] * t2, h];
       const c1 = P(-hl, -hw, eave), c2 = P(hl, -hw, eave), c3p = P(hl, hw, eave), c4 = P(-hl, hw, eave), r1 = P(-hl + hip, 0, eave + rh), r2 = P(hl - hip, 0, eave + rh);
       tri(c1, c2, r2, c3); tri(c1, r2, r1, c3); tri(c3p, c4, r1, c3); tri(c3p, r1, r2, c3);   /* Dachflächen */
       if (hip > 0) { tri(c4, c1, r1, c3); tri(c2, c3p, r2, c3); }
-      else { gable(c4, c1, r1); gable(c2, c3p, r2); }
+      else { const g = (s, e) => gable(P(s, w / 2, e), P(s, -w / 2, e), P(s, 0, eave + rh - .15), wallCol); g(-l / 2, eave + vor * rh / hw); gable(P(l / 2, -w / 2, eave + vor * rh / hw), P(l / 2, w / 2, eave + vor * rh / hw), P(l / 2, 0, eave + rh - .15), wallCol); }
+      /* Kamine, in der Altstadt zahlreich */
+      if (shape !== 'pyramidal' && A > 60 && A < 1200) { const k = old ? 1 + Math.floor(seed * 7.9) % 3 : seed > .35 ? 1 : 0; for (let i = 0; i < k; i++) { const f = ((seed * 13.7 + i * .37) % 1 - .5) * 1.3, q = ((seed * 29.3 + i * .53) % 1 - .5) * .7, z = eave + rh * (1 - Math.abs(q) * 2 * .5); kamin(P(f * (hl - hip) * .8, q * hw, 0), z - .9, z + (old ? 1.7 : 1.1), .42, ax, ay); } }
     } else {
       const contour = ring.map(p => new THREE.Vector2(p[0], p[1])); let tris = [];
       try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) {}
@@ -100,10 +111,17 @@ export async function createCity(ctx, { data, heights }) {
     if (nz < 0) { [b2, c] = [c, b2]; nx = -nx; ny = -ny; nz = -nz; }
     for (const p of [a, b2, c]) { RF.pos.push(p[0], p[2], -p[1]); RF.nrm.push(nx, nz, -ny); RF.col.push(...col); }
   }
+  function satt(c) { const l = (c.r + c.g + c.b) / 3; return [c.r, c.g, c.b].map(v => Math.max(.02, l + (v - l) * 1.35) * .92); }
+  function kamin(p, z0, z1, q, ax, ay) { const e = [[-q, -q * .7], [q, -q * .7], [q, q * .7], [-q, q * .7]].map(([a, b2]) => [p[0] + ax[0] * a + ay[0] * b2, p[1] + ax[1] * a + ay[1] * b2]), col = [.33, .24, .19]; for (let i = 0; i < 4; i++) { const a = e[i], b2 = e[(i + 1) % 4], L = Math.hypot(b2[0] - a[0], b2[1] - a[1]), nx = (b2[1] - a[1]) / L, ny = -(b2[0] - a[0]) / L; for (const [v, h] of [[a, z0], [b2, z0], [b2, z1], [a, z0], [b2, z1], [a, z1]]) { RF.pos.push(v[0], h, -v[1]); RF.nrm.push(nx, 0, -ny); RF.col.push(...col); } } tri([...e[0], z1], [...e[1], z1], [...e[2], z1], [.12, .11, .11]); tri([...e[0], z1], [...e[2], z1], [...e[3], z1], [.12, .11, .11]); }
+  /** Kuppel, Trommel oder Turm als Drehkörper; prof: [Radius, Höhe] von unten nach oben */
+  function dreh(cx, cy, prof, col, n = 24) { for (let j = 0; j < prof.length - 1; j++) { const [r0, z0] = prof[j], [r1, z1] = prof[j + 1], L = Math.hypot(z1 - z0, r1 - r0) || 1, nr = (z1 - z0) / L, nz = (r0 - r1) / L; for (let i = 0; i < n; i++) { const a = i / n * 6.28319, b2 = (i + 1) / n * 6.28319, q = [[r0, z0, a], [r0, z0, b2], [r1, z1, b2], [r0, z0, a], [r1, z1, b2], [r1, z1, a]]; for (const [rr, z, w2] of q) { RF.pos.push(cx + Math.cos(w2) * rr, z, -(cy + Math.sin(w2) * rr)); RF.nrm.push(Math.cos(w2) * nr, nz, -Math.sin(w2) * nr); const rippe = .86 + .14 * Math.abs(Math.cos(w2 * n / 4)); RF.col.push(col[0] * rippe, col[1] * rippe, col[2] * rippe); } } } }
+  function bogen(q, z, h) { return Array.from({ length: 8 }, (_, i) => [q * Math.cos(i / 7 * 1.5), z + h * Math.sin(i / 7 * 1.5708)]); }
+  function kuppel(x, y, q, z, h, col) { dreh(x, y, bogen(q, z, h), col, 20); }
+  /* Parlamentsgebäude: Hauptkuppel mit Tambour und Laterne bis 64 m, zwei Nebenkuppeln zur Aare. Masse gerundet, Schmuck weggelassen. */
+  function bundeshaus(o2, z, g) { const [x, y] = o2.c, S = [.56, .55, .46]; dreh(x, y, [[15.5, z], [15.5, z + 7], [14.2, z + 7.6], [14.2, z + 9]], S, 8); dreh(x, y, bogen(13.4, z + 9, 14), KUPFER, 24); const k = z + 22.6; dreh(x, y, [[3.2, k], [3.0, k + 5], [3.6, k + 5.3]], [.62, .50, .24], 12); dreh(x, y, bogen(3.1, k + 5.3, 3.6), KUPFER, 12); dreh(x, y, [[.35, k + 8.8], [.05, g + 64]], [.62, .50, .24], 6); const s2 = o2.ax[0] > 0 ? 1 : -1, A2 = Math.abs(o2.ax[0]) > Math.abs(o2.ay[0]) ? [o2.ax, o2.ay, o2.l, o2.w] : [o2.ay, o2.ax, o2.w, o2.l], sued = A2[1][1] < 0 ? 1 : -1; for (const e of [-1, 1]) { const px = x + A2[0][0] * e * A2[2] * .36 + A2[1][0] * sued * A2[3] * .36, py = y + A2[0][1] * e * A2[2] * .36 + A2[1][1] * sued * A2[3] * .36; dreh(px, py, [[5.6, z], [5.6, z + 6], [6, z + 6.4]], S, 8); dreh(px, py, bogen(5.4, z + 6.4, 6), KUPFER, 16); dreh(px, py, [[.9, z + 12], [.7, z + 14.5], [.05, z + 17]], [.62, .50, .24], 8); } }
   /* Giebelwand: gehört zur Fassade (gleiches Material), damit Fenster bis unters Dach reichen */
-  function gable(a, b2, top) {
+  function gable(a, b2, top, col = [.55, .53, .44]) {
     const len = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, nx = (b2[1] - a[1]) / len, ny = -(b2[0] - a[0]) / len;
-    const col = [.66, .62, .52];
     for (const p of [a, b2, top]) { W.pos.push(p[0], p[2], -p[1]); W.nrm.push(nx, 0, -ny); W.col.push(...col); W.fac.push(0, 99, 3.4, 99); W.sty.push(4, 0); }
   }
   const mkGeo = (S, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); extra && extra(g); g.computeBoundingSphere(); return trackGeometry(g); };
@@ -112,6 +130,11 @@ export async function createCity(ctx, { data, heights }) {
   const walls = new THREE.Mesh(wallGeo, facadeMaterial(U)); walls.castShadow = walls.receiveShadow = true;
   const roofs = new THREE.Mesh(roofGeo, roofMaterial(U)); roofs.castShadow = roofs.receiveShadow = true;
   group.add(walls, roofs);
+  /* Zytglogge: Zifferblätter nach Osten und Westen, zeigen die echte Uhrzeit */
+  let zeiger = null;
+  if (uhr) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshStandardMaterial({ map: tx, roughness: .6, transparent: true, alphaTest: .4, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .06 }), geo2 = trackGeometry(new THREE.PlaneGeometry(6.6, 6.6)); let alt2 = -1;
+    zeiger = d => { const m = d.getHours() * 60 + d.getMinutes(); mat.emissiveIntensity = .05 + U.night.value * .5; if (m === alt2) return; alt2 = m; g.clearRect(0, 0, 256, 256); g.save(); g.translate(128, 128); const ring = (q, f) => { g.beginPath(); g.arc(0, 0, q, 0, 6.2832); g.fillStyle = f; g.fill(); }; ring(127, '#6b1f1a'); ring(120, '#c9a24a'); ring(114, '#14171c'); ring(80, '#c9a24a'); ring(76, '#22384f'); g.fillStyle = '#e8c463'; g.font = '600 23px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((z, i) => { g.save(); g.rotate(i / 12 * 6.2832); g.fillText(z, 0, -97); g.restore(); }); const hand = (w2, l, b2) => { g.save(); g.rotate(w2); g.fillStyle = '#f0cf6d'; g.beginPath(); g.moveTo(-b2, 14); g.lineTo(-b2 * .6, -l); g.lineTo(0, -l - 9); g.lineTo(b2 * .6, -l); g.lineTo(b2, 14); g.fill(); g.restore(); }; hand(m / 720 * 6.2832, 52, 6); hand(m % 60 / 60 * 6.2832, 84, 4); ring(7, '#f0cf6d'); g.restore(); tx.needsUpdate = true; };
+    const o3 = uhr.obb, [ax, l] = Math.abs(o3.ax[0]) > Math.abs(o3.ay[0]) ? [o3.ax, o3.l] : [o3.ay, o3.w]; for (const e of [-1, 1]) { const q = new THREE.Mesh(geo2, mat); q.position.set(o3.c[0] + ax[0] * e * (l / 2 + .25), uhr.h, -(o3.c[1] + ax[1] * e * (l / 2 + .25))); q.lookAt(q.position.x + ax[0] * e, uhr.h, q.position.z - ax[1] * e); group.add(q); } zeiger(new Date()); }
 
   /* ---------- Strassen, Wege, Plätze, Gleise, Gewässer, Grün ---------- */
   const RD = { pos: [], uv: [], cls: [] }, SW = { pos: [], uv: [] }, PV = { pos: [], uv: [] }, WA = { pos: [] }, GR = { pos: [] }, RL = { pos: [] };
@@ -320,6 +343,7 @@ export async function createCity(ctx, { data, heights }) {
     signalState(i, t) { const ph = ((t / 1000 + i * 7.3) % 34); return ph < 15 ? 0 : ph < 18 ? 1 : 2; },
     update(c) {
       U.time.value = performance.now() / 1000;
+      if (zeiger) zeiger(c.time || new Date());
       if (sig.lights) { const col = new THREE.Color(); sig.list.forEach((_, i) => { const s = api.signalState(i, performance.now()); sig.lights.setColorAt(i, col.setRGB(s === 2 ? 2 : s === 1 ? 2 : 0, s === 2 ? .1 : s === 1 ? 1.2 : 1.6, s === 0 ? .6 : 0)); }); sig.lights.instanceColor.needsUpdate = true; }
       if (treeMesh) { const [tx, ty] = api.local(c.view.lat, c.view.lon); treeMesh.userData.update(tx, ty); treeMesh.visible = c.view.range < 4000; }
       lampMesh.headMat.emissiveIntensity = U.lampsOn.value * 2.4;
@@ -525,7 +549,7 @@ function mergeGeos(list, colors) {
 }
 function colorFor(style, seed, tag) {
   if (tag) { try { const c = new THREE.Color(tag); return [c.r, c.g, c.b]; } catch (e) {} }
-  const P = [[[.62, .6, .5], [.58, .57, .47], [.68, .63, .52], [.55, .56, .49], [.74, .7, .6], [.8, .76, .66], [.6, .55, .45]], [[.86, .83, .76], [.83, .78, .68], [.78, .8, .79], [.88, .85, .8], [.8, .74, .66]], [[.62, .66, .7], [.72, .73, .74], [.55, .58, .6]], [[.6, .6, .58], [.5, .52, .54]]][Math.min(3, style)];
+  const P = [/* Berner Sandstein: graugrün bis gelblich */ [[.43, .45, .36], [.40, .42, .34], [.48, .48, .38], [.38, .41, .34], [.52, .49, .39], [.46, .45, .35], [.42, .44, .38]], [[.64, .59, .49], [.60, .54, .43], [.55, .56, .53], [.68, .64, .55], [.58, .51, .41], [.52, .50, .42], [.66, .56, .43], [.61, .60, .56]], [[.62, .66, .7], [.72, .73, .74], [.55, .58, .6]], [[.6, .6, .58], [.5, .52, .54]]][Math.min(3, style)];
   return P[Math.floor(seed * P.length) % P.length];
 }
 const same = (a, b) => Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
@@ -543,6 +567,7 @@ function orientedBox(r) {
     const A = (a1 - a0) * (b1 - b0);
     if (!best || A < best.A) best = { A, ax, ay, a0, a1, b0, b1 };
   }
+  if (!best) { const c0 = centroid(r); return { c: c0, ax: [1, 0], ay: [0, 1], l: 1, w: 1 }; }
   let { ax, ay, a0, a1, b0, b1 } = best; let l = a1 - a0, w = b1 - b0;
   const cu = (a0 + a1) / 2, cv = (b0 + b1) / 2, c = [ax[0] * cu + ay[0] * cv, ax[1] * cu + ay[1] * cv];
   if (w > l) { [ax, ay] = [ay, [-ax[0], -ax[1]]]; [l, w] = [w, l]; }   /* First entlang der langen Seite */
