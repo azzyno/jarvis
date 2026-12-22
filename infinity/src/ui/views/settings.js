@@ -1,7 +1,6 @@
 /* Einstellungen: Erscheinung, Darstellung, Bewegung & Effekte, Stimme, Gedächtnis & Daten. Alles abschaltbar. */
 import { h, toast } from '../dom.js';
 import { fold } from '../liquid.js';
-import { formPicker } from './home.js';
 import { OS } from '../../os.js';
 
 export async function mount(root) {
@@ -16,26 +15,26 @@ export async function mount(root) {
 
   root.append(h('section', { class: 'space', 'aria-labelledby': 'eh' },
     h('p', { class: 'eyebrow', text: 'Einstellungen' }), h('h1', { class: 'title', id: 'eh', text: 'So, wie du willst.' }),
-    fold('Erscheinung', 'Wie JARVIS sich zeigt', b => b.append(formPicker(), h('p', { class: 'muted', style: { fontSize: '12px', margin: '10px 2px 0' }, text: 'Auch per Sprache: «Form Neural», «Form Sentinel» …' })), true),
-    fold('Darstellung', 'Qualität, 3D, Startsequenz', b => b.append(
+    fold('Darstellung', 'Qualität und 3D', b => b.append(
       head('Grafikqualität', 'Automatisch passt sich der gemessenen Bildzeit an'),
       seg([['auto', 'Auto'], ['hoch', 'Hoch'], ['ausgewogen', 'Ausgewogen'], ['sparsam', 'Sparsam']], s.quality, v => { resources.setQuality(v); toast('Grafikqualität: ' + v); }, 'Grafikqualität'),
-      h('div', { class: 'rows' }, sw('3D-Präsenz', 'Aus = ruhige Glasgestalt ohne Grafikkontext', s.entity3d, v => { store.set({ entity3d: v }); toast(v ? '3D-Präsenz an – wirkt beim nächsten Öffnen der Zentrale' : '3D-Präsenz aus'); }, 'set3d')),
-      head('Startsequenz', 'Automatisch: voll beim ersten Öffnen, danach kurz'),
-      seg([['auto', 'Automatisch'], ['voll', 'Immer voll'], ['kurz', 'Kurz'], ['aus', 'Aus']], s.intro || 'auto', v => store.set({ intro: v }), 'Startsequenz'))),
-    fold('Bewegung & Effekte', 'Animation, Lichtteilchen, Klänge, Haptik', b => b.append(h('div', { class: 'rows' },
+      h('div', { class: 'rows' }, sw('3D-Raum', 'Aus = ruhiges Standbild, spart Akku', s.entity3d, v => { store.set({ entity3d: v }); toast(v ? '3D-Raum an – wirkt beim nächsten Öffnen' : '3D-Raum aus'); }, 'set3d')))),
+    fold('Bewegung & Effekte', 'Animation, Klänge, Haptik', b => b.append(h('div', { class: 'rows' },
       sw('Bewegung reduzieren', 'Keine Übergänge und Hintergrundanimationen', s.motion === 'reduziert' || s.motion === 'reduced', v => store.set({ motion: v ? 'reduziert' : 'auto' }), 'setMotion'),
-      sw('Lichtteilchen', 'Feine Partikel um JARVIS', s.particles, v => store.set({ particles: v }), 'setParticles'),
       sw('Systemklänge', 'Dezente Klänge beim Öffnen und Zuhören', s.sounds, v => { store.set({ sounds: v }); if (v) feedback.sound('open'); }, 'setSounds'),
       sw('Haptik', 'Spürbare Rückmeldung, wo das Gerät es unterstützt', s.haptics, v => store.set({ haptics: v }), 'setHaptics')))),
     fold('Stimme', 'Spracheingabe und Vorlesen', b => b.append(h('div', { class: 'rows' },
       h('div', { class: 'row' }, h('div', {}, h('b', { text: 'Spracheingabe' }), h('small', { text: voice.canListen ? 'Tippe auf das Mikrofon in der Kapsel' : 'Wird von diesem Browser nicht unterstützt' })), h('span', { class: 'badge', 'data-s': voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET', text: voice.canListen ? 'LIVE' : 'NICHT EINGERICHTET' })),
-      sw('Antworten vorlesen', voice.canSpeak ? 'Mit der Gerätestimme. Die tiefe JARVIS-Stimme folgt in einer späteren Phase.' : 'Nicht verfügbar', s.speakReplies, v => store.set({ speakReplies: v }), 'setSpeak')))),
+      sw('Antworten vorlesen', voice.canSpeak ? 'Im Live-Gespräch spricht JARVIS immer' : 'Nicht verfügbar', s.speakReplies, v => store.set({ speakReplies: v }), 'setSpeak')),
+      head('Klang', 'Die JARVIS-Stimme erzeugt Google Gemini über dein Backend. Fällt sie aus, übernimmt die Gerätestimme.'),
+      seg([['jarvis', 'JARVIS, tief'], ['geraet', 'Gerätestimme']], s.stimme, v => { store.set({ stimme: v }); }, 'Klang der Stimme'),
+      h('button', { class: 'liquid-btn', type: 'button', text: 'Probe hören', onclick: () => voice.speak('Guten Abend, Boss. Ich bin bereit.', true) }))),
     fold('Gedächtnis & Daten', 'Zustimmung, Sicherung, Absturzschutz', b => b.append(h('div', { class: 'rows' },
-      sw('Gedächtnis-Zustimmung', 'JARVIS darf sich Wichtiges merken (Anbindung folgt)', s.memoryConsent, v => { store.set({ memoryConsent: v }); toast(v ? 'Zustimmung gespeichert' : 'Zustimmung entzogen'); }, 'setMem')),
+      sw('Gedächtnis-Zustimmung', 'JARVIS darf sich merken, was du ihm sagst. Bleibt auf diesem Gerät; passende Notizen gehen mit deiner Frage ans Sprachmodell.', s.memoryConsent, v => { store.set({ memoryConsent: v }); toast(v ? 'Zustimmung gespeichert' : 'Zustimmung entzogen'); }, 'setMem')),
       h('p', { class: 'muted', style: { fontSize: '13px' }, text: 'Deine Anmeldung und dein Gedächtnis aus dem bisherigen JARVIS bleiben unverändert auf dem Server. INFINITY liest die Anmeldung dieses Geräts nur mit.' }),
       h('div', { class: 'actions', style: { justifyContent: 'flex-start' } },
+        h('a', { class: 'liquid-btn', href: '#/gedaechtnis', text: 'Gedächtnis ansehen' }),
         h('button', { class: 'liquid-btn', type: 'button', text: 'Einstellungen sichern', onclick: () => { const blob = new Blob([JSON.stringify(store.exportAll(), null, 2)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'jarvis-infinity-einstellungen.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Sicherung erstellt (ohne Anmeldeschlüssel)'); } }),
         guard.crashes ? h('button', { class: 'liquid-btn', type: 'button', text: 'Absturzschutz zurücksetzen', onclick: e => { guard.reset(); store.set({ entity3d: true }); e.currentTarget.remove(); toast('Zurückgesetzt – 3D startet wieder normal'); } }) : null))),
-    h('p', { class: 'muted', style: { fontSize: '12px' }, text: `JARVIS INFINITY 2080 · ${OS.BUILD} · Liquid Reality` })));
+    h('p', { class: 'muted', style: { fontSize: '12px' }, text: `JARVIS INFINITY 2080 · ${OS.BUILD}` })));
 }

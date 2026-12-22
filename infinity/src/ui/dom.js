@@ -13,9 +13,9 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 let toastT = 0;
-export function toast(msg, ms = 3200) {
+export function toast(msg, ms = 3200, action = null) {
   const t = document.getElementById('toast'); if (!t) return;
-  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
+  t.replaceChildren(h('span', { text: msg }), ...(action ? [h('button', { type: 'button', text: action.text, onclick: () => { t.hidden = true; action.run(); } })] : [])); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
 }
 export const badge = s => h('span', { class: 'badge', 'data-s': s, text: s });
 export const fmtTime = (d = new Date()) => d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });

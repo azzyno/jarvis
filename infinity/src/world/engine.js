@@ -9,14 +9,15 @@ import { makeFrame, ecef, geodetic, sunPosition, R } from './geo.js';
 
 export { THREE };
 
-export function createEngine({ canvas, resources, bus, log, tier }) {
+export function createEngine({ canvas, resources, bus, log, tier, shared = null }) {
   const P = resources.params();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: P.tier !== 'sparsam', alpha: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: false });
+  /* shared: Der Raum leiht seinen Grafikkontext. canvas ist dann nur die Fläche für Grösse und Gesten. */
+  const renderer = shared || new THREE.WebGLRenderer({ canvas, antialias: P.tier !== 'sparsam', alpha: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(P.dpr * 1.25, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = P.tier !== 'sparsam'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  resources.contextCreated();
+  if (!shared) resources.contextCreated();
 
   const scene = new THREE.Scene();          /* lokale Welt in Metern (ENU um den Fokuspunkt) */
   const sky = new THREE.Scene();            /* Sterne, Mond, Sonne – nur Drehung, keine Verschiebung */
@@ -127,7 +128,7 @@ export function createEngine({ canvas, resources, bus, log, tier }) {
     if (!running) return;
     raf = requestAnimationFrame(loop);
     if (paused || document.hidden) { last = now; return; }
-    const dt = last ? now - last : 16; if (dt < 1000 / frameCap - 2) return; last = now;
+    const dt = last ? now - last : 1000; if (dt < 1000 / frameCap - 2) return; last = now;
     drawFrame(now, dt);
   }
   /** ein Bild berechnen und zeichnen (auch einzeln aufrufbar: Bild-für-Bild-Aufnahmen bei angehaltener Schleife) */
@@ -148,7 +149,7 @@ export function createEngine({ canvas, resources, bus, log, tier }) {
   }
   function stats() {
     const i = renderer.info;
-    const buf = canvas.width * canvas.height * 4 * 3 + (renderer.shadowMap.enabled ? 2048 * 2048 * 4 : 0);
+    const buf = renderer.domElement.width * renderer.domElement.height * 4 * 3 + (renderer.shadowMap.enabled ? 2048 * 2048 * 4 : 0);
     return { texMB: +(mem.tex / 1048576).toFixed(1), geoMB: +(mem.geo / 1048576).toFixed(1), bufMB: +(buf / 1048576).toFixed(1), totalMB: +((mem.tex + mem.geo + buf) / 1048576).toFixed(1),
       textures: i.memory.textures, geometries: i.memory.geometries, calls: i.render.calls, triangles: i.render.triangles, alt: Math.round(ctx.alt), fps: n ? Math.round(1000 / (acc / n)) : null };
   }
@@ -172,8 +173,8 @@ export function createEngine({ canvas, resources, bus, log, tier }) {
       for (const L of layers.values()) { try { L.dispose && L.dispose(ctx); } catch (e) {} }
       layers.clear();
       [scene, sky].forEach(s => [...s.children].forEach(c => freeObject(c)));
-      renderer.renderLists.dispose(); renderer.dispose();
-      try { renderer.forceContextLoss(); } catch (e) {}
+      renderer.renderLists.dispose(); if (shared) return;
+      renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {}
       resources.contextDestroyed();
     },
   };

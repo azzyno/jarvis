@@ -25,10 +25,11 @@ const LANDMARKS = [
 const STATUS_CLASS = s => ({ 'LIVE': 'live', 'SIMULATION': 'sim', 'PROGNOSE': 'sim', 'VERZÖGERT': 'warn', 'OFFLINE': 'off', 'NICHT EINGERICHTET': 'na', 'PRÜFE': 'warn', 'AUS': 'na' }[s] || 'na');
 
 export async function mountEarth(root) {
+  if (OS.space && OS.space.alive() && !OS.space.borrowed()) { OS.space.recede(false); if (OS.space.place() !== 'erde') OS.space.goto('erde', { quick: true }); }
   const { bus, log, resources, api, guard, feedback } = OS;
   const el = document.createElement('section'); el.className = 'earth'; el.dataset.state = 'lade'; el.setAttribute('aria-label', 'Erde');
   el.innerHTML = `
-    <canvas class="earth-canvas" aria-label="Die Erde in 3D. Ziehen dreht, zwei Finger zoomen."></canvas>
+    ${OS.space && OS.space.alive() ? '<div class="earth-canvas" role="img" aria-label="Die Erde in 3D. Ziehen dreht, zwei Finger zoomen."></div>' : '<canvas class="earth-canvas" aria-label="Die Erde in 3D. Ziehen dreht, zwei Finger zoomen."></canvas>'}
     <div class="earth-veil"><div class="earth-load glass"><span class="spin"></span><b>Erde wird aufgebaut</b><small>Planet, Licht und Daten werden geladen …</small></div></div>
     <header class="earth-top">
       <div class="earth-place glass"><b class="ep-name">Erde</b><small class="ep-sub">frei im Raum</small></div>
@@ -57,7 +58,8 @@ export async function mountEarth(root) {
 
   /* ---------- 3D starten oder sichere Ansicht ---------- */
   const est = { hoch: 150, ausgewogen: 110, sparsam: 70 }[resources.tier()] || 110;
-  const req = resources.request('erde', Math.min(est, resources.budgetMB), () => teardown(resources.snapshot().overloaded ? 'Dieses Gerät zeichnet 3D gerade zu langsam' : 'Die Grafik wurde freigegeben'));
+  const room = OS.space && OS.space.alive() ? OS.space : null;
+  const req = room ? { ok: true, id: null } : resources.request('erde', Math.min(est, resources.budgetMB), () => teardown(resources.snapshot().overloaded ? 'Dieses Gerät zeichnet 3D gerade zu langsam' : 'Die Grafik wurde freigegeben'));
   const glOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
   if (!req.ok || !glOk) { startFallback(!glOk ? 'WebGL ist auf diesem Gerät nicht verfügbar' : req.reason); return api0(); }
   lease = req.id;
@@ -66,9 +68,9 @@ export async function mountEarth(root) {
       import('./engine.js'), import('./globe.js'), import('./terrain.js'), import('./atmo.js'), import('./layers.js'), import('./camera.js'), import('./controls.js'), import('./markers.js')]);
     if (dead) return api0();
     const tier = resources.tier();
-    engine = createEngine({ canvas, resources, bus, log, tier });
+    engine = createEngine({ canvas, resources, bus, log, tier, shared: room && room.borrow() });
     const ctx = engine.ctx; ctx.cityUniforms = [];
-    Object.assign(engine.view, { lat: 38, lon: 12, range: 1.6e7, pitch: -90, heading: 0 }); Object.assign(engine.cam, engine.view);
+    Object.assign(engine.view, room ? { ...room.earthView(), pitch: -90, heading: 0 } : { lat: 38, lon: 12, range: 1.6e7, pitch: -90, heading: 0 }); Object.assign(engine.cam, engine.view);
     const globe = await createGlobe(ctx); if (dead || !engine) return api0();
     parts.globe = engine.add(globe);
     const idx = await T.loadTileIndex(); if (dead || !engine) return api0();
@@ -82,9 +84,9 @@ export async function mountEarth(root) {
     parts.controls = createControls(engine, canvas, { onInteract: () => { if (parts.camera.mode !== 'frei' && parts.camera.mode !== 'weltraum') { parts.camera.stop(); parts.camera.setMode('frei'); } closePop(); }, minRange: 25 });
     parts.controls.resumeSoon(1500);
     engine.add({ name: 'hud', update: hudUpdate });
-    engine.start();
+    engine.start(); if (room) room.reveal();
     el.dataset.state = 'bereit';
-    setTimeout(() => el.querySelector('.earth-veil') && el.querySelector('.earth-veil').classList.add('gone'), 350);
+    setTimeout(() => { const v = el.querySelector('.earth-veil'); if (v) { v.classList.add('gone'); setTimeout(() => v.remove(), 1000); } }, 350);
     on('world:lost', () => { log.warn('welt', 'Kontext verloren'); teardown('Das System hat die Grafik beendet'); });
     on('world:hint', t => toast(t));
     on('world:mode', m => { el.dataset.mode = m; $('.ec-mode').textContent = m === 'frei' ? '◎' : '●'; });
@@ -275,7 +277,11 @@ export async function mountEarth(root) {
 
   /* ---------- Befehle (Sprache, Eingabe, KI) ---------- */
   async function command(c) {
-    if (!engine) { if (c.action === 'fly') toast('3D ist gerade nicht aktiv – sichere Ansicht.'); return { status: 'OFFLINE' }; }
+    if (!engine) {
+      /* sichere 2D-Ansicht: Ort drehen und Live-Wetter zeigen */
+      if (fallback && (c.action === 'fly' || c.action === 'weather')) { const p = await resolvePlace(c.ort); if (p) { fallback.show(p); return { status: 'LIVE', ort: p.name, hinweis: '3D ist auf diesem Gerät gerade nicht aktiv – sichere 2D-Ansicht.' }; } }
+      toast('3D ist gerade nicht aktiv – sichere Ansicht.'); return { status: 'OFFLINE' };
+    }
     parts.controls.stop();
     if (c.time) setTime(c.time);
     if (c.action === 'layer') { parts.layers.toggle(c.layer, true); if (c.layer === 'flugzeuge' && engine.view.range > 3e6) await parts.camera.fly({ ...PLACES.schweiz }); return { status: 'LIVE' }; }
@@ -313,11 +319,12 @@ export async function mountEarth(root) {
     if (parts.markers) { parts.markers.destroy(); parts.markers = null; }
     if (lease) { const l = lease; lease = null; resources.release(l); }
     city = null; life = null;
+    if (room) room.giveBack();
     if (!dead) startFallback(why);
   }
   async function startFallback(why) {
     if (fallback || fbStarting || dead) return; fbStarting = true;
-    el.dataset.state = 'flach'; el.querySelector('.earth-veil') && el.querySelector('.earth-veil').classList.add('gone');
+    el.dataset.state = 'flach'; { const v = el.querySelector('.earth-veil'); if (v) { v.classList.add('gone'); setTimeout(() => v.remove(), 1000); } }
     const { createFlatEarth } = await import('./flat.js');
     fallback = createFlatEarth(el, { why, api, onRetry: guard.hold3d ? null : () => { location.reload(); } });
   }
@@ -329,6 +336,7 @@ export async function mountEarth(root) {
     if (engine) { try { engine.destroy(); } catch (e) { log.error('welt', e); } engine = null; }
     if (parts.markers) parts.markers.destroy();
     if (lease) { const l = lease; lease = null; resources.release(l); }
+    if (room) room.giveBack();
     /* alle grossen Objekte loslassen – auch wenn die Ansicht noch kurz referenziert bleibt, ist der Speicher sofort frei */
     for (const k in parts) parts[k] = null;
     city = null; life = null; places = null; lastStats = null;

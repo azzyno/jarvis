@@ -13,10 +13,9 @@ export async function mount(root) {
   function draw() {
     ifRows.replaceChildren(...api.list().map(f => row(f.label, `${f.note} · ${f.detail}`, badge(f.status))));
     modRows.replaceChildren(...kernel.status().map(m => row(m.name, m.error || (m.critical ? 'kritisch' : 'isoliert'), badge(m.state === 'bereit' ? 'LIVE' : m.state === 'ausgefallen' ? 'OFFLINE' : 'PRÜFE'))));
-    const g = resources.snapshot(), p = presence.current(), mode = OS.entityMode;
+    const g = resources.snapshot(), p = presence.current();
     gpuRows.replaceChildren(
-      row('Präsenz-Renderer', { worker: 'eigener Renderthread (OffscreenCanvas)', main: 'Hauptthread', css: 'CSS-Gestalt – kein Grafikkontext' }[mode] || '–', kv(mode === 'css' ? 'CSS' : '3D')),
-      row('Erscheinungsform', 'gewählt in Einstellungen oder per Sprache', kv(OS.store.settings().form || 'core')),
+      row('Raum', OS.space && OS.space.alive() ? `${OS.space.snapshot().fibres} Nervenfasern · ${OS.space.snapshot().size.join(' × ')} Bildpunkte` : 'ruhiges Standbild', kv(OS.space && OS.space.alive() ? '3D' : 'Bild')),
       row('Qualitätsstufe', g.auto ? 'automatisch nach Bildzeit' : 'fest eingestellt', kv(g.tier)),
       row('Leistungsrückfall', g.overloaded ? '3D für diese Sitzung beendet – Gerät zu langsam' : 'nicht nötig', badge(g.overloaded ? 'VERZÖGERT' : 'LIVE')),
       row('Aktive Grafikkontexte', `seit Start: ${g.contextsTotal} · erlaubt: 1`, kv(String(g.contextsLive))),

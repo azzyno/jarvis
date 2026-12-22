@@ -27,7 +27,7 @@ export function createPresence({ bus, guard, now = () => Date.now() }) {
   function update() { f.idleMs = now() - lastInput; f.warnText = warnText(); const n = derive(f); if (JSON.stringify(n) !== JSON.stringify(cur)) { cur = n; document.body.dataset.presence = n.primary; bus.emit('presence', n); } }
   bus.on('ai:state', s => { f.thinking = s === 'thinking'; if (s !== 'thinking') f.toolKind = null; update(); });
   bus.on('ai:tools', names => { f.toolKind = (names || []).some(n => RESEARCH_TOOLS.has(n)) ? 'research' : 'task'; update(); });
-  bus.on('ai:message', m => { f.toolKind = null; if (m.role === 'assistant') f.chatDown = !!m.error; update(); });
+  bus.on('ai:message', m => { if (m.local) return; f.toolKind = null; if (m.role === 'assistant') f.chatDown = !!m.error; update(); });
   bus.on('voice:listening', v => { f.listening = v; update(); });
   bus.on('voice:speaking', v => { f.speaking = v; update(); });
   addEventListener('online', () => { f.offline = false; update(); });

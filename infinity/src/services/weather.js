@@ -7,7 +7,7 @@ const FRESH = 10 * 60e3;
 export function createWeather({ api, store, bus }) {
   let cur = store.read('wx');   // { at, data }
   async function get({ ort, force = false } = {}) {
-    if (!ort && !force && cur && Date.now() - cur.at < FRESH) return { ...cur.data, _status: 'LIVE', _at: cur.at };
+    if (!ort && !force && cur && Date.now() - cur.at < FRESH) { const out = { ...cur.data, _status: 'LIVE', _at: cur.at }; bus.emit('weather', out); return out; }   /* auch aus dem Zwischenspeicher melden: sonst bleibt die Kopfzeile nach einem Neustart leer */
     const q = ort ? `weather?q=${encodeURIComponent(ort)}` : `weather?lat=${HOME.lat}&lon=${HOME.lon}&label=${HOME.label}`;
     try {
       const data = await api.call('weather', q);

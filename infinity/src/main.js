@@ -9,6 +9,7 @@ import { createGuard, bindGuardToPage } from './core/guard.js';
 import { createResources } from './core/resources.js';
 import { createRouter } from './core/router.js';
 import { createApi } from './services/api.js';
+import { createControl } from './mind/control.js';
 import { createPresence } from './services/presence.js';
 import { createFeedback } from './services/feedback.js';
 import { h, toast } from './ui/dom.js';
@@ -24,30 +25,49 @@ bindGuardToPage(guard);
 guard.run('start');
 const resources = createResources({ bus, log, guard, store });
 const api = createApi({ bus, log, store });
+const control = createControl({ store, bus });
+if (control.stopped()) api.halt();
 const presence = createPresence({ bus, guard });
 const feedback = createFeedback({ store });
-Object.assign(OS, { bus, log, kernel, store, guard, resources, api, presence, feedback });
+Object.assign(OS, { bus, log, kernel, store, guard, resources, api, presence, feedback, control });
 bus.on('entity:mode', m => { OS.entityMode = m; });
 document.body.dataset.quality = resources.tier();
 bus.on('gpu:tier', t => { document.body.dataset.quality = t.tier; });
 
 /* Dienste: jeder in seiner Fehlergrenze */
-const noop = { canListen: false, canSpeak: false, listen: () => false, speak: () => false, stopSpeaking() {}, listening: () => false, speaking: () => false };
-OS.voice = await kernel.start('stimme', async () => (await import('./services/voice.js')).createVoice({ bus, store, log })) || noop;
+const noop = { canListen: false, canSpeak: false, listen: () => false, speak: () => false, stopSpeaking() {}, interrupt() {}, dialog: () => false, resume() {}, talking: () => false, listening: () => false, speaking: () => false };
+OS.voice = await kernel.start('stimme', async () => (await import('./services/voice.js')).createVoice({ bus, store, log, api })) || noop;
+if (control.stopped() && OS.voice.halt) OS.voice.halt();
 const weather = await kernel.start('wetter', async () => (await import('./services/weather.js')).createWeather({ api, store, bus }));
+OS.weather = weather;
+OS.memory = await kernel.start('gedächtnis', async () => (await import('./mind/memory.js')).createMemory({ store, bus }));
+OS.tasks = await kernel.start('aufgaben', async () => (await import('./mind/memory.js')).createTasks({ store, bus }));
+OS.ventures = await kernel.start('zentralen', async () => (await import('./mind/ventures.js')).createVentures({ store, bus }));
+OS.forge = await kernel.start('schmiede', async () => (await import('./mind/forge.js')).createForge({ store, bus, log, api }));
+OS.live = await kernel.start('livedaten', async () => (await import('./mind/live.js')).createLive({ api, weather, tasks: OS.tasks, ventures: OS.ventures }));
 OS.ai = await kernel.start('ki', async () => {
   const { createAI } = await import('./services/ai.js');
   const { PLACES } = await import('./services/voice.js');
   const tools = {
     async jarvis_weather({ ort } = {}) { if (!weather) throw new Error('Wetterdienst ausgefallen'); const w = await weather.get({ ort }); return { status: w._status, ort: w.ort, jetzt: w.jetzt, tage: (w.tage || []).slice(0, 4), quelle: w.quelle }; },
     async jarvis_open({ ziel, bereich, modul, module } = {}) {
-      const z = String(ziel || bereich || modul || module || '').toLowerCase().replace('finance', 'finanzen').replace('market', 'finanzen');
+      const z = String(ziel || bereich || modul || module || '').toLowerCase().replace('finance', 'finanzen').replace('market', 'märkte').replace('office', 'projekte').replace('core', 'zentrale');
       const k = Object.keys(PLACES).find(k => z.includes(k));
       if (!k) return { status: 'NICHT EINGERICHTET', hinweis: 'Diesen Bereich gibt es in INFINITY noch nicht.' };
       setTimeout(() => (PLACES[k] === '#/portal' ? OS.openPortal() : OS.go(PLACES[k])), 1400);
-      return { status: 'LIVE', geoeffnet: k, hinweis: k === 'system' || k === 'einstellungen' || k === 'zentrale' ? '' : 'Diese Welt ist in INFINITY noch in Entwicklung.' };
+      return { status: 'LIVE', geoeffnet: k, hinweis: k === 'garage' ? 'Die Fahrzeugdaten liegen hinter Face ID.' : '' };
     },
     async jarvis_show_module(a) { return tools.jarvis_open(a); },
+    async jarvis_open_center(a) { return tools.jarvis_open(a); },
+    async jarvis_open_vault() { setTimeout(() => OS.go('#/gedaechtnis'), 1200); return { status: 'LIVE', geoeffnet: 'Gedächtnis' }; },
+    async jarvis_news_search({ thema } = {}) { const r = await OS.live.search(thema); return { status: 'LIVE', treffer: r.artikel.slice(0, 7).map(a => ({ titel: a.t, quelle: a.s, zeit: a.zeit })), stand: r.stand }; },
+    async jarvis_world_briefing() { const r = await OS.live.news(); return { status: 'LIVE', meldungen: r.headlines.slice(0, 9).map(a => ({ titel: a.t, quelle: a.s })), stand: r.stand }; },
+    async jarvis_market_lookup({ query } = {}) { const r = await OS.live.quotes(query), k0 = r.kurse.find(k => (k.serie || []).length > 5); if (k0) bus.emit('hologram:next', { name: 'kurve', werte: k0.serie.map(p => p[1]), sub: k0.n }); return { status: 'VERZÖGERT', quelle: r.quelle, kurse: r.kurse.filter(k => k.kurs != null).map(({ n, kurs, w, pct, zeit }) => ({ name: n, kurs, waehrung: w, veraenderung_prozent: pct, zeit: zeit && new Date(zeit).toISOString() })) }; },
+    async jarvis_briefing() { const b = await OS.live.briefing(); return { status: 'LIVE', briefing: b.text }; },
+    async jarvis_route({ ziel, start } = {}) { return OS.live.route(ziel, start); },
+    async jarvis_planet({ planet } = {}) { const { planet: at, PLANETS } = await import('./mind/sky.js'); const n = PLANETS.find(p => p.toLowerCase() === String(planet).toLowerCase()); if (!n) return { status: 'NICHT EINGERICHTET', hinweis: 'Diesen Himmelskörper berechne ich nicht.' }; const p = at(n, new Date()); return { status: 'BERECHNET', planet: n, entfernung_erde_mio_km: Math.round(p.erde * 149.598), entfernung_sonne_mio_km: Math.round(p.sonne * 149.598), funklaufzeit_minuten: +(p.erde * 8.3167).toFixed(1) }; },
+    async jarvis_memory_search({ frage } = {}) { return store.settings().memoryConsent ? { status: 'LIVE', treffer: OS.memory.find(frage).map(f => f.text) } : { status: 'NICHT EINGERICHTET', hinweis: 'Das Gedächtnis braucht erst die Zustimmung in den Einstellungen.' }; },
+    async jarvis_memory_save({ kategorie, thema, inhalt } = {}) { const r = OS.memory.save([thema, inhalt].filter(Boolean).join(': '), kategorie); return r.ok ? { status: 'LIVE', gespeichert: true } : { status: 'NICHT GESPEICHERT', hinweis: { zustimmung: 'Erst die Zustimmung in den Einstellungen geben.', geheim: 'Passwörter, PINs, Karten- und Kontonummern speichere ich nie.' }[r.grund] || 'Leerer Inhalt.' }; },
     /* Erde (Phase 3): Befehle gehen an die offene Erde, sonst wird sie zuerst geöffnet */
     async jarvis_city_3d({ ort } = {}) { return earth({ type: 'earth', action: 'fly', ort }); },
     async jarvis_explore({ ort } = {}) { const r = await earth({ type: 'earth', action: 'fly', ort }); setTimeout(() => OS.earth && OS.earth.command({ type: 'earth', action: 'layer', layer: 'orte' }), 3500); return r; },
@@ -59,21 +79,21 @@ OS.ai = await kernel.start('ki', async () => {
     OS.earthQueue = c; OS.go('#/welt/erde');
     return { status: 'LIVE', hinweis: 'Die Erde öffnet sich und fliegt hin. Live-Daten sind gekennzeichnet; Verkehr in der Stadt ist eine Simulation.' };
   }
-  return createAI({ api, bus, log, tools });
+  const context = q => { const f = OS.memory ? OS.memory.find(q) : [], a = OS.tasks ? OS.tasks.open().slice(0, 6) : [];
+    return [OS.ventures && OS.ventures.context(q), f.length && 'Vom Boss gemerkt (nur nutzen, wenn es zur Frage passt): ' + f.map(x => x.text).join(' | '), a.length && /aufgabe|erinner|heute|morgen|tag|ansteh/i.test(q) && 'Offene Aufgaben: ' + a.map(x => x.text + (x.um ? ' (' + new Date(x.um).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + ')' : '')).join(' | ')].filter(Boolean).join('\n'); };
+  return createAI({ api, bus, log, tools, control, context });
 });
 
 /* Shell und Startsequenz */
-const { initShell, planIntro, showIntro } = await import('./ui/shell.js');
+const { initShell } = await import('./ui/shell.js');
 initShell();
-const intro = planIntro(store);
-let introUsed = false;
-OS.takeIntro = () => { if (introUsed) return { ms: 700, variant: 0 }; introUsed = true; return intro; };   /* volle Entstehung nur beim Öffnen, danach kurzes Formen */
 if (weather) weather.get().catch(() => {});
 
 /* Navigation */
 const routes = {
-  home: { title: '', load: () => import('./ui/views/home.js') },
+  home: { title: '', load: () => import('./ui/views/raum.js') },
   welt: { title: p => (p[0] || 'Welt').replace(/^./, c => c.toUpperCase()), load: () => import('./ui/views/world.js') },
+  gedaechtnis: { title: 'Gedächtnis', load: () => import('./ui/views/memory.js') },
   system: { title: 'System', load: () => import('./ui/views/system.js') },
   einstellungen: { title: 'Einstellungen', load: () => import('./ui/views/settings.js') },
 };
@@ -84,7 +104,17 @@ const router = createRouter({ root, routes, bus, log, reduced,
   onFault: (name, e) => h('section', { class: 'space' }, h('div', { class: 'fault glass' },
     h('p', { class: 'eyebrow', text: 'Bereich nicht verfügbar' }), h('h2', { text: 'Dieser Bereich konnte nicht geladen werden.' }),
     h('p', { class: 'muted', style: { fontSize: '13px' }, text: String(e && e.message || e) }), h('a', { class: 'liquid-btn primary', href: '#/', text: 'Zur Zentrale' }))) });
-if (router.current().name === 'home') showIntro(intro, bus); else introUsed = true;
+/* Der Raum: genau ein Grafikkontext, bleibt über alle Ansichten bestehen */
+OS.space = await kernel.start('raum', async () => {
+  const canvas = document.getElementById('raum'); let sp = null;
+  const lease = resources.request('raum', Math.min(150, resources.budgetMB), () => { if (sp) { sp.dispose(); document.body.dataset.raum = 'bild'; } }); if (!lease.ok) { document.body.dataset.raum = 'bild'; log.info('raum', lease.reason); return null; }
+  try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced, workItems: [{ id: 'nexora', name: 'NEXORA', to: '#/welt/nexora' }, { id: 'onlyhair', name: 'Onlyhair', to: '../?zentrale=onlyhair' }, { id: 'musik', name: 'Xwîn Serîno', to: '#/welt/musik' }, { id: 'schmiede', name: 'Schmiede', to: '#/welt/projekte' }] }); document.body.dataset.raum = 'gl'; return sp; }
+  catch (e) { document.body.dataset.raum = 'bild'; resources.release(lease.id); throw e; }
+});
+bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
+if (OS.space) { const sp = OS.space; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
+  bus.on('presence', s => sp.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 })); bus.on('voice:pulse', v => sp.pulse(Math.min(1, v * 2)));
+  bus.on('route', r => { const home = r.name === 'home'; if (sp.borrowed() || !sp.alive()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
 await router.start();
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
@@ -94,9 +124,9 @@ guard.stage('bereit');
 /* Prüfschnittstelle für automatisierte Tests – enthält keine Schlüssel */
 window.INFINITY = {
   build: OS.BUILD,
-  state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), form: store.settings().form, portal: OS.portalOpen(), layer: document.body.dataset.layer || null,
-    modules: kernel.status(), gpu: resources.snapshot(), entity: document.body.dataset.entity || 'css', guard: guard.raw(), phase: document.body.dataset.phase, wx: document.body.dataset.wx,
+  state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), raum: OS.space ? OS.space.snapshot() : null, ort: OS.raum ? OS.raum.place() : null, layer: document.body.dataset.layer || null,
+    modules: kernel.status(), gpu: resources.snapshot(), entity: document.body.dataset.raum, guard: guard.raw(), phase: document.body.dataset.phase, wx: document.body.dataset.wx,
     interfaces: api.list().map(({ id, status }) => ({ id, status })), errors: log.items().filter(i => i.level === 'error').map(i => i.src + ': ' + i.msg.split('\n')[0]), earth: OS.earth ? OS.earth.state() : null }),
-  earth: () => OS.earth,
+  earth: () => OS.earth, raum: () => OS.space, raumGo: id => OS.raum && OS.raum.travel(id),
 };
 document.documentElement.dataset.ready = '1';

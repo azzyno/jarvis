@@ -17,11 +17,14 @@ export function createFlatEarth(host, { why, api, onRetry }) {
   Promise.all([load('data/world/earth-day-2048.jpg'), load('data/world/earth-night-2048.jpg')]).then(([d, n]) => { day = d; night = n; });
   const places = [['bern', 'Bern'], ['thun', 'Thun'], ['schweiz', 'Schweiz'], ['alpen', 'Alpen'], ['kurdistan', 'Kurdistan'], ['europa', 'Europa']];
   const pl = box.querySelector('.flat-places');
-  places.forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; pl.append(b);
-    b.addEventListener('click', async () => { const p = PLACES[k]; lon0 = p.lon; lat0 = Math.max(-60, Math.min(60, p.lat)); spin = false;
-      const wx = box.querySelector('.flat-wx'); wx.textContent = 'Wetter wird geladen …';
-      try { const d = await api.call('weather', `weather?lat=${p.lat}&lon=${p.lon}&label=${encodeURIComponent(p.name)}`); wx.innerHTML = `<b>${Math.round(d.jetzt.temp)}° · ${d.jetzt.wetter}</b><small><span class="eb live"><b>LIVE</b></span> ${p.name} · Open-Meteo</small>`; }
-      catch (e) { wx.innerHTML = `<small><span class="eb off"><b>OFFLINE</b></span> ${e.message}</small>`; } }); });
+  async function show(p) {
+    lon0 = p.lon; lat0 = Math.max(-60, Math.min(60, p.lat)); spin = false;
+    const wx = box.querySelector('.flat-wx'); wx.textContent = 'Wetter wird geladen …';
+    try { const d = await api.call('weather', `weather?lat=${p.lat}&lon=${p.lon}&label=${encodeURIComponent(p.name)}`);
+      wx.innerHTML = ''; const b = document.createElement('b'); b.textContent = `${Math.round(d.jetzt.temp)}° · ${d.jetzt.wetter}`; const sm = document.createElement('small'); sm.innerHTML = '<span class="eb live"><b>LIVE</b></span> '; sm.append(`${p.name} · Open-Meteo`); wx.append(b, sm); }
+    catch (e) { wx.innerHTML = ''; const sm = document.createElement('small'); sm.innerHTML = '<span class="eb off"><b>OFFLINE</b></span> '; sm.append(e.message); wx.append(sm); }
+  }
+  places.forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; pl.append(b); b.addEventListener('click', () => show(PLACES[k])); });
   let spin = true;
   function draw() {
     if (dead) return; raf = requestAnimationFrame(draw);
@@ -47,5 +50,5 @@ export function createFlatEarth(host, { why, api, onRetry }) {
     g.putImageData(img, 0, 0);
   }
   draw();
-  return { destroy() { dead = true; cancelAnimationFrame(raf); box.remove(); } };
+  return { show, destroy() { dead = true; cancelAnimationFrame(raf); box.remove(); } };
 }

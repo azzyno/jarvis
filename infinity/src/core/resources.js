@@ -68,8 +68,9 @@ export function createResources({ bus, log, device = detectDevice(), guard, stor
       if (tier === 'sparsam' && ms > 120 && !LAB) { if (++overload >= 3 && !overloaded) { overloaded = true; log.warn('gpu', `Leistungsrückfall: ${ms.toFixed(0)} ms pro Bild`); bus.emit('gpu:overload', ms); if (lease) api.release(lease.id); } } else overload = 0;
       if (!auto) return;
       const target = 1000 / TIERS[tier].fps, t = performance.now(), i = ORDER.indexOf(tier);
-      if (ms > target * 1.6 && t - lastShift > 4000 && i > 0) return setTier(ORDER[i - 1], `${ms.toFixed(1)} ms pro Bild`);
-      if (ms < target * 1.1) { if (++good > 8 && t - lastShift > 20000 && i < ORDER.length - 1 && !(guard.safe && ORDER[i + 1] === 'hoch')) setTier(ORDER[i + 1], 'stabil'); } else good = 0;
+      /* 30 Bilder pro Sekunde sind auf dem iPhone oft der Stromsparmodus, kein schwaches Gerät: erst deutlich darunter wird gespart */
+      if (ms > Math.max(target * 1.6, 42) && t - lastShift > 4000 && i > 0) return setTier(ORDER[i - 1], `${ms.toFixed(1)} ms pro Bild`);
+      if (ms < Math.max(target * 1.1, 36)) { if (++good > 8 && t - lastShift > 20000 && i < ORDER.length - 1 && !(guard.safe && ORDER[i + 1] === 'hoch')) setTier(ORDER[i + 1], 'stabil'); } else good = 0;
     },
     setQuality(q) { auto = q === 'auto'; store.set({ quality: q }); if (!auto) setTier(q, 'Einstellung'); else bus.emit('gpu:tier', { tier, ...TIERS[tier] }); },
     snapshot: () => ({ tier, auto, overloaded, budgetMB, lease: lease && { owner: lease.owner, mb: lease.mb }, contextsLive, contextsTotal, frameMs: +frameMs.toFixed(1), paused, safe: guard.safe, hold3d: guard.hold3d, crashes: guard.crashes, device }),
