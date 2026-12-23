@@ -18,13 +18,14 @@ function wav(pcm, rate = 24000) {
   return Buffer.concat([h, pcm]);
 }
 
-const STT_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest'];
+/* starke Modelle zuerst; antwortet eines nach 2,2 Sekunden nicht, startet das nächste daneben. Die erste brauchbare Antwort zählt. */
+const STT_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 const STT_PROMPT = 'Du bist die Spracherkennung von JARVIS, dem Assistenten eines Mannes aus Bern (Schweiz). ' +
   'Er spricht Hochdeutsch oder Schweizerdeutsch (Berndeutsch), manchmal Englisch oder Kurdisch (Kurmancî). ' +
   'Schreibe genau, was er sagt – Schweizerdeutsch in korrektes Hochdeutsch übertragen, Englisch/Kurdisch in der gesprochenen Sprache lassen. ' +
   'Häufige Wörter: JARVIS, Boss, Bern, Köniz, Thun, Münsingen, Shoppyland, Onlyhair, AZZYNO, Kurdistan, Rojava, Başûr, Bakur, Rojhilat, Erbil, Audi S3, BMW M235i, Swisscom, Swiss Life, SMI, Bitcoin, Wetter, Briefing, Tresor. ' +
   'Gib NUR den gesprochenen Text zurück, ohne Anführungszeichen, ohne Kommentar. ' +
-  'Kurmancî schreibst du in kurdischer Lateinschrift mit ê, î, û, ç, ş, zum Beispiel: «Rojbaş, tu çawa yî? Sibê hewa li Bernê çawa ye?». Kurmancî ist Sprache, nie Geräusch. ' +
+  'Kurmancî schreibst du in kurdischer Lateinschrift mit ê, î, û, ç, ş. Kurmancî ist Sprache, nie Geräusch. ' +
   'Bist du unsicher, schreibe, was du am ehesten hörst. Nur wenn gar kein Mensch spricht (Geräusche, Atmen, Stille, Musik), gib genau "-" zurück.';
 const STT_KU = 'In dieser Aufnahme spricht ein Mensch, sehr wahrscheinlich Kurdisch (Kurmancî), vielleicht auch Türkisch, Berndeutsch oder Deutsch. Schreibe wortgetreu auf, was er sagt. Kurmancî in kurdischer Lateinschrift mit ê, î, û, ç, ş. Häufige Wörter: rojbaş, silav, îro, sibê, hewa, çawa, li, ji, ez, tu, min, te, kar, mal, Bern, spas, erê, na. Übersetze nicht. Gib nur den Text zurück.';
 
@@ -35,25 +36,22 @@ async function stt(req, res, key, audio, mime, zuvor = '') {
   mime = String(mime || 'audio/wav').split(';')[0];
   const mimes = [...new Set([mime, ...(/mp4|m4a|aac/.test(mime) ? ['audio/aac', 'audio/mp4', 'video/mp4'] : /webm/.test(mime) ? ['audio/webm', 'video/webm', 'audio/ogg'] : [])])];
   if (!audio || audio.length < 2000) return res.status(200).json({ text: '' });
-  const errs = []; let leer = null;
-  const frisch = STT_MODELS.filter(m => (pause.get(m) || 0) < Date.now()), liste = frisch.length ? frisch : STT_MODELS, zusatz = zuvor ? ` JARVIS sagte zuletzt: «${String(zuvor).slice(0, 160)}». Das hilft nur beim Verstehen, schreibe es nicht auf.` : '';
-  for (const mt of mimes) for (const model of liste.slice(0, mt === mimes[0] ? 3 : 1)) {
-    try {
-      const frag = async schalter => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6500); try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: leer ? STT_KU : STT_PROMPT + zusatz }, { inlineData: { mimeType: mt, data: audio } }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 600, ...(schalter ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) } }) }); return [r, await r.json().catch(() => ({}))]; } finally { clearTimeout(to); } };
-      let [r, d] = await frag(!ohneSchalter.has(model)); if (r.status === 400 && !ohneSchalter.has(model)) { ohneSchalter.add(model); [r, d] = await frag(false); }
-      if (r.status === 429 || r.status >= 500) pause.set(model, Date.now() + 3 * 6e4);
-      if (!r.ok) { await beleg(r.status, JSON.stringify(d)); errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 100)); continue; }
-      let t = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
-      t = t.replace(/^["„“']+|["“”']+$/g, '').trim();
-      if (t === '-' || /^[-–.\s]*$/.test(t)) t = '';
-      /* Das Gerät hat Sprache erkannt: Hört das erste Modell nichts, versucht es ein zweites, mit Kurmancî im Sinn */
-      if (!t && !leer && audio.length > 30000) { leer = model; continue; }
-      return res.status(200).json({ text: t, quelle: model });
-    } catch (e) { pause.set(model, Date.now() + 6e4); errs.push(model + ': ' + e.message); }
-  }
+  const errs = []; let leer = null, fertig = false; const laufend = new Set();
+  const frisch = STT_MODELS.filter(m => (pause.get(m) || 0) < Date.now()), liste = frisch.length ? frisch : STT_MODELS.slice(-2), zusatz = zuvor ? ` JARVIS sagte zuletzt: «${String(zuvor).slice(0, 160)}». Das hilft nur beim Verstehen, schreibe es nicht auf.` : '';
+  const hoere = async (model, mt, ku) => {
+    const frag = async schalter => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000); laufend.add(ac); try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: ku ? STT_KU : STT_PROMPT + zusatz }, { inlineData: { mimeType: mt, data: audio } }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 600, ...(schalter ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) } }) }); return [r, await r.json().catch(() => ({}))]; } finally { clearTimeout(to); laufend.delete(ac); } };
+    try { let [r, d] = await frag(!ohneSchalter.has(model)); if (r.status === 400 && !ohneSchalter.has(model)) { ohneSchalter.add(model); [r, d] = await frag(false); }
+      if (!r.ok) { if (r.status === 429 || r.status >= 500) pause.set(model, Date.now() + 2 * 6e4); if (r.status === 404) pause.set(model, Date.now() + 36e5); await beleg(r.status, JSON.stringify(d)); errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 100)); return null; }
+      let t = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim().replace(/^["„“']+|["“”']+$/g, '').trim();
+      return { text: /^[-–.\s]*$/.test(t) ? '' : t, quelle: model };
+    } catch (e) { if (!fertig) { pause.set(model, Date.now() + 6e4); errs.push(model + ': ' + e.message); } return null; } };
+  /* gestaffeltes Rennen */
+  const rennen = (mt, ku) => new Promise(ja => { let i = 0, offen = 0, nichts = 0, uhr, still = null; const ende = x => { clearTimeout(uhr); ja(x); }, los = () => { clearTimeout(uhr); if (i >= liste.length) { if (!offen) ende(still); return; } const m = liste[i++]; offen++; hoere(m, mt, ku).then(x => { offen--; if (x && x.text) return ende(x); if (x) still = x; if (x && (!ku || ++nichts >= 2)) return ende(x); los(); }); if (i < liste.length) uhr = setTimeout(los, 2200); }; los(); });
+  for (const mt of mimes) { let x = await rennen(mt, false); if (x && !x.text && audio.length > 30000) { leer = x.quelle; x = await rennen(mt, true); }   /* Das Gerät hat Sprache erkannt: zweiter Versuch mit Kurmancî im Sinn */
+    if (x) { fertig = true; laufend.forEach(a => a.abort()); return res.status(200).json(x); } }
   if (leer) return res.status(200).json({ text: '', quelle: leer });
   return res.status(502).json({ error: 'Ohr nicht verfügbar', details: errs });
 }

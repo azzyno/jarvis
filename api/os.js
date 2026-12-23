@@ -367,7 +367,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-12', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
+    const out = { version: 'omega-2080-transcendence-13', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     out.tresor = TR.art(); try { out.vault = dec(enc('ok')) === 'ok'; out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
     if (out.tabellen) try { const hb = await AG().getS('worker_heartbeat', null); out.takt = hb && hb.at; out.zeitgeber = !!(await AG().getS('tick_hash_db', null)); out.ki_stufe = (await KI().stand()).stufe; out.weckrufe = Object.fromEntries((await q("select art, count(*)::int n, max(zeit) z from jv_wecker where zeit > now() - interval '24 hours' group by art")).map(r => [r.art, { anzahl: r.n, zuletzt: r.z }])); out.abgebrochen = (await q("select count(*)::int n from jv_wecker where zeit > now() - interval '24 hours' and (status = 'fehler' or status = 'läuft' and zeit < now() - interval '3 minutes')"))[0].n; } catch (e) {}
