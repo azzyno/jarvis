@@ -5,5 +5,5 @@ await sag('Du, ich zahl 1900 Miete und 340 Nebenkosten im Monat. Zeig mir mal, w
 await sag('Wie höch isch eigentlich de Niese, und wenn hets d Bahn det ufe geh?', d => /236\d/.test(d.text.replace(/\D/g, '')), true);
 await sag('Und morgen, lohnt es sich da raufzufahren?', d => d.werkzeuge.some(w => w.name === 'wetter' && w.ok));
 await sag('Ach, ich hätte jetzt Lust auf den roten Planeten', d => d.aktionen.some(a => a.befehl === 'mars'), true);
-await sag('Rojbaş, tu çawa yî? Îro hewa li Bernê çawa ye?', d => /[êîûçş]/.test(d.text), true);
+await sag('Rojbaş, tu çawa yî? Îro hewa li Bernê çawa ye?', d => /[êîûçş]/.test(d.text) && d.werkzeuge.some(w => w.name === 'wetter' && w.ok), true);
 console.log(`\nGESPRÄCH: ${gut} von ${n}`);
