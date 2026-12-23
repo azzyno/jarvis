@@ -11,6 +11,7 @@ import { makeAgents, SCHEMA as AG_SCHEMA } from './_agents.js';
 import { COMMAND_SCHEMA, withLease, setupAllowed, watchConfig, watchDue, trafficResult, saxoSnapshot } from './_command.js';
 import { makeSetup, SETUP_SCHEMA, dayPlanFacts } from './_setup.js';
 import { makeWerk, WERK_SCHEMA, githubAusweis, planText } from './_werk.js';
+import { makeTresor } from './_tresor.js';
 import { makeLeitung, makeKI, LEITUNG_SCHEMA } from './_leitung.js';
 
 const E = process.env;
@@ -45,7 +46,8 @@ function backupFirst() {
       end if;
     end loop; end $$;`);
 }
-function schema() {
+async function schema() { await tabellen(); await TR.lade(); }
+function tabellen() {
   if (!ready) ready = backupFirst().then(() => q(`
     create table if not exists jv_memories (id bigserial primary key, kategorie text not null default 'Sonstiges', thema text not null, thema_tag text not null, inhalt text not null, quelle text default 'manuell', status text not null default 'gueltig', ersetzt_durch bigint, erstellt timestamptz not null default now(), aktualisiert timestamptz not null default now());
     create index if not exists jv_mem_tag on jv_memories (thema_tag, status);
@@ -73,19 +75,9 @@ function schema() {
 }
 
 /* ---------- Verschlüsselung (AES-256-GCM) ---------- */
-function vaultKey(eigen = true) {
-  const raw = String(E.VAULT_KEY || '').trim();
-  if (eigen && raw.length >= 32) return crypto.createHash('sha256').update(Buffer.from(raw, /^[A-Za-z0-9+/=]{40,}$/.test(raw) ? 'base64' : 'utf8')).digest();
-  // Ohne VAULT_KEY: aus dem Datenbank-Passwort ableiten (schützt gegen gestohlene Datenbank-Kopien ohne Passwort)
-  const pw = (() => { try { return decodeURIComponent(new URL(DBURL).password); } catch (e) { return ''; } })();
-  if (!pw) throw new Error('kein Schlüssel');
-  return crypto.scryptSync(pw, 'jarvis-omega-tresor-v1', 32);
-}
-const enc = t => { const k = vaultKey(), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv); const x = Buffer.concat([c.update(String(t), 'utf8'), c.final()]); return 'v1.' + Buffer.concat([iv, c.getAuthTag(), x]).toString('base64'); };
-const auf = (b, k) => { const d = crypto.createDecipheriv('aes-256-gcm', k, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); };
-/* Liest auch Einträge, die noch mit dem aus dem Datenbank-Passwort abgeleiteten Schlüssel gespeichert sind. So kann der Boss jederzeit einen eigenen VAULT_KEY setzen, ohne etwas zu verlieren. */
-const dec = s => { if (!s || !String(s).startsWith('v1.')) return s; const b = Buffer.from(String(s).slice(3), 'base64'); try { return auf(b, vaultKey()); } catch (e) { if (!E.VAULT_KEY) throw e; return auf(b, vaultKey(false)); } };
-const tag = t => crypto.createHmac('sha256', vaultKey()).update(String(t).trim().toLowerCase()).digest('hex').slice(0, 40);
+/* Schlüssel, Reihenfolge und Umstellung: _tresor.js */
+const TR = makeTresor({ q, pool: db, E, passwort: () => { try { return decodeURIComponent(new URL(DBURL).password); } catch (e) { return ''; } } });
+const enc = t => TR.enc(t), dec = s => TR.dec(s), tag = t => TR.tag(t);
 const sha = b => crypto.createHash('sha256').update(b).digest();
 const b64u = b => Buffer.from(b).toString('base64url');
 const unb64u = s => Buffer.from(String(s || ''), 'base64url');
@@ -138,7 +130,7 @@ function connectors() {
   return [
     s('Google Gemini', 'Gehirn, Stimme, Ohr', !!E.GEMINI_KEY, 'Schlüssel (Server)', 'lesen', 'Gratis-Stufe mit Tageslimit'),
     s('Groq', 'Gehirn (Reserve)', !!E.GROQ_KEY, 'Schlüssel (Server)', 'lesen', ''),
-    s('Datenbank (Postgres)', 'Gedächtnis & Anmeldung', !!DBURL, 'Vercel Storage', 'lesen + schreiben', E.VAULT_KEY ? 'eigener Tresor-Schlüssel' : 'Tresor-Schlüssel aus Datenbank-Passwort abgeleitet'),
+    s('Datenbank (Postgres)', 'Gedächtnis & Anmeldung', !!DBURL, 'Vercel Storage', 'lesen + schreiben', TR.art() !== 'passwort' ? 'eigener Tresor-Schlüssel' : 'Tresor-Schlüssel aus Datenbank-Passwort abgeleitet'),
     s('Windy Webcams', 'Weltlage', !!E.WINDY_KEY, 'Schlüssel (Server)', 'lesen', ''),
     s('TomTom', 'Route & Verkehr', !!E.TOMTOM_KEY, 'Schlüssel (Server)', 'lesen', ''),
     s('Open-Meteo, USGS, GDELT, CelesTrak, adsb.lol, Yahoo', 'Weltdaten', true, 'öffentlich', 'lesen', 'ohne Konto'),
@@ -336,9 +328,9 @@ async function runTrafficWatch() {
   await AG().setS('traffic_watch_state',state);return {status:state.status};
 }
 let _ag = null; const AG = () => _ag || (_ag = makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll, KI: { vor: h => KI().vor(h) } }));
-let _KI = null; const KI = () => _KI || (_KI = makeKI({ q, AG }));
+let _KI = null; const KI = () => _KI || (_KI = makeKI({ q, AG, E }));
 let _LT = null; const LT = () => _LT || (_LT = makeLeitung({ q, enc, dec, AG, ST, WK, pushAll, SELF, KI: { stand: () => KI().stand() } }));
-let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, KI: { vor: h => KI().vor(h), nach: s => KI().nach(s) }, LT: () => LT() }));
+let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, KI: { vor: h => KI().vor(h), nach: (s, t) => KI().nach(s, t) }, LT: () => LT() }));
 /* Takt: gültig mit Schlüssel (GitHub-Geheimnis oder eigener Zeitgeber der Datenbank) oder mit dem von GitHub signierten Lauf-Ausweis */
 const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.startsWith('ey')) return githubAusweis(t).catch(() => false); if (t.length < 20) return false; const h = sha(t).toString('hex'); return h === await AG().getS('tick_hash', null) || h === await AG().getS('tick_hash_db', null); };
 const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
@@ -355,9 +347,10 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-8', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: !!E.VAULT_KEY, zeitplan: !!E.CRON_SECRET };
+    const out = { version: 'omega-2080-transcendence-9', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
-    try { out.vault = dec(enc('ok')) === 'ok'; } catch (e) {}
+    try { out.vault = dec(enc('ok')) === 'ok'; out.tresor = TR.art(); out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
+    if (out.tabellen) try { const hb = await AG().getS('worker_heartbeat', null); out.takt = hb && hb.at; out.zeitgeber = !!(await AG().getS('tick_hash_db', null)); out.ki_stufe = (await KI().stand()).stufe; } catch (e) {}
     return res.status(200).json(out);
   }
 
@@ -403,6 +396,13 @@ export default async function handler(req, res) {
         return {...tick,werk,briefings,watch};
       }); return res.status(200).json(out); }
     catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
+  }
+  if (a === 'wartung') {                   // Einrichtung ohne Handarbeit: nur mit dem von GitHub signierten Ausweis. Gibt nur Zahlen und Zustände zurück, nie Inhalte oder Schlüssel.
+    if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
+    try { await schema(); const t = String(req.headers['x-jarvis-tick'] || ''); if (!t.startsWith('ey') || !(await githubAusweis(t).catch(() => false))) return res.status(401).json({ error: 'Nur mit signiertem Ausweis' });
+      const w = String((req.query && req.query.was) || 'stand'), T = { 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }) };
+      if (!Object.hasOwn(T, w)) return res.status(400).json({ error: 'unbekannte Wartung' }); const r0 = await T[w](); if (w !== 'stand') await audit(req, 'wartung ' + w, r0.ok === false ? r0.grund || 'nein' : 'ok'); return res.status(200).json(r0); }
+    catch (e) { return res.status(500).json({ error: String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 160) }); }
   }
   if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
@@ -666,7 +666,7 @@ export default async function handler(req, res) {
       const st = ['neu', 'gemerkt', 'verworfen', 'in Arbeit'].includes(b.status) ? b.status : null; if (!st) return res.status(400).json({ error: 'ungültig' });
       await q('update jv_opps set status = $2 where id = $1', [+b.id, st]); return res.status(200).json({ ok: true });
     }
-    if (a === 'leitung') { const [st, z, b0, mi, ki] = await Promise.all([LT().stand(), LT().ziele(), LT().befunde(), LT().missionen(), KI().stand()]); return res.status(200).json({ ...st, ziele: z, befunde: b0, missionen: mi, ki, tresor_eigen: !!E.VAULT_KEY }); }
+    if (a === 'leitung') { const [st, z, b0, mi, ki] = await Promise.all([LT().stand(), LT().ziele(), LT().befunde(), LT().missionen(), KI().stand()]); return res.status(200).json({ ...st, ziele: z, befunde: b0, missionen: mi, ki, tresor_eigen: TR.art() !== 'passwort' }); }
     if (a === 'leitung-lauf' && req.method === 'POST') return res.status(200).json(await withLease(q, 'leitung', () => LT().lauf({ frist: 40000, alle: b.alle === true })));
     if (a === 'bericht') { const seit = b.seit || await AG().getS('zuletzt_da', null), r0 = await LT().bericht(seit); if (b.gelesen) await AG().setS('zuletzt_da', new Date().toISOString()); return res.status(200).json(r0); }
     if (a === 'sendung') return res.status(200).json(await LT().sendung());
