@@ -46,13 +46,15 @@ OS.talks = await kernel.start('gespräche', async () => { const t = (await impor
 OS.ventures = await kernel.start('zentralen', async () => (await import('./mind/ventures.js')).createVentures({ store, bus }));
 OS.forge = await kernel.start('schmiede', async () => (await import('./mind/forge.js')).createForge({ store, bus, log, api }));
 OS.live = await kernel.start('livedaten', async () => (await import('./mind/live.js')).createLive({ api, weather, tasks: OS.tasks, ventures: OS.ventures }));
+OS.konto = await kernel.start('konto', async () => { const { createKonto } = await import('./services/konto.js'), M = OS.memory, T = OS.tasks, V = OS.ventures, G = OS.talks; return createKonto({ api, store, bus, log, module: { ...(M ? { fakt: { liste: M.list, setze: M.setze } } : {}), ...(T ? { aufgabe: { liste: T.alle, setze: T.setze } } : {}), ...(V ? { zentrale: { liste: V.alle, setze: V.setze } } : {}), ...(G ? { gespraech: { liste: G.list, setze: G.setze } } : {}) } }); });
+OS.geraet = await kernel.start('werkzeuge', async () => (await import('./mind/werkzeuge.js')).createWerkzeuge({ api, store, bus, tasks: OS.tasks, konto: OS.konto }));
 OS.wachen = await kernel.start('wachen', async () => (await import('./mind/wachen.js')).createWachen({ store, bus, live: OS.live, stopped: () => control.stopped() }));
 const { lage } = await import('./mind/lage.js');
 /** Was der Boss jetzt wissen sollte, wichtigstes zuerst */
 OS.lage = () => lage({ wx: weather && weather.current ? weather.current() : null, tasks: OS.tasks ? OS.tasks.open() : [], due: OS.ventures ? OS.ventures.due() : [], facts: OS.memory && store.settings().memoryConsent ? OS.memory.list() : [], wachen: OS.wachen ? OS.wachen.list() : [] });
 OS.ai = await kernel.start('ki', async () => {
   const { createAI } = await import('./services/ai.js');
-  const { PLACES } = await import('./services/voice.js'), { REGIE } = await import('./mind/regie.js'), { ago } = await import('./mind/talks.js');
+  const { PLACES } = await import('./services/voice.js'), { REGIE } = await import('./mind/regie.js'), { TUN } = await import('./mind/werkzeuge.js'), { tagVon } = await import('./mind/tagesplan.js'), { ago } = await import('./mind/talks.js');
   const tools = {
     async jarvis_weather({ ort } = {}) { if (!weather) throw new Error('Wetterdienst ausgefallen'); const w = await weather.get({ ort }); return { status: w._status, ort: w.ort, jetzt: w.jetzt, tage: (w.tage || []).slice(0, 4), quelle: w.quelle }; },
     async jarvis_open({ ziel, bereich, modul, module } = {}) {
@@ -86,8 +88,12 @@ OS.ai = await kernel.start('ki', async () => {
   }
   const context = q => { const f = OS.memory ? OS.memory.find(q) : [], a = OS.tasks ? OS.tasks.open().slice(0, 6) : [];
     const g = OS.talks ? OS.talks.find(q) : [], L0 = (f.length || g.length) && bus.emit('erinnert'), L = /\b(heute|morgen|ansteh|wichtig|plan|lage|tag|vergess)/i.test(q) ? OS.lage().slice(0, 4) : [];
-    return [REGIE, OS.ventures && OS.ventures.context(q), g.length && 'Aus früheren Gesprächen mit dem Boss (nur nutzen, wenn es passt; erwähne ruhig, wann es war): ' + g.map(x => `${ago(x.am, Date.now())}: Frage «${x.f}», Antwort «${x.a}»`).join(' | '), L.length && 'Das hast du selbst bemerkt: ' + L.map(x => x.text).join(' '), f.length && 'Vom Boss gemerkt (nur nutzen, wenn es zur Frage passt): ' + f.map(x => x.text).join(' | '), a.length && /aufgabe|erinner|heute|morgen|tag|ansteh/i.test(q) && 'Offene Aufgaben: ' + a.map(x => x.text + (x.um ? ' (' + new Date(x.um).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + ')' : '')).join(' | ')].filter(Boolean).join('\n'); };
-  return createAI({ api, bus, log, tools, control, context });
+    return [REGIE, OS.geraet && control.level() > 1 && !((store.read('denkt') || {}).ok) && TUN + ` Heute ist ${tagVon(Date.now())}.`, OS.ventures && OS.ventures.context(q), g.length && 'Aus früheren Gesprächen mit dem Boss (nur nutzen, wenn es passt; erwähne ruhig, wann es war): ' + g.map(x => `${ago(x.am, Date.now())}: Frage «${x.f}», Antwort «${x.a}»`).join(' | '), L.length && 'Das hast du selbst bemerkt: ' + L.map(x => x.text).join(' '), f.length && 'Vom Boss gemerkt (nur nutzen, wenn es zur Frage passt): ' + f.map(x => x.text).join(' | '), a.length && /aufgabe|erinner|heute|morgen|tag|ansteh/i.test(q) && 'Offene Aufgaben: ' + a.map(x => x.text + (x.um ? ' (' + new Date(x.um).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + ')' : '')).join(' | ')].filter(Boolean).join('\n'); };
+  /* Was der Boss auf dem Gerät eingetragen hat, geht nur mit, wenn er etwas dazu fragt */
+  const lagebild = () => ({ ort: OS.geraet ? OS.geraet.wo() : null, termine: OS.tasks ? OS.tasks.open().filter(t => t.um && t.um > Date.now() - 36e5 && t.um < Date.now() + 8 * 864e5).slice(0, 20).map(t => ({ titel: t.text, start: t.um, art: 'aufgabe', ort: (t.text.match(/\b(?:in|nach)\s+([A-ZÄÖÜ][\wäöüé-]+)\s*$/) || [])[1] || '' })) : [], wahl: store.read('plan-wahl') || {} });
+  /* Aktionen, die der Server vorschlägt, führt das Gerät aus */
+  bus.on('ai:aktion', a => { if (a.art === 'aufgabe' && OS.tasks && a.text) OS.tasks.add(a.text, a.um || null); else if (a.art === 'ort' && a.name) setTimeout(() => (OS.raum ? OS.raum.dive({ type: 'earth', action: 'fly', ort: a.name, lat: a.lat, lon: a.lon }) : OS.handle && earth({ type: 'earth', action: 'fly', ort: a.name })), 1600); else if (a.art === 'merken' && OS.memory) { const tun = () => { const r = OS.memory.save(a.text, a.kategorie); return { status: r.ok ? 'LIVE' : 'NICHT GESPEICHERT', hinweis: r.ok ? '' : r.grund === 'geheim' ? 'Das speichere ich nie.' : 'Zuerst das Gedächtnis einschalten.' }; }; if (a.frage || control.level() < 4) control.ask('Merken', a.text, tun); else tun(); } else if (/^auftrag/.test(a.art) && OS.konto) OS.konto.werk().catch(() => {}); });
+  return createAI({ api, bus, log, tools, control, context, geraet: OS.geraet, konto: OS.konto, lagebild, store });
 });
 
 /* Shell und Startsequenz */
@@ -100,6 +106,8 @@ const routes = {
   home: { title: '', load: () => import('./ui/views/raum.js') },
   welt: { title: p => (p[0] || 'Welt').replace(/^./, c => c.toUpperCase()), load: () => import('./ui/views/world.js') },
   gedaechtnis: { title: 'Gedächtnis', load: () => import('./ui/views/memory.js') },
+  verbindung: { title: 'Verbindung', load: () => import('./ui/views/konto.js') },
+  entwicklung: { title: 'Entwicklung', load: () => import('./ui/views/entwicklung.js') },
   system: { title: 'System', load: () => import('./ui/views/system.js') },
   einstellungen: { title: 'Einstellungen', load: () => import('./ui/views/settings.js') },
 };
@@ -125,6 +133,10 @@ if (OS.space) { const sp = OS.space; if (OS.voice.unlock) addEventListener('poin
   bus.on('presence', s => sp.setState({ sleep: s.standby ? 1 : 0 }));
   bus.on('route', r => { const home = r.name === 'home'; if (sp.borrowed() || !sp.alive()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
 await router.start();
+/* Native Hülle: meldet Beginn und Ende des Gesprächs, damit der Ton über die AirPods läuft */
+const huelle = globalThis.webkit && webkit.messageHandlers && webkit.messageHandlers.jarvis; if (huelle) bus.on('voice:dialog', on => huelle.postMessage({ was: on ? 'gespraech' : 'ende' }));
+/* Mitteilung angetippt: direkt zum Plan oder Auftrag */
+const ausMitteilung = url => { try { const q = new URL(url, location.href).searchParams; if (q.has('plan')) { OS.planTag = q.get('plan'); if (OS.raum) OS.raum.tag(OS.planTag); else { OS.nextPlace = 'tag'; OS.go('#/'); } } else if (q.has('auftrag')) OS.go('#/verbindung'); } catch (e) {} }; if (location.search) { ausMitteilung(location.href); history.replaceState(null, '', location.pathname + location.hash); } if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => e.data && e.data.typ === 'mitteilung' && ausMitteilung(e.data.url));
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
 else if (guard.safe) toast('Sicherer Modus: Nach einem unerwarteten Ende startet die Grafik sparsam.', 5000);

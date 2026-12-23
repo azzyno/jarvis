@@ -10,27 +10,35 @@ const DATA = 'data/world/';
 export async function loadTileIndex() {
   try { return await (await fetch(DATA + 'tiles.json')).json(); } catch (e) { return null; }
 }
+/* Fern: Höhen und Luftbild für jeden Ort. Offline oder gesperrt → nach vier Fehlern in Folge zurück zu den eingebauten Kacheln. */
+export const FERN = { an: true, fehler: 0, hoehe: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, bild: (z, x, y) => (schweiz(z, x, y) ? `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg` : `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`), melde(ok) { FERN.fehler = ok ? 0 : FERN.fehler + 1; if (FERN.fehler >= 4) FERN.an = false; } };
+const HZ = [6, 7, 8, 9, 10, 11, 12, 13], BZ = 14;
+/* Umriss der Schweiz grob, bewusst etwas enger: ausserhalb liefert swisstopo leere Bilder */
+const CH = [[6.15, 46.18], [6.9, 46.08], [7.1, 45.92], [7.9, 45.98], [8.15, 46.4], [8.5, 46.42], [8.75, 46.1], [9.02, 45.9], [9.2, 46.25], [9.75, 46.38], [10.1, 46.3], [10.42, 46.62], [10.3, 46.88], [9.65, 47.03], [9.55, 47.42], [8.9, 47.62], [8.35, 47.55], [7.65, 47.52], [7.05, 47.4], [6.85, 47.1], [6.45, 46.8]];
+const inCH = (lat, lon) => { let r = false; for (let i = 0, j = CH.length - 1; i < CH.length; j = i++) { const [a, b] = CH[i], [c, d] = CH[j]; if (b > lat !== d > lat && lon < (c - a) * (lat - b) / (d - b) + a) r = !r; } return r; };
+export function schweiz(z, x, y) { if (z < 11) return false; const b = tileBounds(x, y, z); return inCH(b.n, b.w) && inCH(b.s, b.e) && inCH(b.n, b.e) && inCH(b.s, b.w); }
 const inBox = (b, lat, lon) => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
 
 /* ---------- Höhen ---------- */
 export function createHeights(index) {
   const cache = new Map(), pending = new Map();
   const regions = (index && index.hoehe) || [];
-  function zoomsAt(lat, lon) { const z = new Set(); regions.forEach(r => inBox(r.box, lat, lon) && r.zoom.forEach(x => z.add(x))); return [...z].sort((a, b) => b - a); }
-  function exists(z, x, y) { const b = tileBounds(x, y, z); return regions.some(r => r.zoom.includes(z) && b.e > r.box[0] && b.w < r.box[2] && b.n > r.box[1] && b.s < r.box[3]); }
+  function zoomsAt(lat, lon) { const z = new Set(); regions.forEach(r => inBox(r.box, lat, lon) && r.zoom.forEach(x => z.add(x))); if (FERN.an) HZ.forEach(x => z.add(x)); return [...z].sort((a, b) => b - a); }
+  const lokal = (z, x, y) => { const b = tileBounds(x, y, z); return regions.some(r => r.zoom.includes(z) && b.e > r.box[0] && b.w < r.box[2] && b.n > r.box[1] && b.s < r.box[3]); };
+  const exists = (z, x, y) => lokal(z, x, y) || FERN.an && z <= 13 && y >= 0 && y < 2 ** z;
   function load(z, x, y) {
     const k = `${z}/${x}/${y}`;
     if (!exists(z, x, y)) return Promise.resolve(null);
     if (cache.has(k)) return Promise.resolve(cache.get(k));
     if (pending.has(k)) return pending.get(k);
     const p = new Promise(res => {
-      const img = new Image(); img.decoding = 'async';
+      const img = new Image(), nah = lokal(z, x, y); img.decoding = 'async'; if (!nah) img.crossOrigin = 'anonymous';
       img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
         for (let i = 0; i < 65536; i++) h[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
-        cache.set(k, h); used.set(k, tick); pending.delete(k); trimHeights(); res(h); c.width = c.height = 0; };
-      img.onerror = () => { cache.set(k, null); pending.delete(k); res(null); };
-      img.src = `${DATA}hoehe/${z}/${x}/${y}.png`;
+        if (!nah) FERN.melde(true); cache.set(k, h); used.set(k, tick); pending.delete(k); trimHeights(); res(h); c.width = c.height = 0; };
+      img.onerror = () => { if (!nah) FERN.melde(false); cache.set(k, null); pending.delete(k); res(null); };
+      img.src = nah ? `${DATA}hoehe/${z}/${x}/${y}.png` : FERN.hoehe(z, (x % 2 ** z + 2 ** z) % 2 ** z, y);
     });
     pending.set(k, p); return p;
   }
@@ -68,7 +76,7 @@ export function createHeights(index) {
   }
   /* Rand des Höhengebiets: Höhe sanft auf Meereshöhe auslaufen lassen, damit keine Kante zum Globus entsteht */
   const outer = regions.length ? regions.reduce((a, r) => [Math.min(a[0], r.box[0]), Math.min(a[1], r.box[1]), Math.max(a[2], r.box[2]), Math.max(a[3], r.box[3])], [180, 90, -180, -90]) : null;
-  function edgeFactor(lat, lon) { if (!outer) return 0; const d = Math.min(lon - outer[0], outer[2] - lon, (lat - outer[1]) * 1.4, (outer[3] - lat) * 1.4); return Math.max(0, Math.min(1, d / .1)); }
+  function edgeFactor(lat, lon) { if (FERN.an) return 1; if (!outer) return 0; const d = Math.min(lon - outer[0], outer[2] - lon, (lat - outer[1]) * 1.4, (outer[3] - lat) * 1.4); return Math.max(0, Math.min(1, d / .1)); }
   return { height, ensure, ensureArea, ensureTile, edgeFactor, load, sample, zoomsAt, covered: (lat, lon) => zoomsAt(lat, lon).length > 0, cacheSize: () => cache.size };
 }
 
@@ -118,13 +126,13 @@ export function createRegion(ctx, index, heights) {
   /* Kachelauswahl als Quadtree: verfeinern, solange eine Kachel auf dem Bildschirm grösser als ~300 Bildpunkte wäre.
      Kinder ersetzen den Elternteil erst, wenn alle vier geladen sind – keine Löcher, keine Überlagerung verschiedener Stufen. */
   const missing = new Set();
-  function has(z, x, y) {
-    if (missing.has(`${z}/${x}/${y}`)) return false;
+  function has(z, x, y) { if (missing.has(`${z}/${x}/${y}`)) return false; return nahe(z, x, y) || FERN.an && y >= 0 && y < 2 ** z && (z <= BZ || z <= 18 && schweiz(z, x, y)); }
+  function nahe(z, x, y) {
     const b = tileBounds(x, y, z);
     return img.some(r => r.zoom.includes(z) && b.e > r.box[0] && b.w < r.box[2] && b.n > r.box[1] && b.s < r.box[3]);
   }
   const back = new Set();
-  const ROOTZ = Math.min(...img.flatMap(r => r.zoom), 99);
+  const LOKALZ = Math.min(...img.flatMap(r => r.zoom), 99); let ROOTZ = FERN.an ? 6 : LOKALZ;
   let busy = 0;
   const camE = new THREE.Vector3(), inv = new THREE.Matrix4(), C = new THREE.Vector3();
   let queue = [];
@@ -136,17 +144,17 @@ export function createRegion(ctx, index, heights) {
   function launch(z, x, y, now) {
     const key = `${z}/${x}/${y}`; if (live.has(key)) return;
     busy++; live.set(key, { used: now, loading: true });
-    heights.ensureTile(z, x, y).then(() => texture(`data/world/luftbild/${z}/${x}/${y}.jpg`, { key: 'tile:' + key })).then(tex => {
+    heights.ensureTile(z, x, y).then(() => texture(nahe(z, x, y) ? `data/world/luftbild/${z}/${x}/${y}.jpg` : FERN.bild(z, x, y), { key: 'tile:' + key })).then(tex => {
       busy--; const e = live.get(key); if (!e) { tex && freeTexture(tex); return; }
-      if (!tex) { live.delete(key); missing.add(key); return; }
+      const fern = !nahe(z, x, y); if (fern) FERN.melde(!!tex); if (!tex) { live.delete(key); missing.add(key); return; }
       const m = build(z, x, y, tex); m.visible = false; group.add(m); e.mesh = m; e.tex = tex; e.loading = false;
     });
   }
   function drop(k, e) { if (e.mesh) { group.remove(e.mesh); untrack('geo:' + e.mesh.geometry.uuid); e.mesh.geometry.dispose(); e.mesh.material.dispose(); } e.tex && freeTexture(e.tex); live.delete(k); }
   const loaded = (z, x, y) => { const e = live.get(`${z}/${x}/${y}`); return !!(e && e.mesh); };
   function select(c) {
-    const show = new Set(), now = performance.now(); back.clear();
-    if (c.alt > 620000 || !img.length || ROOTZ === 99) return show;
+    const show = new Set(), now = performance.now(); back.clear(); const wurzel = FERN.an ? 6 : LOKALZ; if (wurzel !== ROOTZ) { ROOTZ = wurzel; missing.clear(); }
+    if (c.alt > 620000 || !FERN.an && !img.length || ROOTZ === 99) return show;
     inv.copy(c.earthGroup.matrix).invert(); camE.copy(c.camera.position).applyMatrix4(inv);
     const H = c.renderer.domElement.clientHeight || 800, pxPerRad = H / 2 / Math.tan(c.camera.fov * Math.PI / 360);
     const [cx, cy] = tileOf(c.view.lat, c.view.lon, ROOTZ);

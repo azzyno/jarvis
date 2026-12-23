@@ -1,6 +1,6 @@
 /* Lokaler Speicher von INFINITY.
    Alle Schlüssel tragen den Präfix «inf:», damit nichts vom bisherigen JARVIS (gleiche Adresse) überschrieben wird.
-   Gelesen wird vom bisherigen System nur die Anmeldung («jv-tok») – nie geschrieben. */
+   Vom bisherigen System wird nur die Anmeldung («jv-tok») mitbenutzt; Abmelden gilt für beide. */
 
 const P = 'inf:';
 const DEFAULTS = { v: 2, quality: 'auto', motion: 'auto', entity3d: true, memoryConsent: false, form: 'jarvis', intro: 'auto', particles: true, sounds: false, haptics: true, speakReplies: false, stimme: 'jarvis' };
@@ -20,6 +20,8 @@ export function createStore() {
     onChange: f => (subs.add(f), () => subs.delete(f)),
     /* Export nur der eigenen Daten – ohne Anmeldeschlüssel */
     exportAll() { const o = {}; safe(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(P)) o[k] = localStorage.getItem(k); } }); return { exportiert: new Date().toISOString(), app: 'JARVIS INFINITY', daten: o }; },
-    legacySession: () => safe(() => localStorage.getItem('jv-tok'), null),
+    /* Sitzung: eigener Schlüssel ohne «inf:», damit er nie im Export landet. Die Anmeldung des bisherigen JARVIS wird mitbenutzt; Abmelden gilt für beide. */
+    legacySession: () => safe(() => localStorage.getItem('infsitz') || localStorage.getItem('jv-tok'), null),
+    setSession(t) { safe(() => (t ? localStorage.setItem('infsitz', t) : localStorage.removeItem('infsitz'))); if (!t) safe(() => localStorage.removeItem('jv-tok')); },
   };
 }

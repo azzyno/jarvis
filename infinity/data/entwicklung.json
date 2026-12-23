@@ -1,0 +1,201 @@
+{
+"stand": "2026-12-23",
+"module": [
+{
+"k": "01",
+"t": "Persönlichkeit, Stimme",
+"s": "teilweise",
+"da": "«Boss», tiefe Stimme «Charon», Unterbrechen, Dauergespräch, freie Sätze im Zusammenhang, sobald der Server mitdenkt",
+"fehlt": "Schweizerdeutsch und Kurmancî prüfen; echtes Echtzeitgespräch"
+},
+{
+"k": "02",
+"t": "Alle Geräte, ein Gedächtnis",
+"s": "wartet",
+"da": "Anmeldung mit Face ID, verschlüsselter Abgleich je Kategorie gebaut und geprüft; Quellcode für iPhone, Widget und Watch",
+"fehlt": "Server-Teil freigeben; Apple-Entwicklerkonto für native Apps; CarPlay braucht Freigabe von Apple"
+},
+{
+"k": "03",
+"t": "Design 2080",
+"s": "teilweise",
+"da": "«Der Raum» mit eigenen Orten, neu «Dein Tag» als Lichtweg; Nachgeschlagenes erscheint im Raum und verschwindet",
+"fehlt": "Abnahme durch den Boss"
+},
+{
+"k": "04",
+"t": "Lebendige Erde",
+"s": "teilweise",
+"da": "Luftbild, Gelände und OpenStreetMap-Gebäude für jeden Ort der Welt, Satellitenwolken, Flüge, Satelliten, Beben, Schiffe in der Ostsee",
+"fehlt": "Schiffe weltweit (braucht kostenlosen Zugang), Temperatur- und Windkarten, Prüfung mit echten Kartenservern auf dem iPhone"
+},
+{
+"k": "05",
+"t": "Bern als Zwilling",
+"s": "teilweise",
+"da": "Bern mit echten Dachfarben und Wahrzeichen, vier weitere Orte; Trams und Busse nach Echtzeit-Fahrplan, Lage berechnet",
+"fehlt": "Fahrzeuge auf dem Gleis statt in gerader Linie, vermessene Fassaden"
+},
+{
+"k": "06",
+"t": "Universum",
+"s": "steht",
+"da": "Planeten aus Sondendaten, Monde, Schwarzes Loch, Nebel, Milchstrasse, Andromeda, Dreiecksgalaxie, Lokale Gruppe, 10’048 echte Galaxien, geführte Reise",
+"fehlt": "Kometen, Exoplaneten"
+},
+{
+"k": "07",
+"t": "Morning Briefing",
+"s": "teilweise",
+"da": "Briefing und Tagesplan mit gerechneter Aufsteh- und Abfahrtszeit, Wecker als Kalenderdatei",
+"fehlt": "Kalender verbinden, Sendung mit Bildern"
+},
+{
+"k": "08",
+"t": "Audi, CarPlay",
+"s": "offen",
+"da": "Route als Werkzeug. Alt: Fahrzeugdaten",
+"fehlt": "Fahrmodus; CarPlay nur mit Freigabe von Apple"
+},
+{
+"k": "09",
+"t": "Agenten",
+"s": "wartet",
+"da": "Hintergrund-Aufträge mit Warteschlange, Zeitplan, Wiederholung, Bedingung und Mitteilung gebaut, 53 Prüfungen bestanden",
+"fehlt": "Server-Teil freigeben, Zeitgeber und Mitteilungen einschalten"
+},
+{
+"k": "10",
+"t": "KI-Firma",
+"s": "offen",
+"da": "",
+"fehlt": "nach 09"
+},
+{
+"k": "11",
+"t": "NEXORA",
+"s": "teilweise",
+"da": "Aufträge, Schritte, Fristen, Umsatz, Gewinn, Offerte entwerfen",
+"fehlt": "Fiverr, GitHub, Rechnungen"
+},
+{
+"k": "12",
+"t": "Onlyhair",
+"s": "teilweise",
+"da": "Alt: vier Standorte, Preise, Umsätze",
+"fehlt": "Salonkee nur per Export"
+},
+{
+"k": "13",
+"t": "Xwîn Serîno",
+"s": "teilweise",
+"da": "Songs in sieben Schritten, Releasedatum, Ideen",
+"fehlt": "Statistiken: eigene Konten verbinden"
+},
+{
+"k": "14",
+"t": "Finanzen",
+"s": "teilweise",
+"da": "Alt: Einnahmen, Fixkosten, Verträge, Rechnungen. Neu: Zukunftslabor, Immobilien",
+"fehlt": "in INFINITY überführen"
+},
+{
+"k": "15",
+"t": "Investment",
+"s": "teilweise",
+"da": "Kurse verzögert, Simulation",
+"fehlt": "Portfolio, Risiko"
+},
+{
+"k": "16",
+"t": "Global Intelligence",
+"s": "teilweise",
+"da": "Weltlage, Recherche mit Quelle. Alt: Kurdistan-Zentrale",
+"fehlt": "Einordnung Fakt/Behauptung"
+},
+{
+"k": "17",
+"t": "Future Radar",
+"s": "offen",
+"da": "Alt: Opportunity Radar",
+"fehlt": ""
+},
+{
+"k": "18",
+"t": "Zugänge",
+"s": "offen",
+"da": "",
+"fehlt": "Anmeldung je Dienst durch den Boss"
+},
+{
+"k": "19",
+"t": "Vision",
+"s": "offen",
+"da": "",
+"fehlt": "Foto prüfen über Backend"
+},
+{
+"k": "20",
+"t": "Neuronales Gedächtnis",
+"s": "wartet",
+"da": "Notizen und Gespräche, einsehen, löschen, Zusammenhänge; verschlüsselter Abgleich, Auswahl je Kategorie",
+"fehlt": "Server-Teil freigeben"
+},
+{
+"k": "21",
+"t": "Transcendence",
+"s": "steht",
+"da": "Netz, laufende Aufrufe, Freigaben, Probleme, Erledigtes  nur echte Ereignisse",
+"fehlt": ""
+},
+{
+"k": "22",
+"t": "JARVIS 360",
+"s": "steht",
+"da": "Orte im Raum mit Kamerafahrten, vollständig per Sprache; das Sprachmodell führt Regie",
+"fehlt": ""
+},
+{
+"k": "23",
+"t": "Zeitmaschine, Labor",
+"s": "teilweise",
+"da": "Vermögen über 1 bis 30 Jahre, Annahmen offen",
+"fehlt": "Agentur, Bern 2050"
+},
+{
+"k": "24",
+"t": "Autopilot",
+"s": "teilweise",
+"da": "Stufen 1 bis 4, Not-Aus, Freigaben; Not-Aus stoppt auch Server-Aufträge",
+"fehlt": "Stufe 5 nach Freigabe des Servers"
+},
+{
+"k": "25",
+"t": "Sicherheit",
+"s": "teilweise",
+"da": "CSP, Geheimnisse abgelehnt, Not-Aus, Face-ID-Sitzung, AES-256, signierter Ausweis für den Takt",
+"fehlt": "unabhängige Sicherheitsprüfung"
+},
+{
+"k": "26",
+"t": "Architektur",
+"s": "steht",
+"da": "siehe ARCHITECTURE.md",
+"fehlt": ""
+},
+{
+"k": "27",
+"t": "Live-Status",
+"s": "steht",
+"da": "Status je Schnittstelle, letzter Erfolg",
+"fehlt": ""
+},
+{
+"k": "28",
+"t": "Evolution Engine",
+"s": "teilweise",
+"da": "Tests, CI, Fehlerprotokoll, Messung auf dem Gerät",
+"fehlt": "Prüfbericht"
+}
+]
+}

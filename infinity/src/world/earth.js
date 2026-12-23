@@ -5,6 +5,7 @@
 import { OS } from '../os.js';
 import { toast as uiToast } from '../ui/dom.js';
 import { PLACES, distance, sunElevation } from './geo.js';
+import { FERN } from './terrain.js';
 import { LAYER_DEFS, wmoArt } from './layers.js';
 import { MODES } from './camera.js';
 
@@ -47,7 +48,7 @@ export async function mountEarth(root) {
     <aside class="earth-holo glass" hidden></aside>
     <div class="earth-badges"></div>
     <div class="earth-presence" aria-hidden="true"><span></span></div>
-    <p class="earth-legal">NASA · Natural Earth · © swisstopo · © OpenStreetMap-Mitwirkende · USGS · HYG</p>
+    <p class="earth-legal">NASA · Natural Earth · © swisstopo · Sentinel-2 cloudless 2016 by EOX (Copernicus) · Terrain Tiles (Mapzen) · © OpenStreetMap-Mitwirkende · Digitraffic · USGS · HYG</p>
     <div class="earth-pop glass" hidden></div>`;
   root.append(el);
   const $ = s => el.querySelector(s), canvas = $('.earth-canvas');
@@ -78,7 +79,8 @@ export async function mountEarth(root) {
     parts.region = engine.add(T.createRegion(ctx, idx, parts.heights));
     parts.atmo = engine.add(createAtmosphere(ctx, { tier }));
     parts.markers = createMarkers(el, engine, { onOpen: (d, open) => open && feedback.haptic('light') });
-    parts.layers = engine.add(createLayers(ctx, { api, bus, log, markers: parts.markers, atmo: parts.atmo, getCity: () => city }));
+    const { createOrte } = await import('./orte.js'); parts.orte = engine.add(createOrte(ctx, { heights: parts.heights, log, bus }));
+    parts.layers = engine.add(createLayers(ctx, { heights: parts.heights, api, bus, log, markers: parts.markers, atmo: parts.atmo, getCity: () => city }));
     parts.camera = createCamera(engine, { heights: parts.heights, getCity: () => city, getLife: () => life, bus, log });
     ctx.constrain = parts.camera.constrain;
     parts.controls = createControls(engine, canvas, { onInteract: () => { if (parts.camera.mode !== 'frei' && parts.camera.mode !== 'weltraum') { parts.camera.stop(); parts.camera.setMode('frei'); } closePop(); }, minRange: 25 });
@@ -124,6 +126,7 @@ export async function mountEarth(root) {
     /* Stadt: in Reichweite laden, sonst freigeben (immer nur eine Stadt im Speicher) */
     const v = engine.view;
     const near = v.range < 30000 ? CITIES.map(k => ({ k, d: distance(k.lat, k.lon, v.lat, v.lon) })).filter(x => x.d < x.k.r + 3500).sort((a, b) => a.d - b.d)[0] : null;
+    parts.orte.stadt(!!near); c.nacht = 1 - Math.max(0, Math.min(1, (sunElevation(c.time || new Date(), v.lat, v.lon) + 4) / 8));
     if (near && near.k.id !== cityId && !cityLoading) openCity(near.k);
     if ((!near || v.range > 60000) && city && !cityLoading) closeCity();
     /* Ort, Höhe, Zeit */
@@ -137,7 +140,8 @@ export async function mountEarth(root) {
     if (city && c.alt < 25000) badges.push(['info', 'Gebäude: OSM-Grundrisse und -Höhen · Fassaden stilisiert']);
     if (life && c.alt < 2500) badges.push(['SIMULATION', `Verkehr und Personen simuliert · ${life.stats.fahrzeuge} Fahrzeuge, ${life.stats.personen} Personen`]);
     if (cityLoading) badges.push(['PRÜFE', 'Stadt wird geladen …']);
-    if (c.alt < 30000 && !parts.heights.covered(v.lat, v.lon)) badges.push(['info', 'Ausserhalb der Schweiz: nur Satellitenbild aus dem All – kein Detailgelände']);
+    if (c.alt < 60000) badges.push(['info', FERN.an ? (v.lat > 45.8 && v.lat < 47.9 && v.lon > 5.9 && v.lon < 10.5 ? 'Luftbild: swisstopo' : 'Satellitenbild: Sentinel-2 cloudless 2016 by EOX, Copernicus. Etwa 10 Meter pro Punkt') : 'Kartenserver nicht erreichbar: eingebaute Karte']);
+    { const o = parts.orte.stat(); if (o.status === 'PRÜFE') badges.push(['PRÜFE', 'Gebäude werden geladen']); else if (o.gebaeude && c.alt < 9000) badges.push(['info', `${o.gebaeude.toLocaleString('de-CH')} Gebäude aus OpenStreetMap, ${o.gemessen.toLocaleString('de-CH')} mit eingetragener Höhe`]); else if (o.status === 'OFFLINE' && v.range < 5200) badges.push(['info', 'Gebäudedaten gerade nicht erreichbar']); }
     if (c.alt > 250000) { const w = parts.globe && parts.globe.status.wolken; badges.push(w ? ['info', `Wolken: Satellit${w === 'LIVE' ? '' : ', Stand ' + new Date(w).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} (EUMETSAT)`] : ['info', 'Wolken: NASA-Archivbild, nicht von heute']); };
     const warn = parts.camera.warn; if (warn) badges.push(['info', warn]);
     $('.earth-badges').innerHTML = badges.map(([s, t]) => `<span class="eb ${STATUS_CLASS(s)}">${s === 'info' ? '' : `<b>${s}</b>`}${escapeHtml(t)}</span>`).join('');
@@ -289,7 +293,7 @@ export async function mountEarth(root) {
     if (c.action === 'nearby') { await parts.camera.fly({ ...PLACES.bern, range: 2200, pitch: -40 }); parts.layers.toggle('orte', true); toast('Ohne Standortfreigabe zeige ich die Umgebung von Bern.'); return { status: 'LIVE' }; }
     if (c.action === 'alpen') { await parts.camera.fly({ lat: 46.6, lon: 7.95, range: 60000, pitch: -28, heading: 160 }); parts.camera.setMode('orbit'); return { status: 'LIVE' }; }
     if (c.action === 'fly' || c.action === 'weather') {
-      const p = await resolvePlace(c.ort); if (!p) { toast(`«${c.ort}» habe ich nicht gefunden.`); return { status: 'OFFLINE', hinweis: 'Ort nicht gefunden' }; }
+      const p = Number.isFinite(c.lat) && Number.isFinite(c.lon) ? { name: c.ort, lat: c.lat, lon: c.lon, range: 3200 } : await resolvePlace(c.ort); if (!p) { toast(`«${c.ort}» habe ich nicht gefunden.`); return { status: 'OFFLINE', hinweis: 'Ort nicht gefunden' }; }
       if (p.note) toast(p.note);
       await parts.camera.fly({ lat: p.lat, lon: p.lon, range: p.range || 6000, pitch: p.pitch ?? (p.range > 200000 ? -90 : -35), heading: p.heading || 0 });
       if (c.action === 'weather') { parts.layers.refreshWeather(); setTimeout(() => openPop($('.earth-wx'), wxPop()), 2200); }
@@ -300,7 +304,7 @@ export async function mountEarth(root) {
   async function resolvePlace(q) {
     const k = String(q || '').toLowerCase().trim().replace(/^(die |den |das )/, '');
     if (PLACES[k]) return PLACES[k];
-    try { const d = await api.call('weather', `weather?q=${encodeURIComponent(q)}`); if (d.ort && Number.isFinite(d.ort.lat)) return { name: d.ort.name, lat: d.ort.lat, lon: d.ort.lon, range: 9000 }; } catch (e) {}
+    try { const d = await api.call('weather', `weather?q=${encodeURIComponent(q)}`); if (d.ort && Number.isFinite(d.ort.lat)) return { name: d.ort.name, lat: d.ort.lat, lon: d.ort.lon, range: d.ort.einwohner > 3e5 ? 3600 : 2800 }; } catch (e) {}
     return null;
   }
   async function loadPlaces() { try { places = await (await fetch('data/world/places.json')).json(); } catch (e) { places = []; } }

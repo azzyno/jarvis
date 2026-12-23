@@ -58,7 +58,11 @@ void main(){ vec3 rd=ray(),ro=uRo; vec3 col=vec3(0.); float tr=1.; float H=.16; 
   float tp=-ro.y/rd.y; if(tp>0.){ vec2 q=ro.xz+rd.xz*tp; float r=length(q); if(r<1.1){ float arm,du; arms(q,arm,du); for(int l=0;l<2;l++){ float k=l==0?150.:320.; vec2 g=q*k,i=floor(g),f=fract(g)-.5; float s=hash(vec3(i,float(l)+1.)); float z=length(f-(vec2(hash(vec3(i,5.)),hash(vec3(i,6.)))-.5)*.6); float br=step(1.-(.05+.42*arm)*exp(-r*1.6),s); col+=mix(vec3(1.,.8,.6),vec3(.7,.82,1.),hash(vec3(i,8.)))*br*exp(-z*z*26.)*(.05+.55*pow(hash(vec3(i,9.)),9.))*smoothstep(3.4,.8,length(ro)); } } }
   col+=tr*stars(rd)*.5; gl_FragColor=vec4(col*uShow,1.); }`;
 
-const SRC = { loch: [HOLE, 150, 84], nebel: [NEBEL, 60, 36], galaxie: [GALAXIE, 44, 28] };
+/* Andromeda: eng gewickelte Arme, heller Staubring, grosser alter Kern, kein Balken. Dreiecksgalaxie: flockige Arme, kaum Kern, viele Sternentstehungsgebiete. Form nachempfunden. */
+const wandle = (s, L) => L.reduce((x, [a, b]) => { if (!x.includes(a)) throw new Error('Galaxie: ' + a.slice(0, 30)); return x.replace(a, b); }, s), MITTE = 'exp(-length(pb*vec3(3.4,9.5,7.4))*3.4)*4.2';
+const ANDROMEDA = wandle(GALAXIE, [['/.14)*4.70-1.', '/.14)*8.20-1.'], ['dust=pow(.5+.5*cos(ph+.75),9.)', 'float ring=exp(-pow((r-.50)*13.,2.)); arm=arm*.62+ring*1.15; dust=ring*.55+pow(.5+.5*cos(ph+.75),7.)'], [MITTE, 'exp(-length(pb*vec3(4.3,6.6,4.3))*3.1)*4.6'], ['vec3(.50,.64,1.)*disc*arm*mask*(.18+4.2', 'vec3(.56,.68,1.)*disc*arm*mask*(.16+3.0']]);
+const DREIECK = wandle(GALAXIE, [['/.14)*4.70-1.', '/.14)*2.90-1.'], [MITTE, 'exp(-length(pb*vec3(8.,12.,8.))*3.4)*1.5'], ['smoothstep(.43,.64,n))*3.4', 'smoothstep(.46,.60,n))*4.6'], ['smoothstep(.44,.56,n)*26.', 'smoothstep(.42,.54,n)*60.']]);
+const SRC = { loch: [HOLE, 150, 84], nebel: [NEBEL, 60, 36], galaxie: [GALAXIE, 44, 28], andromeda: [ANDROMEDA, 44, 28], dreieck: [DREIECK, 44, 28] };
 export function createDeep({ fine = true } = {}) {
   const mats = {};
   const mat = id => mats[id] ??= new THREE.ShaderMaterial({ vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: SRC[id][0], defines: { STEPS: SRC[id][fine ? 1 : 2] }, depthTest: false, depthWrite: false, uniforms: { uRo: { value: new THREE.Vector3() }, uRx: { value: new THREE.Vector3() }, uRy: { value: new THREE.Vector3() }, uRz: { value: new THREE.Vector3() }, uTan: { value: 1 }, uAsp: { value: 1 }, uT: { value: 0 }, uShow: { value: 0 }, uVol: { value: volume() } } });

@@ -12,6 +12,7 @@ export function createVentures({ store, bus, now = () => new Date() }) {
   const read = k => (store.read('zentrale-' + k) || []).filter(i => i && typeof i.name === 'string' && KINDS[k].steps.concat('Ausgabe').includes(i.schritt));
   const data = Object.fromEntries(Object.keys(KINDS).map(k => [k, read(k)])), save = k => { store.write('zentrale-' + k, data[k]); bus.emit('zentrale', k); };
   const api = {
+    alle: () => Object.keys(KINDS).flatMap(k => data[k].map(i => ({ ...i, k }))), setze(l) { for (const k of Object.keys(KINDS)) { data[k] = l.filter(i => i && i.k === k && typeof i.name === 'string' && KINDS[k].steps.concat('Ausgabe').includes(i.schritt)).map(({ k: _, ...i }) => i); save(k); } },
     list: k => [...data[k]].sort((a, b) => (a.schritt === KINDS[k].end) - (b.schritt === KINDS[k].end) || (a.termin || '9').localeCompare(b.termin || '9') || b.am - a.am),
     add(k, { name, betrag = 0, termin = '', ausgabe = false }) { name = String(name || '').trim().slice(0, 80); if (!name) return null; const i = { id: k[0] + Date.now().toString(36) + data[k].length, name, betrag: Math.max(0, Math.min(1e8, +betrag || 0)), termin: /^\d{4}-\d\d-\d\d$/.test(termin) ? termin : '', schritt: ausgabe && KINDS[k].money ? 'Ausgabe' : KINDS[k].steps[0], am: Date.now() }; data[k].push(i); save(k); return i; },
     step(k, id, schritt) { const i = data[k].find(x => x.id === id); if (!i || !KINDS[k].steps.includes(schritt)) return; i.schritt = schritt; save(k); },
