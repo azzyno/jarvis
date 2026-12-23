@@ -5,12 +5,13 @@ import { ambience, hints as hintsFor } from '../services/context.js';
 import { parseCommand } from '../services/voice.js';
 import { parseIntent } from '../mind/intents.js';
 import { parseScene } from '../mind/regie.js';
-import { KOSMOS } from '../mind/kosmos.js';
+import { KOSMOS, mention } from '../mind/kosmos.js';
 import { OS } from '../os.js';
 
 const $ = s => document.querySelector(s);
 const reduced = () => document.body.dataset.motion === 'reduziert' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+import { createRede } from './rede.js';
 export function initShell() {
   const { bus, store, voice, feedback, ai } = OS;
   initLight();
@@ -78,15 +79,18 @@ export function initShell() {
   form.addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; syncBtns(); if (t.trim()) { input.blur(); writing(false); } handle(t, 'text'); });
   mic.addEventListener('click', () => OS.listen());
   bus.on('voice:listening', on => { mic.setAttribute('aria-pressed', String(on)); });
-  bus.on('voice:final', t => handle(t, 'voice'));
+  bus.on('voice:final', (t, zusammen) => handle(t, 'voice', zusammen === true));
+  bus.ruhe = () => !voice.speaking() && document.body.dataset.versteht == null; bus.on('voice:versteht', on => { on ? document.body.dataset.versteht = '' : delete document.body.dataset.versteht; });
+  let laedt = 0; bus.on('stimme:laden', ({ s, k }) => { if (k >= 1) { if (laedt) toast(s === 'ku' ? 'Kurdische Stimme bereit.' : 'Meine Stimme ist bereit. Sie bleibt auf deinem iPhone.', 4000); laedt = 0; return; } if (Date.now() - laedt > 2500) { laedt = Date.now(); toast(`Ich lade meine ${s === 'ku' ? 'kurdische ' : ''}Stimme, einmalig: ${Math.round(k * 100)} Prozent`, 4000); } });
   bus.on('voice:error', msg => { toast(msg); feedback.haptic('warn'); });
 
-  async function handle(text, via) {
+  async function handle(text, via, zusammen = false) {
     text = String(text || '').trim(); if (!text) return;
     let it = parseIntent(text), sc = it ? null : parseScene(text);
     /* Sofort auf dem Gerät: Bewegung im Raum, Stopp, Not-Aus. Alles andere versteht JARVIS im Zusammenhang, sobald der Server mitdenkt. Lange Sätze gehen nie an eine feste Regel. */
     const klug = (store.read('denkt') || {}).ok || text.split(/\s+/).length > 13;
-    if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort', 'sendung', 'fahren'].includes(it.type)) it = null; if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
+    if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort', 'sendung', 'fahren'].includes(it.type)) it = null; if (it && it.type === 'research' && OS.konto && OS.konto.an() && navigator.onLine) it = null;   /* Recherchen macht der Server gründlich, nicht die Schlagzeilen-Suche */
+    if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
     if (sc) { feedback.both('light', 'tap'); return scene(sc, text); }
     if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
     const c = klug && text.split(/\s+/).length > 6 ? null : parseCommand(text);
@@ -99,8 +103,9 @@ export function initShell() {
       if (c.to === '#/portal') return openPortal();
       closePortal(true); return go(c.to);
     }
-    if (location.hash && location.hash !== '#/' && location.hash !== '#' && location.hash !== '#/fahren') { go('#/'); await new Promise(r => { const off = bus.on('route', x => { if (x.name === 'home') { off(); r(); } }); }); }
-    ai ? ai.send(text) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
+/* Er bleibt, wo du bist: Das Gespräch läuft über jeder Ansicht weiter (ui/rede.js). Nur wer nach dem All fragt, verlässt die Erde */
+    if (!home() && location.hash !== '#/fahren' && (mention(text) || /\b(?:universum|weltall|sonnensystem|planeten|galaxien?)\b/i.test(text))) { go('#/'); for (let i = 0; i < 40 && !OS.raum; i++) await new Promise(r => setTimeout(r, 50)); }
+    ai ? ai.send(text, { ersetzt: zusammen }) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
   }
   OS.handle = handle;
   /* ---------- Regie: gesprochene Sätze bewegen den Raum sofort, ohne Sprachmodell ---------- */
@@ -124,7 +129,8 @@ export function initShell() {
     if (c.type === 'sparen') return say(await R.save(c.betrag));
   }
   /** Was JARVIS selbst beschlossen hat (mind/steuerung.js). Redet nicht dazwischen: Er spricht schon. */
-  OS.fuehre = async c => { if (c.art === 'weg') { go(c.weg); return; } if (c.art === 'fahren') return act({ type: 'fahren', ziel: c.ziel }); if (c.art === 'bauen') return act({ type: 'forge', wish: c.wunsch }); if (c.art === 'sendung') return act({ type: 'sendung' }); if (!home()) { go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); const R = OS.raum; if (!R) return; if (c.art === 'ort') return R.follow(c.ort); if (c.art === 'ziel') return R.visit(c.ziel); if (c.art === 'tag') return R.tag('morgen'); if (c.art === 'reise') return R.reise(); if (c.art === 'blick') return R.look(c.was); if (c.art === 'zeitreise') return R.himmelszeit(c.datum || Date.now() + 864e5 * 365); if (c.art === 'sparen') return R.save(c.betrag); };
+  OS.fuehre = async c => { if (c.art === 'rundgang') { const b = { type: 'earth', action: 'rundgang' }; if (OS.earth) return OS.earth.command(b); if (OS.raum) return OS.raum.dive(b); OS.earthQueue = b; return go('#/welt/erde'); } if (c.art === 'weg') { go(c.weg); return; } if (c.art === 'fahren') return act({ type: 'fahren', ziel: c.ziel }); if (c.art === 'bauen') return act({ type: 'forge', wish: c.wunsch }); if (c.art === 'sendung') return act({ type: 'sendung' }); if (!home()) { go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); const R = OS.raum; if (!R) return; if (c.art === 'ort') return R.follow(c.ort); if (c.art === 'ziel') return R.visit(c.ziel); if (c.art === 'tag') return R.tag('morgen'); if (c.art === 'reise') return R.reise(); if (c.art === 'blick') return R.look(c.was); if (c.art === 'zeitreise') return R.himmelszeit(c.datum || Date.now() + 864e5 * 365); if (c.art === 'sparen') return R.save(c.betrag); };
+  bus.on('recherche:fertig', a => { const t = (a.ergebnis || '').split(/(?<=[.!?])\s+/), sag = () => (bus.ruhe() && !ai.busy() ? reply(a.ergebnis ? `Zu «${a.titel}»: ${t.slice(0, 3).join(' ')}` : `Die Recherche «${a.titel}» ist gescheitert. Soll ich es nochmals versuchen?`, a.ergebnis ? { text: 'Ganz lesen', run: () => go('#/verbindung') } : null) : setTimeout(sag, 900)); sag(); });
   bus.on('ai:szene', c => scene(c));
   bus.on('wache:meldet', w => { feedback.haptic('warn'); if (home()) reply(w.neu); else toast(w.neu, 7000); });
 
@@ -135,10 +141,10 @@ export function initShell() {
   /* ---------- Absichten, die JARVIS selbst erledigt (mind/intents.js) ---------- */
   const home = () => !location.hash || location.hash === '#/' || location.hash === '#';
   const when = um => new Date(um).toLocaleString('de-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  function reply(text, action) { if (home()) bus.emit('ai:message', { role: 'assistant', content: text, local: true, action }); else { toast(text, 5000, action); voice.speak(text); } }
+  function reply(text, action) { bus.emit('ai:message', { role: 'assistant', content: text, local: true, action }); }
   OS.reply = reply;
   async function act(it, said) {
-    const echo = () => { if (home()) bus.emit('ai:message', { role: 'user', content: said, local: true }); };
+    const echo = () => { bus.emit('ai:message', { role: 'user', content: said, local: true }); };
     if (it.type === 'wetter') return wetterHier(said);
     if (it.type === 'ort') { voice.resume(); if (OS.raum) return OS.raum.travel(it.ort); OS.nextPlace = it.ort; return go('#/'); }
     if (it.type === 'halt') return OS.control.stop();
@@ -172,7 +178,7 @@ export function initShell() {
 
   /* ---------- Navigation mit Richtung ---------- */
   function go(hash) { if (hash.startsWith('../')) { location.href = hash; return; } document.documentElement.dataset.dir = hash === '#/' ? 'back' : 'forward'; if (location.hash === hash) return; location.hash = hash; }
-  OS.go = go;
+  OS.go = go; createRede({ bus, voice, go });
   edgeBack(() => { if (document.body.dataset.layer) return; if (location.hash && location.hash !== '#/') { document.documentElement.dataset.dir = 'back'; history.back(); } });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== input && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.focus(); }
@@ -186,7 +192,10 @@ export function initShell() {
   portalBtn.addEventListener('click', togglePortal); OS.openPortal = togglePortal; OS.closePortal = closePortal; OS.portalOpen = () => !!(OS.raum && OS.raum.place() === 'karte');
   OS.takePlace = () => { const p = OS.nextPlace; OS.nextPlace = null; return p; };
   /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
-  OS.listen = () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/' && location.hash !== '#/fahren') go('#/'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); voice.dialog(true); };
+  OS.listen = () => { feedback.both('light', 'listen'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); if (voice.ohrFrage()) return ohrFrage(); voice.dialog(true); };
+  /* Einmal, vor dem ersten Zuhören: Wohin die Aufnahme geht, entscheidet der Boss */
+  function ohrFrage() { const wahl = (z, v, t, s) => h('button', { class: 'liquid-btn' + (v === 'jarvis' ? ' primary' : ''), type: 'button', text: t, onclick: e => { store.set({ ohr: v }); voice.unlock(); e.currentTarget.closest('.sheet').querySelector('.actions:last-child button').click(); setTimeout(() => voice.dialog(true), 60); } });
+    unfold(null, sh => sh.append(h('h2', { text: 'Wie soll ich dir zuhören?' }), h('p', { text: 'Ich höre nach einem Tipp durchgehend zu, bis du nochmals tippst. Ob du sprichst, erkennt dein iPhone selbst. Stille und Geräusche verlassen es nicht.' }), h('p', { text: 'Für Schweizerdeutsch und Kurmancî gehen deine gesprochenen Sätze über deinen Server an Google. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Dienste verwenden. JARVIS speichert keine Aufnahme.' }), h('div', { class: 'actions' }, wahl(0, 'jarvis', 'Alle meine Sprachen'), wahl(0, 'geraet', 'Nur Apple, nur Hochdeutsch')), h('p', { class: 'muted', text: 'Ändern kannst du das unter Einstellungen, Stimme.' })), { label: 'Wie soll ich zuhören', bus, feedback }); }
   /* Sagt der Boss nach dem Antippen nichts, meldet sich JARVIS selbst mit dem Wichtigsten. Höchstens alle drei Stunden. */
   bus.on('voice:still', n => { if (n !== 1 || Date.now() - (store.read('gemeldet') || 0) < 108e5) return; const l = OS.lage(); if (!l.length) return; store.write('gemeldet', Date.now()); reply(l.slice(0, 2).map(x => x.text).join(' ')); });
   bus.on('voice:bereit', on => { on ? document.body.dataset.bereit = '' : delete document.body.dataset.bereit; });

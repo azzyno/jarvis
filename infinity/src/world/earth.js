@@ -25,6 +25,14 @@ const LANDMARKS = [
 ];
 const STATUS_CLASS = s => ({ 'LIVE': 'live', 'SIMULATION': 'sim', 'PROGNOSE': 'sim', 'VERZÖGERT': 'warn', 'OFFLINE': 'off', 'NICHT EINGERICHTET': 'na', 'PRÜFE': 'warn', 'AUS': 'na' }[s] || 'na');
 
+const BERN = [
+  { n: 'Bahnhof', lat: 46.9489, lon: 7.4391, range: 620, pitch: -28, heading: 95, t: 'Wir kommen am Bahnhof an. Nur Zürich hat in der Schweiz mehr Reisende.' },
+  { n: 'Bundeshaus', lat: 46.9466, lon: 7.4443, range: 380, pitch: -20, heading: 200, t: 'Das Bundeshaus. Der Kuppelbau steht seit 1902, hier tagt das Parlament.' },
+  { n: 'Marktgasse', zuFuss: { bis: [46.94797, 7.44755], vor: 95, tempo: 3.2 }, t: 'Jetzt zu Fuss durch die Gassen, auf den Zytglogge zu. Er war das erste Westtor der Stadt, seine astronomische Uhr stammt von 1530.' },
+  { n: 'Münster', lat: 46.9471, lon: 7.4513, range: 420, pitch: -22, heading: 335, t: 'Das Münster. Baubeginn 1421, und mit 100 Metern hat es den höchsten Kirchturm der Schweiz.' },
+  { n: 'Bärenpark', lat: 46.9480, lon: 7.4585, range: 460, pitch: -24, heading: 70, t: 'Hier macht die Aare ihren Bogen um die Altstadt. Drüben liegt der Bärenpark.' },
+  { n: 'Rosengarten', lat: 46.9484, lon: 7.4510, range: 1300, pitch: -22, heading: 262, t: 'Und zum Schluss die ganze Altstadt. Sie gehört seit 1983 zum Welterbe der UNESCO.' }];
+let rg = 0;
 export async function mountEarth(root) {
   if (OS.space && OS.space.alive() && !OS.space.borrowed()) { OS.space.recede(false); if (OS.space.place() !== 'erde') OS.space.goto('erde', { quick: true }); }
   const { bus, log, resources, api, guard, feedback } = OS;
@@ -289,6 +297,7 @@ export async function mountEarth(root) {
     parts.controls.stop();
     if (c.time) setTime(c.time);
     if (c.action === 'layer') { parts.layers.toggle(c.layer, true); if (c.layer === 'flugzeuge' && engine.view.range > 3e6) await parts.camera.fly({ ...PLACES.schweiz }); return { status: 'LIVE' }; }
+    if (c.action === 'rundgang') { rundgang(); return { status: 'LIVE' }; }
     if (c.action === 'mine') { parts.layers.toggle('persoenlich', true); return { status: 'NICHT EINGERICHTET', hinweis: 'Arbeitsplatz ist nicht hinterlegt.' }; }
     if (c.action === 'nearby') { await parts.camera.fly({ ...PLACES.bern, range: 2200, pitch: -40 }); parts.layers.toggle('orte', true); toast('Ohne Standortfreigabe zeige ich die Umgebung von Bern.'); return { status: 'LIVE' }; }
     if (c.action === 'alpen') { await parts.camera.fly({ lat: 46.6, lon: 7.95, range: 60000, pitch: -28, heading: 160 }); parts.camera.setMode('orbit'); return { status: 'LIVE' }; }
@@ -301,6 +310,12 @@ export async function mountEarth(root) {
     }
     return { status: 'NICHT EINGERICHTET' };
   }
+  /* Rundgang durch Bern: JARVIS fliegt von Ort zu Ort und erzählt. Ein Wort von dir oder ein Griff ins Bild beendet ihn. */
+  async function rundgang() { const nr = ++rg; const halt = () => { rg++; }; const ab = [bus.on('voice:beginn', halt), bus.on('ai:message', m => m.role === 'user' && halt())]; el.addEventListener('pointerdown', halt, { once: true });
+    const weg = () => nr !== rg || dead;
+    try { await parts.camera.fly({ ...PLACES.bern, range: 2400, pitch: -38, heading: 90 }); for (let i = 0; i < 80 && !weg() && (cityId !== 'bern' || cityLoading || !city); i++) await new Promise(r => setTimeout(r, 250));
+      for (const o of BERN) { if (weg()) return; const zuFuss = o.zuFuss && city; if (zuFuss) await parts.camera.setMode('fussgaenger', o.zuFuss); else await parts.camera.fly({ lat: o.lat ?? 46.94797, lon: o.lon ?? 7.44755, range: o.range || 260, pitch: o.pitch || -18, heading: o.heading ?? 88 }); if (weg()) return;
+        bus.emit('ai:message', { role: 'assistant', content: o.t, local: true, ort: o.n }); if (!zuFuss) parts.camera.schwenk(2.2); const t0 = Date.now(), dauer = zuFuss ? 21000 : 3800 + o.t.length * 55; await new Promise(r => { const i = setInterval(() => { if (weg() || Date.now() - t0 > dauer && !OS.voice.speaking()) { clearInterval(i); r(); } }, 250); }); } } finally { ab.forEach(f => f()); if (!dead) parts.camera.stop(); } }
   async function resolvePlace(q) {
     const k = String(q || '').toLowerCase().trim().replace(/^(die |den |das )/, '');
     if (PLACES[k]) return PLACES[k];

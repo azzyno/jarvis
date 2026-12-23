@@ -1,110 +1,106 @@
-/* Sprache: Spracherkennung (Safari/Chrome, im Gerät bzw. beim Browseranbieter) und optional die Gerätestimme.
-   Die Präsenz reagiert nur auf echte Ereignisse dieser Schnittstellen. Die tiefe JARVIS-Stimme (Server) folgt in einer späteren Phase. */
-
-/** Text in sprechbare Stücke: das erste kurz, damit JARVIS schnell anfängt. Rein, unit-getestet. */
+/* STIMME UND GEHÖR
+   Mund: eine eigene, tiefe Stimme, auf dem Gerät gerechnet (src/stimme/arbeiter.js). Immer dieselbe, ohne Kontingent, auch offline. Kurmancî spricht eine Stimme aus kurdischen Aufnahmen. Bis sie geladen ist oder wenn sie ausfällt: Gemini, dann die Gerätestimme.
+   Ohr: hört nach einem Tipp durchgehend zu. Ob jemand spricht, entscheidet das Gerät (horcher.js, wortfuehrer.js); nur gesprochene Sätze gehen zur Erkennung ans eigene Backend. Fällt das aus, hört das Gerät (Apple).
+   Unterbrechen: einfach dazwischenreden. Nach einem blossen «mhm» redet er weiter. */
+import { wortfuehrer, nurZuhoeren, unfertig, spracheVon, wav, b64, saetze } from '../stimme/wortfuehrer.js';
+import { PLACES as GEO } from '../world/geo.js';
+/** Text in Stücke für die Netzstimme. Rein, unit-getestet. */
 export function chunks(text, first = 220, rest = 700) { const out = []; let cur = ''; for (const s of String(text).match(/[^.!?…]+[.!?…]*\s*/g) || []) { if (cur && (cur + s).length > (out.length ? rest : first)) { out.push(cur.trim()); cur = ''; } cur += s; } if (cur.trim()) out.push(cur.trim()); return out.flatMap(c => c.match(/[\s\S]{1,1100}/g) || []); }
 
 export function createVoice({ bus, store, log, api = null }) {
-  /* Tiefe JARVIS-Stimme vom eigenen Backend. Fällt sie aus, spricht fünf Minuten lang die Gerätestimme. */
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext; let ac = null, src = null, pending = false, deepOff = 0;
-  const unlock = () => { try { ac = ac || new AC(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }; if (AC && api) addEventListener('pointerdown', () => { if (store.settings().stimme !== 'geraet') unlock(); }, { passive: true });
-  const deepReady = () => !!(api && AC && store.settings().stimme !== 'geraet' && Date.now() > deepOff);
-  async function deep(clean, id) {
-    const parts = chunks(clean), load = p => api.call('tts', 'tts', { method: 'POST', body: { text: p }, raw: true, timeout: 22000, retry: false }).then(b => ac.decodeAudioData(b));
-    let next = load(parts[0]), said = 0; next.catch(() => {});
-    for (let i = 0; i < parts.length; i++) {
-      let buf; try { buf = await next; } catch (e) { if (id !== utter) return; deepOff = Date.now() + 3e5; api.mark('tts', 'OFFLINE', e.message + ' · Gerätestimme übernimmt'); log.warn('stimme', 'JARVIS-Stimme: ' + e.message); pending = false; if (e.code === 'STOP') return finish(id); return device(parts.slice(said).join(' '), id); }
-      if (id !== utter) return; api.mark('tts', 'LIVE', 'Stimme «Charon»'); if (parts[i + 1]) { next = load(parts[i + 1]); next.catch(() => {}); }
-      await new Promise(done => { const an = ac.createAnalyser(); an.fftSize = 512; const d = new Uint8Array(512); src = ac.createBufferSource(); src.buffer = buf; src.connect(an); an.connect(ac.destination);
-        const t = setInterval(() => { an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; const lv = Math.sqrt(s / 512) / 34; if (lv > .06) bus.emit('voice:pulse', Math.min(.5, lv * .5)); }, 50), end = () => { clearInterval(t); clearTimeout(safe); done(); }, safe = setTimeout(end, buf.duration * 1000 + 1500); src.onended = end; src.start(); pending = false; if (!speaking) { speaking = true; bus.emit('voice:speaking', true); } });
-      if (id !== utter) return; said = i + 1;
-    }
-    finish(id);
-  }
-  function finish(id) { if (id !== utter) return; touch(); utter++; pending = false; src = null; if (speaking) { speaking = false; bus.emit('voice:speaking', false); } resume(); }
-  const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
-  const synth = globalThis.speechSynthesis;
-  let rec = null, listening = false, speaking = false, dlg = false, quiet = 0, utter = 0, turn = 0, ready = false;
-  /* Bereitschaft: Nach 25 Sekunden ohne Gespräch zählt nur noch, was mit «Jarvis» beginnt. So landet kein Gespräch im Zimmer beim Sprachmodell. Nach vier Minuten Stille schaltet das Mikrofon ab. */
-  const [WACH, ENDE] = store.read('stimmzeit') || [25e3, 24e4] /* nur Tests verkürzen das */, NAME = /\b(?:j[aä]r?[vw][ie]s|jarves|jervis|tscharwis|travis|charvis)\b/i, setReady = on => { if (ready !== on) { ready = on; bus.emit('voice:bereit', on); } }, touch = () => { turn = Date.now(); quiet = 0; setReady(false); };
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition, synth = globalThis.speechSynthesis, wahl = () => store.settings().stimme || 'jarvis', OHR = !!(api && AC && globalThis.AudioWorkletNode && globalThis.Worker && navigator.mediaDevices);
+  let ac = null, aus = null, tor = null, an = null, src = null, halted = false, dlg = false, speaking = false, listening = false, pending = false, utter = 0, netzAus = 0, eigenAus = 0, letztes = '';
+  const sitzung = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} };
+  const unlock = () => { try { ac = ac || new AC(); if (ac.state !== 'running') ac.resume(); } catch (e) {} };
+  /* ---------- Klang: tiefer, wärmer, ein Hauch Raum ---------- */
+  function klang() { if (aus) return; tor = ac.createGain(); aus = ac.createGain(); const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(), k = ac.createDynamicsCompressor(), raum = ac.createConvolver(), nass = ac.createGain(); lo.type = 'lowshelf'; lo.frequency.value = 170; lo.gain.value = 5; hi.type = 'highshelf'; hi.frequency.value = 6200; hi.gain.value = -3.5; k.threshold.value = -20; k.ratio.value = 3; k.attack.value = .004; k.release.value = .14; const n = Math.round(ac.sampleRate * .32), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let z = 7 + c * 13; for (let i = 0; i < n; i++) { z = (z * 16807) % 2147483647; d[i] = (z / 1073741823 - 1) * Math.pow(1 - i / n, 3.4) * .5; } } raum.buffer = b; nass.gain.value = .055; aus.connect(lo); lo.connect(hi); hi.connect(k); k.connect(tor); k.connect(raum); raum.connect(nass); nass.connect(tor); an = ac.createAnalyser(); an.fftSize = 512; tor.connect(an); an.connect(ac.destination); }
+  const lautstaerke = (g, t = .06) => { if (tor) tor.gain.setTargetAtTime(g, ac.currentTime, t); };
+  /* ---------- Eigene Stimme ---------- */
+  let w = null, nr = 0; const offen = new Map(), geladen = {}; let ladet = null;
+  function arbeiter() { if (w) return w; w = new Worker(new URL('../stimme/arbeiter.js', import.meta.url), { type: 'module' }); w.onmessage = e => { const p = offen.get(e.data.id); if (!p) return; if (e.data.k) return p.k && p.k(e.data.k); offen.delete(e.data.id); e.data.fehler ? p.no(new Error(e.data.fehler)) : p.ja(e.data); }; w.onerror = e => { for (const p of offen.values()) p.no(new Error(e.message || 'Stimme')); offen.clear(); w = null; geladen.de = geladen.ku = false; }; return w; }
+  const frag = (x, k) => new Promise((ja, no) => { const id = ++nr; offen.set(id, { ja, no, k }); arbeiter().postMessage({ id, ...x }); });
+  /** Stimme laden (einmalig 32 MB, danach aus dem Gerätespeicher) */
+  function lade(s = 'de') { if (geladen[s]) return Promise.resolve(true); if (ladet && ladet.s === s) return ladet.p; const p = frag({ was: 'laden', s }, k => bus.emit('stimme:laden', { s, k })).then(() => { geladen.de = geladen.ku = false; geladen[s] = true; store.write('stimme-da', { ...(store.read('stimme-da') || {}), [s]: 1 }); bus.emit('stimme:laden', { s, k: 1 }); api && api.mark('tts', 'LIVE', 'eigene Stimme, auf dem Gerät'); return true; }, e => { log.warn('stimme', 'eigene Stimme: ' + e.message); eigenAus = Date.now() + 12e4; return false; }).finally(() => { ladet = null; }); ladet = { s, p }; return p; }
+  const eigen = () => !!(AC && globalThis.Worker && globalThis.WebAssembly && wahl() === 'jarvis' && Date.now() > eigenAus);
+  async function toene(text, s) { const r = await frag({ was: 'sprich', text, s, tempo: s === 'ku' ? .95 : .93 }), b = ac.createBuffer(1, r.pcm.length, r.rate); b.copyToChannel(r.pcm, 0); api && api.mark('tts', 'LIVE', 'eigene Stimme, auf dem Gerät'); return b; }
+  /* Stehende Sätze sind vorgerechnet: Sie kommen ohne Verzögerung */
+  const vorrat = new Map(); async function vorrechnen(L) { for (const t of L) if (!vorrat.has(t) && geladen.de) try { vorrat.set(t, await toene(t, 'de')); } catch (e) { return; } }
 
-  let halted = false; bus.on('not-aus', on => { halted = on; if (on) { dialog(false); stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} } });
-  /* Zweites Ohr: Aufnahme an das eigene Backend. Versteht Schweizerdeutsch und Kurmancî. Gesendet wird nur ein Satz, in dem wirklich gesprochen wurde. */
-  const OHR = !!(api && AC && globalThis.MediaRecorder && navigator.mediaDevices); let strom = null;
-  async function ohr() {
-    if (rec) { if (!dlg) rec.stop(); return false; } stopSpeaking(); let laut = 0, t0 = Date.now(), still = 0, aus = false; const r = rec = { stop() { aus = true; }, abort() { aus = true; laut = 0; } };
-    try { unlock(); strom = strom && strom.active ? strom : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { rec = null; if (dlg) dialog(false); bus.emit('voice:error', 'Mikrofon nicht freigegeben.'); return false; }
-    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '', mr = new MediaRecorder(strom, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : {}), teile = []; mr.ondataavailable = e => e.data.size && teile.push(e.data); const an = ac.createAnalyser(); an.fftSize = 512; const q = ac.createMediaStreamSource(strom); q.connect(an); const d = new Uint8Array(512); mr.start(250); listening = true; bus.emit('voice:listening', true);
-    await new Promise(fertig => { const t = setInterval(() => { an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; const p = Math.sqrt(s / 512), jetzt = Date.now(); if (p > 5) { laut++; still = 0; bus.emit('voice:pulse', Math.min(.6, p / 40)); } else if (laut > 4) still ||= jetzt; if (aus || still && jetzt - still > 950 || jetzt - t0 > 20000 || !laut && jetzt - t0 > 7000) { clearInterval(t); fertig(); } }, 60); });
-    const zu = new Promise(f => { mr.onstop = f; }); mr.stop(); await zu; q.disconnect(); listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (halted) return false;
-    if (laut <= 4) { bus.emit('voice:still', ++quiet); if (dlg) { if (Date.now() - turn > WACH) { dialog(false); bus.emit('voice:quiet'); } else resume(); } return false; }
-    try { const b = new Uint8Array(await new Blob(teile, { type: mime }).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); const x = await api.call('tts', 'tts', { method: 'POST', body: { audio: btoa(s), mime: mime || 'audio/mp4' }, timeout: 26000, retry: false }), text = String(x.text || '').trim(); if (text) { touch(); bus.emit('voice:final', text); } else resume(); } catch (e) { log.warn('stimme', 'Ohr: ' + e.message); bus.emit('voice:error', 'Mein zweites Ohr ist gerade nicht erreichbar. Ich nehme das vom Gerät.'); ohrAus = Date.now() + 3e5; resume(); } return true;
+  /* ---------- Sprechen: Warteschlange aus Sätzen, der nächste wird gerechnet, während der erste klingt ---------- */
+  let Q = [], jetztNr = -1, unterbrochen = null;
+  async function abspielen(id) {
+    const holen = async x => { if (x.ton) return x.ton; if (x.s === 'geraet') return null; return (x.ton = x.art === 'eigen' ? await (vorrat.get(x.t) || toene(x.t, x.s)) : await api.call('tts', 'tts', { method: 'POST', body: { text: x.t }, raw: true, timeout: 22000, retry: false }).then(b => ac.decodeAudioData(b))); };
+    for (let i = 0; ; i++) { while (i >= Q.length) { if (!Q.wartet || id !== utter) break; await new Promise(r => setTimeout(r, 40)); if (id !== utter) return; } if (id !== utter) return; if (i >= Q.length) break; jetztNr = i; const x = Q[i]; let b; x.vor ||= holen(x); x.vor.catch(() => {}); try { b = await x.vor; } catch (e) { if (id !== utter) return; if (e.code === 'STOP') return fertig(id); if (x.art === 'eigen') { eigenAus = Date.now() + 6e4; log.warn('stimme', e.message); } else { netzAus = Date.now() + 3e5; api.mark('tts', 'OFFLINE', e.message + ' · Gerätestimme übernimmt'); log.warn('stimme', 'Netzstimme: ' + e.message); } pending = false; return geraet(Q.slice(i).map(y => y.t).join(' '), id); }
+      if (id !== utter) return; const n = Q[i + 1]; if (n) { n.vor ||= holen(n); n.vor.catch(() => {}); }
+      await new Promise(done => { src = ac.createBufferSource(); src.buffer = b; if (x.art === 'eigen') src.playbackRate.value = x.s === 'ku' ? .95 : .90; src.connect(x.art === 'eigen' ? aus : tor); const d = new Uint8Array(512), t = setInterval(() => { an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; const lv = Math.sqrt(s / 512) / 34; if (lv > .06) bus.emit('voice:pulse', Math.min(.5, lv * .5)); }, 50), end = () => { clearInterval(t); clearTimeout(safe); done(); }, safe = setTimeout(end, b.duration * 1150 + 1500); src.onended = end; src.start(); pending = false; if (!speaking) { speaking = true; bus.emit('voice:speaking', true); } bus.emit('voice:satz', x.t); });
+      if (id !== utter) return; }
+    fertig(id);
   }
-  let ohrAus = 0; const zweites = () => OHR && store.settings().ohr === 'jarvis' && Date.now() > ohrAus;
-  function listen() {
-    if (!halted && zweites()) { ohr(); return true; }
-    if (halted) { bus.emit('voice:error', 'Not-Aus ist aktiv. Gib JARVIS zuerst frei.'); return false; }
-    if (!SR) { bus.emit('voice:error', 'Spracheingabe wird von diesem Browser nicht unterstützt.'); return false; }
-    if (rec) { if (!dlg) rec.stop(); return false; }
-    stopSpeaking();
-    let heard = false; const r = rec = new SR(); r.lang = 'de-CH'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-    r.onstart = () => { listening = true; bus.emit('voice:listening', true); };
-    r.onsoundstart = () => bus.emit('voice:pulse', .6);
-    r.onresult = e => {
-      let text = '', final = false;
-      for (let i = e.resultIndex; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = true; }
-      bus.emit('voice:pulse', .35);
-      if (dlg && Date.now() - turn > WACH && !NAME.test(text)) { if (final) bus.emit('voice:ignoriert', true); return; }
-      if (final && text.trim()) { heard = true; touch(); }
-      bus.emit(final ? 'voice:final' : 'voice:interim', text.trim());
-    };
-    r.onerror = e => { log.warn('stimme', e.error); if (dlg && (e.error === 'no-speech' || e.error === 'aborted')) return; const denied = e.error === 'not-allowed' || e.error === 'service-not-allowed'; if (dlg) dialog(false); bus.emit('voice:error', denied ? 'Mikrofon nicht freigegeben.' : e.error === 'no-speech' ? 'Ich habe nichts gehört.' : 'Spracheingabe unterbrochen.'); };
-    r.onend = () => { listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (dlg && !heard) { bus.emit('voice:still', ++quiet); if (Date.now() - turn > ENDE) { dialog(false); bus.emit('voice:quiet'); } else { if (Date.now() - turn > WACH) setReady(true); resume(); } } };
-    try { r.start(); return true; } catch (e) { rec = null; log.warn('stimme', e.message); return false; }
+  function fertig(id) { if (id !== utter) return; touch(); utter++; pending = false; src = null; Q = []; jetztNr = -1; if (speaking) { speaking = false; bus.emit('voice:speaking', false); } resume(); }
+  const sauber = t => String(t || '').replace(/[*_#`]/g, '').trim();
+  function speak(text, force = false, { dazu = false, offen: wartet = false } = {}) {
+    const t = sauber(text); if (halted || !t || !(force || dlg || store.settings().speakReplies)) { if (!dazu) resume(); return false; }
+    const s = spracheVon(t); if (dazu && (speaking || pending) && Q.length) { Q.push(...teile(t, s)); Q.wartet = wartet; return true; }
+    stopSpeaking(); const id = ++utter; letztes = t;
+    if (eigen() || api && AC && wahl() !== 'geraet' && Date.now() > netzAus) { unlock(); if (ac) { klang(); lautstaerke(1, .01); pending = true; Q = teile(t, s); Q.wartet = wartet; if (eigen() && !geladen[s]) lade(s).then(() => { if (s === 'de') vorrechnen(FUELL); }); abspielen(id); return true; } }
+    return geraet(t, id);
   }
-
-  /* Live-Gespräch: zuhören → antworten → wieder zuhören. Endet bei «Stopp», nach dreimal Stille oder wenn die Seite in den Hintergrund geht. */
-  function dialog(on) {
-    if (!on && strom) { strom.getTracks().forEach(t => t.stop()); strom = null; }
-    if (on && !SR && !zweites()) { bus.emit('voice:error', 'Live-Gespräch braucht Spracheingabe. Dieser Browser unterstützt sie nicht.'); return false; }
-    if (dlg === on) return dlg;
-    dlg = on; touch(); bus.emit('voice:dialog', on);
-    if (on) listen(); else { stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} }
-    return dlg;
-  }
-  const resume = () => { if (dlg) setTimeout(() => { if (dlg && !rec && !speaking && !pending) listen(); }, 280); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && dlg) dialog(false); });
-
-  function pickVoice() {
-    const vs = synth ? synth.getVoices() : [];
-    return vs.find(v => /de-CH/i.test(v.lang)) || vs.find(v => /de-DE/i.test(v.lang) && /Markus|Yannick|male|Mann/i.test(v.name)) || vs.find(v => /^de/i.test(v.lang)) || null;
-  }
-  function speak(text, force = false) {
-    if (halted || !(synth || deepReady()) || !text || !(force || dlg || store.settings().speakReplies)) { resume(); return false; }
-    stopSpeaking();
-    const id = ++utter, clean = text.replace(/[*_#`]/g, '').trim(); if (!clean) { resume(); return false; }
-    if (deepReady()) { unlock(); if (ac) { pending = true; deep(clean, id); return true; } }
-    return device(clean, id);
-  }
-  function device(clean, id) {
-    if (!synth) { finish(id); return false; }
-    const u = new SpeechSynthesisUtterance(clean);
-    const v = pickVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'de-DE'; u.rate = 1; u.pitch = .82;
-    const end = () => { clearTimeout(safety); if (id !== utter) return; touch(); utter++; speaking = false; bus.emit('voice:speaking', false); resume(); };
-    const safety = setTimeout(end, 6000 + clean.length * 130);   /* manche Browser melden das Ende nicht */
-    u.onstart = () => { if (id !== utter) return; speaking = true; bus.emit('voice:speaking', true); };
-    u.onboundary = () => bus.emit('voice:pulse', .5);        /* echte Wortgrenzen → Präsenz pulsiert synchron */
-    u.onend = u.onerror = end;
-    synth.speak(u); return true;
-  }
-  function stopSpeaking() { if (!speaking && !pending && !(synth && synth.speaking)) return; utter++; pending = false; if (src) { try { src.stop(); } catch (e) {} src = null; } if (synth) synth.cancel(); if (speaking) { speaking = false; bus.emit('voice:speaking', false); } }
-  /** Unterbrechen: JARVIS verstummt sofort und hört zu */
+  /* Schon einmal geladen: warten lohnt sich, sie kommt aus dem Speicher. Sonst spricht vorerst die Netzstimme. */
+  function teile(t, s) { const da = eigen() && (geladen[s] || (store.read('stimme-da') || {})[s]); return da ? saetze(t).map(t => ({ t, s, art: 'eigen' })) : chunks(t).map(t => ({ t, s, art: 'netz' })); }
+  function geraet(t, id) { if (!synth) { fertig(id); return false; } const u = new SpeechSynthesisUtterance(t), vs = synth.getVoices(), v = vs.find(v => /de-CH/i.test(v.lang)) || vs.find(v => /de-DE/i.test(v.lang) && /Markus|Yannick|male|Mann/i.test(v.name)) || vs.find(v => /^de/i.test(v.lang)); if (v) u.voice = v; u.lang = (v && v.lang) || 'de-DE'; u.rate = 1; u.pitch = .82; const end = () => { clearTimeout(z); fertig(id); }, z = setTimeout(end, 6000 + t.length * 130); u.onstart = () => { if (id !== utter) return; pending = false; speaking = true; bus.emit('voice:speaking', true); }; u.onboundary = () => bus.emit('voice:pulse', .5); u.onend = u.onerror = end; synth.speak(u); return true; }
+  function stopSpeaking() { if (!speaking && !pending && !(synth && synth.speaking)) return; utter++; pending = false; if (src) { try { src.stop(); } catch (e) {} src = null; } Q = []; if (synth) synth.cancel(); if (speaking) { speaking = false; bus.emit('voice:speaking', false); } }
   function interrupt() { stopSpeaking(); if (dlg) resume(); }
-  return { canListen: !!SR || OHR, ohr: OHR, halt() { halted = true; }, canSpeak: !!synth || !!(api && AC), unlock, listen, speak, stopSpeaking, interrupt, dialog, resume, listening: () => listening, speaking: () => speaking, talking: () => dlg };
+  /** kurze Zwischenlaute, sofort und ohne Netz */
+  const FUELL = ['Moment.', 'Ich schaue nach.', 'Das prüfe ich kurz.', 'Ich lese kurz nach.', 'Ich rechne.', 'Gut, ich bin dran.'];
+
+  /* ---------- Ohr: durchgehend ---------- */
+  let strom = null, hw = null, knoten = null, quelle = null, turn = 0, erk = 0, zuletztText = null, hoertAb = false; /* Nach 45 Sekunden ohne Wortwechsel hört er nur noch auf seinen Namen: Gespräche im Zimmer gehen nicht an ihn. Nach drei Minuten ist das Mikrofon aus. */
+  const [WACH, PAUSE] = store.read('stimmzeit') || [45e3, 18e4], NAME = /\b(?:j[aä]r?[vw][ie]s|jarves|jervis|tscharwis|dschar[vw]is|travis|charvis|carvis)\b/i; let ready = false; const setReady = on => { if (ready !== on) { ready = on; bus.emit('voice:bereit', on); } }, touch = () => { turn = Date.now(); setReady(false); }, nichtFuerMich = t => ready && !NAME.test(t);
+  const WF = wortfuehrer((was, x = {}) => {
+    if (was === 'leiser') return lautstaerke(.22); if (was === 'lauter') return lautstaerke(1, .15);
+    if (was === 'beginn') { beginnAm = Date.now() - (x.unterbricht ? 290 : 100); if (haltet) { clearTimeout(haltet.uhr); haltet = null; } if (x.unterbricht) { unterbrochen = { rest: Q.slice(Math.max(0, jetztNr)).map(q => q.t).join(' '), am: Date.now() }; stopSpeaking(); } else unterbrochen = null; bus.emit('voice:beginn'); return; }
+    if (was === 'frueh') { fruehe = { n: ++erk, p: erkenne(x.F) }; return; } if (was === 'weiter') { fruehe = null; return; } if (was === 'nichts') { zurueck(); return; }
+    if (was === 'satz') { const f = fruehe; fruehe = null; annehmen(f ? f.p : erkenne(x.F)); }
+  });
+  let fruehe = null, beginnAm = 0, haltet = null; const zurueck = () => { if (unterbrochen && unterbrochen.rest) { const r = unterbrochen.rest; unterbrochen = null; speak(r, true); } };
+  async function erkenne(F) { const d = await api.call('tts', 'tts', { method: 'POST', body: { audio: b64(wav(F)), mime: 'audio/wav', zuvor: letztes.slice(-160) }, timeout: 14000, retry: false }); return String(d.text || '').trim(); }
+  /** Hörtest: Die eigene Stimme spricht Sätze, das echte Gehör schreibt sie auf. So lassen sich Mund und Ohr ohne Mikrofon prüfen. */
+  async function hoertest(melde) { const P = [['Hochdeutsch', 'de', 'Fahr heute um sieben Uhr zwanzig nach Köniz.'], ['Berndeutsch', 'de', 'Säg mer, wi ds Wätter morn z Bärn wird.'], ['Kurmancî', 'ku', 'Rojbaş. Îro li Bernê hewa çawa ye?']]; for (const [name, s, soll] of P) { try { const r = await frag({ was: 'sprich', text: soll, s, tempo: 1 }), k = r.rate / 16000, x = new Float32Array(Math.floor(r.pcm.length / k)); for (let i = 0; i < x.length; i++) { const p = i * k, j = p | 0; x[i] = r.pcm[j] + ((r.pcm[j + 1] || 0) - r.pcm[j]) * (p - j); } const t0 = Date.now(), ist = await erkenne([x]); melde({ name, soll, ist, ms: Date.now() - t0 }); } catch (e) { melde({ name, soll, fehler: e.message }); } } }
+  let fehlOhr = 0;
+  async function annehmen(p) { bus.emit('voice:versteht', true); let t; try { t = await p; fehlOhr = 0; } catch (e) { bus.emit('voice:versteht', false); log.warn('stimme', 'Ohr: ' + e.message); if (++fehlOhr >= 2) { ohrAus = Date.now() + 3e5; schliesse(); if (SR) { bus.emit('voice:error', 'Mein Gehör ist gerade überlastet. Für einige Minuten hört das iPhone zu, da geht nur Hochdeutsch.'); listen(); } else { dialog(false); bus.emit('voice:error', 'Mein Gehör ist gerade nicht erreichbar.'); } } return; }
+    bus.emit('voice:versteht', false); if (!dlg) return; if (!t || unterbrochen && nurZuhoeren(t)) return zurueck(); if (nichtFuerMich(t)) return; unterbrochen = null; touch(); if (spracheVon(t) === 'ku' && eigen()) lade('ku');
+    /* Hat er nach einer Denkpause weitergesprochen, gehören beide Sätze zusammen */
+    const vor = zuletztText, zusammen = !!(vor && beginnAm - vor.am < 2200), ganz = zusammen ? vor.t.replace(/[.…]+$/, '') + ' ' + t : t, raus = !!(zusammen && vor.raus); zuletztText = { t: ganz, am: Date.now(), raus: true }; const los = () => { haltet = null; if (dlg) bus.emit('voice:final', ganz, raus); }; if (unfertig(ganz)) { zuletztText.raus = raus; const z = zuletztText; haltet = { uhr: setTimeout(() => { z.raus = true; los(); }, 1700) }; } else los(); }
+  let ohrAus = 0; const eigenesOhr = () => OHR && store.settings().ohr === 'jarvis' && Date.now() > ohrAus;
+  async function oeffne() {
+    if (strom && strom.active && hoertAb) return true; unlock(); sitzung('play-and-record');
+    try { strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { dialog(false); bus.emit('voice:error', 'Mikrofon nicht freigegeben.'); return false; }
+    try { if (!hw) { hw = new Worker(new URL('../stimme/horcher.js', import.meta.url), { type: 'module' }); await new Promise((ja, no) => { const z = setTimeout(() => no(new Error('zu langsam')), 20000); hw.onmessage = e => { clearTimeout(z); e.data.bereit ? ja() : no(new Error(e.data.fehler)); }; hw.onerror = e => { clearTimeout(z); no(new Error(e.message || 'Horcher')); }; hw.postMessage('laden'); }); await ac.audioWorklet.addModule(new URL('../stimme/aufnahme.js', import.meta.url)); }
+      hw.onmessage = e => { if (e.data.p == null || !dlg) return; const x = e.data.x; if (e.data.p > .5 && !speaking) { let s = 0; for (const v of x) s += v * v; bus.emit('voice:pulse', Math.min(.6, Math.sqrt(s / 512) * 5)); } WF.schritt(e.data.p, x, speaking); }; hw.postMessage('neu'); quelle = ac.createMediaStreamSource(strom); knoten = new AudioWorkletNode(ac, 'jarvis-aufnahme', { numberOfOutputs: 0 }); knoten.port.onmessage = e => { if (dlg && !halted) hw.postMessage(e.data, [e.data.buffer]); }; quelle.connect(knoten); hoertAb = true; if (ac.state !== 'running') await ac.resume(); }
+    catch (e) { log.warn('stimme', 'Horcher: ' + e.message); if (hw) { hw.terminate(); hw = null; } ohrAus = Date.now() + 6e5; schliesse(); return listen(); }
+    if (!dlg) return schliesse(); listening = true; bus.emit('voice:listening', true); return true;
+  }
+  function schliesse() { hoertAb = false; if (haltet) { clearTimeout(haltet.uhr); haltet = null; } WF.abbrechen(); fruehe = null; if (knoten) { knoten.port.onmessage = null; knoten.disconnect(); knoten = null; } if (quelle) { quelle.disconnect(); quelle = null; } if (strom) { strom.getTracks().forEach(t => t.stop()); strom = null; } sitzung('playback'); if (listening) { listening = false; bus.emit('voice:listening', false); } }
+  let stillGemeldet = false; setInterval(() => { if (dlg && hoertAb && !speaking && !pending && Date.now() - turn > WACH) setReady(true); if (dlg && hoertAb && !speaking && !pending && !WF.aktiv && !stillGemeldet && !letztes && Date.now() - turn > 7000) { stillGemeldet = true; bus.emit('voice:still', 1); } if (dlg && hoertAb && !speaking && !WF.aktiv && Date.now() - turn > PAUSE * (document.body.dataset.route === 'fahren' ? 10 : 1)) { dialog(false); bus.emit('voice:quiet'); } }, 1000);
+
+  /* ---------- Rückfall: Spracherkennung des Geräts, Satz für Satz ---------- */
+  let rec = null; function listen() {
+    if (halted) { bus.emit('voice:error', 'Not-Aus ist aktiv. Gib JARVIS zuerst frei.'); return false; } if (eigenesOhr()) { oeffne(); return true; } if (!SR) { bus.emit('voice:error', 'Spracheingabe wird von diesem Browser nicht unterstützt.'); return false; } if (rec) { if (!dlg) rec.stop(); return false; } stopSpeaking(); let heard = false; const r = rec = new SR(); r.lang = 'de-CH'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onstart = () => { listening = true; bus.emit('voice:listening', true); }; r.onsoundstart = () => bus.emit('voice:pulse', .6);
+    r.onresult = e => { let text = '', final = false; for (let i = e.resultIndex; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = true; } bus.emit('voice:pulse', .35); if (final && text.trim()) { if (nichtFuerMich(text)) return; heard = true; touch(); } bus.emit(final ? 'voice:final' : 'voice:interim', text.trim()); };
+    r.onerror = e => { log.warn('stimme', e.error); if (dlg && (e.error === 'no-speech' || e.error === 'aborted')) return; const denied = e.error === 'not-allowed' || e.error === 'service-not-allowed'; if (dlg) dialog(false); bus.emit('voice:error', denied ? 'Mikrofon nicht freigegeben.' : e.error === 'no-speech' ? 'Ich habe nichts gehört.' : 'Spracheingabe unterbrochen.'); };
+    r.onend = () => { listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (dlg && !heard) { bus.emit('voice:still', 1); if (Date.now() - turn > PAUSE) { dialog(false); bus.emit('voice:quiet'); } else { if (Date.now() - turn > WACH) setReady(true); resume(); } } }; try { r.start(); return true; } catch (e) { rec = null; log.warn('stimme', e.message); return false; }
+  }
+  const resume = () => { if (dlg && !hoertAb) setTimeout(() => { if (dlg && !rec && !speaking && !pending && !hoertAb) listen(); }, 280); };
+  function dialog(on) {
+    if (on && !SR && !eigenesOhr()) { bus.emit('voice:error', 'Live-Gespräch braucht Spracheingabe. Dieser Browser unterstützt sie nicht.'); return false; } if (dlg === on) return dlg; dlg = on; touch(); zuletztText = null; letztes = ''; stillGemeldet = false; bus.emit('voice:dialog', on);
+    if (on) { if (eigen()) lade('de').then(ok => ok && vorrechnen(FUELL)); listen(); } else { setReady(false); stopSpeaking(); schliesse(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} } return dlg;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dlg) dialog(false); }); bus.on('not-aus', on => { halted = on; if (on) { dialog(false); stopSpeaking(); } });
+  return { ohrFrage: () => OHR && !store.settings().ohr, canListen: !!SR || OHR, ohr: OHR, hoertest, eigenDa: s => !!(store.read('stimme-da') || {})[s || 'de'], lade, FUELL, halt() { halted = true; }, canSpeak: !!synth || !!AC, unlock, listen, speak, stopSpeaking, interrupt, dialog, resume, listening: () => listening, speaking: () => speaking || pending, talking: () => dlg };
 }
 
-/* Lokale Sprachbefehle für die Navigation – ohne Sprachmodell, ohne Kosten. Alles andere geht an die KI. */
-import { PLACES as GEO } from '../world/geo.js';
+/* Lokale Sprachbefehle für die Navigation: ohne Sprachmodell, auch offline. */
 export const PLACES = { immobilien: '#/welt/immobilien', nexora: '#/welt/nexora', agentur: '#/welt/nexora', musik: '#/welt/musik', azzyno: '#/welt/musik', zukunft: '#/welt/zukunft', zukunftslabor: '#/welt/zukunft', simulationslabor: '#/welt/zukunft', transcendence: '#/welt/kern', kern: '#/welt/kern', himmel: '#/welt/universum', weltlage: '#/welt/intelligenz', briefing: '#/welt/alltag', onlyhair: '#/onlyhair', agenten: '#/agenten', leitung: '#/agenten', fahrmodus: '#/fahren', auto: '#/fahren', verbindung: '#/verbindung', entwicklung: '#/entwicklung', kurdistan: '../?zentrale=kurdistan', zentrale: '#/', start: '#/', erde: '#/welt/erde', intelligenz: '#/welt/intelligenz', nachrichten: '#/welt/intelligenz', märkte: '#/welt/finanzen', börse: '#/welt/finanzen', gedächtnis: '#/gedaechtnis', schmiede: '#/welt/projekte', aufgaben: '#/welt/alltag', alltag: '#/welt/alltag', projekte: '#/welt/projekte', finanzen: '#/finanzen', garage: '#/welt/garage', universum: '#/welt/universum', system: '#/system', einstellungen: '#/einstellungen', welten: '#/portal' };
 const ORTE = { zentrale: 'kern', start: 'kern', tag: 'tag', jarvis: 'kern', wetter: 'wetter', erde: 'erde', universum: 'universum', weltall: 'universum', weltraum: 'universum', sonnensystem: 'universum', vermögen: 'geld', geld: 'geld', arbeit: 'arbeit', orte: 'karte', welten: 'karte', räume: 'karte' };
 export function parseCommand(text) {

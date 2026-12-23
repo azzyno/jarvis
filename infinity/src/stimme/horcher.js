@@ -1,0 +1,5 @@
+/* HORCHER: erkennt auf dem Gerät, ob gerade jemand spricht (Silero VAD, 32 Millisekunden je Schritt). Es verlässt nichts das Gerät. */
+import * as ort from '../../vendor/ort/ort.wasm.min.mjs';
+ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
+let s = null, h = new Float32Array(128), c = new Float32Array(128), kette = Promise.resolve();
+onmessage = e => { kette = kette.then(async () => { try { if (e.data === 'laden') { s ||= await ort.InferenceSession.create(new URL('../../assets/stimme/horcher.onnx', import.meta.url).href, { executionProviders: ['wasm'] }); return postMessage({ bereit: true }); } if (e.data === 'neu') { h = new Float32Array(128); c = new Float32Array(128); return; } if (!s) return; const x = e.data, r = await s.run({ x: new ort.Tensor('float32', x, [1, 512]), h: new ort.Tensor('float32', h, [2, 1, 64]), c: new ort.Tensor('float32', c, [2, 1, 64]) }); h = r.new_h.data.slice(); c = r.new_c.data.slice(); postMessage({ p: r.prob.data[0], x }, [x.buffer]); } catch (f) { postMessage({ fehler: String(f && f.message || f) }); } }); };

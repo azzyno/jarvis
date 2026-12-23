@@ -75,6 +75,8 @@ export function createCamera(engine, { heights, getCity, getLife, bus, log }) {
     pf.hinweise.forEach(h => bus.emit('world:hint', h));
     return engine.flyTo(target, opts);
   }
+  /** langsam um das Ziel schwenken, ohne den Abstand zu ändern */
+  function schwenk(grad = 2) { stop(); mode = 'orbit'; loop(dt => { v.heading = (v.heading + Math.min(dt, .1) * grad + 360) % 360; }); }
   function stop() { if (job) { job.cancel = true; job = null; } rides = null; }
   function setMode(m, opts = {}) {
     stop(); mode = m; bus.emit('world:mode', m);
@@ -85,7 +87,7 @@ export function createCamera(engine, { heights, getCity, getLife, bus, log }) {
     if (m === 'frei') return;
     if (m === 'ueberflug' || m === 'tour') return tour(m === 'tour' ? TOUR_STREET : TOUR_AIR);
     if (m === 'kino') return cinema();
-    if (m === 'fussgaenger') return walk(opts.start);
+    if (m === 'fussgaenger') return walk(opts.start, opts);
     if (m === 'fahrzeug' || m === 'verfolgen') {
       const car = life && life.pick && life.pick(v.lat, v.lon);
       if (!car || !city) { bus.emit('world:hint', 'Kein simuliertes Fahrzeug in der Nähe – zuerst eine Stadt öffnen'); mode = 'frei'; return; }
@@ -104,7 +106,7 @@ export function createCamera(engine, { heights, getCity, getLife, bus, log }) {
     while (!j.cancel) for (const s of shots) { if (j.cancel) return; await fly(s, { duration: 9000, arc: false }); loop(dt => { v.heading += dt * 1.2; v.range *= 1 - dt * .01; }); await new Promise(r => setTimeout(r, 5000)); if (job && job !== j) { job.cancel = true; job = j; } }
   }
   /* Fussgänger: Augenhöhe 1,65 m, entlang eines echten Fusswegs/Trottoirs der Referenzstrasse, Kopf leicht pendelnd */
-  async function walk(start = WALK_ROUTE) {
+  async function walk(start = WALK_ROUTE, { bis = null, vor = 0, tempo = 1.35 } = {}) {
     const city = getCity(); if (!city) { bus.emit('world:hint', 'Fussgängeransicht nur in einer geladenen Stadt'); mode = 'frei'; return; }
     /* Referenzweg aus echten OSM-Achsen: Spitalgasse → Marktgasse, zusammenhängend verkettet, 2,5 m neben der Achse */
     const chain = streetChain(city, ['Spitalgasse', 'Marktgasse', 'Kramgasse']);
@@ -116,11 +118,11 @@ export function createCamera(engine, { heights, getCity, getLife, bus, log }) {
     /* 4,5 m rechts der Achse gehen: neben Tram und Bus, vor den Lauben */
     const route = axisRoute.map((p, i) => { const a = axisRoute[Math.max(0, i - 1)], b = axisRoute[Math.min(axisRoute.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] + (b[1] - a[1]) / L * 4.5, p[1] - (b[0] - a[0]) / L * 4.5]; });
     const acc = [0]; for (let i = 1; i < route.length; i++) acc.push(acc[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
-    const L = acc[acc.length - 1]; let s = 0, head = null;
-    const first = city.geo(...route[0]); await fly({ lat: first[0], lon: first[1], range: 60, pitch: -20 }, { duration: 3200, arc: true });
+    const L = acc[acc.length - 1]; let s = 0, head = null; if (bis) { const [zx, zy] = city.local(...bis); let bd = 1e9, bi = 0; route.forEach((q, i) => { const d = Math.hypot(q[0] - zx, q[1] - zy); if (d < bd) { bd = d; bi = i; } }); s = Math.max(0, acc[bi] - vor); }
+    let i0 = 1; while (i0 < acc.length - 1 && acc[i0] < s) i0++; const k0 = (s - acc[i0 - 1]) / (acc[i0] - acc[i0 - 1] || 1), first = city.geo(route[i0 - 1][0] + (route[i0][0] - route[i0 - 1][0]) * k0, route[i0 - 1][1] + (route[i0][1] - route[i0 - 1][1]) * k0); await fly({ lat: first[0], lon: first[1], range: 60, pitch: -20 }, { duration: 3200, arc: true });
     mode = 'fussgaenger';
     loop(dt => {
-      s = (s + dt * 1.35) % L; let i = 1; while (i < acc.length - 1 && acc[i] < s) i++;
+      s = (s + dt * tempo) % L; let i = 1; while (i < acc.length - 1 && acc[i] < s) i++;
       const a = route[i - 1], b = route[i], k = (s - acc[i - 1]) / (acc[i] - acc[i - 1] || 1), x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
       const hd = Math.atan2(b[0] - a[0], b[1] - a[1]) / D; head = head == null ? hd : head + ((((hd - head) % 360) + 540) % 360 - 180) * Math.min(1, dt * 1.5);
       const [la, lo] = city.geo(x, y), g = city.ground(x, y), bob = Math.sin(s * 5.2) * .025;
@@ -146,7 +148,7 @@ export function createCamera(engine, { heights, getCity, getLife, bus, log }) {
     const g = heights.height(lat, lon) ?? 0; mode = 'fussgaenger'; bus.emit('world:mode', mode);
     lookFrom(lat, lon, g + 1.65, heading, pitch, 30);
   }
-  return { constrain, setMode, fly, stop, update, lookFrom, stand, get mode() { return mode; }, get warn() { const w = warn; warn = null; return w; }, preflight };
+  return { schwenk, constrain, setMode, fly, stop, update, lookFrom, stand, get mode() { return mode; }, get warn() { const w = warn; warn = null; return w; }, preflight };
 }
 
 /* Referenzweg Bern: Bahnhofplatz → Spitalgasse → Bärenplatz → Marktgasse (unter den Lauben bleibt man auf dem Trottoir) */
