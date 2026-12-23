@@ -1,0 +1,9 @@
+/* Echte Gespräche mit dem echten Server und dem echten Sprachmodell (ohne Anmeldung, nur öffentliche Quellen). Läuft nur von Hand: Ablauf «JARVIS Produktion – Prüfung» mit gespraech=1. */
+const U = 'https://jarvis-iota-weld.vercel.app/api/os?a=denk', H = { origin: 'https://azzyno.github.io', 'content-type': 'application/json' }; let gut = 0, n = 0; const verlauf = [];
+async function sag(text, pruef, neu = false) { if (neu) verlauf.length = 0; verlauf.push({ role: 'user', content: text }); const t0 = Date.now(), r = await fetch(U, { method: 'POST', headers: H, body: JSON.stringify({ messages: verlauf }) }), d = await r.json().catch(() => ({})); verlauf.push({ role: 'assistant', content: d.text || '' }); let ok = false; try { ok = r.status === 200 && pruef(d); } catch (e) {} n++; if (ok) gut++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${((Date.now() - t0) / 1000).toFixed(1)}s HTTP ${r.status} «${text}»\n     ${d.quelle || ''} ${(d.werkzeuge || []).map(w => w.name + (w.ok ? '' : '!')).join(',')} ${(d.karten || []).map(k => k.art + (k.daten.form ? ':' + k.daten.form : '')).join(',')} ${(d.aktionen || []).map(a => a.art + ':' + (a.befehl || a.name || '')).join(',')}\n     ${d.text || d.error}`); await new Promise(r => setTimeout(r, 4000)); }
+await sag('Du, ich zahl 1900 Miete und 340 Nebenkosten im Monat. Zeig mir mal, was das im Jahr ausmacht.', d => /26.?880/.test(d.text), true);
+await sag('Wie höch isch eigentlich de Niese, und wenn hets d Bahn det ufe geh?', d => /236\d/.test(d.text.replace(/\D/g, '')), true);
+await sag('Und morgen, lohnt es sich da raufzufahren?', d => d.werkzeuge.some(w => w.name === 'wetter' && w.ok));
+await sag('Ach, ich hätte jetzt Lust auf den roten Planeten', d => d.aktionen.some(a => a.befehl === 'mars'), true);
+await sag('Rojbaş, tu çawa yî? Îro hewa li Bernê çawa ye?', d => /[êîûçş]/.test(d.text), true);
+console.log(`\nGESPRÄCH: ${gut} von ${n}`);
