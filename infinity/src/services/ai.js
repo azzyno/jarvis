@@ -36,10 +36,11 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
 
   /* Der Server denkt mit eigenen Werkzeugen (os?a=denk). Kennt er das noch nicht, merkt sich INFINITY das für sechs Stunden und denkt wie bisher. */
   const merk = () => (store && store.read('denkt')) || {}; const kann = () => { const m = merk(); return m.ok !== false || Date.now() - m.am > 216e5; }, setze = ok => store && store.write('denkt', { ok, am: Date.now() });
+  let foto = null; const sicht = () => (foto && Date.now() - foto.am < 3e5 ? foto.url : null);   /* Das Foto lebt fünf Minuten im Arbeitsspeicher, für Rückfragen. Es wird nirgends gespeichert. */
   async function server(text) {
     if (!kann() || control && control.level() < 2) return null; const auth = !!(konto && konto.an()), L = lagebild();
     const H = history.filter(m => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-14).map(m => ({ role: m.role, content: m.content }));
-    try { const d = await api.call('chat', 'os?a=denk', { method: 'POST', auth, body: { messages: H, kontext: context(text), ...L }, timeout: 58000, retry: false }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
+    try { const d = await api.call('chat', 'os?a=denk', { method: 'POST', auth, body: { messages: H, kontext: context(text), ...L, ...(sicht() ? { bild: sicht() } : {}) }, timeout: 58000, retry: false }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
     catch (e) { if (e.code === 400 && /unbekannte Aktion/i.test(e.message) || e.code === 401 && /Bitte anmelden|einrichten/i.test(e.message + JSON.stringify(e.data || {}))) { setze(false); return null; } if (e.code === 401 && store) { store.setSession(null); bus.emit('konto'); } if (e.code === 'STOP') throw e; log.warn('denken', e.message); return null; }
   }
   async function send(text) {
@@ -50,8 +51,8 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
     history.push({ role: 'user', content: text });
     bus.emit('ai:message', { role: 'user', content: text });
     try {
-      const g = await server(text);
-      if (g) { (g.karten || []).forEach(k => bus.emit('karte', k)); const { text: roh, szene } = directive(g.text), rein = sprechbar(roh), pk = (g.karten || []).find(k => k.art === 'tagesplan'), content = pk && (geraten(rein, pk.daten) || rein.length > 520) ? planSatz(pk.daten) : rein || 'Erledigt, Boss.'; history.push({ role: 'assistant', content }); api.mark('chat', 'LIVE', g.quelle || 'Sprachmodell'); if (szene && (szene.type !== 'flug' || willSehen(text))) bus.emit('ai:szene', szene); bus.emit('ai:message', { role: 'assistant', content, source: g.quelle || null }); (g.aktionen || []).forEach(a => bus.emit('ai:aktion', a)); bus.emit('ai:exchange', { frage: text, antwort: content }); setState('idle'); return content; }
+      const g = await server(text); if (!g && sicht()) { foto = null; throw new Error('das Foto kann ich gerade nicht ansehen'); }
+      if (g) { (g.karten || []).forEach(k => bus.emit('karte', k)); const { text: roh, szene } = directive(g.text), rein = sprechbar(roh), pk = (g.karten || []).find(k => k.art === 'tagesplan'), content = pk && (geraten(rein, pk.daten) || rein.length > 520) ? planSatz(pk.daten) : rein || 'Erledigt, Boss.'; history.push({ role: 'assistant', content }); api.mark('chat', 'LIVE', g.quelle || 'Sprachmodell'); if (szene && (szene.type !== 'flug' || willSehen(text))) bus.emit('ai:szene', szene); bus.emit('ai:message', { role: 'assistant', content, source: g.quelle || null, quellen: g.quellen || [] }); (g.aktionen || []).forEach(a => bus.emit('ai:aktion', a)); bus.emit('ai:exchange', { frage: text, antwort: content }); setState('idle'); return content; }
       /* Tagesfragen: erst rechnen, dann sprechen. So stimmen die Zeiten, egal was das Sprachmodell kann. */
       const darf = geraet && !(control && control.level() < 2), pt = darf && planFrage(text); if (pt) { const act = { id: 'w' + ++seq, kind: 'tool', name: 'tag_planen', label: 'Tag planen' }; bus.emit('act:start', act); let p = null; try { p = await geraet.tag_planen({ tag: pt }); } catch (e) { log.warn('tagesplan', e.message); } bus.emit('act:end', { ...act, ok: !!p }); if (p) { plan = p; const { ablauf, aufstehen_ms, losfahren_ms, ...k } = p; history.push({ role: 'system', content: 'Soeben für diese Frage gerechnet, Zahlen unverändert übernehmen, in höchstens vier gesprochenen Sätzen antworten, ohne Listen: ' + JSON.stringify(k).slice(0, 4000) }); } }
       const ht = darf && !pt && abfahrtFrage(text); if (ht) { const act = { id: 'w' + ++seq, kind: 'tool', name: 'abfahrten', label: 'Abfahrten' }; bus.emit('act:start', act); let r = null; try { r = await geraet.abfahrten({ haltestelle: ht }); } catch (e) { log.warn('abfahrten', e.message); } bus.emit('act:end', { ...act, ok: !!r }); if (r) history.push({ role: 'system', content: 'Soeben live abgefragt, nur diese Abfahrten nennen, kurz antworten: ' + JSON.stringify(r).slice(0, 2500) }); }
@@ -85,5 +86,5 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
       return null;
     } finally { busy = false; }
   }
-  return { send, busy: () => busy, history: () => history.slice() };
+  return { zeige(url) { foto = url ? { url, am: Date.now() } : null; }, sieht: () => !!sicht(), send, busy: () => busy, history: () => history.slice() };
 }

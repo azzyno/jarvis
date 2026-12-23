@@ -1,2 +1,2 @@
 /* Gemeinsamer Systemzustand. Wird in main.js befüllt; Ansichten lesen nur daraus. */
-export const OS = { BUILD: 'inf-9.0.0', bus: null, log: null, kernel: null, store: null, guard: null, resources: null, api: null, entityMode: 'css' };
+export const OS = { BUILD: 'inf-10.0.0', bus: null, log: null, kernel: null, store: null, guard: null, resources: null, api: null, entityMode: 'css' };
