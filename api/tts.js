@@ -27,27 +27,28 @@ const STT_PROMPT = 'Du bist die Spracherkennung von JARVIS, dem Assistenten eine
   'Wenn nichts Verständliches an JARVIS gerichtet gesagt wird (nur Geräusche, Atmen, Stille, Musik, Fernseher im Hintergrund), gib genau "-" zurück.';
 
 
-async function stt(req, res, key, audio, mime) {
+/* Überlastete Modelle einige Minuten überspringen; langes Nachdenken abschalten, wo das Modell es erlaubt */
+const pause = new Map(), ohneSchalter = new Set();
+async function stt(req, res, key, audio, mime, zuvor = '') {
   mime = String(mime || 'audio/wav').split(';')[0];
   const mimes = [...new Set([mime, ...(/mp4|m4a|aac/.test(mime) ? ['audio/aac', 'audio/mp4', 'video/mp4'] : /webm/.test(mime) ? ['audio/webm', 'video/webm', 'audio/ogg'] : [])])];
   if (!audio || audio.length < 2000) return res.status(200).json({ text: '' });
   const errs = [];
-  for (const mt of mimes) for (const model of STT_MODELS.slice(0, mt === mimes[0] ? 3 : 1)) {
+  const frisch = STT_MODELS.filter(m => (pause.get(m) || 0) < Date.now()), liste = frisch.length ? frisch : STT_MODELS, zusatz = zuvor ? ` JARVIS sagte zuletzt: «${String(zuvor).slice(0, 160)}». Das hilft nur beim Verstehen, schreibe es nicht auf.` : '';
+  for (const mt of mimes) for (const model of liste.slice(0, mt === mimes[0] ? 3 : 1)) {
     try {
-      const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 15000);
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const frag = async schalter => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6500); try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: STT_PROMPT }, { inlineData: { mimeType: mt, data: audio } }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 200 } }),
-      });
-      clearTimeout(to);
-      const d = await r.json().catch(() => ({}));
+        body: JSON.stringify({ contents: [{ parts: [{ text: STT_PROMPT + zusatz }, { inlineData: { mimeType: mt, data: audio } }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 600, ...(schalter ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) } }) }); return [r, await r.json().catch(() => ({}))]; } finally { clearTimeout(to); } };
+      let [r, d] = await frag(!ohneSchalter.has(model)); if (r.status === 400 && !ohneSchalter.has(model)) { ohneSchalter.add(model); [r, d] = await frag(false); }
+      if (r.status === 429 || r.status >= 500) pause.set(model, Date.now() + 3 * 6e4);
       if (!r.ok) { await beleg(r.status, JSON.stringify(d)); errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 100)); continue; }
       let t = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
       t = t.replace(/^["„“']+|["“”']+$/g, '').trim();
       if (t === '-' || /^[-–.\s]*$/.test(t)) t = '';
       return res.status(200).json({ text: t, quelle: model });
-    } catch (e) { errs.push(model + ': ' + e.message); }
+    } catch (e) { pause.set(model, Date.now() + 6e4); errs.push(model + ': ' + e.message); }
   }
   return res.status(502).json({ error: 'Ohr nicht verfügbar', details: errs });
 }
@@ -65,7 +66,7 @@ export default async function handler(req, res) {
   const q = req.query || {};
   let body = req.body; if (typeof body === 'string') try { body = JSON.parse(body); } catch (e) { body = {}; }
   if (!(await zaehle(body && body.audio ? 'ohr' : 'stimme'))) return res.status(429).json({ error: 'Eigene Tagesgrenze erreicht' });
-  if (body && body.audio) return stt(req, res, key, body.audio, body.mime);
+  if (body && body.audio) return stt(req, res, key, body.audio, body.mime, body.zuvor);
   const text = String((body && body.text) || q.text || '').slice(0, 1200).trim();
   if (!text) return res.status(400).json({ error: 'kein Text' });
   const voice = VOICES.includes((body && body.voice) || q.voice) ? ((body && body.voice) || q.voice) : 'Charon';
