@@ -40,7 +40,8 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     const f = ifaces.get(id);
     if (f && f.openUntil > Date.now()) throw Object.assign(new Error(`${f.label} vorübergehend pausiert nach wiederholten Fehlern`), { code: 'CIRCUIT' });
     const headers = {};
-    if (body) headers['Content-Type'] = 'application/json';
+    /* text/plain: So braucht der Browser keine Voranfrage (CORS). chat und tts beantworten sie nicht mit den nötigen Kopfzeilen, die KI wäre sonst in jedem Browser blockiert. Das Backend liest den Text als JSON. */
+    if (body) headers['Content-Type'] = auth ? 'application/json' : 'text/plain;charset=UTF-8';
     if (auth) { const t = store.legacySession(); if (!t) throw Object.assign(new Error('Nicht angemeldet'), { code: 'AUTH' }); headers.Authorization = 'Bearer ' + t; }
     for (let attempt = 0; ; attempt++) {
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), timeout); live.add(ac);
