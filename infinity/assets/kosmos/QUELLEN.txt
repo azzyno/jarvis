@@ -14,3 +14,5 @@ Aktuelle Wolken der Erde: Matt Eason, live-cloud-maps (CC0). Contains modified E
 
 Galaxienkatalog (data/world/galaxien.json): OpenNGC von Mattia Verga, CC BY-SA 4.0, https://github.com/mattiaverga/OpenNGC. Umgerechnet in Lage im Raum; die Datei steht unter derselben Lizenz.
 Lokale Gruppe: Lage und Entfernung nach McConnachie 2012 (AJ 144, 4), gerundet.
+
+Lichter der Erde bei Nacht, feine Karte (data/world/earth-night-4096.jpg): Verschmelzung aus NASA Black Marble (gemeinfrei) und der Nachtkarte von Solar System Scope (CC BY 4.0, https://www.solarsystemscope.com/textures/), bearbeitet.
