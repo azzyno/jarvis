@@ -1,8 +1,9 @@
 /* TRESOR · Schlüsselverwaltung und Umstellung der Verschlüsselung.
-   Schreibschlüssel, in dieser Reihenfolge: VAULT_KEY aus der Umgebung, eigener Schlüssel im Geheimnisspeicher der Datenbank (Supabase Vault), aus dem Datenbank-Passwort abgeleitet.
+   Schreibschlüssel, in dieser Reihenfolge: VAULT_KEY aus der Umgebung, eigener Schlüssel (Geheimnisspeicher der Datenbank, sonst doppelte Hülle), aus dem Datenbank-Passwort abgeleitet.
    – Der eigene Schlüssel entsteht im Server durch Zufall. Er wird nie ausgegeben, nie protokolliert und nie in einer eigenen Tabelle abgelegt.
    – Gelesen wird mit jedem bekannten Schlüssel. AES-GCM erkennt den falschen Schlüssel sicher.
    – Umgestellt wird in einer einzigen Transaktion mit Sicherungskopie davor und Gegenprobe jeder Zeile. Ein Fehler, und nichts ändert sich.
+   Doppelte Hülle: Der Zufallsschlüssel liegt nur verschlüsselt in der Datenbank, einmal unter dem Datenbank-Passwort und einmal unter dem Gemini-Schlüssel des Servers. Ändert sich eines von beiden, öffnet das andere, und die fehlende Hülle wird neu gemacht. Nur wer beide gleichzeitig ändert, verliert den Zugang.
    Ehrlich: Wer das Datenbank-Passwort hat, kann auch den Geheimnisspeicher lesen. Gewonnen ist, dass ein neues Passwort keine Daten mehr unlesbar macht und dass Kopien der Tabellen ohne die Datenbank wertlos sind. */
 import crypto from 'node:crypto';
 const NAME = 'jarvis_tresor_v1', SICHERUNG = 'jv_baktresor_', MUSTER = /v1\.[A-Za-z0-9+/]{38,}={0,2}/g;
@@ -11,7 +12,7 @@ const zu = (t, k) => { const iv = crypto.randomBytes(12), c = crypto.createCiphe
 const id = s => '"' + String(s).replace(/"/g, '""') + '"';
 
 export function makeTresor({ q, pool, E, passwort, now = () => Date.now() }) {
-  let umgebung = null, abgeleitet = null, eigen = null, aktiv = false, geladen = 0;
+  let umgebung = null, abgeleitet = null, eigen = null, aktiv = false, geladen = 0, weg = 'huelle';
   const ausUmgebung = () => { const raw = String(E.VAULT_KEY || '').trim(); if (raw.length < 32) return null; return umgebung || (umgebung = crypto.createHash('sha256').update(Buffer.from(raw, /^[A-Za-z0-9+/=]{40,}$/.test(raw) ? 'base64' : 'utf8')).digest()); };
   const ausPasswort = () => { if (abgeleitet) return abgeleitet; const pw = passwort(); if (!pw) return null; return (abgeleitet = crypto.scryptSync(pw, 'jarvis-omega-tresor-v1', 32)); };
   const schreib = () => { const k = ausUmgebung() || (aktiv && eigen) || ausPasswort(); if (!k) throw new Error('kein Schlüssel'); return k; };
@@ -20,16 +21,19 @@ export function makeTresor({ q, pool, E, passwort, now = () => Date.now() }) {
   const enc = t => zu(t, schreib()), dec = s => (!s || !String(s).startsWith('v1.') ? s : lies(Buffer.from(String(s).slice(3), 'base64')));
   const marke = (t, k) => crypto.createHmac('sha256', k).update(String(t).trim().toLowerCase()).digest('hex').slice(0, 40), tag = t => marke(t, schreib());
   const speicher = async () => (await q("select to_regclass('vault.decrypted_secrets') is not null as da"))[0].da;
-  async function hole() { if (!(await speicher())) return null; const r = await q('select decrypted_secret s from vault.decrypted_secrets where name = $1', [NAME]); if (!r.length) return null; const b = Buffer.from(String(r[0].s || ''), 'base64'); return b.length === 32 ? b : null; }
+  const huellen = () => [['db', passwort()], ['server', String(E.GEMINI_KEY || '').trim()]].filter(([, g]) => g && g.length > 5).map(([n, g]) => [n, crypto.scryptSync(g, 'jarvis-huelle-' + n, 32)]);
+  async function packe(k) { const L = Object.fromEntries(huellen().map(([n, h]) => [n, zu(k.toString('base64'), h).replace(/^v1\./, 'h1.')])); await q("insert into jv_settings (k, v) values ('tresor_huelle', $1) on conflict (k) do update set v = excluded.v", [JSON.stringify(L)]); }
+  async function ausHuelle() { const r = await q("select v from jv_settings where k = 'tresor_huelle'"); if (!r.length) return null; const L = JSON.parse(r[0].v), H = huellen(); let k = null, zahl = 0; for (const [n, h] of H) if (L[n]) try { const b = Buffer.from(auf(Buffer.from(L[n].slice(3), 'base64'), h), 'base64'); if (b.length === 32) { k = b; zahl++; } } catch (e) {} if (k && zahl < H.length) await packe(k); return k; }
+  const hole = async () => (await ausSpeicher()) || ausHuelle();
+  async function ausSpeicher() { if (!(await speicher())) return null; weg = 'geheimnisspeicher'; const r = await q('select decrypted_secret s from vault.decrypted_secrets where name = $1', [NAME]); if (!r.length) return null; const b = Buffer.from(String(r[0].s || ''), 'base64'); return b.length === 32 ? b : null; }
   /** vor jeder Anfrage; fragt höchstens alle 20 Sekunden nach, ob umgestellt wurde */
   async function lade(frisch = false) { if (ausUmgebung() && geladen || !frisch && now() - geladen < 20000) return; const r = await q("select v from jv_settings where k = 'tresor'"); const an = r.length > 0 && JSON.parse(r[0].v).aktiv === true; if (an && !eigen) { eigen = await hole(); if (!eigen) throw new Error('Tresor-Schlüssel nicht lesbar'); } aktiv = an; geladen = now(); }
   /** Schlüssel anlegen, falls möglich. Er wird erst mit umstellen() benutzt. */
   async function anlegen() {
     if (ausUmgebung()) return { ok: true, art: 'umgebung' };
-    try { if (!(await speicher())) await q('create extension if not exists supabase_vault cascade'); } catch (e) { return { ok: false, grund: 'Die Datenbank hat keinen Geheimnisspeicher' }; }
-    if (!(await speicher())) return { ok: false, grund: 'Die Datenbank hat keinen Geheimnisspeicher' };
-    try { if (!(await hole())) { try { await q('select vault.create_secret($1, $2, $3)', [crypto.randomBytes(32).toString('base64'), NAME, 'JARVIS Tresor']); } catch (e) { if (!/unique|duplicate/i.test(e.message)) throw e; } } eigen = await hole(); } catch (e) { return { ok: false, grund: 'Geheimnisspeicher verweigert: ' + String(e.message).slice(0, 80) }; }
-    return eigen ? { ok: true, art: 'geheimnisspeicher' } : { ok: false, grund: 'Schlüssel nicht lesbar' };
+    try { if (!(await speicher())) await q('create extension if not exists supabase_vault cascade'); } catch (e) {}
+    const S = await speicher(); try { eigen = await hole(); if (!eigen) { const k = crypto.randomBytes(32); if (S) { try { await q('select vault.create_secret($1, $2, $3)', [k.toString('base64'), NAME, 'JARVIS Tresor']); } catch (e) { if (!/unique|duplicate/i.test(e.message)) throw e; } } else { if (huellen().length < 2) return { ok: false, grund: 'Für die doppelte Hülle fehlt ein zweites Geheimnis auf dem Server' }; await packe(k); } eigen = await hole(); } } catch (e) { return { ok: false, grund: 'Schlüssel nicht angelegt: ' + String(e.message).slice(0, 80) }; }
+    return eigen ? { ok: true, art: weg } : { ok: false, grund: 'Schlüssel nicht lesbar' };
   }
   const spalten = async c => (await c.query("select c.table_name t, c.column_name s, c.data_type d from information_schema.columns c join pg_tables p on p.schemaname = c.table_schema and p.tablename = c.table_name where c.table_schema = current_schema() and c.table_name like 'jv\\_%' and c.table_name not like 'jv\\_bak%' and c.data_type in ('text','jsonb','json') and c.is_generated = 'NEVER' order by 1, c.ordinal_position")).rows;
   /** Läuft über jeden verschlüsselten Wert. schreiben=false ist der Probelauf: liest und verschlüsselt alles im Speicher, ändert nichts. */
@@ -53,5 +57,5 @@ export function makeTresor({ q, pool, E, passwort, now = () => Date.now() }) {
     catch (e) { await c.query('rollback').catch(() => {}); return { ok: false, grund: String(e.message).slice(0, 160) }; } finally { c.release(); }
     geladen = 0; await lade(true); return { ok: true, art: a.art, ...Z };
   }
-  return { enc, dec, tag, lade, anlegen, probe, umstellen, art: () => (ausUmgebung() ? 'umgebung' : aktiv ? 'geheimnisspeicher' : 'passwort') };
+  return { enc, dec, tag, lade, anlegen, probe, umstellen, art: () => (ausUmgebung() ? 'umgebung' : aktiv ? weg : 'passwort') };
 }

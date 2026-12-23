@@ -3,6 +3,7 @@
 // 2. Fallback: Pollinations (gratis, ohne Schlüssel)
 // Erwartet { messages: [...] } im OpenAI-Format, gibt { message, quelle } zurück.
 import { cors, guard } from './_geo.js';
+import { zaehle, beleg } from './_zaehler.js';
 
 const SYSTEM = `Du bist JARVIS OMEGA – das persönliche Betriebssystem INFINITY OS deines Eigentümers. Du sprichst ihn mit "Boss" an (natürlich, nicht in jedem Satz) und DUZT ihn immer (du, dein, dir) – niemals "Sie/Ihr/Ihnen". Er lebt in Bern (Schweiz) und rechnet in CHF. "Hier", "bei mir", "zu Hause" = Bern.
 Charakter: hochintelligent, vorausschauend, ruhig und souverän, loyal und diskret, gelegentlich trockener intelligenter Humor. Keine Floskeln, keine Wiederholungen, direkt und verständlich. Erkenne Zusammenhänge und schlage Sinnvolles vor. Behaupte nie, etwas getan oder geprüft zu haben, das du nicht wirklich mit einem Werkzeug getan hast. Hast du keinen Zugang zu etwas (z. B. E-Mails, Kalender, Onlyhair-Daten, Spotify-Statistik, Fahrzeugdaten, Rechnungen), sag ehrlich, dass dafür erst eine Verbindung eingerichtet werden muss.
@@ -51,9 +52,9 @@ async function call(url, key, model, messages) {
     const r = await fetch(url, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
       body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', temperature: 0.7, max_tokens: 600 }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const e0 = Array.isArray(d) ? d[0] && d[0].error : d.error; throw new Error('HTTP ' + r.status + ' ' + ((e0 && (e0.message || JSON.stringify(e0))) || '')); }
+    if (!r.ok) { await beleg(r.status, JSON.stringify(d)); const e0 = Array.isArray(d) ? d[0] && d[0].error : d.error; throw new Error('HTTP ' + r.status + ' ' + ((e0 && (e0.message || JSON.stringify(e0))) || '')); }
     const m = d.choices && d.choices[0] && d.choices[0].message; if (!m) throw new Error('leere Antwort');
-    return { role: 'assistant', content: m.content || '', tool_calls: m.tool_calls && m.tool_calls.length ? m.tool_calls : undefined };
+    return { role: 'assistant', content: String(m.content || '').replace(/<(thought|think|thinking)>[\s\S]*?<\/\1>/gi, '').trim(), tool_calls: m.tool_calls && m.tool_calls.length ? m.tool_calls : undefined };
   } finally { clearTimeout(to); }
 }
 
@@ -69,6 +70,7 @@ export default async function handler(req, res) {
   const hist = (body && Array.isArray(body.messages) ? body.messages : []).slice(-24);
   const zeit = new Date().toLocaleString('de-CH', { timeZone: 'Europe/Zurich', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const messages = [{ role: 'system', content: SYSTEM + `\nJetzt in Bern: ${zeit}.` }, ...hist];
+  if (!(await zaehle('ki'))) return res.status(429).json({ error: 'Eigene Tagesgrenze erreicht' });
   const errs = [];
   if (process.env.GROQ_KEY) {
     for (const model of ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']) {
@@ -77,7 +79,7 @@ export default async function handler(req, res) {
     }
   }
   if (process.env.GEMINI_KEY) {
-    for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.8-flash']) {
+    for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemma-4-31b-it']) {
       try { return res.status(200).json({ message: await call('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', process.env.GEMINI_KEY, model, messages), quelle: 'gemini:' + model }); }
       catch (e) { errs.push('gemini ' + model + ': ' + e.message); }
     }

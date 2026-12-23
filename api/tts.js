@@ -1,12 +1,13 @@
 // JARVIS · Stimme über Google Gemini (gratis-Stufe) → liefert WAV
 import { cors, guard } from './_geo.js';
+import { zaehle, beleg } from './_zaehler.js';
 
 function cleanKey(v) {
   v = String(v || '');
   const m = v.match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/);
   return m ? m[0] : v.replace(/[\s"'`]/g, '');
 }
-const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts'];
+const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];   /* jedes hat ein eigenes Tageskontingent */
 const VOICES = ['Charon', 'Orus', 'Iapetus', 'Algenib', 'Fenrir', 'Rasalgethi', 'Sadaltager', 'Alnilam'];
 
 function wav(pcm, rate = 24000) {
@@ -41,7 +42,7 @@ async function stt(req, res, key, audio, mime) {
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 100)); continue; }
+      if (!r.ok) { await beleg(r.status, JSON.stringify(d)); errs.push(mt + ' ' + model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 100)); continue; }
       let t = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
       t = t.replace(/^["„“']+|["“”']+$/g, '').trim();
       if (t === '-' || /^[-–.\s]*$/.test(t)) t = '';
@@ -63,6 +64,7 @@ export default async function handler(req, res) {
   if (!key) return res.status(503).json({ error: 'kein GEMINI_KEY' });
   const q = req.query || {};
   let body = req.body; if (typeof body === 'string') try { body = JSON.parse(body); } catch (e) { body = {}; }
+  if (!(await zaehle(body && body.audio ? 'ohr' : 'stimme'))) return res.status(429).json({ error: 'Eigene Tagesgrenze erreicht' });
   if (body && body.audio) return stt(req, res, key, body.audio, body.mime);
   const text = String((body && body.text) || q.text || '').slice(0, 1200).trim();
   if (!text) return res.status(400).json({ error: 'kein Text' });
@@ -78,7 +80,7 @@ export default async function handler(req, res) {
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
+      if (!r.ok) { await beleg(r.status, JSON.stringify(d)); errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
       const part = d.candidates && d.candidates[0] && d.candidates[0].content && (d.candidates[0].content.parts || []).find(p => p.inlineData);
       if (!part) { errs.push(model + ': kein Audio'); continue; }
       const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;

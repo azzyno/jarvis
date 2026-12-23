@@ -7,7 +7,7 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
-      wartung: { description: 'stand, tresor-probe, tresor-umstellen, zeitgeber, ki-stufe (leer = nur wecken)', default: '' }
+      wartung: { description: 'stand, tresor-probe, tresor-umstellen, zeitgeber, ki-stufe, denk-probe (leer = nur wecken)', default: '' }
 permissions:
   id-token: write
 jobs:
@@ -21,7 +21,7 @@ jobs:
           AUSWEIS=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jarvis-takt" | jq -r .value)
           echo "::add-mask::$AUSWEIS"
           if [ -n "$WAS" ]; then
-            case "$WAS" in stand|tresor-probe|tresor-umstellen|zeitgeber|ki-stufe) ;; *) echo "unbekannt"; exit 1 ;; esac
+            case "$WAS" in stand|tresor-probe|tresor-umstellen|zeitgeber|ki-stufe|denk-probe) ;; *) echo "unbekannt"; exit 1 ;; esac
             CODE=$(curl -sS --max-time 70 -o antwort.json -w "%{http_code}" -X POST "https://jarvis-iota-weld.vercel.app/api/os?a=wartung&was=$WAS" -H "x-jarvis-tick: $AUSWEIS" -H "content-length: 0")
             echo "HTTP $CODE"; cat antwort.json; echo; test "$CODE" = "200"; exit 0
           fi

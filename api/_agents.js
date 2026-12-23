@@ -27,7 +27,9 @@ export const VORLAGEN = [
   { agent: 'APOLLO', titel: 'Musik-Chancen AZZYNO', art: 'llm', takt: 'wöchentlich', zeit: '10:00', auftrag: 'Öffentliche Chancen für einen Schweizer Rap-Künstler: seriöse Playlists, Musikblogs, Radiosender, Wettbewerbe, Förderungen. Keine gekauften Streams.' },
 ];
 
-const PREIS = { 'gemini-flash-lite-latest': [0.10, 0.40], 'gemini-flash-latest': [0.30, 2.50], 'gemini-3.8-flash': [0.30, 2.50] };   // USD pro 1 Mio. Tokens (Listenpreis)
+import { OHNE_TARIF, ohneTarif } from './_leitung.js';
+import { ohneGedanken } from './_werk.js';
+const PREIS = { 'gemma-4-31b-it': [0, 0], 'gemma-4-26b-a4b-it': [0, 0], 'gemini-flash-lite-latest': [0.10, 0.40], 'gemini-flash-latest': [0.30, 2.50], 'gemini-3.8-flash': [0.30, 2.50] };   // USD pro 1 Mio. Tokens (Listenpreis)
 const CHF = 0.80;   // USD → CHF, grob
 export const kosten = (model, u) => { const p = PREIS[model] || [0.3, 2.5]; return ((u.prompt_tokens || 0) * p[0] + (u.completion_tokens || 0) * p[1]) / 1e6 * CHF; };
 
@@ -39,17 +41,17 @@ Antworte auf Deutsch (Schweizer Schreibweise, kein ß), knapp, max. 220 Wörter,
 
 export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll, KI = null }) {
   const key = () => { const k = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!k) throw new Error('kein Gehirn (GEMINI_KEY fehlt)'); return k[0]; };
-  async function llm(messages, { tools, models = ['gemini-flash-lite-latest', 'gemini-flash-latest'], max = 900, temp = .4 } = {}) {
-    if (KI) await KI.vor(true);   /* Kostenbremse: vor jedem Aufruf */
+  async function llm(messages, { tools, models = OHNE_TARIF, max = 900, temp = .4 } = {}) {
+    models = models.filter(ohneTarif).length ? models.filter(ohneTarif) : OHNE_TARIF; if (KI) await KI.vor(true, models[0]);   /* im Hintergrund nur Modelle ohne Tarif */
     let last = '';
     for (const model of models) {
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(20000),
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(30000),
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key() },
           body: JSON.stringify({ model, messages, temperature: temp, max_tokens: max, ...(tools && tools.length ? { tools } : {}) }) });
         if (!r.ok) { last = model + ' ' + r.status; continue; }
         const d = await r.json(); const m = d.choices && d.choices[0] && d.choices[0].message;
-        if (m) return { m, model, usage: d.usage || {} };
+        if (m) return { m: { ...m, content: ohneGedanken(m.content) }, model, usage: d.usage || {} };
       } catch (e) { last = model + ' ' + e.message; }
     }
     throw new Error('Gehirn nicht erreichbar (' + last + ')');

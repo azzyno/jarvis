@@ -10,9 +10,9 @@ import { settings as liveSettings, dueBriefings, googleConfigured, googleOvervie
 import { makeAgents, SCHEMA as AG_SCHEMA } from './_agents.js';
 import { COMMAND_SCHEMA, withLease, setupAllowed, watchConfig, watchDue, trafficResult, saxoSnapshot } from './_command.js';
 import { makeSetup, SETUP_SCHEMA, dayPlanFacts } from './_setup.js';
-import { makeWerk, WERK_SCHEMA, githubAusweis, planText } from './_werk.js';
+import { makeWerk, WERK_SCHEMA, githubAusweis, planText, ohneGedanken } from './_werk.js';
 import { makeTresor } from './_tresor.js';
-import { makeLeitung, makeKI, LEITUNG_SCHEMA } from './_leitung.js';
+import { makeLeitung, makeKI, LEITUNG_SCHEMA, OHNE_TARIF } from './_leitung.js';
 
 const E = process.env;
 const PREVIEW = E.VERCEL_ENV === 'preview';
@@ -178,11 +178,11 @@ async function sammeln(art, cfg) {
   return {F,Q,privateText:personal};
 }
 async function gemini(messages, hintergrund = true) {
-  await KI().vor(hintergrund);
+  const M = hintergrund ? OHNE_TARIF : ['gemini-flash-lite-latest', 'gemini-flash-latest']; await KI().vor(hintergrund, M[0]);
   const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!key) throw new Error('kein Gehirn');
-  for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages, temperature: .5, max_tokens: 700 }) });
-    if (r.ok) { const d = await r.json(); const t = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; if (t) return t.trim(); }
+  for (const model of M) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', signal: AbortSignal.timeout(hintergrund ? 26000 : 10000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key[0] }, body: JSON.stringify({ model, messages, temperature: .5, max_tokens: 700 }) });
+    if (r.ok) { const d = await r.json(); const t = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; if (t) return ohneGedanken(t); }
   }
   throw new Error('Gehirn nicht erreichbar');
 }
@@ -327,13 +327,28 @@ async function runTrafficWatch() {
   if(alert&&!(await AG().getS('notaus',false))){const p=await pushAll('JARVIS · Verkehrswarnung','Eine hinterlegte Route hat eine gemeldete Verzögerung.','./?command');if(p.gesendet>0)state.lastAlert=state.checked;}
   await AG().setS('traffic_watch_state',state);return {status:state.status};
 }
-let _ag = null; const AG = () => _ag || (_ag = makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll, KI: { vor: h => KI().vor(h) } }));
+let _ag = null; const AG = () => _ag || (_ag = makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll, KI: { vor: (h, m) => KI().vor(h, m) } }));
 let _KI = null; const KI = () => _KI || (_KI = makeKI({ q, AG, E }));
 let _LT = null; const LT = () => _LT || (_LT = makeLeitung({ q, enc, dec, AG, ST, WK, pushAll, SELF, KI: { stand: () => KI().stand() } }));
-let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, KI: { vor: h => KI().vor(h), nach: (s, t) => KI().nach(s, t) }, LT: () => LT() }));
+let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, SELBST: SELF, KI: { vor: (h, m) => KI().vor(h, m), nach: (s, t) => KI().nach(s, t) }, LT: () => LT() }));
 /* Takt: gültig mit Schlüssel (GitHub-Geheimnis oder eigener Zeitgeber der Datenbank) oder mit dem von GitHub signierten Lauf-Ausweis */
 const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.startsWith('ey')) return githubAusweis(t).catch(() => false); if (t.length < 20) return false; const h = sha(t).toString('hex'); return h === await AG().getS('tick_hash', null) || h === await AG().getS('tick_hash_db', null); };
 const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
+
+/* Ein Takt: Aufträge, Prüfer, Briefings, Missionen. Nie zwei gleichzeitig. */
+async function takt(art) { return await withLease(q,'command-cycle',async()=>{
+        await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:art});
+        if(await AG().getS('notaus',false))return {notaus:true,gelaufen:0};
+        const started=Date.now(), briefings=[];
+        const werk=await WK().lauf({frist:25000}).catch(e=>({fehler:String(e.message).slice(0,120)}));   // eigene Aufträge zuerst, in jedem Takt
+        const leitung=await LT().lauf({frist:16000}).catch(e=>({fehler:String(e.message).slice(0,120)}));
+        const voll=await AG().getS('takt_voll',0); if(started-voll<14*60000) return {gelaufen:werk.gelaufen||0,werk,leitung:(leitung.geprueft||[]).length,briefings,watch:{skipped:true}}; await AG().setS('takt_voll',started);
+        for(const art of dueBriefings(await getLiveSettings())){try{const item=await briefing(art);if(!item.schon&&!(await AG().getS('notaus',false)))await pushAll(art==='morgen'?'Guten Morgen, Boss':'Abend-Briefing','Dein persönliches Briefing ist bereit.');briefings.push({art,ok:true});}catch{briefings.push({art,ok:false});}}
+        const watch=Date.now()-started<12000&&!(await AG().getS('notaus',false))?await runTrafficWatch():{skipped:true};
+        const tick=Date.now()-started<30000?await AG().tick():{gelaufen:0,missions:'nächster Takt'};
+        if(Date.now()-started<40000) await agentCycle().catch(e=>ST().log('System','Agenten-Zyklus','fehler',e.message));
+        return {...tick,werk,briefings,watch};
+      }); }
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
 
@@ -379,28 +394,20 @@ export default async function handler(req, res) {
       return res.status(200).json({ antwort });
     } catch (e) { return res.status(200).json({ antwort: 'Da ist etwas schiefgelaufen, Boss: ' + String(e.message).slice(0, 80) }); }
   }
-  if (a === 'tick') {                      // 24/7-Takt: GitHub Actions alle 15 min (Schlüssel im Header)
+  if (a === 'tick') {                      // Takt mit Ausweis (GitHub) oder Schlüssel (Zeitgeber)
     if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
-    try { await schema(); if (!(await tickOk(req))) return res.status(401).json({ error: 'Takt-Schlüssel ungültig' });
-      const out=await withLease(q,'command-cycle',async()=>{
-        await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:['dedicated','datenbank'].includes(req.headers['x-jarvis-worker'])?req.headers['x-jarvis-worker']:'scheduler'});
-        if(await AG().getS('notaus',false))return {notaus:true,gelaufen:0};
-        const started=Date.now(), briefings=[];
-        const werk=await WK().lauf({frist:25000}).catch(e=>({fehler:String(e.message).slice(0,120)}));   // eigene Aufträge zuerst, in jedem Takt
-        const leitung=await LT().lauf({frist:16000}).catch(e=>({fehler:String(e.message).slice(0,120)}));
-        const voll=await AG().getS('takt_voll',0); if(started-voll<14*60000) return {gelaufen:werk.gelaufen||0,werk,leitung:(leitung.geprueft||[]).length,briefings,watch:{skipped:true}}; await AG().setS('takt_voll',started);
-        for(const art of dueBriefings(await getLiveSettings())){try{const item=await briefing(art);if(!item.schon&&!(await AG().getS('notaus',false)))await pushAll(art==='morgen'?'Guten Morgen, Boss':'Abend-Briefing','Dein persönliches Briefing ist bereit.');briefings.push({art,ok:true});}catch{briefings.push({art,ok:false});}}
-        const watch=Date.now()-started<12000&&!(await AG().getS('notaus',false))?await runTrafficWatch():{skipped:true};
-        const tick=Date.now()-started<30000?await AG().tick():{gelaufen:0,missions:'nächster Takt'};
-        if(Date.now()-started<40000) await agentCycle().catch(e=>ST().log('System','Agenten-Zyklus','fehler',e.message));
-        return {...tick,werk,briefings,watch};
-      }); return res.status(200).json(out); }
+    try { await schema(); if (!(await tickOk(req))) return res.status(401).json({ error: 'Takt-Schlüssel ungültig' }); return res.status(200).json(await takt(['dedicated','datenbank'].includes(req.headers['x-jarvis-worker'])?req.headers['x-jarvis-worker']:'scheduler')); }
     catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
+  }
+  if (a === 'wecken') {                    // Weckruf von Vercel (48 im Tag) oder von der App. Ohne Ausweis, weil er nichts mitgibt und nichts verrät: Er stösst nur an, was ohnehin fällig ist, höchstens alle vier Minuten.
+    if (!DBURL) return res.status(204).end();
+    try { await schema(); const hb = await AG().getS('worker_heartbeat', null); if (hb && Date.now() - Date.parse(hb.at) < 4 * 60000) return res.status(200).json({ ok: true, wach: true }); await takt(req.headers['x-vercel-cron-schedule'] || /vercel-cron/.test(req.headers['user-agent'] || '') ? 'vercel' : 'app'); return res.status(200).json({ ok: true }); }
+    catch (e) { return res.status(500).json({ error: 'Weckruf gescheitert' }); }
   }
   if (a === 'wartung') {                   // Einrichtung ohne Handarbeit: nur mit dem von GitHub signierten Ausweis. Gibt nur Zahlen und Zustände zurück, nie Inhalte oder Schlüssel.
     if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
     try { await schema(); const t = String(req.headers['x-jarvis-tick'] || ''); if (!t.startsWith('ey') || !(await githubAusweis(t).catch(() => false))) return res.status(401).json({ error: 'Nur mit signiertem Ausweis' });
-      const w = String((req.query && req.query.was) || 'stand'), T = { 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }) };
+      const w = String((req.query && req.query.was) || 'stand'), T = { 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }), 'denk-probe': async () => { const r = await WK().denke({ messages: [{ role: 'user', content: 'Wie ist das Wetter in Thun? Antworte in einem Satz.' }], privat: false, hintergrund: true }); return { ok: true, text: r.text, quelle: r.quelle, werkzeuge: r.werkzeuge }; } };
       if (!Object.hasOwn(T, w)) return res.status(400).json({ error: 'unbekannte Wartung' }); const r0 = await T[w](); if (w !== 'stand') await audit(req, 'wartung ' + w, r0.ok === false ? r0.grund || 'nein' : 'ok'); return res.status(200).json(r0); }
     catch (e) { return res.status(500).json({ error: String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 160) }); }
   }
@@ -684,6 +691,7 @@ export default async function handler(req, res) {
     if (a === 'plan') return res.status(200).json(await WK().plane({ tag: String(b.tag || req.query.tag || 'morgen').slice(0, 20), privat: true, dazu: Array.isArray(b.termine) ? b.termine : [] }));
     if (a === 'sync' && req.method === 'POST') return res.status(200).json(await WK().sync(b));
     if (a === 'sync-loeschen' && req.method === 'POST') { if (b.bestaetigt !== true) return res.status(400).json({ error: 'Löschen braucht Bestätigung.' }); const n = await WK().syncLoeschen(b.art); await audit(req, 'abgleich gelöscht', b.art + ' ' + n); return res.status(200).json({ ok: true, geloescht: n }); }
+    if (a === 'einrichten' && req.method === 'POST') { const hb = await AG().getS('worker_heartbeat', null), pc = (await q('select count(*)::int n from jv_push'))[0].n, P = await WK().profil(), g = await ST().googleAccess().catch(() => null), mi = await LT().missionen(); return res.status(200).json({ tresor: TR.art(), takt: hb, push: pc, zuhause: P.zuhause, kalender: !!(P.kalender_ical || g && g.scopes.some(x => /calendar/.test(x))), mail: !!(g && g.scopes.some(x => /gmail/.test(x))), arbeitsplan: P.arbeitsplan, missionen: mi.length, ki: await KI().stand() }); }
     if (a === 'dauerbetrieb' && req.method === 'POST') { const r0 = await WK().dauerbetrieb(b.an === true, SELF); await audit(req, 'dauerbetrieb ' + (r0.an ? 'an' : 'aus'), r0.grund || ''); return res.status(200).json(r0); }
     if (a === 'budget') { const v = Math.max(0, Math.min(500, +b.chf || 0)); await AG().setS('budget_chf', v); await audit(req, 'budget', v + ' CHF'); return res.status(200).json({ ok: true, budget_chf: v }); }
     if (a === 'notaus') { const on = !!b.an; await AG().setS('notaus', on); if (on) await q("update jv_runs set status = 'fehler', ende = now(), ergebnis = $1 where status = 'läuft'", [enc('Durch Not-Aus gestoppt.')]); await audit(req, on ? 'NOT-AUS aktiviert' : 'Not-Aus aufgehoben'); return res.status(200).json({ ok: true, notaus: on }); }

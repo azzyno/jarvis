@@ -1,12 +1,196 @@
 {
-  "crons": [
-    {
-      "path": "/api/os?a=cron&art=morgen",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/os?a=cron&art=abend",
-      "schedule": "0 19 * * *"
-    }
-  ]
+ "crons": [
+  {
+   "path": "/api/os?a=wecken&n=0a",
+   "schedule": "5 0 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=0b",
+   "schedule": "35 0 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=1a",
+   "schedule": "5 1 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=1b",
+   "schedule": "35 1 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=2a",
+   "schedule": "5 2 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=2b",
+   "schedule": "35 2 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=3a",
+   "schedule": "5 3 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=3b",
+   "schedule": "35 3 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=4a",
+   "schedule": "5 4 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=4b",
+   "schedule": "35 4 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=5a",
+   "schedule": "5 5 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=5b",
+   "schedule": "35 5 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=6a",
+   "schedule": "5 6 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=6b",
+   "schedule": "35 6 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=7a",
+   "schedule": "5 7 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=7b",
+   "schedule": "35 7 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=8a",
+   "schedule": "5 8 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=8b",
+   "schedule": "35 8 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=9a",
+   "schedule": "5 9 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=9b",
+   "schedule": "35 9 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=10a",
+   "schedule": "5 10 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=10b",
+   "schedule": "35 10 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=11a",
+   "schedule": "5 11 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=11b",
+   "schedule": "35 11 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=12a",
+   "schedule": "5 12 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=12b",
+   "schedule": "35 12 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=13a",
+   "schedule": "5 13 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=13b",
+   "schedule": "35 13 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=14a",
+   "schedule": "5 14 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=14b",
+   "schedule": "35 14 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=15a",
+   "schedule": "5 15 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=15b",
+   "schedule": "35 15 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=16a",
+   "schedule": "5 16 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=16b",
+   "schedule": "35 16 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=17a",
+   "schedule": "5 17 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=17b",
+   "schedule": "35 17 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=18a",
+   "schedule": "5 18 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=18b",
+   "schedule": "35 18 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=19a",
+   "schedule": "5 19 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=19b",
+   "schedule": "35 19 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=20a",
+   "schedule": "5 20 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=20b",
+   "schedule": "35 20 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=21a",
+   "schedule": "5 21 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=21b",
+   "schedule": "35 21 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=22a",
+   "schedule": "5 22 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=22b",
+   "schedule": "35 22 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=23a",
+   "schedule": "5 23 * * *"
+  },
+  {
+   "path": "/api/os?a=wecken&n=23b",
+   "schedule": "35 23 * * *"
+  }
+ ]
 }
