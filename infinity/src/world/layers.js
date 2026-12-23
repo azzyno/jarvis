@@ -3,6 +3,7 @@
    Abfragen nur, solange die Ebene sichtbar ist, mit Mindestabstand zwischen Abrufen – keine Dauerschleifen gegen Anbieter. */
 import { THREE } from './engine.js';
 import { ecef, geodetic, distance } from './geo.js';
+import { createBahn, lage } from './bahn.js';
 
 export const LAYER_DEFS = [
   { id: 'wetter', name: 'Wetter', icon: '☁' },
@@ -12,6 +13,7 @@ export const LAYER_DEFS = [
   { id: 'nachrichten', name: 'Nachrichten', icon: '▤' },
   { id: 'orte', name: 'Sehenswürdigkeiten', icon: '◆' },
   { id: 'oev', name: 'ÖV', icon: '▭' },
+  { id: 'schiffe', name: 'Schiffe', icon: '⛴' },
   { id: 'verkehr', name: 'Verkehr', icon: '≋' },
   { id: 'radar', name: 'Niederschlagsradar', icon: '◍' },
   { id: 'persoenlich', name: 'Persönliche Orte', icon: '⌂' },
@@ -19,7 +21,7 @@ export const LAYER_DEFS = [
 const WMO = c => c == null ? 'klar' : c <= 1 ? 'klar' : c === 2 ? 'bewoelkt' : c === 3 ? 'bedeckt' : c <= 48 ? 'nebel' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'schnee' : 'regen';
 export const wmoArt = WMO;
 
-export function createLayers(ctx, { api, bus, log, markers, atmo, getCity }) {
+export function createLayers(ctx, { api, bus, log, markers, atmo, getCity, heights = null }) {
   const st = new Map(LAYER_DEFS.map(d => [d.id, { ...d, on: false, status: 'AUS', quelle: '', stand: null, detail: '' }]));
   const set = (id, patch) => { const s = Object.assign(st.get(id), patch); bus.emit('world:layer', { ...s }); return s; };
   const group = new THREE.Group(); ctx.earthGroup.add(group);
@@ -139,24 +141,29 @@ export function createLayers(ctx, { api, bus, log, markers, atmo, getCity }) {
   }
 
   /* ---------- ÖV-Abfahrten (LIVE, transport.opendata.ch, kostenlos) ---------- */
-  let oevAt = 0, oevPos = null;
+  const bahn = createBahn(), boden = (la, lo) => (heights && heights.height(la, lo)) ?? 0; let oevBusy = false;
   async function oev(c) {
-    const v = c.view; if (v.range > 12000) { set('oev', { status: 'LIVE', detail: 'näher heranzoomen' }); return; }
-    if (Date.now() - oevAt < 60000 && oevPos && distance(oevPos[0], oevPos[1], v.lat, v.lon) < 400) return; oevAt = Date.now(); oevPos = [v.lat, v.lon];
+    const v = c.view; if (v.range > 12000) { if (st.get('oev').detail !== 'näher heranzoomen') set('oev', { status: 'LIVE', detail: 'näher heranzoomen' }); return; }
+    if (!(v.lat > 45.7 && v.lat < 47.9 && v.lon > 5.8 && v.lon < 10.6)) { if (st.get('oev').status !== 'NICHT EINGERICHTET') set('oev', { status: 'NICHT EINGERICHTET', detail: 'Hier fehlt eine freie Echtzeitquelle. In der Schweiz ist sie da.' }); return; } if (oevBusy) return; oevBusy = true;
     try {
-      const loc = await (await fetch(`https://transport.opendata.ch/v1/locations?x=${v.lat.toFixed(5)}&y=${v.lon.toFixed(5)}&type=station`)).json();
-      const stns = (loc.stations || []).filter(s => s.id && s.coordinate && s.coordinate.x).slice(0, 3);
-      const out = [];
-      for (const s of stns) { const b = await (await fetch(`https://transport.opendata.ch/v1/stationboard?id=${s.id}&limit=4`)).json();
-        const dep = (b.stationboard || []).map(x => `${x.category}${x.number || ''} → ${x.to} ${new Date(x.stop.departure).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}${x.stop.delay ? ' +' + x.stop.delay + "'" : ''}`);
-        out.push({ lat: s.coordinate.x, lon: s.coordinate.y, h: 6, label: s.name, sub: dep.slice(0, 3).join('\n') || 'keine Abfahrten', kind: 'oev', maxRange: 15000 }); }
-      markers.setGroup('oev', out);
-      set('oev', { status: 'LIVE', quelle: 'transport.opendata.ch (SBB-Fahrplan, Echtzeit)', stand: new Date().toISOString(), detail: `${out.length} Haltestellen in der Nähe` });
-    } catch (e) { oevAt = 0; set('oev', { status: 'OFFLINE', detail: e.message }); }
+      const T = await bahn.lade(v); if (!T) return; const zeit = x => new Date(x.stop.departure).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+      markers.setGroup('oev', T.map(({ s, b }) => ({ lat: s.coordinate.x, lon: s.coordinate.y, h: boden(s.coordinate.x, s.coordinate.y) + 6, label: s.name, sub: b.slice(0, 4).map(x => `${x.category}${x.number || ''} nach ${x.to} ${zeit(x)}${x.stop.delay ? ' +' + x.stop.delay + "'" : ''}`).join('\n') || 'keine Abfahrten', kind: 'oev', maxRange: 15000 })));
+      const F = bahn.fahrten().filter(f => { const p = lage(f, Date.now()); return p && distance(p.lat, p.lon, v.lat, v.lon) < 4000; }).slice(0, 40);
+      markers.setGroup('fahrten', F.map(f => ({ lat: 0, lon: 0, pos: () => { const p = lage(f, Date.now()); return p && [p.lat, p.lon, boden(p.lat, p.lon) + 4]; }, label: f.linie, sub: `nach ${f.nach}${f.verspaetung ? `, ${f.verspaetung} min später` : ', pünktlich'}. Lage berechnet`, kind: 'fahrt', maxRange: 9000 })));
+      set('oev', { status: 'LIVE', quelle: 'transport.opendata.ch: Fahrplan mit Verspätungen. Die Lage unterwegs ist daraus berechnet, kein GPS.', stand: new Date().toISOString(), detail: `${F.length} Fahrzeuge unterwegs, ${T.length} Haltestellen` });
+    } catch (e) { set('oev', { status: 'OFFLINE', detail: e.message }); } finally { oevBusy = false; }
+  }
+  /* ---------- Schiffe (LIVE, AIS): frei verfügbar nur für Ostsee und finnische Gewässer ---------- */
+  let schAt = 0, schPos = null, schBusy = false;
+  async function schiffe(c) {
+    const v = c.view; if (!(v.lat > 53 && v.lat < 67 && v.lon > 9 && v.lon < 31)) { if (st.get('schiffe').status !== 'NICHT EINGERICHTET') { markers.setGroup('schiffe', []); schPos = null; set('schiffe', { status: 'NICHT EINGERICHTET', quelle: 'Digitraffic (Fintraffic), CC BY 4.0', detail: 'Freie Live-Positionen gibt es für die Ostsee. Für dieses Gebiet ist keine freie Quelle angebunden.' }); } return; }
+    if (schBusy || schPos && Date.now() - schAt < 60000 && distance(schPos[0], schPos[1], v.lat, v.lon) < v.range * .4) return; schBusy = true; schAt = Date.now(); schPos = [v.lat, v.lon];
+    try { const km = Math.round(Math.min(120, Math.max(8, v.range / 1000))), r = await fetch(`https://meri.digitraffic.fi/api/ais/v1/locations?latitude=${v.lat.toFixed(3)}&longitude=${v.lon.toFixed(3)}&radius=${km}&from=${Date.now() - 20 * 60e3}`, { signal: AbortSignal.timeout(15000), credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status); const L = ((await r.json()).features || []).filter(f => f.geometry && f.properties);
+      markers.setGroup('schiffe', L.slice(0, 60).map(f => { const [lo, la] = f.geometry.coordinates, p = f.properties, t0 = p.timestampExternal || Date.now(), kn = p.sog < 60 ? p.sog : 0, k = (p.cog || 0) * Math.PI / 180; return { lat: la, lon: lo, h: 4, pos: () => { const dt = Math.min(600, (Date.now() - t0) / 1000) * kn * .5144; return [la + Math.cos(k) * dt / 111320, lo + Math.sin(k) * dt / (111320 * Math.cos(la * Math.PI / 180)), 4]; }, label: kn > .5 ? `${kn.toFixed(0)} kn` : 'liegt', sub: `MMSI ${f.mmsi || p.mmsi}, Position von ${new Date(t0).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, kind: 'schiff', maxRange: 600000 }; })); set('schiffe', { status: 'LIVE', quelle: 'Digitraffic (Fintraffic), CC BY 4.0', stand: new Date().toISOString(), detail: `${L.length} Schiffe im Umkreis von ${km} km` }); } catch (e) { schPos = null; schAt = Date.now(); set('schiffe', { status: 'OFFLINE', detail: e.message }); } finally { schBusy = false; }
   }
 
   const ON = {
-    wetter: c => weatherHere(c, true), flugzeuge: flights, satelliten: satellites, erdbeben: quakes, nachrichten: news, orte: sights, oev,
+    wetter: c => weatherHere(c, true), flugzeuge: flights, satelliten: satellites, erdbeben: quakes, nachrichten: news, orte: sights, oev, schiffe,
     verkehr: () => set('verkehr', { status: 'SIMULATION', quelle: 'JARVIS-Verkehrssimulation auf OSM-Strassen', detail: 'Live-Verkehrslage: NICHT EINGERICHTET (Phase 4)' }),
     radar: () => set('radar', { status: 'NICHT EINGERICHTET', quelle: '—', detail: 'Kein freier Radardienst angebunden. Wetter am Ort und Niederschlag kommen aus Open-Meteo.' }),
     persoenlich: () => set('persoenlich', { status: 'NICHT EINGERICHTET', quelle: '—', detail: 'Arbeitsplatz und eigene Orte sind nicht hinterlegt. Keine persönlichen Daten in der Testversion.' }),
@@ -166,7 +173,7 @@ export function createLayers(ctx, { api, bus, log, markers, atmo, getCity }) {
     name: 'ebenen', state: () => [...st.values()].map(s => ({ ...s, data: undefined })), get: id => st.get(id),
     toggle(id, on = !st.get(id).on) {
       const s = set(id, { on, status: on ? 'PRÜFE' : 'AUS' });
-      if (!on) { markers.setGroup(id, []); if (id === 'flugzeuge') { ac = []; planes.count = 0; dots.visible = false; } if (id === 'satelliten' && satPts) { group.remove(satPts); satPts.geometry.dispose(); satPts.material.dispose(); satPts = null; sats = []; } return s; }
+      if (!on) { markers.setGroup(id, []); if (id === 'oev') markers.setGroup('fahrten', []); if (id === 'flugzeuge') { ac = []; planes.count = 0; dots.visible = false; } if (id === 'satelliten' && satPts) { group.remove(satPts); satPts.geometry.dispose(); satPts.material.dispose(); satPts = null; sats = []; } return s; }
       ctxLast && ON[id](ctxLast); return s;
     },
     refreshWeather() { ctxLast && weatherHere(ctxLast, true); },
@@ -175,7 +182,7 @@ export function createLayers(ctx, { api, bus, log, markers, atmo, getCity }) {
       weatherHere(c, false);                         /* Wetter am betrachteten Ort steuert immer die Atmosphäre */
       if (st.get('flugzeuge').on) { flights(c); drawPlanes(c); }
       if (st.get('satelliten').on) drawSats(c);
-      if (st.get('oev').on) oev(c);
+      if (st.get('oev').on) oev(c); if (st.get('schiffe').on) schiffe(c);
       if (st.get('orte').on && !timers.orte) { timers.orte = true; sights(); }
     },
     cityChanged() { timers.orte = false; },

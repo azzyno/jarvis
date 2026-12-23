@@ -19,6 +19,7 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   define('quotes', 'Kurse', 'quotes', 'Yahoo Finance über das Backend · verzögert');
   define('search', 'Recherche', 'search', 'GDELT, Google News, Bing News über das Backend');
   define('route', 'Routen', 'route', 'OSRM und transport.opendata.ch über das Backend');
+  define('karten', 'Karten der Welt', '', 'swisstopo, Sentinel-2 (EOX), Geländehöhen, OpenStreetMap');
   define('memory', 'Gedächtnis', '', 'auf diesem Gerät, nur mit Zustimmung');
 
   function mark(id, status, detail) {
@@ -67,6 +68,7 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     async os() { const d = await call('os', 'os?a=health', { timeout: 8000 }); return d.datenbank ? ['LIVE', `Version ${d.version || '?'} · Datenbank ${d.tabellen ? 'bereit' : 'ohne Tabellen'} · Tresor ${d.vault ? 'bereit' : 'aus'}`] : ['NICHT EINGERICHTET', 'keine Datenbank konfiguriert']; },
     async auth() { if (!store.legacySession()) return ['ANMELDUNG', 'auf diesem Gerät nicht angemeldet']; const d = await call('auth', 'os?a=me', { auth: true, timeout: 8000 }); return ['LIVE', `angemeldet · ${(d.geraete || []).length} Gerät(e)`]; },
     async tts() { const f = ifaces.get('tts'); return f.checked && f.status !== 'PRÜFE' ? [f.status, f.detail] : ['PRÜFE', 'wird beim ersten Satz geprüft, das schont das Kontingent']; },
+    async karten() { const U = [['Satellitenbild', 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/6/22/33.jpg'], ['swisstopo', 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/12/2132/1439.jpeg'], ['Höhen', 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/6/33/22.png']], r = await Promise.all(U.map(([n, u]) => fetchImpl(u, { mode: 'cors', credentials: 'omit', signal: AbortSignal.timeout(9000) }).then(x => (x.ok ? null : `${n}: HTTP ${x.status}`), () => `${n}: nicht erreichbar`))), f = r.filter(Boolean); return f.length ? [f.length === U.length ? 'OFFLINE' : 'VERZÖGERT', f.join(', ')] : ['LIVE', 'alle drei Kartenquellen antworten']; },
     async memory() { return store.settings().memoryConsent ? ['LIVE', 'aktiv, nur auf diesem Gerät'] : ['NICHT EINGERICHTET', 'ohne Zustimmung nicht aktiv']; },
   };
   async function probe(id) {

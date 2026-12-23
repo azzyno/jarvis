@@ -11,3 +11,6 @@ Mars, Merkur, Mond, Kallisto, Europa, Venus, Saturnringe, Hoehenkarten: Celestia
 Uranus ist berechnet, nicht fotografiert.
 
 Aktuelle Wolken der Erde: Matt Eason, live-cloud-maps (CC0). Contains modified EUMETSAT data.
+
+Galaxienkatalog (data/world/galaxien.json): OpenNGC von Mattia Verga, CC BY-SA 4.0, https://github.com/mattiaverga/OpenNGC. Umgerechnet in Lage im Raum; die Datei steht unter derselben Lizenz.
+Lokale Gruppe: Lage und Entfernung nach McConnachie 2012 (AJ 144, 4), gerundet.

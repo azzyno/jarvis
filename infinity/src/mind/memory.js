@@ -18,6 +18,7 @@ export function createMemory({ store, bus, now = () => Date.now() }) {
     },
     /** passende Fakten zu einer Frage, beste zuerst */
     find(q, n = 5) { if (!store.settings().memoryConsent) return []; const w = words(q); return facts.map(f => { const fw = words(f.text + ' ' + f.kategorie); return { f, s: w.filter(x => fw.some(y => y === x || (x.length > 4 && y.length > 4 && (y.startsWith(x) || x.startsWith(y))))).length }; }).filter(x => x.s).sort((a, b) => b.s - a.s || b.f.am - a.f.am).slice(0, n).map(x => x.f); },
+    setze(l) { facts = l.filter(f => f && typeof f.text === 'string').slice(0, 300); save(); },
     remove(id) { facts = facts.filter(f => f.id !== id); save(); },
     clear() { facts = []; save(); },
   };
@@ -31,6 +32,7 @@ export function createTasks({ store, bus, now = () => Date.now() }) {
     open: () => items.filter(t => !t.ok),
     add(text, um = null) { const t = { id: 'a' + now().toString(36) + items.length, text: String(text).trim().slice(0, 200), um, ok: false, am: now(), gemeldet: false }; items.push(t); save(); return t; },
     toggle(id) { const t = items.find(x => x.id === id); if (t) { t.ok = !t.ok; save(); } },
+    alle: () => items, setze(l) { items = l.filter(t => t && t.text); save(); },
     remove(id) { items = items.filter(t => t.id !== id); save(); },
     /** fällige, noch nicht gemeldete Erinnerungen – werden dabei als gemeldet markiert */
     due() { const d = items.filter(t => !t.ok && t.um && t.um <= now() && !t.gemeldet); if (d.length) { d.forEach(t => { t.gemeldet = true; }); save(); } return d; },

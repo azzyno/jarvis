@@ -39,6 +39,7 @@ export async function mount(root) {
   root.append(h('section', { class: 'space', 'aria-labelledby': 'sh' },
     h('p', { class: 'eyebrow', text: 'System' }), h('h1', { class: 'title', id: 'sh', text: 'Alles im Blick.' }),
     h('p', { class: 'muted', style: { maxWidth: '40ch', margin: 0 }, text: 'Was wirklich läuft. Schnittstellen werden nur auf Wunsch geprüft – das schont Kontingente.' }),
+    h('div', { class: 'actions', style: { justifyContent: 'flex-start', margin: '18px 0' } }, h('a', { class: 'liquid-btn', href: '#/entwicklung', text: 'Entwicklung' }), h('a', { class: 'liquid-btn', href: '#/verbindung', text: 'Verbindung' })),
     fold('Dieses Gerät messen', 'Bildrate, Ruckler, Ladezeit', b => b.append(h('p', { class: 'muted', style: { fontSize: '13px' }, text: 'JARVIS fährt selbst durch sechs Orte und misst jedes Bild. Kurz: etwa eine Minute. Mit Wärmetest: etwa drei Minuten. Bitte den Bildschirm anlassen.' }), h('div', { class: 'actions', style: { justifyContent: 'flex-start' } }, h('button', { class: 'liquid-btn primary', type: 'button', id: 'messen', text: 'Messen', onclick: () => mStart(false) }), h('button', { class: 'liquid-btn', type: 'button', text: 'Mit Wärmetest', onclick: () => mStart(true) }), mCopy), mBox)),
     fold('Schnittstellen', 'Backend, Sprachmodell, Wetter, Anmeldung', b => b.append(ifRows, h('div', { style: { marginTop: '10px' } }, probeBtn)), true),
     fold('Präsenz', 'Woher die Zustände von JARVIS kommen', b => b.append(presRows)),

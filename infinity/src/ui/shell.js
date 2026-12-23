@@ -83,10 +83,13 @@ export function initShell() {
 
   async function handle(text, via) {
     text = String(text || '').trim(); if (!text) return;
-    const it = parseIntent(text), sc = it ? null : parseScene(text);
+    let it = parseIntent(text), sc = it ? null : parseScene(text);
+    /* Sofort auf dem Gerät: Bewegung im Raum, Stopp, Not-Aus. Alles andere versteht JARVIS im Zusammenhang, sobald der Server mitdenkt. Lange Sätze gehen nie an eine feste Regel. */
+    const klug = ((store.read('denkt') || {}).ok && OS.konto && OS.konto.an()) || text.split(/\s+/).length > 13;
+    if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort'].includes(it.type)) it = null; if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
     if (sc) { feedback.both('light', 'tap'); return scene(sc, text); }
     if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
-    const c = parseCommand(text);
+    const c = klug && text.split(/\s+/).length > 6 ? null : parseCommand(text);
     if (c) {
       setTimeout(() => voice.resume(), 900);
       feedback.both('light', 'tap');
@@ -106,6 +109,8 @@ export function initShell() {
     if (c.type === 'flug') { if (OS.earth) return OS.earth.command({ type: 'earth', action: 'fly', ort: c.ort }); if (OS.raum) return OS.raum.dive({ type: 'earth', action: 'fly', ort: c.ort }); return; }
     if (c.type === 'ruf') { voice.talking() ? voice.speak('Ja, Boss?') : OS.listen(); return; }
     if (c.type === 'messen') { OS.messung = { lang: false }; if (home()) { go('#/system'); setTimeout(() => go('#/'), 350); } else go('#/'); return; }
+    if (c.type === 'reise') { if (!OS.space) return say('Dafür brauche ich den 3D-Raum, Boss.'); if (!home()) { go('#/'); await new Promise(r => setTimeout(r, 900)); } return OS.raum && OS.raum.reise(); }
+    if (c.type === 'zuhause') { try { const r = await OS.geraet.zuhause({ ort: c.ort }); return say(`Gut. Ich rechne ab jetzt ab ${r.gemerkt}. Das bleibt auf diesem Gerät.`); } catch (e) { return say(`Den Ort «${c.ort}» finde ich nicht, Boss.`); } }
     if (c.type === 'lage') { const l = OS.lage(); return say(l.length ? l.slice(0, 3).map(x => x.text).join(' ') : 'Nichts Dringendes, Boss. Keine Frist, keine offene Aufgabe für heute.'); }
     if (c.type === 'gespraeche') { if (!store.settings().memoryConsent) return say('An frühere Gespräche erinnere ich mich erst, wenn du das Gedächtnis einschaltest. Alles bleibt auf diesem Gerät.'); return say((OS.talks && OS.talks.recap(c.wann)) || 'Dazu habe ich nichts gespeichert, Boss.'); }
     if (c.type === 'wache') { const w = OS.wachen && OS.wachen.add(c); return say(w ? `Ich beobachte ${w.name}. ${w.wert != null ? `Ich melde mich ${w.ueber ? 'über' : 'unter'} ${w.wert.toLocaleString('de-CH')}` : 'Ich melde mich ab drei Prozent Bewegung am Tag'}, solange JARVIS offen ist.` : `Zu «${c.was}» kenne ich kein Kürzel. Beobachten kann ich Aktien, Indizes, Währungen und Krypto.`); }

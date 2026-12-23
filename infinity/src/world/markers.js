@@ -25,7 +25,7 @@ export function createMarkers(host, engine, { onOpen } = {}) {
     const inv = mat.clone().invert(); C.copy(cam.position).applyMatrix4(inv);       /* Kamera in ECEF */
     let shown = 0;
     groups.forEach(list => list.forEach(m => {
-      const d = m.d;
+      const d = m.d; if (d.pos) { const q = d.pos(); if (!q) { m.el.classList.remove('on'); return; } m.p = ecef(q[0], q[1], q[2] || 0); }
       let vis = (d.minRange == null || range >= d.minRange) && (d.maxRange == null || range <= d.maxRange);
       if (vis) {
         /* hinter dem Horizont? */

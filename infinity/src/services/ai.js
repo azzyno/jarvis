@@ -4,9 +4,10 @@
    Gesprächsverlauf nur im Arbeitsspeicher; dauerhaft merkt sich JARVIS nur, was im Gedächtnis steht. */
 
 import { directive } from '../mind/regie.js';
-const MAX_TOOL_ROUNDS = 3;
+import { tun, planFrage, planSatz, geraten } from '../mind/werkzeuge.js';
+const MAX_TOOL_ROUNDS = 6;
 
-export function createAI({ api, bus, log, tools, control = null, context = () => '' }) {
+export function createAI({ api, bus, log, tools, control = null, context = () => '', geraet = null, konto = null, lagebild = () => ({}), store = null }) {
   let seq = 0;
   const history = [];
   let busy = false;
@@ -32,14 +33,26 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
     const c = context(q); return c ? [{ role: 'system', content: c }, ...list] : list;
   }
 
+  /* Der Server denkt mit eigenen Werkzeugen (os?a=denk). Kennt er das noch nicht, merkt sich INFINITY das für sechs Stunden und denkt wie bisher. */
+  const merk = () => (store && store.read('denkt')) || {}; const kann = () => { const m = merk(); return m.ok !== false || Date.now() - m.am > 216e5; }, setze = ok => store && store.write('denkt', { ok, am: Date.now() });
+  async function server(text) {
+    if (!kann() || control && control.level() < 2) return null; const auth = !!(konto && konto.an()), L = lagebild();
+    const H = history.filter(m => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-14).map(m => ({ role: m.role, content: m.content }));
+    try { const d = await api.call('chat', 'os?a=denk', { method: 'POST', auth, body: { messages: H, kontext: context(text), ...L }, timeout: 58000, retry: false }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
+    catch (e) { if (e.code === 400 && /unbekannte Aktion/i.test(e.message) || e.code === 401 && /Bitte anmelden|einrichten/i.test(e.message + JSON.stringify(e.data || {}))) { setze(false); return null; } if (e.code === 401 && store) { store.setSession(null); bus.emit('konto'); } if (e.code === 'STOP') throw e; log.warn('denken', e.message); return null; }
+  }
   async function send(text) {
     text = String(text || '').trim();
     if (!text || busy) return null;
-    busy = true; setState('thinking');
+    busy = true; setState('thinking'); let plan = null;
     const mark0 = history.length;
     history.push({ role: 'user', content: text });
     bus.emit('ai:message', { role: 'user', content: text });
     try {
+      const g = await server(text);
+      if (g) { (g.karten || []).forEach(k => bus.emit('karte', k)); const { text: rein, szene } = directive(g.text), pk = (g.karten || []).find(k => k.art === 'tagesplan'), content = pk && geraten(rein, pk.daten) ? planSatz(pk.daten) : rein || 'Erledigt, Boss.'; history.push({ role: 'assistant', content }); api.mark('chat', 'LIVE', g.quelle || 'Sprachmodell'); if (szene) bus.emit('ai:szene', szene); bus.emit('ai:message', { role: 'assistant', content, source: g.quelle || null }); (g.aktionen || []).forEach(a => bus.emit('ai:aktion', a)); bus.emit('ai:exchange', { frage: text, antwort: content }); setState('idle'); return content; }
+      /* Tagesfragen: erst rechnen, dann sprechen. So stimmen die Zeiten, egal was das Sprachmodell kann. */
+      const darf = geraet && !(control && control.level() < 2), pt = darf && planFrage(text); if (pt) { const act = { id: 'w' + ++seq, kind: 'tool', name: 'tag_planen', label: 'Tag planen' }; bus.emit('act:start', act); let p = null; try { p = await geraet.tag_planen({ tag: pt }); } catch (e) { log.warn('tagesplan', e.message); } bus.emit('act:end', { ...act, ok: !!p }); if (p) { plan = p; const { ablauf, aufstehen_ms, losfahren_ms, ...k } = p; history.push({ role: 'system', content: 'Soeben für diese Frage gerechnet, Zahlen unverändert übernehmen: ' + JSON.stringify(k).slice(0, 4000) }); } }
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
         const d = await api.call('chat', 'chat', { method: 'POST', body: { messages: withContext(text) }, timeout: 30000, retry: false });
         const m = d.message || {};
@@ -49,7 +62,8 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
           for (const c of m.tool_calls) history.push({ role: 'tool', tool_call_id: c.id, content: await exec(c) });
           continue;
         }
-        const { text: rein, szene } = directive(m.content), content = rein || 'Ich habe dazu gerade keine Antwort, Boss.';
+        const T = darf && round < MAX_TOOL_ROUNDS && tun(m.content); if (T && geraet.hat(T.name)) { const act = { id: 'w' + ++seq, kind: 'tool', name: T.name, label: T.name.replace(/_/g, ' ') }; bus.emit('act:start', act); let r; try { r = await geraet.liste[T.name](T.args); } catch (e) { r = { fehler: e.message }; } bus.emit('act:end', { ...act, ok: !r.fehler }); const { ablauf, aufstehen_ms, losfahren_ms, ...k } = r || {}; history.push({ role: 'assistant', content: m.content }, { role: 'user', content: `Ergebnis von ${T.name}: ${JSON.stringify(k).slice(0, 4000)}\nAntworte jetzt dem Boss.` }); continue; }
+        const { text: rein, szene } = directive(m.content), content = plan && geraten(rein, plan) ? planSatz(plan) : rein || 'Ich habe dazu gerade keine Antwort, Boss.';
         history.push({ role: 'assistant', content });
         api.mark('chat', 'LIVE', d.quelle || 'Sprachmodell');
         if (szene) bus.emit('ai:szene', szene);
@@ -59,6 +73,7 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
         return content;
       }
     } catch (e) {
+      if (plan && e.code !== 'STOP') { const content = planSatz(plan); history.push({ role: 'assistant', content }); bus.emit('ai:message', { role: 'assistant', content, local: true }); setState('idle'); return content; }
       history.length = mark0;   /* fehlgeschlagene Runde nicht im Verlauf behalten */
       if (e.code === 'STOP') { bus.emit('ai:message', { role: 'assistant', content: 'Not-Aus ist aktiv, Boss. Ich sende nichts, bis du mich wieder freigibst.', local: true }); setState('idle'); return null; }
       api.mark('chat', e.code === 'CIRCUIT' ? 'OFFLINE' : e.code === 403 ? 'NICHT EINGERICHTET' : 'OFFLINE', e.message);
