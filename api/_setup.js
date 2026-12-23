@@ -85,7 +85,7 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
   /* ---------- TomTom (Live-Verkehr) ---------- */
   async function tomtomKey() { return (await getSec('tomtom'))?.key || E.TOMTOM_KEY || null; }
   async function tomtomRoute(from, to, departAt) {
-    const key = await tomtomKey(); if (!key) return null; count('tomtom');
+    const key = await tomtomKey(); if (!key) return null; const heute = await q("select anzahl::int n from jv_usage where dienst = 'tomtom' and tag = (now() at time zone 'Europe/Zurich')::date").catch(() => []); if (heute.length && heute[0].n >= 400) return null;   /* weit unter dem Gratis-Kontingent bleiben */ count('tomtom');
     const p = new URLSearchParams({ key, traffic: 'true', travelMode: 'car', maxAlternatives: '2', computeTravelTimeFor: 'all', routeRepresentation: 'summaryOnly', ...(departAt ? { departAt: departAt.toISOString() } : {}) });
     const d = await J(`https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lon}:${to.lat},${to.lon}/json?${p}`, {}, 15000);
     return (d.routes || []).map((r, i) => ({ nr: i + 1, min: Math.round(r.summary.travelTimeInSeconds / 60), stauMin: Math.round((r.summary.trafficDelayInSeconds || 0) / 60), km: +(r.summary.lengthInMeters / 1000).toFixed(1), ohneVerkehrMin: r.summary.noTrafficTravelTimeInSeconds ? Math.round(r.summary.noTrafficTravelTimeInSeconds / 60) : null }));

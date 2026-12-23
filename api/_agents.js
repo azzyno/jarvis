@@ -37,9 +37,10 @@ Regeln: Erfinde nie Fakten, Zahlen, Quellen oder Verbindungen. Nutze die Werkzeu
 Versprich nie Gewinne. Keine Spam- oder Bot-Methoden. Du führst keine Käufe, Zahlungen oder Veröffentlichungen aus – du lieferst Analysen und Entwürfe.
 Antworte auf Deutsch (Schweizer Schreibweise, kein ß), knapp, max. 220 Wörter, ohne Markdown-Sternchen. Letzte Zeile genau: WICHTIG: ja  oder  WICHTIG: nein (ja nur, wenn der Boss heute davon wissen muss).`;
 
-export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll }) {
+export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll, KI = null }) {
   const key = () => { const k = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!k) throw new Error('kein Gehirn (GEMINI_KEY fehlt)'); return k[0]; };
   async function llm(messages, { tools, models = ['gemini-flash-lite-latest', 'gemini-flash-latest'], max = 900, temp = .4 } = {}) {
+    if (KI) await KI.vor(true);   /* Kostenbremse: vor jedem Aufruf */
     let last = '';
     for (const model of models) {
       try {
@@ -164,7 +165,7 @@ export function makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, p
     if (await getS('notaus', false)) return { notaus: true, gelaufen: 0 };
     const budget = await getS('budget_chf', 5);
     await q("update jv_runs set status = 'fehler', ende = now() where status = 'läuft' and start < now() - interval '10 minutes'");
-    const due = await q("select * from jv_missions where status = 'aktiv' and naechste is not null and naechste <= now() order by prioritaet desc, naechste limit 3");
+    const due = await q("select * from jv_missions where status = 'aktiv' and naechste is not null and naechste <= now() and id = any($1::bigint[]) order by prioritaet desc, naechste limit 3", [await getS('missionen_frei', [])]);   /* frühere Missionen laufen erst nach einzelner Freigabe */
     const out = []; const t0 = Date.now(); let spent = await monat();
     for (const m of due) {
       if (await getS('notaus',false) || Date.now() - t0 > 40000) break;                         // Vercel-Zeitlimit einhalten
