@@ -4,3 +4,5 @@ Gewichte als float16 gespeichert (tools/stimme_halbieren.py), sonst unverändert
 Laute: espeak-ng über piper-phonemize (GPL-3.0), Quelle: github.com/rhasspy/espeak-ng, github.com/wide-video/piper-phonemize, npm @diffusionstudio/piper-wasm. Sprachdaten auf de, en, ku gekürzt.
 Rechnen: onnxruntime-web (MIT).
 Sprechpausen: Silero VAD (MIT), snakers4/silero-vad, Fassung von k2-fsa/sherpa-onnx.
+Gehör: Meta Omnilingual ASR, CTC 300M (Apache 2.0), ONNX-Fassung von k2-fsa/sherpa-onnx, hier auf 8 Bit und 40 Zeichen verkleinert.
+Wortmodell Kurmancî: Sätze aus Mozilla Common Voice (CC0) und KurdishBLARK InterdialectCorpus (CC BY-NC-SA 4.0, nur nicht kommerziell). Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.

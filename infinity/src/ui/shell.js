@@ -11,6 +11,8 @@ import { OS } from '../os.js';
 const $ = s => document.querySelector(s);
 const reduced = () => document.body.dataset.motion === 'reduziert' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+import { schau } from '../mind/steuerung.js';
+import { sofort } from '../mind/sofort.js';
 import { createRede } from './rede.js';
 export function initShell() {
   const { bus, store, voice, feedback, ai } = OS;
@@ -81,11 +83,14 @@ export function initShell() {
   bus.on('voice:listening', on => { mic.setAttribute('aria-pressed', String(on)); });
   bus.on('voice:final', (t, zusammen) => handle(t, 'voice', zusammen === true));
   bus.ruhe = () => !voice.speaking() && document.body.dataset.versteht == null; bus.on('voice:versteht', on => { on ? document.body.dataset.versteht = '' : delete document.body.dataset.versteht; });
+  let ohrT = 0; bus.on('ohr:laden', k => { if (k < 0) return toast('Mein Gehör konnte nicht geladen werden. Vorerst hört das iPhone zu.', 6000); if (k >= 1) { if (ohrT) toast('Mein Gehör ist bereit. Ab jetzt bleibt deine Stimme auf dem iPhone.', 5000); ohrT = 0; return; } if (Date.now() - ohrT > 3000) { ohrT = Date.now(); toast(`Ich lade mein Gehör, einmalig: ${Math.round(k * 100)} Prozent. Du kannst schon reden.`, 4000); } });
   let laedt = 0; bus.on('stimme:laden', ({ s, k }) => { if (k >= 1) { if (laedt) toast(s === 'ku' ? 'Kurdische Stimme bereit.' : 'Meine Stimme ist bereit. Sie bleibt auf deinem iPhone.', 4000); laedt = 0; return; } if (Date.now() - laedt > 2500) { laedt = Date.now(); toast(`Ich lade meine ${s === 'ku' ? 'kurdische ' : ''}Stimme, einmalig: ${Math.round(k * 100)} Prozent`, 4000); } });
   bus.on('voice:error', msg => { toast(msg); feedback.haptic('warn'); });
 
   async function handle(text, via, zusammen = false) {
     text = String(text || '').trim(); if (!text) return;
+    { const a = sofort(text); if (a) { if (voice.talking()) voice.stopSpeaking(); if (ai) ai.dazu(text, a); return reply(a); } }   /* Uhrzeit, Datum, Rechnen, Dank: sofort, ohne Netz */
+    { const s = schau(text); if (s) { feedback.both('light', 'tap'); if (voice.talking()) voice.stopSpeaking(); bus.emit('ai:message', { role: 'user', content: text, local: true }); if (ai) ai.dazu(text, 'Ich zeige es dir.'); return OS.fuehre(s); } }
     let it = parseIntent(text), sc = it ? null : parseScene(text);
     /* Sofort auf dem Gerät: Bewegung im Raum, Stopp, Not-Aus. Alles andere versteht JARVIS im Zusammenhang, sobald der Server mitdenkt. Lange Sätze gehen nie an eine feste Regel. */
     const klug = (store.read('denkt') || {}).ok || text.split(/\s+/).length > 13;
@@ -129,7 +134,7 @@ export function initShell() {
     if (c.type === 'sparen') return say(await R.save(c.betrag));
   }
   /** Was JARVIS selbst beschlossen hat (mind/steuerung.js). Redet nicht dazwischen: Er spricht schon. */
-  OS.fuehre = async c => { if (c.art === 'rundgang') { const b = { type: 'earth', action: 'rundgang' }; if (OS.earth) return OS.earth.command(b); if (OS.raum) return OS.raum.dive(b); OS.earthQueue = b; return go('#/welt/erde'); } if (c.art === 'weg') { go(c.weg); return; } if (c.art === 'fahren') return act({ type: 'fahren', ziel: c.ziel }); if (c.art === 'bauen') return act({ type: 'forge', wish: c.wunsch }); if (c.art === 'sendung') return act({ type: 'sendung' }); if (!home()) { go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); const R = OS.raum; if (!R) return; if (c.art === 'ort') return R.follow(c.ort); if (c.art === 'ziel') return R.visit(c.ziel); if (c.art === 'tag') return R.tag('morgen'); if (c.art === 'reise') return R.reise(); if (c.art === 'blick') return R.look(c.was); if (c.art === 'zeitreise') return R.himmelszeit(c.datum || Date.now() + 864e5 * 365); if (c.art === 'sparen') return R.save(c.betrag); };
+  OS.fuehre = async c => { if (c.art === 'rundgang' || c.art === 'weltreise') { const b = { type: 'earth', action: c.art }; if (OS.earth) return OS.earth.command(b); if (OS.raum) return OS.raum.dive(b); OS.earthQueue = b; return go('#/welt/erde'); } if (c.art === 'weg') { go(c.weg); return; } if (c.art === 'fahren') return act({ type: 'fahren', ziel: c.ziel }); if (c.art === 'bauen') return act({ type: 'forge', wish: c.wunsch }); if (c.art === 'sendung') return act({ type: 'sendung' }); if (!home()) { go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); const R = OS.raum; if (!R) return; if (c.art === 'ort') return R.follow(c.ort); if (c.art === 'ziel') return R.visit(c.ziel); if (c.art === 'tag') return R.tag('morgen'); if (c.art === 'reise') return R.reise(); if (c.art === 'zentrum') return R.zentrum(); if (c.art === 'firmen') return R.unternehmen(); if (c.art === 'blick') return R.look(c.was); if (c.art === 'zeitreise') return R.himmelszeit(c.datum || Date.now() + 864e5 * 365); if (c.art === 'sparen') return R.save(c.betrag); };
   bus.on('recherche:fertig', a => { const t = (a.ergebnis || '').split(/(?<=[.!?])\s+/), sag = () => (bus.ruhe() && !ai.busy() ? reply(a.ergebnis ? `Zu «${a.titel}»: ${t.slice(0, 3).join(' ')}` : `Die Recherche «${a.titel}» ist gescheitert. Soll ich es nochmals versuchen?`, a.ergebnis ? { text: 'Ganz lesen', run: () => go('#/verbindung') } : null) : setTimeout(sag, 900)); sag(); });
   bus.on('ai:szene', c => scene(c));
   bus.on('wache:meldet', w => { feedback.haptic('warn'); if (home()) reply(w.neu); else toast(w.neu, 7000); });
@@ -194,8 +199,8 @@ export function initShell() {
   /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
   OS.listen = () => { feedback.both('light', 'listen'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); if (voice.ohrFrage()) return ohrFrage(); voice.dialog(true); };
   /* Einmal, vor dem ersten Zuhören: Wohin die Aufnahme geht, entscheidet der Boss */
-  function ohrFrage() { const wahl = (z, v, t, s) => h('button', { class: 'liquid-btn' + (v === 'jarvis' ? ' primary' : ''), type: 'button', text: t, onclick: e => { store.set({ ohr: v }); voice.unlock(); e.currentTarget.closest('.sheet').querySelector('.actions:last-child button').click(); setTimeout(() => voice.dialog(true), 60); } });
-    unfold(null, sh => sh.append(h('h2', { text: 'Wie soll ich dir zuhören?' }), h('p', { text: 'Ich höre nach einem Tipp durchgehend zu, bis du nochmals tippst. Ob du sprichst, erkennt dein iPhone selbst. Stille und Geräusche verlassen es nicht.' }), h('p', { text: 'Für Schweizerdeutsch gehen deine gesprochenen Sätze über deinen Server an Google. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Dienste verwenden. JARVIS speichert keine Aufnahme. Kurmancî versuche ich auch, verstehe es aber noch unzuverlässig.' }), h('div', { class: 'actions' }, wahl(0, 'jarvis', 'Auch Schweizerdeutsch'), wahl(0, 'geraet', 'Nur Apple, nur Hochdeutsch')), h('p', { class: 'muted', text: 'Ändern kannst du das unter Einstellungen, Stimme.' })), { label: 'Wie soll ich zuhören', bus, feedback }); }
+  function ohrFrage() { const wahl = (v, t, u, erst) => h('button', { class: 'ohrwahl' + (erst ? ' erst' : ''), type: 'button', onclick: e => { store.set({ ohr: v }); voice.unlock(); e.currentTarget.closest('.sheet').querySelector('.actions:last-child button').click(); setTimeout(() => voice.dialog(true), 60); } }, h('b', { text: t }), h('span', { text: u }));
+    unfold(null, sh => sh.append(h('h2', { text: 'Wie soll ich dir zuhören?' }), h('p', { text: 'Nach einem Tipp höre ich durchgehend zu, bis du nochmals tippst.' }), wahl('lokal', 'Auf deinem iPhone', 'Deutsch und Kurmancî, auch gemischt. Deine Stimme verlässt das Gerät nie. Einmal 330 MB laden, am besten im WLAN.', true), wahl('jarvis', 'Über deinen Server', 'Stärker bei Schweizerdeutsch. Deine Sätze gehen an Google. Für die Schweiz sichert Google zu, sie nicht zur Verbesserung seiner Modelle zu nutzen.'), wahl('geraet', 'Mit Apple', 'Sofort bereit, nur Hochdeutsch.'), h('p', { class: 'muted', text: 'Ändern kannst du das unter Einstellungen, Stimme.' })), { label: 'Wie soll ich zuhören', bus, feedback }); }
   /* Sagt der Boss nach dem Antippen nichts, meldet sich JARVIS selbst mit dem Wichtigsten. Höchstens alle drei Stunden. */
   bus.on('voice:still', n => { if (n !== 1 || Date.now() - (store.read('gemeldet') || 0) < 108e5) return; const l = OS.lage(); if (!l.length) return; store.write('gemeldet', Date.now()); reply(l.slice(0, 2).map(x => x.text).join(' ')); });
   bus.on('voice:bereit', on => { on ? document.body.dataset.bereit = '' : delete document.body.dataset.bereit; });

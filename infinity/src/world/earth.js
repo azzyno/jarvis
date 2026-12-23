@@ -63,7 +63,7 @@ export async function mountEarth(root) {
   const off = []; const on = (ev, fn) => off.push(bus.on(ev, fn));
   let engine = null, lease = null, dead = false, city = null, life = null, cityId = null, cityLoading = false, analysis = false, timeMode = 'jetzt', wxMode = 'live', fallback = null;
   const parts = {};
-  let hudT = 0, lastStats = null, places = null, fbStarting = false;
+  let tagZurueck = null, kinoTitel = null, hudT = 0, lastStats = null, places = null, fbStarting = false;
 
   /* ---------- 3D starten oder sichere Ansicht ---------- */
   const est = { hoch: 150, ausgewogen: 110, sparsam: 70 }[resources.tier()] || 110;
@@ -128,7 +128,7 @@ export async function mountEarth(root) {
 
   /* ---------- Bild für Bild: Stadt laden/entladen, Markierungen, Kopfzeile ---------- */
   function hudUpdate(c) {
-    parts.controls.update(c.dt || .016); parts.camera.update(); parts.markers.update();
+    parts.controls.update(c.dt || .016); parts.camera.update(); parts.markers.update(); if (tagZurueck && engine.view.range < 3e6) { const z = tagZurueck; tagZurueck = null; setTime(z); }
     c.perf = resources.tier() === 'sparsam' ? .5 : 1;
     const now = performance.now(); if (now - hudT < 250) return; hudT = now;
     /* Stadt: in Reichweite laden, sonst freigeben (immer nur eine Stadt im Speicher) */
@@ -138,9 +138,9 @@ export async function mountEarth(root) {
     if (near && near.k.id !== cityId && !cityLoading) openCity(near.k);
     if ((!near || v.range > 60000) && city && !cityLoading) closeCity();
     /* Ort, Höhe, Zeit */
-    const name = placeName(v), alt = Math.round(c.alt), g = parts.heights.height(v.lat, v.lon);
+    const name = kinoTitel ? kinoTitel[0] : placeName(v), alt = Math.round(c.alt), g = parts.heights.height(v.lat, v.lon);
     $('.ep-name').textContent = name;
-    $('.ep-sub').textContent = `${v.lat.toFixed(3)}° N · ${v.lon.toFixed(3)}° E · ${alt > 20000 ? Math.round(alt / 1000).toLocaleString('de-CH') + ' km' : alt.toLocaleString('de-CH') + ' m'} über ${g != null && alt < 20000 ? 'Meer' : 'der Erde'}`;
+    $('.ep-sub').textContent = kinoTitel ? kinoTitel[1] : `${v.lat.toFixed(3)}° N · ${v.lon.toFixed(3)}° E · ${alt > 20000 ? Math.round(alt / 1000).toLocaleString('de-CH') + ' km' : alt.toLocaleString('de-CH') + ' m'} über ${g != null && alt < 20000 ? 'Meer' : 'der Erde'}`;
     el.dataset.level = c.alt > 1e6 ? 'space' : c.alt > 40000 ? 'region' : c.alt > 2500 ? 'city' : 'street';
     const badges = [];
     if (timeMode !== 'jetzt') badges.push(['SIMULATION', 'Zeit: ' + timeLabel()]);
@@ -297,6 +297,7 @@ export async function mountEarth(root) {
     parts.controls.stop();
     if (c.time) setTime(c.time);
     if (c.action === 'layer') { parts.layers.toggle(c.layer, true); if (c.layer === 'flugzeuge' && engine.view.range > 3e6) await parts.camera.fly({ ...PLACES.schweiz }); return { status: 'LIVE' }; }
+    if (c.action === 'weltreise') { weltreise(); return { status: 'LIVE' }; }
     if (c.action === 'rundgang') { rundgang(); return { status: 'LIVE' }; }
     if (c.action === 'mine') { parts.layers.toggle('persoenlich', true); return { status: 'NICHT EINGERICHTET', hinweis: 'Arbeitsplatz ist nicht hinterlegt.' }; }
     if (c.action === 'nearby') { await parts.camera.fly({ ...PLACES.bern, range: 2200, pitch: -40 }); parts.layers.toggle('orte', true); toast('Ohne Standortfreigabe zeige ich die Umgebung von Bern.'); return { status: 'LIVE' }; }
@@ -310,12 +311,20 @@ export async function mountEarth(root) {
     }
     return { status: 'NICHT EINGERICHTET' };
   }
+  /* Was passiert gerade auf der Welt: echte Ereignisse liegen auf dem Planeten, JARVIS fliegt zu den wichtigsten und erzählt mit Quelle. */
+  async function weltreise() { const nr = ++rg, halt = () => { rg++; }, weg = () => nr !== rg || dead, sag = (t, x = {}) => bus.emit('ai:message', { role: 'assistant', content: t, local: true, ...x }), warte = (ms, t) => new Promise(r => { const t0 = Date.now(), i = setInterval(() => { if (weg() || Date.now() - t0 > ms + t.length * 55 && !OS.voice.speaking()) { clearInterval(i); r(); } }, 200); });
+    const ab = [bus.on('voice:beginn', halt), bus.on('ai:message', m => m.role === 'user' && halt())]; el.addEventListener('pointerdown', halt, { once: true }); el.classList.add('kino'); let fertig = false; const zeit0 = tagZurueck || timeMode; tagZurueck = null; const tag = lon => { if (!engine) return; timeMode = 'mittag'; const n = new Date(), u = n.getUTCHours() + n.getUTCMinutes() / 60; let d = 13.5 - (u + lon / 15); while (d < -12) d += 24; while (d > 12) d -= 24; engine.ctx.timeOffset = d * 36e5; }; kinoTitel = ['Die Welt, jetzt', 'Ich sammle Meldungen aus über zwanzig Quellen']; tag(18);
+    try { const flug = parts.camera.fly({ lat: 24, lon: 18, range: 1.9e7, pitch: -90, heading: 0 }); let d = null; try { d = await api.call('news', 'os?a=weltereignisse', { timeout: 45000 }); } catch (e) { log.warn('weltlage', e.message); } if (weg()) return; if (!d) return sag('Ich erreiche die Nachrichtenquellen gerade nicht, Boss.');
+      if (!parts.ereignisse) { const { createEreignisse } = await import('./ereignisse.js'); parts.ereignisse = engine.add(createEreignisse(engine.ctx)); } const L = d.ereignisse; parts.ereignisse.set(L); parts.markers.setGroup('ereignisse', L.map((e, i) => ({ lat: e.lat, lon: e.lon, h: 9000, label: e.titel, sub: e.art === 'news' ? (e.meldungen || []).slice(0, 2).map(m => `${m.t} (${m.s})`).join('\n') : `${e.ort} · ${e.quelle}${e.am ? ', ' + new Date(e.am).toLocaleString('de-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''}`, kind: 'lage', minRange: 4e5, maxRange: e.gewicht >= 1.5 || i < 7 ? null : 9e6 }))); await flug;
+      const N = L.map((e, i) => ({ e, i })).filter(x => x.e.art === 'news').slice(0, 4), K = L.map((e, i) => ({ e, i })).filter(x => x.e.art !== 'news' && x.e.gewicht >= 1.3).slice(0, 2); if (weg()) return;
+      for (const { e, i } of [...N, ...K]) { parts.ereignisse.wahl(i); kinoTitel = [e.titel, e.art === 'news' ? `Meldungen: ${(e.meldungen || []).map(m => m.s).filter((x, j, A) => A.indexOf(x) === j).slice(0, 3).join(', ')}` : `${e.ort}, ${e.quelle}`]; tag(e.lon); await parts.camera.fly({ lat: e.lat - 5, lon: e.lon, range: e.art === 'news' ? 4.6e6 : 3.2e6, pitch: -66, heading: 0 }); if (weg()) return; const t = e.art === 'news' ? `${e.titel}. ${e.satz || (e.meldungen[0] ? `${e.meldungen[0].s} meldet: ${e.meldungen[0].t}.` : '')}` : `${e.titel}, ${e.ort}. ${e.stufe === 'Red' ? 'Die höchste Warnstufe' : e.stufe === 'Orange' ? 'Die zweithöchste Warnstufe' : 'Gemeldet'} laut ${e.quelle}.`; sag(t, { quellen: (e.meldungen || []).filter(m => m.u).slice(0, 3).map(m => ({ n: m.s, u: m.u })) }); parts.camera.schwenk(1.1); await warte(2600, t); if (weg()) return; }
+      parts.ereignisse.wahl(-1); kinoTitel = ['Die Welt, jetzt', 'Tageslicht zur besseren Sicht']; tag(24); await parts.camera.fly({ lat: 26, lon: 24, range: 1.8e7, pitch: -90, heading: 0 }); if (weg()) return; const n = L.filter(e => e.art !== 'news').length, t = n ? `Dazu kommen ${n} Naturereignisse der letzten Tage. Tippe auf ein Zeichen, oder frag mich nach einem Ort.` : 'Frag mich nach einem Ort, dann fliege ich hin.'; sag(t); await warte(1500, t); fertig = true; } finally { kinoTitel = null; if (!dead) { if (fertig) { tagZurueck = zeit0; } else setTime(zeit0); } ab.forEach(f => f()); el.classList.remove('kino'); if (!dead) parts.camera.stop(); } }
   /* Rundgang durch Bern: JARVIS fliegt von Ort zu Ort und erzählt. Ein Wort von dir oder ein Griff ins Bild beendet ihn. */
-  async function rundgang() { const nr = ++rg; const halt = () => { rg++; }; const ab = [bus.on('voice:beginn', halt), bus.on('ai:message', m => m.role === 'user' && halt())]; el.addEventListener('pointerdown', halt, { once: true });
+  async function rundgang() { el.classList.add('kino'); const nr = ++rg; const halt = () => { rg++; }; const ab = [bus.on('voice:beginn', halt), bus.on('ai:message', m => m.role === 'user' && halt())]; el.addEventListener('pointerdown', halt, { once: true });
     const weg = () => nr !== rg || dead;
     try { await parts.camera.fly({ ...PLACES.bern, range: 2400, pitch: -38, heading: 90 }); for (let i = 0; i < 80 && !weg() && (cityId !== 'bern' || cityLoading || !city); i++) await new Promise(r => setTimeout(r, 250));
       for (const o of BERN) { if (weg()) return; const zuFuss = o.zuFuss && city; if (zuFuss) await parts.camera.setMode('fussgaenger', o.zuFuss); else await parts.camera.fly({ lat: o.lat ?? 46.94797, lon: o.lon ?? 7.44755, range: o.range || 260, pitch: o.pitch || -18, heading: o.heading ?? 88 }); if (weg()) return;
-        bus.emit('ai:message', { role: 'assistant', content: o.t, local: true, ort: o.n }); if (!zuFuss) parts.camera.schwenk(2.2); const t0 = Date.now(), dauer = zuFuss ? 21000 : 3800 + o.t.length * 55; await new Promise(r => { const i = setInterval(() => { if (weg() || Date.now() - t0 > dauer && !OS.voice.speaking()) { clearInterval(i); r(); } }, 250); }); } } finally { ab.forEach(f => f()); if (!dead) parts.camera.stop(); } }
+        bus.emit('ai:message', { role: 'assistant', content: o.t, local: true, ort: o.n }); if (!zuFuss) parts.camera.schwenk(2.2); const t0 = Date.now(), dauer = zuFuss ? 21000 : 3800 + o.t.length * 55; await new Promise(r => { const i = setInterval(() => { if (weg() || Date.now() - t0 > dauer && !OS.voice.speaking()) { clearInterval(i); r(); } }, 250); }); } } finally { el.classList.remove('kino'); ab.forEach(f => f()); if (!dead) parts.camera.stop(); } }
   async function resolvePlace(q) {
     const k = String(q || '').toLowerCase().trim().replace(/^(die |den |das )/, '');
     if (PLACES[k]) return PLACES[k];
