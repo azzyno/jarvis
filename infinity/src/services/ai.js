@@ -34,8 +34,8 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
     const c = context(q); return c ? [{ role: 'system', content: c }, ...list] : list;
   }
 
-  /* Der Server denkt mit eigenen Werkzeugen (os?a=denk). Kennt er das noch nicht, merkt sich INFINITY das für sechs Stunden und denkt wie bisher. */
-  const merk = () => (store && store.read('denkt')) || {}; const kann = () => { const m = merk(); return m.ok !== false || Date.now() - m.am > 216e5; }, setze = ok => store && store.write('denkt', { ok, am: Date.now() });
+  /* Der Server denkt mit eigenen Werkzeugen (os?a=denk). Kennt er das noch nicht, merkt sich INFINITY das für fünf Minuten und denkt wie bisher. */
+  const merk = () => (store && store.read('denkt')) || {}; const kann = () => { const m = merk(); return m.ok !== false || m.v !== 2 || Date.now() - m.am > 3e5; }, setze = ok => store && store.write('denkt', { ok, am: Date.now(), v: 2 });
   let foto = null; const sicht = () => (foto && Date.now() - foto.am < 3e5 ? foto.url : null);   /* Das Foto lebt fünf Minuten im Arbeitsspeicher, für Rückfragen. Es wird nirgends gespeichert. */
   async function server(text) {
     if (!kann() || control && control.level() < 2) return null; const auth = !!(konto && konto.an()), L = lagebild();
