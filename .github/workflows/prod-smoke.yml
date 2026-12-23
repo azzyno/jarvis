@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       expect_new: { description: 'neue Version erwartet', default: '' }
+      gespraech: { description: 'echte Gespräche prüfen (braucht Gratis-Kontingent)', default: '' }
 permissions: { contents: read }
 jobs:
   smoke:
@@ -14,3 +15,5 @@ jobs:
         with: { node-version: 22 }
       - run: node tests/backend/prod-smoke.mjs
         env: { EXPECT_NEW: '${{ inputs.expect_new }}' }
+      - if: inputs.gespraech != ''
+        run: node tests/backend/gespraech.mjs
