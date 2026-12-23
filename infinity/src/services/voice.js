@@ -29,7 +29,20 @@ export function createVoice({ bus, store, log, api = null }) {
   const [WACH, ENDE] = store.read('stimmzeit') || [25e3, 24e4] /* nur Tests verkürzen das */, NAME = /\b(?:j[aä]r?[vw][ie]s|jarves|jervis|tscharwis|travis|charvis)\b/i, setReady = on => { if (ready !== on) { ready = on; bus.emit('voice:bereit', on); } }, touch = () => { turn = Date.now(); quiet = 0; setReady(false); };
 
   let halted = false; bus.on('not-aus', on => { halted = on; if (on) { dialog(false); stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} } });
+  /* Zweites Ohr: Aufnahme an das eigene Backend. Versteht Schweizerdeutsch und Kurmancî. Gesendet wird nur ein Satz, in dem wirklich gesprochen wurde. */
+  const OHR = !!(api && AC && globalThis.MediaRecorder && navigator.mediaDevices); let strom = null;
+  async function ohr() {
+    if (rec) { if (!dlg) rec.stop(); return false; } stopSpeaking(); let laut = 0, t0 = Date.now(), still = 0, aus = false; const r = rec = { stop() { aus = true; }, abort() { aus = true; laut = 0; } };
+    try { unlock(); strom = strom && strom.active ? strom : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { rec = null; if (dlg) dialog(false); bus.emit('voice:error', 'Mikrofon nicht freigegeben.'); return false; }
+    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '', mr = new MediaRecorder(strom, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : {}), teile = []; mr.ondataavailable = e => e.data.size && teile.push(e.data); const an = ac.createAnalyser(); an.fftSize = 512; const q = ac.createMediaStreamSource(strom); q.connect(an); const d = new Uint8Array(512); mr.start(250); listening = true; bus.emit('voice:listening', true);
+    await new Promise(fertig => { const t = setInterval(() => { an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; const p = Math.sqrt(s / 512), jetzt = Date.now(); if (p > 5) { laut++; still = 0; bus.emit('voice:pulse', Math.min(.6, p / 40)); } else if (laut > 4) still ||= jetzt; if (aus || still && jetzt - still > 950 || jetzt - t0 > 20000 || !laut && jetzt - t0 > 7000) { clearInterval(t); fertig(); } }, 60); });
+    const zu = new Promise(f => { mr.onstop = f; }); mr.stop(); await zu; q.disconnect(); listening = false; if (rec === r) rec = null; bus.emit('voice:listening', false); if (halted) return false;
+    if (laut <= 4) { bus.emit('voice:still', ++quiet); if (dlg) { if (Date.now() - turn > WACH) { dialog(false); bus.emit('voice:quiet'); } else resume(); } return false; }
+    try { const b = new Uint8Array(await new Blob(teile, { type: mime }).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); const x = await api.call('tts', 'tts', { method: 'POST', body: { audio: btoa(s), mime: mime || 'audio/mp4' }, timeout: 26000, retry: false }), text = String(x.text || '').trim(); if (text) { touch(); bus.emit('voice:final', text); } else resume(); } catch (e) { log.warn('stimme', 'Ohr: ' + e.message); bus.emit('voice:error', 'Mein zweites Ohr ist gerade nicht erreichbar. Ich nehme das vom Gerät.'); ohrAus = Date.now() + 3e5; resume(); } return true;
+  }
+  let ohrAus = 0; const zweites = () => OHR && store.settings().ohr === 'jarvis' && Date.now() > ohrAus;
   function listen() {
+    if (!halted && zweites()) { ohr(); return true; }
     if (halted) { bus.emit('voice:error', 'Not-Aus ist aktiv. Gib JARVIS zuerst frei.'); return false; }
     if (!SR) { bus.emit('voice:error', 'Spracheingabe wird von diesem Browser nicht unterstützt.'); return false; }
     if (rec) { if (!dlg) rec.stop(); return false; }
@@ -52,7 +65,8 @@ export function createVoice({ bus, store, log, api = null }) {
 
   /* Live-Gespräch: zuhören → antworten → wieder zuhören. Endet bei «Stopp», nach dreimal Stille oder wenn die Seite in den Hintergrund geht. */
   function dialog(on) {
-    if (on && !SR) { bus.emit('voice:error', 'Live-Gespräch braucht Spracheingabe. Dieser Browser unterstützt sie nicht.'); return false; }
+    if (!on && strom) { strom.getTracks().forEach(t => t.stop()); strom = null; }
+    if (on && !SR && !zweites()) { bus.emit('voice:error', 'Live-Gespräch braucht Spracheingabe. Dieser Browser unterstützt sie nicht.'); return false; }
     if (dlg === on) return dlg;
     dlg = on; touch(); bus.emit('voice:dialog', on);
     if (on) listen(); else { stopSpeaking(); if (rec) try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {} }
@@ -86,13 +100,13 @@ export function createVoice({ bus, store, log, api = null }) {
   function stopSpeaking() { if (!speaking && !pending && !(synth && synth.speaking)) return; utter++; pending = false; if (src) { try { src.stop(); } catch (e) {} src = null; } if (synth) synth.cancel(); if (speaking) { speaking = false; bus.emit('voice:speaking', false); } }
   /** Unterbrechen: JARVIS verstummt sofort und hört zu */
   function interrupt() { stopSpeaking(); if (dlg) resume(); }
-  return { canListen: !!SR, halt() { halted = true; }, canSpeak: !!synth || !!(api && AC), unlock, listen, speak, stopSpeaking, interrupt, dialog, resume, listening: () => listening, speaking: () => speaking, talking: () => dlg };
+  return { canListen: !!SR || OHR, ohr: OHR, halt() { halted = true; }, canSpeak: !!synth || !!(api && AC), unlock, listen, speak, stopSpeaking, interrupt, dialog, resume, listening: () => listening, speaking: () => speaking, talking: () => dlg };
 }
 
 /* Lokale Sprachbefehle für die Navigation – ohne Sprachmodell, ohne Kosten. Alles andere geht an die KI. */
 import { PLACES as GEO } from '../world/geo.js';
-export const PLACES = { immobilien: '#/welt/immobilien', nexora: '#/welt/nexora', agentur: '#/welt/nexora', musik: '#/welt/musik', azzyno: '#/welt/musik', zukunft: '#/welt/zukunft', zukunftslabor: '#/welt/zukunft', simulationslabor: '#/welt/zukunft', transcendence: '#/welt/kern', kern: '#/welt/kern', himmel: '#/welt/universum', weltlage: '#/welt/intelligenz', briefing: '#/welt/alltag', onlyhair: '../?zentrale=onlyhair', kurdistan: '../?zentrale=kurdistan', zentrale: '#/', start: '#/', erde: '#/welt/erde', intelligenz: '#/welt/intelligenz', nachrichten: '#/welt/intelligenz', märkte: '#/welt/finanzen', börse: '#/welt/finanzen', gedächtnis: '#/gedaechtnis', schmiede: '#/welt/projekte', aufgaben: '#/welt/alltag', alltag: '#/welt/alltag', projekte: '#/welt/projekte', finanzen: '../?zentrale=finanzen', garage: '#/welt/garage', universum: '#/welt/universum', system: '#/system', einstellungen: '#/einstellungen', welten: '#/portal' };
-const ORTE = { zentrale: 'kern', start: 'kern', jarvis: 'kern', wetter: 'wetter', erde: 'erde', universum: 'universum', weltall: 'universum', weltraum: 'universum', sonnensystem: 'universum', vermögen: 'geld', geld: 'geld', arbeit: 'arbeit', orte: 'karte', welten: 'karte', räume: 'karte' };
+export const PLACES = { immobilien: '#/welt/immobilien', nexora: '#/welt/nexora', agentur: '#/welt/nexora', musik: '#/welt/musik', azzyno: '#/welt/musik', zukunft: '#/welt/zukunft', zukunftslabor: '#/welt/zukunft', simulationslabor: '#/welt/zukunft', transcendence: '#/welt/kern', kern: '#/welt/kern', himmel: '#/welt/universum', weltlage: '#/welt/intelligenz', briefing: '#/welt/alltag', onlyhair: '#/onlyhair', agenten: '#/agenten', leitung: '#/agenten', fahrmodus: '#/fahren', auto: '#/fahren', verbindung: '#/verbindung', entwicklung: '#/entwicklung', kurdistan: '../?zentrale=kurdistan', zentrale: '#/', start: '#/', erde: '#/welt/erde', intelligenz: '#/welt/intelligenz', nachrichten: '#/welt/intelligenz', märkte: '#/welt/finanzen', börse: '#/welt/finanzen', gedächtnis: '#/gedaechtnis', schmiede: '#/welt/projekte', aufgaben: '#/welt/alltag', alltag: '#/welt/alltag', projekte: '#/welt/projekte', finanzen: '#/finanzen', garage: '#/welt/garage', universum: '#/welt/universum', system: '#/system', einstellungen: '#/einstellungen', welten: '#/portal' };
+const ORTE = { zentrale: 'kern', start: 'kern', tag: 'tag', jarvis: 'kern', wetter: 'wetter', erde: 'erde', universum: 'universum', weltall: 'universum', weltraum: 'universum', sonnensystem: 'universum', vermögen: 'geld', geld: 'geld', arbeit: 'arbeit', orte: 'karte', welten: 'karte', räume: 'karte' };
 export function parseCommand(text) {
   const t = String(text || '').toLowerCase().replace(/[.!?,]/g, ' ').trim();
   if (!t) return null;

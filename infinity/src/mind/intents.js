@@ -31,6 +31,11 @@ export function parseIntent(text, now = new Date()) {
   m = s.match(/^(?:bitte\s+)?merk(?:e)?\s+dir[,:]?\s*(?:bitte\s+)?(.+)$/i); if (m) return { type: 'remember', text: m[1].replace(/[.!]+$/, '').replace(/^./, c => c.toUpperCase()) };
   if (/^(?:was weisst du (?:alles )?über mich|was hast du dir gemerkt|(?:öffne|zeig(?:e)?(?: mir)?) (?:dein|das|mein) gedächtnis|gedächtnis)$/.test(t)) return { type: 'go', to: '#/gedaechtnis' };
   if (/^(?:(?:öffne|zeig(?:e)?(?: mir)?) )?(?:die |meine )?(?:schmiede|module)$/.test(t)) return { type: 'go', to: '#/welt/projekte' };
+  if (/^(?:guten morgen|gueten? mor(?:ge|n)|guete morge|rojbaş|morgenbriefing|morgensendung|(?:starte|zeig(?:e)?(?: mir)?|mach) (?:die |meine |das )?(?:morgen)?(?:sendung|briefing-?sendung))$/.test(t)) return { type: 'sendung' };
+  m = s.match(/^(?:fahr(?:e)? mich|navigier(?:e)?(?: mich)?|route)\s+(?:nach |zu(?:r|m)? |in )?(.+?)[.!?]*$/i); if (m) return { type: 'fahren', ziel: m[1] };
+  if (/^(?:fahrmodus|ich (?:sitze|bin) im auto|(?:starte |öffne )?(?:den )?fahrmodus)$/.test(t)) return { type: 'fahren', ziel: null };
+  m = t.match(/^(?:finde|such(?:e)?)(?: mir)? (?:einen |eine |ein )?(parkplatz|parkhaus|tankstelle|ladestation)(?: in der nähe)?$/); if (m) return { type: 'fahren', ziel: null, suche: m[1] };
+  if (/^(?:was hast du (?:gemacht|erledigt|getan)(?: während ich (?:weg war|geschlafen habe))?|was braucht mich|(?:zeig(?:e)?(?: mir)? )?(?:die |deine |meine )?agenten)$/.test(t)) return { type: 'go', to: '#/agenten' };
   if (/^(?:(?:gib|gibst du|zeig(?:e)?|mach) (?:mir )?)?(?:bitte )?(?:mein |das |ein )?(?:tages|morgen|abend)?-?briefing$|^was steht (?:heute )?an$|^wie sieht mein tag aus$/.test(t)) return { type: 'briefing' };
   m = s.match(/^(?:recherchiere|such(?:e)?(?: mir)? nachrichten (?:zu|über)|(?:zeig(?:e)?(?: mir)? )?nachrichten (?:zu|über)|was gibt es neues (?:zu|über))\s+(.+?)[.?!]*$/i); if (m) return { type: 'research', thema: m[1] };
   if (/^(?:zeig(?:e)?(?: mir)? |öffne )?(?:den |unseren )?(?:sternenhimmel|himmel|nachthimmel)$|^was (?:ist|steht) (?:gerade |heute )?am himmel$/.test(t)) return { type: 'go', to: '#/welt/universum' };

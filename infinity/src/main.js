@@ -47,6 +47,8 @@ OS.ventures = await kernel.start('zentralen', async () => (await import('./mind/
 OS.forge = await kernel.start('schmiede', async () => (await import('./mind/forge.js')).createForge({ store, bus, log, api }));
 OS.live = await kernel.start('livedaten', async () => (await import('./mind/live.js')).createLive({ api, weather, tasks: OS.tasks, ventures: OS.ventures }));
 OS.konto = await kernel.start('konto', async () => { const { createKonto } = await import('./services/konto.js'), M = OS.memory, T = OS.tasks, V = OS.ventures, G = OS.talks; return createKonto({ api, store, bus, log, module: { ...(M ? { fakt: { liste: M.list, setze: M.setze } } : {}), ...(T ? { aufgabe: { liste: T.alle, setze: T.setze } } : {}), ...(V ? { zentrale: { liste: V.alle, setze: V.setze } } : {}), ...(G ? { gespraech: { liste: G.list, setze: G.setze } } : {}) } }); });
+/* Befunde der Agenten für den ersten Blick, höchstens alle zehn Minuten */
+bus.on('werk', () => { if (OS.befundeAm && Date.now() - OS.befundeAm < 6e5) return; OS.befundeAm = Date.now(); OS.konto.tu('leitung', {}, 25000).then(d => { OS.befunde = d.befunde; bus.emit('befunde', d.befunde); }, () => {}); });
 OS.geraet = await kernel.start('werkzeuge', async () => (await import('./mind/werkzeuge.js')).createWerkzeuge({ api, store, bus, tasks: OS.tasks, konto: OS.konto }));
 OS.wachen = await kernel.start('wachen', async () => (await import('./mind/wachen.js')).createWachen({ store, bus, live: OS.live, stopped: () => control.stopped() }));
 const { lage } = await import('./mind/lage.js');
@@ -106,6 +108,10 @@ const routes = {
   home: { title: '', load: () => import('./ui/views/raum.js') },
   welt: { title: p => (p[0] || 'Welt').replace(/^./, c => c.toUpperCase()), load: () => import('./ui/views/world.js') },
   gedaechtnis: { title: 'Gedächtnis', load: () => import('./ui/views/memory.js') },
+  agenten: { title: 'Agenten', load: () => import('./ui/views/agenten.js') },
+  fahren: { title: 'Fahren', load: () => import('./ui/views/fahren.js') },
+  finanzen: { title: 'Finanzen', load: () => import('./ui/views/tresor.js').then(m => ({ mount: r => m.mount(r, {}, 'finanzen') })) },
+  onlyhair: { title: 'Onlyhair', load: () => import('./ui/views/tresor.js').then(m => ({ mount: r => m.mount(r, {}, 'onlyhair') })) },
   verbindung: { title: 'Verbindung', load: () => import('./ui/views/konto.js') },
   entwicklung: { title: 'Entwicklung', load: () => import('./ui/views/entwicklung.js') },
   system: { title: 'System', load: () => import('./ui/views/system.js') },
@@ -122,7 +128,7 @@ const router = createRouter({ root, routes, bus, log, reduced,
 OS.space = await kernel.start('raum', async () => {
   const canvas = document.getElementById('raum'); let sp = null;
   const lease = resources.request('raum', Math.min(150, resources.budgetMB), () => { if (sp) { sp.dispose(); document.body.dataset.raum = 'bild'; } }); if (!lease.ok) { document.body.dataset.raum = 'bild'; log.info('raum', lease.reason); return null; }
-  try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced, workItems: [{ id: 'nexora', name: 'NEXORA', to: '#/welt/nexora' }, { id: 'onlyhair', name: 'Onlyhair', to: '../?zentrale=onlyhair' }, { id: 'musik', name: 'Xwîn Serîno', to: '#/welt/musik' }, { id: 'schmiede', name: 'Schmiede', to: '#/welt/projekte' }] }); document.body.dataset.raum = 'gl'; return sp; }
+  try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced, workItems: [{ id: 'nexora', name: 'NEXORA', to: '#/welt/nexora' }, { id: 'onlyhair', name: 'Onlyhair', to: '#/onlyhair' }, { id: 'musik', name: 'Xwîn Serîno', to: '#/welt/musik' }, { id: 'schmiede', name: 'Schmiede', to: '#/welt/projekte' }] }); document.body.dataset.raum = 'gl'; return sp; }
   catch (e) { document.body.dataset.raum = 'bild'; resources.release(lease.id); throw e; }
 });
 bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
@@ -136,7 +142,7 @@ await router.start();
 /* Native Hülle: meldet Beginn und Ende des Gesprächs, damit der Ton über die AirPods läuft */
 const huelle = globalThis.webkit && webkit.messageHandlers && webkit.messageHandlers.jarvis; if (huelle) bus.on('voice:dialog', on => huelle.postMessage({ was: on ? 'gespraech' : 'ende' }));
 /* Mitteilung angetippt: direkt zum Plan oder Auftrag */
-const ausMitteilung = url => { try { const q = new URL(url, location.href).searchParams; if (q.has('plan')) { OS.planTag = q.get('plan'); if (OS.raum) OS.raum.tag(OS.planTag); else { OS.nextPlace = 'tag'; OS.go('#/'); } } else if (q.has('auftrag')) OS.go('#/verbindung'); } catch (e) {} }; if (location.search) { ausMitteilung(location.href); history.replaceState(null, '', location.pathname + location.hash); } if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => e.data && e.data.typ === 'mitteilung' && ausMitteilung(e.data.url));
+const ausMitteilung = url => { try { const q = new URL(url, location.href).searchParams; if (q.has('plan')) { OS.planTag = q.get('plan'); if (OS.raum) OS.raum.tag(OS.planTag); else { OS.nextPlace = 'tag'; OS.go('#/'); } } else if (q.has('auftrag')) OS.go('#/verbindung'); else if (q.has('befund')) OS.go('#/agenten'); else if (q.has('briefing')) { if (OS.raum) OS.raum.sendung(); else { OS.nextSendung = true; OS.go('#/'); } } } catch (e) {} }; if (location.search) { ausMitteilung(location.href); history.replaceState(null, '', location.pathname + location.hash); } if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => e.data && e.data.typ === 'mitteilung' && ausMitteilung(e.data.url));
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
 else if (guard.safe) toast('Sicherer Modus: Nach einem unerwarteten Ende startet die Grafik sparsam.', 5000);
