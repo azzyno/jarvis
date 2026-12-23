@@ -5,7 +5,7 @@ export function createBus() {
   const map = new Map();
   return {
     on(type, fn) { if (!map.has(type)) map.set(type, new Set()); map.get(type).add(fn); return () => map.get(type).delete(fn); },
-    emit(type, detail) { (map.get(type) || []).forEach(fn => { try { fn(detail); } catch (e) { console.error('[bus]', type, e); } }); },
+    emit(type, ...x) { (map.get(type) || []).forEach(fn => { try { fn(...x); } catch (e) { console.error('[bus]', type, e); } }); },
   };
 }
 
