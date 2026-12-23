@@ -85,7 +85,7 @@ export function initShell() {
     text = String(text || '').trim(); if (!text) return;
     let it = parseIntent(text), sc = it ? null : parseScene(text);
     /* Sofort auf dem Gerät: Bewegung im Raum, Stopp, Not-Aus. Alles andere versteht JARVIS im Zusammenhang, sobald der Server mitdenkt. Lange Sätze gehen nie an eine feste Regel. */
-    const klug = ((store.read('denkt') || {}).ok && OS.konto && OS.konto.an()) || text.split(/\s+/).length > 13;
+    const klug = (store.read('denkt') || {}).ok || text.split(/\s+/).length > 13;
     if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort', 'sendung', 'fahren'].includes(it.type)) it = null; if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
     if (sc) { feedback.both('light', 'tap'); return scene(sc, text); }
     if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
@@ -123,6 +123,8 @@ export function initShell() {
     if (c.type === 'zeit') { const t = await R.time(c); return say(t || 'So weit reicht die Prognose nicht, Boss.'); }
     if (c.type === 'sparen') return say(await R.save(c.betrag));
   }
+  /** Was JARVIS selbst beschlossen hat (mind/steuerung.js). Redet nicht dazwischen: Er spricht schon. */
+  OS.fuehre = async c => { if (c.art === 'weg') { go(c.weg); return; } if (c.art === 'fahren') return act({ type: 'fahren', ziel: c.ziel }); if (c.art === 'bauen') return act({ type: 'forge', wish: c.wunsch }); if (c.art === 'sendung') return act({ type: 'sendung' }); if (!home()) { go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); const R = OS.raum; if (!R) return; if (c.art === 'ort') return R.follow(c.ort); if (c.art === 'ziel') return R.visit(c.ziel); if (c.art === 'tag') return R.tag('morgen'); if (c.art === 'reise') return R.reise(); if (c.art === 'blick') return R.look(c.was); if (c.art === 'zeitreise') return R.himmelszeit(c.datum || Date.now() + 864e5 * 365); if (c.art === 'sparen') return R.save(c.betrag); };
   bus.on('ai:szene', c => scene(c));
   bus.on('wache:meldet', w => { feedback.haptic('warn'); if (home()) reply(w.neu); else toast(w.neu, 7000); });
 

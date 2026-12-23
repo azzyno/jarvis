@@ -1,6 +1,7 @@
 /* REGIE des Raums: Orte, Kamerafahrten, Gesten, Licht, Übergabe an die World Engine. Es gibt nur diese eine Szene. */
 import { createStage, THREE, WATER } from './stage.js';
 import { createMind } from './mind.js';
+import { createHimmel } from './himmel.js';
 import { createWeather, createWealth, createEarth, createWork } from './phenomena.js';
 import { createCosmos } from './cosmos.js';
 import { createDay } from './tag.js';
@@ -11,7 +12,7 @@ import { targetKind } from '../mind/kosmos.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /* Lage auf dem Wasser; Kamera relativ zum Ort. d: Abstand im Hochformat */
 export const PLACES = {
-  kern: { name: 'JARVIS', at: V(0, 0, 0), dir: V(0, -.055, 1), d: 5.3, look: V(0, -.17, 0), rays: .55 },
+  kern: { name: 'JARVIS', at: V(0, 0, 0), dir: V(0, -.028, 1), d: 10.6, look: V(0, .36, 0), rays: .42 },
   wetter: { name: 'Wetter', at: V(1.9, 0, -8), dir: V(-.08, .30, 1), d: 3.5, look: V(0, -.66, 0), rays: .10 },
   erde: { name: 'Erde', at: V(-1.9, 0, -15), dir: V(0, -.02, 1), d: 4.5, look: V(0, -.24, 0), rays: .12 },
   universum: { name: 'Universum', at: V(-1.9, 0, -15), rays: .30 },
@@ -20,7 +21,7 @@ export const PLACES = {
   arbeit: { name: 'Arbeit', at: V(-1.8, 0, -29), dir: V(.05, -.05, 1), d: 4.25, look: V(0, -.44, 0), rays: .16 },
   innen: { name: 'Im Innern', at: V(0, 0, 0), dir: V(.55, .20, .82), d: 1.95, look: V(0, .06, 0), rays: .5 },
   karte: { name: 'Orte', at: V(0, 0, -13), dir: V(0, .42, .9), d: 31, look: V(0, -2.4, 0), rays: .12 },
-  fern: { name: '', at: V(0, 0, 0), dir: V(.1, -.03, 1), d: 7.6, look: V(0, .55, 0), rays: .3 },
+  fern: { name: '', at: V(0, 0, 0), dir: V(.1, -.03, 1), d: 13.5, look: V(0, .9, 0), rays: .3 },
 };
 export const ORDER = ['kern', 'tag', 'wetter', 'erde', 'universum', 'geld', 'arbeit', 'innen'];
 const QUAL = { hoch: { dpr: 2, samples: 4, reflect: .5, crown: 1500, roots: 420 }, ausgewogen: { dpr: 1.7, samples: 4, reflect: .42, crown: 1250, roots: 360 }, sparsam: { dpr: 1.2, samples: 0, reflect: .3, crown: 760, roots: 220 } };
@@ -33,7 +34,7 @@ const smooth = x => x * x * x * (x * (x * 6 - 15) + 10);
 
 export function createSpace({ canvas, bus, log, resources, tier, reduced = () => false, workItems = [] }) {
   let Q = QUAL[tier] || QUAL.ausgewogen; const LAB = (() => { try { return localStorage.getItem('inf:labor') === '1' ? .25 : 0; } catch (e) { return 0; } })(), D = q => LAB || Math.min(devicePixelRatio || 1, q.dpr);   /* Laborschalter: Software-Grafik in Tests */
-  const S = createStage({ canvas, dpr: D(Q), samples: Q.samples, reflect: Q.reflect }), { scene, camera } = S; resources.contextCreated();
+  const S = createStage({ canvas, dpr: D(Q), samples: Q.samples, reflect: Q.reflect }), { scene, camera } = S; resources.contextCreated(); const himmel = createHimmel(S, { fein: tier !== 'sparsam' }); for (const k of ['uHor', 'uZen', 'uGlow', 'uSonne', 'uSunC']) S.wU[k].value = himmel.U[k].value; const offWx = bus.on('weather', w => himmel.wetter(w && w.jetzt));
   const mind = createMind({ crown: Q.crown, roots: Q.roots }); scene.add(mind.group); const obj = { kern: mind };
   const make = { wetter: () => createWeather(), erde: () => createEarth(), geld: () => createWealth(), tag: () => createDay(), arbeit: () => createWork(workItems), universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
   const show = {}, need = id => { if (id === 'innen' || id === 'fern' || id === 'karte') id = 'kern'; if (!obj[id]) { const o = obj[id] = make[id](); o.group.visible = false; if (id !== 'universum') o.group.position.add(V(PLACES[id].at.x, 0, PLACES[id].at.z)); scene.add(o.group); show[id] = 0; bus.emit('raum:entstanden', id); } return obj[id]; };
@@ -87,7 +88,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     /* Atem der Kamera: kaum merklich, nie starr */
     const br = reduced() ? 0 : place === 'universum' ? 0 : place === 'karte' ? .15 : .016; camera.position.copy(cur.p); camera.position.x += Math.sin(clock * .23) * br; camera.position.y += Math.sin(clock * .31 + 1) * br * .7; camera.up.set(fly && fly.up ? Math.sin(Math.PI * smooth(Math.min(1, fly.t / fly.dur))) * .05 : 0, 1, 0); camera.lookAt(cur.l); camera.fov = cur.f;
     const uni = place === 'universum' || (from === 'universum' && fly), uf = place === 'universum' ? Math.min(1, zoomV * 2.2) : from === 'universum' && fly ? 1 - Math.min(1, fly.t / fly.dur * 1.5) : 0; camera.near = uf > .5 && !ziel && !fly ? .3 : .02; camera.far = uf > 0 ? 60000 : 400; const px = 2 * Math.tan(cur.f * Math.PI / 360) / h;
-    const deepOn = !!tief; S.wU.uFade.value = 1 - uf; S.water.visible = S.dome.visible = uf < .995; S.wU.uC.value.set(0, 0, 0); level += (lvlTo - level) * Math.min(1, dt * 26); lvlTo *= Math.pow(.0006, dt);
+    himmel.update(dt, cur.f, h, S.dpr); mind.mote.visible = himmel.U.uNacht.value > .5; const deepOn = !!tief; S.wU.uFade.value = 1 - uf; S.water.visible = S.dome.visible = uf < .995; if (uf >= .995) himmel.sterne.visible = himmel.fall.visible = false; S.wU.uC.value.set(0, 0, 0); level += (lvlTo - level) * Math.min(1, dt * 26); lvlTo *= Math.pow(.0006, dt);
     /* Sichtbar ist, was nah ist oder gerade verlassen wird */
     for (const id in obj) { const o = obj[id], P = PLACES[id], on = id === 'universum' ? uni : id === 'erde' ? place === 'erde' || place === 'universum' || (from === 'erde' && fly) || (from === 'universum' && fly) || place === 'karte' : id === 'kern' ? !uni || uf < .9 && cur.p.distanceTo(mind.group.position) < 22 : place === id || (from === id && fly) || place === 'karte';
       const want = on ? 1 : 0; show[id] = (show[id] ?? 1) + (want - (show[id] ?? 1)) * Math.min(1, dt * (want ? 1.5 : 3.2)); const s = show[id]; o.group.visible = s > .01 && (id !== 'kern' || on || s > .05); if (!o.group.visible) continue;
@@ -142,8 +143,8 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     earthView() { const v = obj.erde ? obj.erde.view() : { lat: 40, lon: 8 }; return { lat: v.lat, lon: v.lon, range: matchRange(diveD || cur.p.distanceTo(PLACES.erde.at)) }; },
     borrow() { if (!ghost) ghost = still(); borrowed = true; cancelAnimationFrame(raf); S.free(); return S.renderer; }, reveal, borrowed: () => borrowed,
     giveBack() { if (!borrowed || !alive) return; borrowed = false; diveD = 0; S.own(); last = 0; frozen = false; raf = requestAnimationFrame(loop); if (ghost) reveal(300); },
-    snapshot: () => ({ place, ziel: tief || ziel, sprung: !!hop, zoom: +zoom.toFixed(2), flying: !!fly, borrowed, alive, fibres: mind.fibres, dpr: S.dpr, size: S.size, level: +level.toFixed(3), state: { ...st }, frozen }),
+    himmel, snapshot: () => ({ place, himmel: himmel.stand(), ziel: tief || ziel, sprung: !!hop, zoom: +zoom.toFixed(2), flying: !!fly, borrowed, alive, fibres: mind.fibres, dpr: S.dpr, size: S.size, level: +level.toFixed(3), state: { ...st }, frozen }),
     frame, stage: S,
-    dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); offTier && offTier(); Object.values(obj).forEach(o => o.dispose()); deep.dispose(); ferne && ferne.dispose(); S.dispose(); resources.contextDestroyed(); },
+    dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); offTier && offTier(); offWx && offWx(); himmel.dispose(); Object.values(obj).forEach(o => o.dispose()); deep.dispose(); ferne && ferne.dispose(); S.dispose(); resources.contextDestroyed(); },
   };
 }

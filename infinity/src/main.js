@@ -56,7 +56,7 @@ const { lage } = await import('./mind/lage.js');
 OS.lage = () => lage({ wx: weather && weather.current ? weather.current() : null, tasks: OS.tasks ? OS.tasks.open() : [], due: OS.ventures ? OS.ventures.due() : [], facts: OS.memory && store.settings().memoryConsent ? OS.memory.list() : [], wachen: OS.wachen ? OS.wachen.list() : [] });
 OS.ai = await kernel.start('ki', async () => {
   const { createAI } = await import('./services/ai.js');
-  const { PLACES } = await import('./services/voice.js'), { REGIE } = await import('./mind/regie.js'), { TUN } = await import('./mind/werkzeuge.js'), { tagVon } = await import('./mind/tagesplan.js'), { ago } = await import('./mind/talks.js');
+  const { PLACES } = await import('./services/voice.js'), { REGIE } = await import('./mind/regie.js'), { TUN } = await import('./mind/werkzeuge.js'), { tagVon } = await import('./mind/tagesplan.js'), { ago } = await import('./mind/talks.js'), { uebersetze } = await import('./mind/steuerung.js');
   const tools = {
     async jarvis_weather({ ort } = {}) { if (!weather) throw new Error('Wetterdienst ausgefallen'); const w = await weather.get({ ort }); return { status: w._status, ort: w.ort, jetzt: w.jetzt, tage: (w.tage || []).slice(0, 4), quelle: w.quelle }; },
     async jarvis_open({ ziel, bereich, modul, module } = {}) {
@@ -94,7 +94,7 @@ OS.ai = await kernel.start('ki', async () => {
   /* Was der Boss auf dem Gerät eingetragen hat, geht nur mit, wenn er etwas dazu fragt */
   const lagebild = () => ({ ort: OS.geraet ? OS.geraet.wo() : null, termine: OS.tasks ? OS.tasks.open().filter(t => t.um && t.um > Date.now() - 36e5 && t.um < Date.now() + 8 * 864e5).slice(0, 20).map(t => ({ titel: t.text, start: t.um, art: 'aufgabe', ort: (t.text.match(/\b(?:in|nach)\s+([A-ZÄÖÜ][\wäöüé-]+)\s*$/) || [])[1] || '' })) : [], wahl: store.read('plan-wahl') || {} });
   /* Aktionen, die der Server vorschlägt, führt das Gerät aus */
-  bus.on('ai:aktion', a => { if (a.art === 'aufgabe' && OS.tasks && a.text) OS.tasks.add(a.text, a.um || null); else if (a.art === 'ort' && a.name) setTimeout(() => (OS.raum ? OS.raum.dive({ type: 'earth', action: 'fly', ort: a.name, lat: a.lat, lon: a.lon }) : OS.handle && earth({ type: 'earth', action: 'fly', ort: a.name })), 1600); else if (a.art === 'merken' && OS.memory) { const tun = () => { const r = OS.memory.save(a.text, a.kategorie); return { status: r.ok ? 'LIVE' : 'NICHT GESPEICHERT', hinweis: r.ok ? '' : r.grund === 'geheim' ? 'Das speichere ich nie.' : 'Zuerst das Gedächtnis einschalten.' }; }; if (a.frage || control.level() < 4) control.ask('Merken', a.text, tun); else tun(); } else if (/^auftrag/.test(a.art) && OS.konto) OS.konto.werk().catch(() => {}); });
+  bus.on('ai:aktion', a => { if (a.art === 'aufgabe' && OS.tasks && a.text) OS.tasks.add(a.text, a.um || null); else if (a.art === 'ort' && a.name) setTimeout(() => (OS.raum ? OS.raum.dive({ type: 'earth', action: 'fly', ort: a.name, lat: a.lat, lon: a.lon }) : OS.handle && earth({ type: 'earth', action: 'fly', ort: a.name })), 1600); else if (a.art === 'merken' && OS.memory) { const tun = () => { const r = OS.memory.save(a.text, a.kategorie); return { status: r.ok ? 'LIVE' : 'NICHT GESPEICHERT', hinweis: r.ok ? '' : r.grund === 'geheim' ? 'Das speichere ich nie.' : 'Zuerst das Gedächtnis einschalten.' }; }; if (a.frage || control.level() < 4) control.ask('Merken', a.text, tun); else tun(); } else if (a.art === 'raum') { const c = uebersetze(a.befehl, a.wert); if (c && OS.fuehre) setTimeout(() => OS.fuehre(c), 700); } else if (a.art === 'projekt' && OS.ventures) { const V = OS.ventures, k = a.bereich, da = V.list(k).find(i => i.name.toLowerCase() === a.name.toLowerCase()) || V.list(k).find(i => a.name.length > 3 && i.name.toLowerCase().includes(a.name.toLowerCase())), i = da || V.add(k, a); if (i) { if (a.schritt) V.step(k, i.id, a.schritt); if (da && (a.termin || a.betrag)) V.aendere(k, i.id, a); } } else if (/^auftrag/.test(a.art) && OS.konto) OS.konto.werk().catch(() => {}); });
   return createAI({ api, bus, log, tools, control, context, geraet: OS.geraet, konto: OS.konto, lagebild, store });
 });
 
@@ -112,6 +112,7 @@ const routes = {
   fahren: { title: 'Fahren', load: () => import('./ui/views/fahren.js') },
   finanzen: { title: 'Finanzen', load: () => import('./ui/views/tresor.js').then(m => ({ mount: r => m.mount(r, {}, 'finanzen') })) },
   onlyhair: { title: 'Onlyhair', load: () => import('./ui/views/tresor.js').then(m => ({ mount: r => m.mount(r, {}, 'onlyhair') })) },
+  einrichten: { title: 'Einrichten', load: () => import('./ui/views/einrichten.js') },
   verbindung: { title: 'Verbindung', load: () => import('./ui/views/konto.js') },
   entwicklung: { title: 'Entwicklung', load: () => import('./ui/views/entwicklung.js') },
   system: { title: 'System', load: () => import('./ui/views/system.js') },
@@ -146,6 +147,8 @@ const ausMitteilung = url => { try { const q = new URL(url, location.href).searc
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
 else if (guard.safe) toast('Sicherer Modus: Nach einem unerwarteten Ende startet die Grafik sparsam.', 5000);
+/* Beim Öffnen holt der Server nach, was fällig ist */
+if (!control.stopped()) setTimeout(() => api.call('auth', 'os?a=wecken', { timeout: 58000, retry: false }).catch(() => {}), 6000);
 guard.stage('bereit'); try { performance.mark('inf:bereit'); } catch (e) {}
 
 /* Prüfschnittstelle für automatisierte Tests – enthält keine Schlüssel */

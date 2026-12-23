@@ -1,0 +1,18 @@
+/* BILDER ZUM GESPRÄCH: Was JARVIS sichtbar macht, steht als Licht im Raum, ohne Rahmen und Kacheln. Jede Zahl ist auf dem Server belegt (Werkzeug «zeigen»). */
+import { h } from './dom.js';
+const NS = 'http://www.w3.org/2000/svg', s = (t, a, ...k) => { const e = document.createElementNS(NS, t); for (const n in a) e.setAttribute(n, a[n]); e.append(...k); return e; };
+export const zahl = (v, e = '') => { const a = Math.abs(v), t = v.toLocaleString('de-CH', { maximumFractionDigits: a >= 100 ? 0 : a >= 10 ? 1 : 2 }); return !e ? t : /^(CHF|EUR|USD|Fr\.?|€|\$)$/i.test(e) ? `${e} ${t}` : e === '%' ? `${t} %` : `${t} ${e}`; };
+/** Balkenlängen: null liegt immer auf der Grundlinie. Rein, unit-getestet. */
+export const anteile = W => { const m = Math.max(...W.map(Math.abs), 1e-9); return W.map(w => Math.abs(w) / m); };
+/** Verlauf als Pfad in 0…100 × 0…100. Rein, unit-getestet. */
+export function pfad(W) { const lo = Math.min(...W), hi = Math.max(...W), d = hi - lo || 1, P = W.map((w, i) => [W.length < 2 ? 50 : i / (W.length - 1) * 100, 92 - (w - lo) / d * 84]); let t = `M${P[0].map(x => x.toFixed(1))}`; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], m = (a[0] + b[0]) / 2; t += `C${m.toFixed(1)},${a[1].toFixed(1)} ${m.toFixed(1)},${b[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`; } return { d: t, punkte: P, lo: W.indexOf(lo), hi: W.indexOf(hi) }; }
+/** Beschriftet werden Höchst- und Tiefstwert, Anfang und Ende nur, wenn sie Platz haben. Rein, unit-getestet. */
+export function marken(L) { const nr = []; for (const i of [L.hi, L.lo, L.punkte.length - 1, 0]) if (!nr.some(j => j === i || Math.abs(L.punkte[i][0] - L.punkte[j][0]) < 30 && Math.abs(L.punkte[i][1] - L.punkte[j][1]) < 60)) nr.push(i); return nr; }
+export function bild(d) {
+  const P = d.punkte || [], e = d.einheit || '', kopf = h('p', { class: 'b-kopf', text: d.titel }), fuss = d.quelle ? h('p', { class: 'b-fuss', text: d.quelle }) : null; let leib;
+  if (d.form === 'zahl') leib = h('div', { class: 'b-zahl' }, h('b', { text: zahl(P[0].wert, e) }), h('span', { text: [P[0].name, P[0].text].filter(Boolean).join(', ') }));
+  else if (d.form === 'verlauf' && P.length > 1) { const L = pfad(P.map(p => p.wert)), nr = marken(L); leib = h('div', { class: 'b-verlauf' }); const v = s('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, s('path', { d: L.d + `L100,100L0,100Z`, class: 'fl' }), s('path', { d: L.d, class: 'li', pathLength: 1 })); leib.append(v, ...nr.map(i => h('span', { style: { left: L.punkte[i][0] + '%', top: L.punkte[i][1] + '%' }, 'data-seite': L.punkte[i][0] < 14 ? 'l' : L.punkte[i][0] > 86 ? 'r' : 'm', 'data-lage': i === L.lo && i !== L.hi ? 'u' : 'o' }, h('b', { text: zahl(P[i].wert, e) }), h('small', { text: P[i].name })))); }
+  else if (d.form === 'balken') { const A = anteile(P.map(p => p.wert)); leib = h('div', { class: 'b-balken' }, ...P.slice(0, 8).map((p, i) => h('div', { style: { '--n': i } }, h('span', { text: p.name }), h('b', { text: zahl(p.wert, e) }), h('i', { style: { '--w': (A[i] * 100).toFixed(1) + '%' }, 'data-minus': p.wert < 0 ? '' : null })))); }
+  else leib = h('ol', { class: 'b-' + (d.form === 'zeitachse' ? 'zeit' : 'schritte') }, ...P.slice(0, 8).map((p, i) => h('li', { style: { '--n': i } }, h('b', { text: p.name }), p.text || p.wert != null ? h('span', { text: [p.text, p.wert != null ? zahl(p.wert, e) : ''].filter(Boolean).join(', ') }) : null)));
+  return h('figure', { class: 'bild', 'aria-label': `${d.titel}: ${P.map(p => [p.name, p.wert != null ? zahl(p.wert, e) : '', p.text].filter(Boolean).join(' ')).join('; ')}` }, kopf, leib, fuss);
+}

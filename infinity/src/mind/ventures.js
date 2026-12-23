@@ -16,6 +16,7 @@ export function createVentures({ store, bus, now = () => new Date() }) {
     list: k => [...data[k]].sort((a, b) => (a.schritt === KINDS[k].end) - (b.schritt === KINDS[k].end) || (a.termin || '9').localeCompare(b.termin || '9') || b.am - a.am),
     add(k, { name, betrag = 0, termin = '', ausgabe = false }) { name = String(name || '').trim().slice(0, 80); if (!name) return null; const i = { id: k[0] + Date.now().toString(36) + data[k].length, name, betrag: Math.max(0, Math.min(1e8, +betrag || 0)), termin: /^\d{4}-\d\d-\d\d$/.test(termin) ? termin : '', schritt: ausgabe && KINDS[k].money ? 'Ausgabe' : KINDS[k].steps[0], am: Date.now() }; data[k].push(i); save(k); return i; },
     step(k, id, schritt) { const i = data[k].find(x => x.id === id); if (!i || !KINDS[k].steps.includes(schritt)) return; i.schritt = schritt; save(k); },
+    aendere(k, id, { termin, betrag }) { const i = data[k].find(x => x.id === id); if (!i) return; if (/^\d{4}-\d\d-\d\d$/.test(termin || '')) i.termin = termin; if (+betrag > 0 && KINDS[k].money) i.betrag = Math.min(1e8, +betrag); save(k); },
     remove(k, id) { const i = data[k].find(x => x.id === id); data[k] = data[k].filter(x => x.id !== id); save(k); return i; },
     restore(k, i) { if (i) { data[k].push(i); save(k); } },
     sums(k) { const K = KINDS[k], sum = f => data[k].filter(f).reduce((a, i) => a + i.betrag, 0), live = data[k].filter(i => i.schritt !== K.end && i.schritt !== 'Ausgabe'), next = live.filter(i => i.termin).sort((a, b) => a.termin.localeCompare(b.termin))[0] || null;
