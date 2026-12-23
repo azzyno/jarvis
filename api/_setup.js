@@ -1,6 +1,7 @@
 // JARVIS OMEGA · Einrichtungszentrum, Integrationen und Agenten-Protokoll (serverseitig)
 // Zugangsdaten werden NUR hier auf dem Server verschlüsselt (AES-256-GCM, Tresor-Schlüssel) in jv_settings gespeichert –
 // nie im Frontend, nie im Repository. Minimale Rechte: Google nur lesend, GitHub nur lesend (Actions, Issues, Inhalte-Metadaten).
+import { makeIcloud } from './_icloud.js';
 import crypto from 'node:crypto';
 
 export const SETUP_SCHEMA = `
@@ -31,27 +32,28 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
   const count = (dienst, n = 1) => q("insert into jv_usage (tag, dienst, anzahl) values ((now() at time zone 'Europe/Zurich')::date, $1, $2) on conflict (tag, dienst) do update set anzahl = jv_usage.anzahl + $2", [dienst, n]).catch(() => {});
   const J = async (url, o = {}, ms = 12000) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(ms) }); const t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { d = { raw: t.slice(0, 200) }; } if (!r.ok) throw Object.assign(new Error((d.error_description || d.message || d.error || ('HTTP ' + r.status)).toString().slice(0, 160)), { status: r.status }); return d; };
 
+  const IC = makeIcloud();
   /* ---------- Google (OAuth, Speicherung serverseitig) ---------- */
   async function googleClient() { const s = await getSec('google_client'); if (s && s.id && s.secret) return s; if (E.GOOGLE_CLIENT_ID && E.GOOGLE_CLIENT_SECRET) return { id: E.GOOGLE_CLIENT_ID, secret: E.GOOGLE_CLIENT_SECRET, env: true }; return null; }
   const REDIRECT = SELF + 'os?a=google-callback';
-  async function googleStart(dienste) {
+  async function googleStart(dienste, app = '') {
     const c = await googleClient(); if (!c) throw new Error('Google-Client fehlt – zuerst Client-ID und -Secret im Einrichtungszentrum hinterlegen.');
     const wanted = (dienste || ['mail', 'kalender']).filter(k => GOOGLE_SCOPES[k]); if (!wanted.length) throw new Error('Kein Dienst gewählt.');
-    const state = crypto.randomBytes(24).toString('base64url'); await setSec('google_state', { state, dienste: wanted, ablauf: Date.now() + 10 * 60e3 });
+    const state = crypto.randomBytes(24).toString('base64url'); await setSec('google_state', { app, state, dienste: wanted, ablauf: Date.now() + 10 * 60e3 });
     const p = new URLSearchParams({ client_id: c.id, redirect_uri: REDIRECT, response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state, scope: ['openid', 'email', ...wanted.map(k => GOOGLE_SCOPES[k])].join(' ') });
     return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + p, redirect: REDIRECT, rechte: wanted.map(k => GOOGLE_SCOPES[k]) };
   }
   async function googleCallback(query) {
     const st = await getSec('google_state'); await delSec('google_state');
     if (!st || st.state !== query.state || Date.now() > st.ablauf) throw new Error('Anfrage abgelaufen oder ungültig – bitte erneut «Verbinden» antippen.');
-    if (query.error) throw new Error('Google: ' + query.error);
+    if (query.error) throw Object.assign(new Error(query.error === 'access_denied' ? 'Du hast den Zugriff bei Google nicht erlaubt.' : 'Google: ' + String(query.error).slice(0, 60)), { app: st.app });
     const c = await googleClient(); const tok = await J('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code: query.code, client_id: c.id, client_secret: c.secret, redirect_uri: REDIRECT, grant_type: 'authorization_code' }) });
     const prev = (await getSec('google_tokens')) || {};
     const scopes = String(tok.scope || '').split(' ');
     const merged = { refresh: tok.refresh_token || prev.refresh, scopes: [...new Set([...(prev.scopes || []), ...scopes])], seit: new Date().toISOString() };
     if (!merged.refresh) throw new Error('Google hat keinen dauerhaften Zugang geliefert – bitte bei Google den Zugriff für JARVIS entfernen und erneut verbinden.');
     await setSec('google_tokens', merged); await log('Guardian', 'Google verbunden', 'ok', st.dienste.join(', '));
-    return st.dienste;
+    return Object.assign(st.dienste, { app: st.app });
   }
   async function googleAccess() { const c = await googleClient(), t = await getSec('google_tokens'); if (!c || !t || !t.refresh) return null;
     const d = await J('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: c.id, client_secret: c.secret, refresh_token: t.refresh, grant_type: 'refresh_token' }) }); return { h: { Authorization: 'Bearer ' + d.access_token }, scopes: t.scopes || [] }; }
@@ -94,6 +96,7 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
   /* ---------- Speichern (mit Prüfung, bevor etwas gespeichert wird) ---------- */
   async function save(kind, b) {
     if (kind === 'google-client') { const id = String(b.id || '').trim(), secret = String(b.secret || '').trim(); if (!/\.apps\.googleusercontent\.com$/.test(id) || secret.length < 10) throw new Error('Client-ID oder Secret ungültig.'); await setSec('google_client', { id, secret }); return { ok: true }; }
+    if (kind === 'icloud') { const z = { id: String(b.id || '').trim().slice(0, 120), pass: String(b.pass || '').trim() }; if (!/^\S+@\S+\.\S+$/.test(z.id)) throw new Error('Bitte die E-Mail-Adresse deiner Apple-ID.'); if (!/^[a-z]{4}(-?[a-z]{4}){3}$/i.test(z.pass)) throw new Error('Ein app-spezifisches Passwort sieht so aus: abcd-efgh-ijkl-mnop. Dein normales Apple-Passwort gehört nicht hierher.'); z.kalender = await IC.finde(z); if (!z.kalender.length) throw new Error('In diesem Konto ist kein Kalender.'); await setSec('icloud', z); await log('Guardian', 'iCloud-Kalender verbunden', 'ok', z.kalender.length + ' Kalender'); return { ok: true, kalender: z.kalender.map(k => k.name) }; }
     if (kind === 'github') { const token = String(b.token || '').trim(); if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) throw new Error('Das sieht nicht nach einem GitHub-Token aus.');
       const me = await J('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + token, 'User-Agent': 'JARVIS-OMEGA' } }); const st = await githubStatus(token);
       await setSec('github', { token, login: me.login }); await log('Engineer', 'GitHub verbunden', 'ok', me.login + ' · ' + st.filter(x => x.zugriff).map(x => x.repo).join(', '));
@@ -103,7 +106,7 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
       await setSec('tomtom', { key }); await log('Mobility', 'TomTom verbunden', 'ok'); return { ok: true }; }
     if (kind === 'work-plan') { const plan = {}; for (const [k, v] of Object.entries(b.plan || {})) if (/^[0-6]$/.test(k) && v) plan[k] = { name: String(v.name || '').slice(0, 60), adresse: String(v.adresse || '').slice(0, 120), lat: +v.lat, lon: +v.lon };
       await setSec('work_plan', { plan, beginn: /^\d{2}:\d{2}$/.test(b.beginn) ? b.beginn : '08:00', puffer: Math.max(0, Math.min(60, +b.puffer || 10)), home: b.home && Number.isFinite(+b.home.lat) ? { name: String(b.home.name || 'Zuhause').slice(0, 80), lat: +b.home.lat, lon: +b.home.lon } : null }); return { ok: true }; }
-    if (kind === 'remove') { if (!['google_client', 'google_tokens', 'github', 'tomtom', 'work_plan'].includes(b.key)) throw new Error('Unbekannt.'); await delSec(b.key); await log('Guardian', 'Verbindung entfernt', 'ok', b.key); return { ok: true }; }
+    if (kind === 'remove') { if (!['google_client', 'google_tokens', 'github', 'tomtom', 'work_plan', 'icloud'].includes(b.key)) throw new Error('Unbekannt.'); await delSec(b.key); await log('Guardian', 'Verbindung entfernt', 'ok', b.key); return { ok: true }; }
     throw new Error('Unbekannte Einrichtung.');
   }
 
@@ -125,7 +128,7 @@ export function makeSetup({ q, enc, dec, E, SELF, ORIGIN_PAGE }) {
   async function usage() { const rows = await q("select dienst, sum(anzahl)::int as n, sum(case when tag = (now() at time zone 'Europe/Zurich')::date then anzahl else 0 end)::int as heute from jv_usage where tag >= date_trunc('month', now() at time zone 'Europe/Zurich')::date group by dienst"); return { quoten: QUOTAS, monat: Object.fromEntries(rows.map(r => [r.dienst, { monat: r.n, heute: r.heute }])) }; }
   async function agentLog(limit = 60) { return (await q('select zeit, agent, aktion, ergebnis, detail from jv_agentlog order by zeit desc limit $1', [limit])); }
 
-  return { getSec, setSec, log, count, googleStart, googleCallback, googleAccess, googleEnv, nexoraMails, youtube, driveRecent, githubStatus, tomtomRoute, tomtomKey, save, status, usage, agentLog, REDIRECT };
+  return { icloud: async (von, bis) => { const z = await getSec('icloud'); return z ? IC.lese(z, von, bis) : null; }, getSec, setSec, log, count, googleStart, googleCallback, googleAccess, googleEnv, nexoraMails, youtube, driveRecent, githubStatus, tomtomRoute, tomtomKey, save, status, usage, agentLog, REDIRECT };
 }
 
 /* ---------- Morgenbriefing: Wetterverlauf, Regen/Schnee-Beginn, Arbeitsweg, späteste Abfahrt ---------- */

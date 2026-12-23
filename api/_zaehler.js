@@ -2,7 +2,7 @@
    Fällt die Datenbank aus, zählt die laufende Instanz weiter; das Gespräch bleibt möglich, die Grenze gilt je Instanz. */
 import pg from 'pg';
 const E = process.env, URL0 = E.VERCEL_ENV === 'preview' ? '' : (E.POSTGRES_URL || E.DATABASE_URL || E.POSTGRES_URL_NON_POOLING || E.POSTGRES_PRISMA_URL || '');
-let pool = null; const lokal = new Map(), q = async (s, a) => { if (!URL0) throw new Error('keine Datenbank'); pool ||= new pg.Pool({ connectionString: URL0.replace(/[?&]sslmode=[^&]*/, ''), ssl: /localhost|127\.0\.0\.1/.test(URL0) ? false : { rejectUnauthorized: false }, max: 1, idleTimeoutMillis: 8000, connectionTimeoutMillis: 2500 }); return (await pool.query(s, a)).rows; };
+let pool = null; const lokal = new Map(), q = async (s, a) => { if (!URL0) throw new Error('keine Datenbank'); if (!pool) { pool = new pg.Pool({ connectionString: URL0.replace(/[?&]sslmode=[^&]*/, ''), ssl: /localhost|127\.0\.0\.1/.test(URL0) ? false : { rejectUnauthorized: false }, max: 1, idleTimeoutMillis: 8000, connectionTimeoutMillis: 2500 }); pool.on('error', () => {}); } return (await pool.query(s, a)).rows; };
 export const GRENZEN = { ki: 400, stimme: 500, ohr: 400 };
 const heute = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
 /** true, wenn der Aufruf erlaubt ist */

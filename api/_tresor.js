@@ -3,7 +3,7 @@
    – Der eigene Schlüssel entsteht im Server durch Zufall. Er wird nie ausgegeben, nie protokolliert und nie in einer eigenen Tabelle abgelegt.
    – Gelesen wird mit jedem bekannten Schlüssel. AES-GCM erkennt den falschen Schlüssel sicher.
    – Umgestellt wird in einer einzigen Transaktion mit Sicherungskopie davor und Gegenprobe jeder Zeile. Ein Fehler, und nichts ändert sich.
-   Doppelte Hülle: Der Zufallsschlüssel liegt nur verschlüsselt in der Datenbank, einmal unter dem Datenbank-Passwort und einmal unter dem Gemini-Schlüssel des Servers. Ändert sich eines von beiden, öffnet das andere, und die fehlende Hülle wird neu gemacht. Nur wer beide gleichzeitig ändert, verliert den Zugang.
+   Doppelte Hülle: Der Zufallsschlüssel liegt nur verschlüsselt in der Datenbank, einmal unter dem Datenbank-Passwort und einmal unter dem Gemini-Schlüssel des Servers. Ändert sich eines von beiden, öffnet das andere, und die fehlende Hülle wird neu gemacht. Dazu zwei Hüllen, die von keinem Zugang abhängen: der Wiederherstellungscode des Boss und sein Face ID (WebAuthn PRF). Ändern sich Passwort und KI-Schlüssel gleichzeitig, bleibt der Tresor gesperrt statt verloren und öffnet mit einem von beiden.
    Ehrlich: Wer das Datenbank-Passwort hat, kann auch den Geheimnisspeicher lesen. Gewonnen ist, dass ein neues Passwort keine Daten mehr unlesbar macht und dass Kopien der Tabellen ohne die Datenbank wertlos sind. */
 import crypto from 'node:crypto';
 const NAME = 'jarvis_tresor_v1', SICHERUNG = 'jv_baktresor_', MUSTER = /v1\.[A-Za-z0-9+/]{38,}={0,2}/g;
@@ -12,22 +12,32 @@ const zu = (t, k) => { const iv = crypto.randomBytes(12), c = crypto.createCiphe
 const id = s => '"' + String(s).replace(/"/g, '""') + '"';
 
 export function makeTresor({ q, pool, E, passwort, now = () => Date.now() }) {
-  let umgebung = null, abgeleitet = null, eigen = null, aktiv = false, geladen = 0, weg = 'huelle';
+  let umgebung = null, abgeleitet = null, eigen = null, aktiv = false, geladen = 0, weg = 'huelle', gesperrt = false;
   const ausUmgebung = () => { const raw = String(E.VAULT_KEY || '').trim(); if (raw.length < 32) return null; return umgebung || (umgebung = crypto.createHash('sha256').update(Buffer.from(raw, /^[A-Za-z0-9+/=]{40,}$/.test(raw) ? 'base64' : 'utf8')).digest()); };
   const ausPasswort = () => { if (abgeleitet) return abgeleitet; const pw = passwort(); if (!pw) return null; return (abgeleitet = crypto.scryptSync(pw, 'jarvis-omega-tresor-v1', 32)); };
-  const schreib = () => { const k = ausUmgebung() || (aktiv && eigen) || ausPasswort(); if (!k) throw new Error('kein Schlüssel'); return k; };
+  const schreib = () => { if (gesperrt) throw new Error('Tresor gesperrt: Bitte mit Face ID oder Wiederherstellungscode öffnen'); const k = ausUmgebung() || (aktiv && eigen) || ausPasswort(); if (!k) throw new Error('kein Schlüssel'); return k; };
   const alle = () => [ausUmgebung(), eigen, ausPasswort()].filter(Boolean);
   const lies = b => { let f; const s = schreib(); for (const k of [s, ...alle().filter(k => k !== s)]) try { return auf(b, k); } catch (e) { f = e; } throw f; };
   const enc = t => zu(t, schreib()), dec = s => (!s || !String(s).startsWith('v1.') ? s : lies(Buffer.from(String(s).slice(3), 'base64')));
   const marke = (t, k) => crypto.createHmac('sha256', k).update(String(t).trim().toLowerCase()).digest('hex').slice(0, 40), tag = t => marke(t, schreib());
   const speicher = async () => (await q("select to_regclass('vault.decrypted_secrets') is not null as da"))[0].da;
   const huellen = () => [['db', passwort()], ['server', String(E.GEMINI_KEY || '').trim()]].filter(([, g]) => g && g.length > 5).map(([n, g]) => [n, crypto.scryptSync(g, 'jarvis-huelle-' + n, 32)]);
-  async function packe(k) { const L = Object.fromEntries(huellen().map(([n, h]) => [n, zu(k.toString('base64'), h).replace(/^v1\./, 'h1.')])); await q("insert into jv_settings (k, v) values ('tresor_huelle', $1) on conflict (k) do update set v = excluded.v", [JSON.stringify(L)]); }
-  async function ausHuelle() { const r = await q("select v from jv_settings where k = 'tresor_huelle'"); if (!r.length) return null; const L = JSON.parse(r[0].v), H = huellen(); let k = null, zahl = 0; for (const [n, h] of H) if (L[n]) try { const b = Buffer.from(auf(Buffer.from(L[n].slice(3), 'base64'), h), 'base64'); if (b.length === 32) { k = b; zahl++; } } catch (e) {} if (k && zahl < H.length) await packe(k); return k; }
+  const lies_h = async () => { const r = await q("select v from jv_settings where k = 'tresor_huelle'"); return r.length ? JSON.parse(r[0].v) : null; }, schreib_h = L => q("insert into jv_settings (k, v) values ('tresor_huelle', $1) on conflict (k) do update set v = excluded.v", [JSON.stringify(L)]), h1 = (k, h) => zu(k.toString('base64'), h).replace(/^v1\./, 'h1.'), aufH = (w, h) => { try { const b = Buffer.from(auf(Buffer.from(String(w).slice(3), 'base64'), h), 'base64'); return b.length === 32 ? b : null; } catch (e) { return null; } };
+  /** Hüllen für die Zugänge des Servers erneuern; Code und Face ID bleiben stehen */
+  async function packe(k) { await schreib_h({ ...((await lies_h()) || {}), ...Object.fromEntries(huellen().map(([n, h]) => [n, h1(k, h)])) }); }
+  async function ausHuelle() { const L = await lies_h(); if (!L) return null; const H = huellen(); let k = null, zahl = 0; for (const [n, h] of H) if (L[n]) { const b = aufH(L[n], h); if (b) { k = b; zahl++; } } if (k && zahl < H.length) await packe(k); return k; }
+  const ausCode = c => crypto.scryptSync(String(c).toUpperCase().replace(/[^A-Z2-9]/g, ''), 'jarvis-wiederherstellung-1', 32, { N: 32768, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }), ausFace = p => { const b = Buffer.from(String(p || ''), 'base64url'); return b.length === 32 ? Buffer.from(crypto.hkdfSync('sha256', b, 'jarvis-face', 'tresor', 32)) : null; };
+  /** Neuer Wiederherstellungscode, 160 Bit. Wird genau einmal gezeigt; gespeichert ist nur die Hülle. Der alte gilt danach nicht mehr. */
+  async function code() { if (!aktiv || !eigen || gesperrt) throw new Error('Dafür muss der Tresor offen sein'); const Z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = [...crypto.randomBytes(32)].map(b => Z[b & 31]).join('').replace(/(.{4})(?=.)/g, '$1-'); await schreib_h({ ...((await lies_h()) || {}), code: h1(eigen, ausCode(c)), code_am: new Date(now()).toISOString() }); return c; }
+  /** Face ID als weitere Hülle hinterlegen */
+  async function face(p) { const h = ausFace(p); if (!h) return { ok: false }; const L = (await lies_h()) || {}; if (gesperrt) return oeffne({ prf: p }); if (!aktiv || !eigen) return { ok: false }; if (!(L.face && aufH(L.face, h))) await schreib_h({ ...L, face: h1(eigen, h), face_am: new Date(now()).toISOString() }); return { ok: true, face: true }; }
+  /** Gesperrten Tresor öffnen; danach sind die Hüllen für die neuen Zugänge wieder da */
+  async function oeffne({ code: c, prf }) { const L = (await lies_h()) || {}, k = c && L.code ? aufH(L.code, ausCode(c)) : prf && L.face && ausFace(prf) ? aufH(L.face, ausFace(prf)) : null; if (!k) return { ok: false }; eigen = k; gesperrt = false; await packe(k); geladen = 0; await lade(true); return { ok: true, offen: true }; }
+  const sicherungen = async () => { const L = (await lies_h()) || {}; return { code: L.code_am || null, face: L.face_am || null }; };
   const hole = async () => (await ausSpeicher()) || ausHuelle();
   async function ausSpeicher() { if (!(await speicher())) return null; weg = 'geheimnisspeicher'; const r = await q('select decrypted_secret s from vault.decrypted_secrets where name = $1', [NAME]); if (!r.length) return null; const b = Buffer.from(String(r[0].s || ''), 'base64'); return b.length === 32 ? b : null; }
   /** vor jeder Anfrage; fragt höchstens alle 20 Sekunden nach, ob umgestellt wurde */
-  async function lade(frisch = false) { if (ausUmgebung() && geladen || !frisch && now() - geladen < 20000) return; const r = await q("select v from jv_settings where k = 'tresor'"); const an = r.length > 0 && JSON.parse(r[0].v).aktiv === true; if (an && !eigen) { eigen = await hole(); if (!eigen) throw new Error('Tresor-Schlüssel nicht lesbar'); } aktiv = an; geladen = now(); }
+  async function lade(frisch = false) { if (ausUmgebung() && geladen || !gesperrt && !frisch && now() - geladen < 20000) return; const r = await q("select v from jv_settings where k = 'tresor'"); const an = r.length > 0 && JSON.parse(r[0].v).aktiv === true; if (an && !eigen) { eigen = await hole(); gesperrt = !eigen; } else if (!an) gesperrt = false; aktiv = an; geladen = now(); }
   /** Schlüssel anlegen, falls möglich. Er wird erst mit umstellen() benutzt. */
   async function anlegen() {
     if (ausUmgebung()) return { ok: true, art: 'umgebung' };
@@ -57,5 +67,5 @@ export function makeTresor({ q, pool, E, passwort, now = () => Date.now() }) {
     catch (e) { await c.query('rollback').catch(() => {}); return { ok: false, grund: String(e.message).slice(0, 160) }; } finally { c.release(); }
     geladen = 0; await lade(true); return { ok: true, art: a.art, ...Z };
   }
-  return { enc, dec, tag, lade, anlegen, probe, umstellen, art: () => (ausUmgebung() ? 'umgebung' : aktiv ? weg : 'passwort') };
+  return { enc, dec, tag, lade, anlegen, probe, umstellen, code, face, oeffne, sicherungen, gesperrt: () => gesperrt, art: () => (gesperrt ? 'gesperrt' : ausUmgebung() ? 'umgebung' : aktiv ? weg : 'passwort') };
 }

@@ -12,7 +12,7 @@ export const COMMAND_SCHEMA = `
  end $$;`;
 export async function withLease(q,name,fn){
  const token=crypto.randomUUID();
- const rows=await q(`insert into jv_leases(name,token,expires) values($1,$2,now()+interval '10 minutes') on conflict(name) do update set token=excluded.token,expires=excluded.expires where jv_leases.expires<=now() returning token`,[name,token]);
+ const rows=await q(`insert into jv_leases(name,token,expires) values($1,$2,now()+interval '2 minutes') on conflict(name) do update set token=excluded.token,expires=excluded.expires where jv_leases.expires<=now() returning token`,[name,token]);
  if(!rows.length)return {busy:true};
  try{return await fn();}finally{await q('delete from jv_leases where name=$1 and token=$2',[name,token]);}
 }
