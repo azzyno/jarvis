@@ -86,7 +86,7 @@ export function initShell() {
     let it = parseIntent(text), sc = it ? null : parseScene(text);
     /* Sofort auf dem Gerät: Bewegung im Raum, Stopp, Not-Aus. Alles andere versteht JARVIS im Zusammenhang, sobald der Server mitdenkt. Lange Sätze gehen nie an eine feste Regel. */
     const klug = ((store.read('denkt') || {}).ok && OS.konto && OS.konto.an()) || text.split(/\s+/).length > 13;
-    if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort'].includes(it.type)) it = null; if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
+    if (klug && it && !['stop', 'halt', 'release', 'dialog', 'go', 'ort', 'sendung', 'fahren'].includes(it.type)) it = null; if (klug && sc && ['wache', 'lage', 'gespraeche'].includes(sc.type)) sc = null;
     if (sc) { feedback.both('light', 'tap'); return scene(sc, text); }
     if (it) { feedback.both('light', 'tap'); closePortal(true); return act(it, text); }
     const c = klug && text.split(/\s+/).length > 6 ? null : parseCommand(text);
@@ -99,7 +99,7 @@ export function initShell() {
       if (c.to === '#/portal') return openPortal();
       closePortal(true); return go(c.to);
     }
-    if (location.hash && location.hash !== '#/' && location.hash !== '#') { go('#/'); await new Promise(r => { const off = bus.on('route', x => { if (x.name === 'home') { off(); r(); } }); }); }
+    if (location.hash && location.hash !== '#/' && location.hash !== '#' && location.hash !== '#/fahren') { go('#/'); await new Promise(r => { const off = bus.on('route', x => { if (x.name === 'home') { off(); r(); } }); }); }
     ai ? ai.send(text) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
   }
   OS.handle = handle;
@@ -109,6 +109,7 @@ export function initShell() {
     if (c.type === 'flug') { if (OS.earth) return OS.earth.command({ type: 'earth', action: 'fly', ort: c.ort }); if (OS.raum) return OS.raum.dive({ type: 'earth', action: 'fly', ort: c.ort }); return; }
     if (c.type === 'ruf') { voice.talking() ? voice.speak('Ja, Boss?') : OS.listen(); return; }
     if (c.type === 'messen') { OS.messung = { lang: false }; if (home()) { go('#/system'); setTimeout(() => go('#/'), 350); } else go('#/'); return; }
+    if (c.type === 'himmelszeit') { if (!OS.space) return say('Dafür brauche ich den 3D-Raum, Boss.'); if (!home()) { go('#/'); await new Promise(r => setTimeout(r, 900)); } return OS.raum && OS.raum.himmelszeit(c.datum); }
     if (c.type === 'reise') { if (!OS.space) return say('Dafür brauche ich den 3D-Raum, Boss.'); if (!home()) { go('#/'); await new Promise(r => setTimeout(r, 900)); } return OS.raum && OS.raum.reise(); }
     if (c.type === 'zuhause') { try { const r = await OS.geraet.zuhause({ ort: c.ort }); return say(`Gut. Ich rechne ab jetzt ab ${r.gemerkt}. Das bleibt auf diesem Gerät.`); } catch (e) { return say(`Den Ort «${c.ort}» finde ich nicht, Boss.`); } }
     if (c.type === 'lage') { const l = OS.lage(); return say(l.length ? l.slice(0, 3).map(x => x.text).join(' ') : 'Nichts Dringendes, Boss. Keine Frist, keine offene Aufgabe für heute.'); }
@@ -143,6 +144,8 @@ export function initShell() {
     if (it.type === 'stop') { voice.talking() ? voice.dialog(false) : voice.stopSpeaking(); return; }
     if (it.type === 'dialog') { go('#/'); return voice.dialog(true); }
     if (it.type === 'go') { go(it.to); return voice.resume(); }
+    if (it.type === 'sendung') { voice.unlock && voice.unlock(); if (!home()) { OS.nextSendung = true; return go('#/'); } for (let i = 0; i < 60 && !OS.raum; i++) await new Promise(r => setTimeout(r, 80)); return OS.raum && OS.raum.sendung(); }
+    if (it.type === 'fahren') { const z = it.ziel && it.ziel.trim(); if (z && !/^(?:nach )?(?:hause|heim|arbeit)$/i.test(z)) OS.fahrziel = z.replace(/^./, c => c.toUpperCase()); if (it.suche) OS.fahrziel = it.suche.replace(/^./, c => c.toUpperCase()); if (location.hash === '#/fahren') bus.emit('fahrziel'); else go('#/fahren'); return; }
     if (it.type === 'briefing') { OS.readBriefing = voice.talking() || store.settings().speakReplies; if (location.hash === '#/welt/alltag') bus.emit('briefing:start'); else go('#/welt/alltag'); return; }
     if (it.type === 'research') { OS.researchTopic = it.thema; if (location.hash === '#/welt/intelligenz') bus.emit('research', it.thema); else go('#/welt/intelligenz'); return voice.resume(); }
     if (it.type === 'task') { if (!OS.tasks) return reply('Die Aufgaben sind gerade nicht verfügbar.'); echo(); const t = OS.tasks.add(it.text, it.um); return reply(it.um ? `Notiert: ${it.text}, ${when(it.um)}. Ich melde mich, solange JARVIS geöffnet ist.` : `Notiert: ${it.text}.`, { text: 'Rückgängig', run: () => { OS.tasks.remove(t.id); toast('Entfernt'); } }); }
@@ -181,7 +184,7 @@ export function initShell() {
   portalBtn.addEventListener('click', togglePortal); OS.openPortal = togglePortal; OS.closePortal = closePortal; OS.portalOpen = () => !!(OS.raum && OS.raum.place() === 'karte');
   OS.takePlace = () => { const p = OS.nextPlace; OS.nextPlace = null; return p; };
   /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
-  OS.listen = () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/') go('#/'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); voice.dialog(true); };
+  OS.listen = () => { feedback.both('light', 'listen'); if (location.hash && location.hash !== '#/' && location.hash !== '#/fahren') go('#/'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); voice.dialog(true); };
   /* Sagt der Boss nach dem Antippen nichts, meldet sich JARVIS selbst mit dem Wichtigsten. Höchstens alle drei Stunden. */
   bus.on('voice:still', n => { if (n !== 1 || Date.now() - (store.read('gemeldet') || 0) < 108e5) return; const l = OS.lage(); if (!l.length) return; store.write('gemeldet', Date.now()); reply(l.slice(0, 2).map(x => x.text).join(' ')); });
   bus.on('voice:bereit', on => { on ? document.body.dataset.bereit = '' : delete document.body.dataset.bereit; });
