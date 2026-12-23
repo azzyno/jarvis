@@ -1,0 +1,16 @@
+/* EREIGNISSE auf dem Planeten: Lichtzeichen, die auf der Erdoberfläche liegen. Ein scharfer Kern, dazu Wellen, die sich langsam ausbreiten. Farbe = Art, Grösse = Gewicht. */
+import { THREE } from './engine.js';
+import { ecef } from './geo.js';
+export const FARBE = { news: [1, .93, .80], eq: [1, .52, .20], tc: [.36, .74, 1], fl: [.22, .50, 1], wf: [1, .26, .10], vo: [1, .20, .16], dr: [.92, .70, .36], ts: [.3, .9, .9] };
+export function createEreignisse(ctx) {
+  const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uR: { value: 1e6 }, uShow: { value: 0 }, uWahl: { value: -1 } }; let mesh = null, ziel = 0; const inv = new THREE.Matrix4();
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec3 aP,aF; attribute vec3 aG; varying vec2 q; varying vec3 vF; varying vec3 vG; varying float vS; uniform vec3 uCam; uniform float uR,uWahl;
+    void main(){ vec3 n=normalize(aP); vec3 e=normalize(cross(vec3(0.,0.,1.),n)),o=cross(n,e); vec3 zu=uCam-aP; float hor=dot(normalize(zu),n); vS=smoothstep(.02,.22,hor); vF=aF; vG=aG; vG.z=step(abs(aG.y-uWahl),.5); q=position.xy; float s=min(uR,1.4e7)*(.030+.030*aG.x)*(1.+vG.z*.7); vec3 w=aP+n*9000.+(e*position.x+o*position.y)*s; gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.); }`,
+    fragmentShader: `varying vec2 q; varying vec3 vF; varying vec3 vG; varying float vS; uniform float uT,uShow; void main(){ float r=length(q); if(r>1.) discard; float a=0.; for(int i=0;i<2;i++){ float k=fract(uT*.16+vG.y*.371+float(i)*.5); float d=(r-k)*(16.+10.*k); a+=exp(-d*d)*(1.-k)*(1.-k)*.75; } float kern=exp(-r*r*900.)*2.6+exp(-r*r*70.)*.34; float fein=exp(-pow((r-.16)*60.,2.))*.5; vec3 c=vF*(a+fein+kern)*(.75+.8*vG.z)+vec3(1.)*exp(-r*r*2200.)*1.4; gl_FragColor=vec4(c*vS*uShow,1.); }` });
+  return { name: 'ereignisse',
+    set(L) { if (mesh) { ctx.earthGroup.remove(mesh); mesh.geometry.dispose(); mesh = null; } if (!L || !L.length) { ziel = 0; return; } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = L.length;
+      g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(e => ecef(e.lat, e.lon, 0))), 3)); g.setAttribute('aF', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(e => FARBE[e.art] || FARBE.news)), 3)); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((e, i) => [Math.min(1.6, e.gewicht / 2), i, 0])), 3)); mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 40; ctx.earthGroup.add(mesh); ziel = 1; },
+    wahl(i) { U.uWahl.value = i; }, aus() { ziel = 0; },
+    update(c) { U.uT.value = (performance.now() / 1000) % 1000; U.uShow.value += (ziel - U.uShow.value) * Math.min(1, (c.dt || .016) * 1.8); if (!mesh) return; mesh.visible = U.uShow.value > .01; U.uR.value = c.view ? c.view.range : 1e7; inv.copy(ctx.earthGroup.matrixWorld).invert(); U.uCam.value.copy(ctx.camera ? ctx.camera.position : c.camera.position).applyMatrix4(inv); },
+    dispose() { if (mesh) { ctx.earthGroup.remove(mesh); mesh.geometry.dispose(); mesh = null; } mat.dispose(); } };
+}

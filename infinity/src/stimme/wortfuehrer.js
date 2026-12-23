@@ -1,10 +1,12 @@
 /* WORTFÜHRER: entscheidet, wer dran ist. Rein und ohne Browser, unit-getestet. Ein Schritt sind 32 Millisekunden.
    – Er wartet nicht stur: kurze Antworten enden nach einer kurzen Pause, längere Gedanken bekommen mehr Zeit.
    – Spricht JARVIS, wird er bei einem ersten Laut leiser und verstummt erst, wenn wirklich jemand spricht. Ein Husten unterbricht ihn nicht. */
-export function wortfuehrer(tu, { vor = 11, lang = 900 } = {}) {
+export function wortfuehrer(tu, { vor = 11, lang = 900, frueh: fr = () => 13 } = {}) {
   let an = 0, still = 0, aktiv = false, laut = 0, F = [], ring = [], leise = false, frueh = false, dauer = 0; const ende = () => { const s = dauer * .032; return s < .9 ? 17 : s < 6 ? 23 : 30; };
   const zurueck = () => { aktiv = false; an = still = laut = dauer = 0; F = []; frueh = false; };
   return { get aktiv() { return aktiv; }, abbrechen: zurueck,
+    /** Der Satz ist inhaltlich fertig: nicht länger warten */
+    jetzt() { if (!aktiv || !frueh || still < 7) return false; const g = F; zurueck(); tu('satz', { F: g }); return true; },
     schritt(p, x, spricht) {
       const hoch = p > (spricht ? .72 : .52);
       if (!aktiv) { ring.push(x); if (ring.length > vor) ring.shift(); an = hoch ? an + 1 : Math.max(0, an - 2);
@@ -12,7 +14,7 @@ export function wortfuehrer(tu, { vor = 11, lang = 900 } = {}) {
         if (an >= (spricht ? 9 : 3)) { aktiv = true; F = ring.slice(); ring = []; laut = an; dauer = F.length; still = 0; frueh = false; leise = false; an = 0; tu('beginn', { unterbricht: spricht }); }
         return; }
       F.push(x); dauer++; if (p > .38) { if (frueh) { frueh = false; tu('weiter'); } still = 0; laut++; } else still++;
-      if (still === 13 && laut >= 5 && !frueh) { frueh = true; tu('frueh', { F: F.slice() }); }
+      if (still === fr() && laut >= 5 && !frueh) { frueh = true; tu('frueh', { F: F.slice() }); }
       if (still >= ende() || dauer >= lang) { const g = F, l = laut; zurueck(); l >= 5 ? tu('satz', { F: g }) : tu('nichts'); }
     } };
 }

@@ -2,7 +2,7 @@
 import { createStage, THREE, WATER } from './stage.js';
 import { createMind } from './mind.js';
 import { createHimmel } from './himmel.js';
-import { createWeather, createWealth, createEarth, createWork } from './phenomena.js';
+import { createWeather, createWealth, createEarth, createWork, createFirmen } from './phenomena.js';
 import { createCosmos } from './cosmos.js';
 import { createDay } from './tag.js';
 import { createFerne } from './ferne.js';
@@ -19,6 +19,7 @@ export const PLACES = {
   geld: { name: 'Vermögen', at: V(2.0, 0, -22), dir: V(-.12, .06, 1), d: 4.0, look: V(0, -.50, 0), rays: .10 },
   tag: { name: 'Dein Tag', at: V(2.5, 0, -27.5), dir: V(-.10, .10, 1), d: 4.3, look: V(0, -.30, 0), rays: .14 },
   arbeit: { name: 'Arbeit', at: V(-1.8, 0, -29), dir: V(.05, -.05, 1), d: 4.25, look: V(0, -.44, 0), rays: .16 },
+  firmen: { name: 'Unternehmen', at: V(-7.4, 0, -21), dir: V(.10, .10, 1), d: 4.35, look: V(0, -.40, 0), rays: .14 },
   innen: { name: 'Im Innern', at: V(0, 0, 0), dir: V(.55, .20, .82), d: 1.95, look: V(0, .06, 0), rays: .5 },
   karte: { name: 'Orte', at: V(0, 0, -13), dir: V(0, .42, .9), d: 31, look: V(0, -2.4, 0), rays: .12 },
   fern: { name: '', at: V(0, 0, 0), dir: V(.1, -.03, 1), d: 13.5, look: V(0, .9, 0), rays: .3 },
@@ -26,9 +27,9 @@ export const PLACES = {
 export const ORDER = ['kern', 'tag', 'wetter', 'erde', 'universum', 'geld', 'arbeit', 'innen'];
 const QUAL = { hoch: { dpr: 2, samples: 4, reflect: .5, crown: 1500, roots: 420 }, ausgewogen: { dpr: 1.7, samples: 4, reflect: .42, crown: 1250, roots: 360 }, sparsam: { dpr: 1.2, samples: 0, reflect: .3, crown: 760, roots: 220 } };
 /* Ziele im tiefen Raum haben ein eigenes Koordinatensystem. d: Abstand, dir: Blickrichtung, lo/hi: Grenzen für zwei Finger */
-const DEEP = { loch: { d: 31, dir: [.16, .105, 1], lo: .30, hi: 2.2, look: [0, 0, 0] }, nebel: { d: 6.6, dir: [.12, .06, 1], lo: .22, hi: 1.9, look: [.1, .1, 0] }, galaxie: { d: 4.3, dir: [.1, .78, 1], lo: .22, hi: 1.9, look: [0, 0, 0] }, andromeda: { d: 3.7, dir: [.25, .30, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, dreieck: { d: 4.0, dir: [.1, 1.1, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, gruppe: { d: 9.0, dir: [-1.0, .62, -.80], lo: .30, hi: 1.7, look: [1.0, .72, -.42] }, exo: { d: 8.6, dir: [.4, .38, 1], lo: .25, hi: 2.0, look: [0, 0, 0] }, weite: { d: 13, dir: [.35, .32, 1], lo: .16, hi: 2.0, look: [0, 0, 0] } };
+const DEEP = { loch: { d: 31, dir: [.16, .105, 1], lo: .30, hi: 2.2, look: [0, 0, 0] }, nebel: { d: 6.6, dir: [.12, .06, 1], lo: .22, hi: 1.9, look: [.1, .1, 0] }, galaxie: { d: 4.3, dir: [.1, .78, 1], lo: .22, hi: 1.9, look: [0, 0, 0] }, zentrum: { d: 5.2, dir: [.35, .42, 1], lo: .10, hi: 2.6, look: [0, 0, 0] }, andromeda: { d: 3.7, dir: [.25, .30, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, dreieck: { d: 4.0, dir: [.1, 1.1, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, gruppe: { d: 9.0, dir: [-1.0, .62, -.80], lo: .30, hi: 1.7, look: [1.0, .72, -.42] }, exo: { d: 8.6, dir: [.4, .38, 1], lo: .25, hi: 2.0, look: [0, 0, 0] }, weite: { d: 13, dir: [.35, .32, 1], lo: .16, hi: 2.0, look: [0, 0, 0] } };
 /* Zwei Finger führen durch die Grössenordnungen: hinaus und wieder hinein */
-const HINAUS = { galaxie: 'gruppe', andromeda: 'gruppe', dreieck: 'gruppe', gruppe: 'weite' }, HINEIN = { gruppe: 'galaxie', weite: 'gruppe' }, KARTE = new Set(['gruppe', 'weite', 'exo']);
+const HINAUS = { zentrum: 'galaxie', galaxie: 'gruppe', andromeda: 'gruppe', dreieck: 'gruppe', gruppe: 'weite' }, HINEIN = { galaxie: 'zentrum', gruppe: 'galaxie', weite: 'gruppe' }, KARTE = new Set(['gruppe', 'weite', 'exo']);
 const logi = (k, L) => { const f = x => 1 / (1 + Math.exp(-L * (2 * x - 1))), a = f(0); return (f(k) - a) / (1 - 2 * a); };   /* sanft weg vom einen Körper, sanft hin zum anderen */
 const smooth = x => x * x * x * (x * (x * 6 - 15) + 10);
 
@@ -36,10 +37,10 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
   let Q = QUAL[tier] || QUAL.ausgewogen; const LAB = (() => { try { return localStorage.getItem('inf:labor') === '1' ? .25 : 0; } catch (e) { return 0; } })(), D = q => LAB || Math.min(devicePixelRatio || 1, q.dpr);   /* Laborschalter: Software-Grafik in Tests */
   const S = createStage({ canvas, dpr: D(Q), samples: Q.samples, reflect: Q.reflect }), { scene, camera } = S; resources.contextCreated(); const himmel = createHimmel(S, { fein: tier !== 'sparsam' }); for (const k of ['uHor', 'uZen', 'uGlow', 'uSonne', 'uSunC']) S.wU[k].value = himmel.U[k].value; const offWx = bus.on('weather', w => himmel.wetter(w && w.jetzt));
   const mind = createMind({ crown: Q.crown, roots: Q.roots }); scene.add(mind.group); const obj = { kern: mind };
-  const make = { wetter: () => createWeather(), erde: () => createEarth(), geld: () => createWealth(), tag: () => createDay(), arbeit: () => createWork(workItems), universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
+  const make = { wetter: () => createWeather(), erde: () => createEarth(), geld: () => createWealth(), tag: () => createDay(), arbeit: () => createWork(workItems), firmen: () => createFirmen(), universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
   const show = {}, need = id => { if (id === 'innen' || id === 'fern' || id === 'karte') id = 'kern'; if (!obj[id]) { const o = obj[id] = make[id](); o.group.visible = false; if (id !== 'universum') o.group.position.add(V(PLACES[id].at.x, 0, PLACES[id].at.z)); scene.add(o.group); show[id] = 0; bus.emit('raum:entstanden', id); } return obj[id]; };
   let alive = true, borrowed = false, place = 'kern', from = null, t0 = performance.now(), last = 0, clock = 0, grow = 0, grown = false, zoom = 1, zoomV = 1, frozen = false, blur = 0, dim = 1, level = 0, lvlTo = 0, acc = 0, cnt = 0, ghost = null, seat = null;
-  const gaze = { x: 0, y: 0, t: 0 }, st = { think: 0, speak: 0, listen: 0, warn: 0, act: 0, sleep: 0 }, cur = { p: V(0, .35, 9.5), l: V(0, .1, 0), f: 38 }, off = { x: 0, y: 0, vx: 0, tx: 0, ty: 0 }, A = V(0, 0, 0), B = V(0, 0, 0), T = V(0, 0, 0), light = V(0, 0, 0), labels = new Map(); let fly = null; let ziel = null, tief = null, hop = null, near = 1, nearV = 1, dip = 0; const deep = createDeep({ fine: tier !== 'sparsam' }), invM = new THREE.Matrix4(); let ferne = null; const weit = () => { if (!ferne) { ferne = createFerne(); scene.add(ferne.group); } return ferne; };
+  const gaze = { x: 0, y: 0, t: 0 }, st = { think: 0, speak: 0, listen: 0, warn: 0, act: 0, sleep: 0 }, cur = { p: V(0, .35, 9.5), l: V(0, .1, 0), f: 38 }, off = { x: 0, y: 0, vx: 0, tx: 0, ty: 0 }, A = V(0, 0, 0), B = V(0, 0, 0), T = V(0, 0, 0), light = V(0, 0, 0), labels = new Map(); let gleit = null, fly = null; let ziel = null, tief = null, hop = null, near = 1, nearV = 1, dip = 0; const deep = createDeep({ fine: tier !== 'sparsam' }), invM = new THREE.Matrix4(); let ferne = null; const weit = () => { if (!ferne) { ferne = createFerne(); scene.add(ferne.group); } return ferne; };
   mind.U.uGrow.value = 0;
   const aspect = () => canvas.clientWidth / Math.max(1, canvas.clientHeight), fit = () => { const a = aspect(); return a < .5 ? .475 / a * .97 : a < .8 ? 1 - (a - .5) * .5 : .80; };
   const cosmosPose = () => { const c = need('universum'), e = need('erde'); return { c, e }; };
@@ -71,13 +72,14 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     else { off.x = off.tx = off.y = off.ty = off.vx = 0; near = nearV = 1; if (!name) c.focus(null); else c.focus(name); ziel = name; zoomV = 1; pose('universum', goal); const D = cur.p.distanceTo(goal.p); fly = { a: { p: cur.p.clone(), l: cur.l.clone(), f: cur.f }, t: 0, dur: reduced() ? .01 : Math.min(6, 3.2 + Math.log(1 + D) * .55), up: 0, lift: Math.min(26, D * .22), log: Math.max(2.2, Math.min(6, Math.log(1 + D) * 1.15)), z0: 0, uni: true, done: () => { fly = null; } }; }
     bus.emit('raum:ziel', name); return true;
   }
-  function cross() { const h = hop; h.crossed = true; off.x = off.tx = off.y = off.ty = off.vx = 0; near = 1; nearV = 5.5; if (h.kind === 'tief') { tief = h.to; ziel = null; obj.universum.focus(null); } else { tief = null; ziel = h.to; zoom = zoomV = 1; obj.universum.focus(h.to); if (!h.to) nearV = 1; } pose('universum', goal); cur.p.copy(goal.p); cur.l.copy(goal.l); }
+  function cross() { gleit = null; const h = hop; h.crossed = true; off.x = off.tx = off.y = off.ty = off.vx = 0; near = 1; nearV = 5.5; if (h.kind === 'tief') { tief = h.to; ziel = null; obj.universum.focus(null); } else { tief = null; ziel = h.to; zoom = zoomV = 1; obj.universum.focus(h.to); if (!h.to) nearV = 1; } pose('universum', goal); cur.p.copy(goal.p); cur.l.copy(goal.l); }
   /* Sonnensystem so an die Erde im Wasser legen, dass Ort, Grösse und Sonnenrichtung übereinstimmen */
   function alignCosmos() { const { c, e } = cosmosPose(); e.update(0, clock, {}); scene.updateMatrixWorld(); e.update(0, clock, {}); c.group.quaternion.identity(); c.group.position.set(0, 0, 0); c.group.updateMatrixWorld(true); const E = c.pos('Erde', V(0, 0, 0)), s = E.clone().negate().normalize(), w = e.U.uSunL.value.clone(); if (Math.abs(w.y) > .55) { w.y = Math.sign(w.y) * .55; w.normalize(); } c.group.quaternion.setFromUnitVectors(s, w); c.group.updateMatrixWorld(true); c.pos('Erde', E); c.group.position.set(PLACES.erde.at.x, 0, PLACES.erde.at.z).sub(E); c.group.updateMatrixWorld(true); c.PL.all.Erde.holder.children.slice(0, 2).forEach(o => { o.visible = false; }); }   /* Kugel und Saum der Erde zeichnet createEarth, der Mond bleibt */
 
   function frame(dt) {
     clock += dt; const h = S.size[1]; if (!grown) { grow = Math.min(1, grow + dt / (reduced() ? .1 : 3.4)); mind.U.uGrow.value = smooth(Math.min(1, grow)) * 1.02; if (grow >= 1) { grown = true; mind.U.uGrow.value = 1; } }
     off.tx += off.vx * dt; off.vx *= Math.pow(.02, dt); off.x += (off.tx - off.x) * Math.min(1, dt * 7); off.y += (off.ty - off.y) * Math.min(1, dt * 7);
+    if (gleit && !hop) { gleit.t += dt; const k = Math.min(1, gleit.t / gleit.dur), e = k * k * (3 - 2 * k); near = nearV = gleit.a * Math.pow(gleit.b / gleit.a, e); off.tx += gleit.dreh * Math.sin(Math.PI * k) * dt; off.ty = gleit.y0 + (gleit.y - gleit.y0) * e; if (k >= 1) gleit = null; }
     zoomV += (zoom - zoomV) * Math.min(1, dt * (fly ? .9 : 1.5)); nearV *= Math.exp(Math.log(near / nearV) * Math.min(1, dt * (hop ? 1.5 : 4))); let warp = 0; dip *= Math.pow(.02, dt); if (dip < .004) dip = 0;
     if (hop) { hop.t += dt; const k = Math.min(1, hop.t / hop.dur), m = .42; if (!hop.crossed && k >= m) cross(); warp = hop.crossed ? Math.pow(1 - (k - m) / (1 - m), 3) : Math.pow(k / m, 3); if (k >= 1) { hop = null; bus.emit('raum:da', 'universum'); } }
     pose(place, goal);
@@ -116,7 +118,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     el.addEventListener('wheel', e => { if (borrowed) return; e.preventDefault(); if (place === 'universum' && (ziel || tief)) closer(Math.exp(e.deltaY * .0012)); else if (place === 'universum') { zoom = Math.max(.12, Math.min(3, zoom + e.deltaY * .0014)); bus.emit('raum:zug', place); } else if (!fly && Math.abs(e.deltaY) > 24 && performance.now() - wheelAt > 900) { wheelAt = performance.now(); bus.emit('raum:reise', e.deltaY > 0 ? 1 : -1); } }, { passive: false });
   }
   /* Näher (f < 1) oder weiter weg. Ganz weit weg führt zurück ins Sonnensystem. */
-  function closer(f) { const D = tief ? DEEP[tief] : { lo: .22, hi: 3 }; const vor = near * f; near = Math.max(D.lo, Math.min(D.hi * 1.15, vor)); if (hop || fly) return; if (near > D.hi) { near = 1; visit(tief && HINAUS[tief] || null); } else if (vor < D.lo * .8 && tief && HINEIN[tief]) { near = 1; visit(HINEIN[tief]); } }
+  function closer(f) { gleit = null; const D = tief ? DEEP[tief] : { lo: .22, hi: 3 }; const vor = near * f; near = Math.max(D.lo, Math.min(D.hi * 1.15, vor)); if (hop || fly) return; if (near > D.hi) { near = 1; visit(tief && HINAUS[tief] || null); } else if (vor < D.lo * .8 && tief && HINEIN[tief]) { near = 1; visit(HINEIN[tief]); } }
   let wheelAt = 0, diveD = 0;
   const step = d => { if (place === 'universum' && (ziel || tief)) { visit(null); return null; } if (place === 'universum') { const n = Math.round(zoom) + d; if (n >= 1 && n <= 3) { zoom = n; bus.emit('raum:zug', place); return null; } } const i = ORDER.indexOf(place === 'karte' || place === 'fern' ? 'kern' : place), id = ORDER[(i + d + ORDER.length) % ORDER.length]; return goto(id, id === 'universum' && d < 0 ? { z: 3 } : {}); };
 
@@ -131,6 +133,8 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
   function matchRange(d) { const a = aspect(), fe = a < 1 ? Math.min(75 * Math.PI / 180, 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) / Math.max(.45, a) * .82)) : Math.PI / 4, size = Math.tan(Math.asin(Math.min(.95, .64 / d))) / Math.tan(cur.f * Math.PI / 360), ang = Math.atan(size * Math.tan(fe / 2)); return Math.max(1.5e6, Math.min(3e7, 6371000 * (1 / Math.sin(ang) - 1))); }
   raf = requestAnimationFrame(loop);
   return {
+    /** Langsame Kamerafahrt auf ein Ziel im tiefen Raum zu: n = Abstand (1 = Ausgangslage), dreh in Bogenmass je Sekunde, y = Höhe */
+    naehe(n, sek = 0, dreh = 0, y = off.ty) { if (!tief) return; if (!sek || reduced()) { near = nearV = n; return; } gleit = { a: near, b: n, t: 0, dur: sek, dreh, y0: off.ty, y }; },
     PLACES, ORDER, bind, goto, visit, ziel: () => hop ? hop.to : tief || ziel,
     /** Kamera per Sprache führen */
     look(was) { if (place === 'universum' && (ziel || tief)) { if (was === 'nah') closer(.55); else if (was === 'fern') closer(1.8); else if (was === 'links') off.tx += .7; else if (was === 'rechts') off.tx -= .7; else if (was === 'oben') off.ty = Math.min(1.2, off.ty + .5); else if (was === 'unten') off.ty = Math.max(-1.2, off.ty - .5); else if (was === 'drehen') off.vx = .9; return true; } if (place === 'universum') { if (was === 'nah') zoom = Math.max(.5, zoom - .6); else if (was === 'fern') zoom = Math.min(3, zoom + .8); else off.tx += was === 'links' ? .3 : -.3; return true; } if (was === 'links' || was === 'rechts') { off.tx += was === 'links' ? .35 : -.35; return true; } if (was === 'drehen') { off.vx = .8; return true; } return false; },

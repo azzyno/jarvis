@@ -50,7 +50,7 @@
 .wm { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; padding: 0; color: var(--text); opacity: 0; visibility: hidden; transition: opacity .35s var(--soft), visibility 0s .35s; cursor: pointer; will-change: transform; }
 .wm.on { opacity: 1; visibility: visible; transition: opacity .35s var(--soft); }
 .wm-dot { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ice)); box-shadow: 0 0 0 3px rgba(255,255,255,.16), 0 0 18px var(--c, var(--ice)); }
-.wm-card { position: absolute; left: 10px; bottom: 8px; display: grid; gap: 1px; padding: 6px 10px; border-radius: 14px; white-space: nowrap; text-align: left; max-width: 220px;
+.wm-card { position: absolute; left: 10px; bottom: 8px; display: grid; gap: 1px; padding: 6px 10px; border-radius: 14px; white-space: nowrap; text-align: left; width: max-content; max-width: 220px;
   background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px -14px rgba(0,0,0,.9); transform-origin: 0 100%; transition: transform .3s var(--spring); }
 .wm-card b { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .wm-card small { display: none; font-size: 11px; color: var(--text-2); white-space: pre-line; max-width: 240px; }
@@ -119,3 +119,6 @@ body[data-motion="reduziert"] .earth-presence { animation: none; }
 @media (min-width: 900px) { .earth-holo { left: auto; bottom: auto; top: calc(var(--safe-t) + 58px); width: 320px; } }
 
 .wm-fahrt { --c: #ff5a4d; } .wm-fahrt .wm-card { padding: 3px 9px; } .wm-fahrt .wm-card b { font-size: 14px; color: #fff; overflow: visible; min-width: 1ch; } .wm-schiff { --c: #7fd6ff; } .wm-schiff .wm-card { padding: 3px 8px; }
+/* Kino: Führt JARVIS, tritt die Bedienung zurück */
+.earth .earth-ctl, .earth .earth-chips, .earth .earth-badges, .earth .earth-wx { transition: opacity .7s; } .earth.kino .earth-ctl, .earth.kino .earth-chips, .earth.kino .earth-badges, .earth.kino .earth-wx, .earth.kino .earth-legal { opacity: 0; pointer-events: none; }
+.wm-lage .wm-dot { opacity: 0; } .wm-lage .wm-card { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 2px 6px; left: 12px; bottom: 4px; text-shadow: 0 0 8px #000, 0 0 3px #000; } .wm-lage .wm-card b { font-size: 13px; font-weight: 460; letter-spacing: .01em; } .wm-lage.links .wm-card { left: auto; right: 12px; } .wm-lage.stumm:not(.open) .wm-card { opacity: 0; } .wm-lage.open .wm-card { background: rgba(4,8,16,.82); border-radius: 12px; padding: 10px 12px; }

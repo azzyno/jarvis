@@ -58,14 +58,39 @@ void main(){ vec3 rd=ray(),ro=uRo; vec3 col=vec3(0.); float tr=1.; float H=.16; 
   float tp=-ro.y/rd.y; if(tp>0.){ vec2 q=ro.xz+rd.xz*tp; float r=length(q); if(r<1.1){ float arm,du; arms(q,arm,du); for(int l=0;l<2;l++){ float k=l==0?150.:320.; vec2 g=q*k,i=floor(g),f=fract(g)-.5; float s=hash(vec3(i,float(l)+1.)); float z=length(f-(vec2(hash(vec3(i,5.)),hash(vec3(i,6.)))-.5)*.6); float br=step(1.-(.05+.42*arm)*exp(-r*1.6),s); col+=mix(vec3(1.,.8,.6),vec3(.7,.82,1.),hash(vec3(i,8.)))*br*exp(-z*z*26.)*(.05+.55*pow(hash(vec3(i,9.)),9.))*smoothstep(3.4,.8,length(ro)); } } }
   col+=tr*stars(rd)*.5; gl_FragColor=vec4(col*uShow,1.); }`;
 
+/* Das Zentrum der Milchstrasse. Einheit: grob 1 Lichtjahr. Sternhaufen mit nach innen steigender Dichte, die Gasspirale um Sagittarius A*, davor Staub.
+   S2: Bahn mit echter Exzentrizität (0.884) und Neigung, stark vergrössert und beschleunigt. Gas und Staub sind gestaltet. */
+const ZENTRUM = HEAD + `
+vec3 bahn(float t,float e,float a,float inc,float om,float w){ float M=t,E=M+e*sin(M); for(int i=0;i<4;i++) E-=(E-e*sin(E)-M)/(1.-e*cos(E)); vec2 q=a*vec2(cos(E)-e,sqrt(1.-e*e)*sin(E)); q=mat2(cos(w),sin(w),-sin(w),cos(w))*q; vec3 p=vec3(q.x,q.y*sin(inc),q.y*cos(inc)); return vec3(p.x*cos(om)-p.z*sin(om),p.y,p.x*sin(om)+p.z*cos(om)); }
+float punkt(vec3 ro,vec3 rd,vec3 s,out float z){ vec3 q=s-ro; z=dot(q,rd); return length(q-rd*z); }
+void main(){ vec3 rd=ray(),ro=uRo,col=vec3(0.); float tr=1.; float b=dot(ro,rd); float t0=0.,t1=-b+26.; float j=jit();
+  /* Gas und Licht: feine Schritte nahe der Mitte, weite aussen */
+  float t=.05; for(int i=0;i<STEPS;i++){ vec3 p=ro+rd*t; float r=length(p); float st=clamp(r*.13,.035,1.7); if(i==0) st*=j; 
+    float rho=length(p.xz),a=atan(p.z,p.x); float y=p.y+.16*sin(a+.6)*rho*.35;
+    /* Minispirale: drei Gasarme, die in die Mitte fallen */
+    float ph=a*3.-log(max(rho,.05))*3.3+uT*.05; float arm=pow(.5+.5*cos(ph),5.)*smoothstep(4.6,.7,rho)*smoothstep(.10,.5,rho); float n=fb(p*vec3(.62,1.3,.62)+vec3(0.,uT*.004,0.)),f=1.-abs(n3(RO*p*1.9+.4)*2.-1.)*1.7; float gas=arm*exp(-y*y*26./(.25+rho*.35))*smoothstep(.34,.72,n*.62+f*.38);
+    col+=tr*mix(vec3(1.,.34,.16),vec3(1.,.74,.46),smoothstep(2.4,.3,rho))*gas*st*.50; 
+    /* verschmolzenes Licht von Millionen alter Sterne */
+    col+=tr*vec3(1.,.70,.42)*st*(.0017/(.05+r*r*.75)+.00055*exp(-r*.20)*exp(-abs(p.y)*.45));
+    /* Staubwolken zwischen uns und der Mitte */
+    float d=fb(p*.105+vec3(.2,.55,.1)),d2=fb(RO*p*.31+.3); float du=smoothstep(.47,.66,d*.68+d2*.32)*smoothstep(1.6,4.5,r)*exp(-abs(p.y)*.20)*smoothstep(17.,9.,r); col+=tr*vec3(.16,.06,.03)*du*st*.045*(1.+4./(1.+r)); tr*=exp(-du*st*1.15-gas*st*.7);
+    t+=st; if(tr<.02||t>t1) break; }
+  /* Sterne des Haufens, jeder an seinem Platz im Raum: Schichten senkrecht zum Blick, darum gleiten sie beim Flug aneinander vorbei */
+  for(int l=0;l<LAGEN;l++){ float R=.22*pow(1.42,float(l)); vec3 c=vec3(0.); float bb=dot(ro,rd),cc=dot(ro,ro)-R*R,h=bb*bb-cc; if(h<0.) continue; h=sqrt(h); for(int s=0;s<2;s++){ float z=s==0?-bb-h:-bb+h; if(z<.02) continue; vec3 d=(ro+rd*z)/R; float wi=float(l)*1.7; d.xz=mat2(cos(wi),sin(wi),-sin(wi),cos(wi))*d.xz; float la=asin(clamp(d.y,-1.,1.)),k=22.+float(l)*3.; float ri=floor(la*k),nl=max(4.,floor(6.2832*cos((ri+.5)/k)*k)); float lo=atan(d.z,d.x)/6.2832+.5; float ci=floor(lo*nl); float h1=hash(vec3(ci,ri,float(l)+1.)); if(h1<.60) continue; vec2 o=vec2(hash(vec3(ci,ri,float(l)+5.)),hash(vec3(ci,ri,float(l)+9.)))*.5+.25; vec2 fr=vec2(fract(lo*nl),fract(la*k)); float q=length((fr-o)*vec2(1.,1.))/k*R/z; float m=pow((h1-.60)/.40,8.); float w=max(uTan*.0016,.0011); float g=exp(-q*q/(w*w)); vec3 te=mix(vec3(1.,.55,.30),vec3(1.,.90,.76),hash(vec3(ci,ri,3.))); if(hash(vec3(ci,ri,7.))>.90) te=vec3(.68,.82,1.); float vis=mix(1.,tr,smoothstep(1.,5.,z)); col+=vis*te*g*(.035+2.6*m)*smoothstep(.02,.35,z)*(1.-.55*smoothstep(.0,.9,1.-R/3.))+vis*te*m*m*.0000008/(q*q+.000004); } }
+  /* Die S-Sterne: junge, blaue Riesen auf engen Bahnen */
+  for(int i=0;i<5;i++){ float fi=float(i); vec3 s=i==0?bahn(uT*.42,.884,.62,2.33,3.98,1.16):bahn(uT*(.30-.035*fi)+fi*2.1,.35+.12*fi,.42+.17*fi,.7+fi*.9,fi*1.9,fi*2.7); float z,q=punkt(ro,rd,s,z); if(z>.02){ float an=q/z; float hell=i==0?1.7:.8; col+=vec3(.62,.80,1.)*(exp(-an*an/(uTan*uTan*.0000105))*3.2+uTan*uTan*.0000105/(an*an+uTan*uTan*.000010))*hell; } }
+  /* Sagittarius A*: der Schatten im hellen Ring. Der Ring ist vergrössert, sonst sähe man ihn nie */
+  { float z,q=punkt(ro,rd,vec3(0.),z); if(z>0.){ float R=.011; float x=q/R; float an=atan(dot(ro+rd*z,vec3(0.,1.,0.)),dot(ro+rd*z,normalize(cross(vec3(0.,1.,0.),ro)))); float u=x-1.12; float ring=(exp(-u*u*420.)*1.5+exp(-pow(max(0.,x-1.16),1.)*3.2)*step(1.16,x)*(.10+.55*fb(vec3(cos(an-uT*.10),sin(an-uT*.10),x*.9)*1.4)))*(1.+.82*cos(an-2.4)); col*=smoothstep(1.02,1.10,x); col+=mix(vec3(1.,.42,.13),vec3(1.,.80,.55),exp(-u*u*60.))*ring*1.25+vec3(1.,.50,.22)*.018/(1.+x*x*.05)*smoothstep(1.05,1.4,x); } }
+  col+=tr*stars(rd)*.25; gl_FragColor=vec4(col*uShow,1.); }`;
+
 /* Andromeda: eng gewickelte Arme, heller Staubring, grosser alter Kern, kein Balken. Dreiecksgalaxie: flockige Arme, kaum Kern, viele Sternentstehungsgebiete. Form nachempfunden. */
 const wandle = (s, L) => L.reduce((x, [a, b]) => { if (!x.includes(a)) throw new Error('Galaxie: ' + a.slice(0, 30)); return x.replace(a, b); }, s), MITTE = 'exp(-length(pb*vec3(3.4,9.5,7.4))*3.4)*4.2';
 const ANDROMEDA = wandle(GALAXIE, [['/.14)*4.70-1.', '/.14)*8.20-1.'], ['dust=pow(.5+.5*cos(ph+.75),9.)', 'float ring=exp(-pow((r-.50)*13.,2.)); arm=arm*.62+ring*1.15; dust=ring*.55+pow(.5+.5*cos(ph+.75),7.)'], [MITTE, 'exp(-length(pb*vec3(4.3,6.6,4.3))*3.1)*4.6'], ['vec3(.50,.64,1.)*disc*arm*mask*(.18+4.2', 'vec3(.56,.68,1.)*disc*arm*mask*(.16+3.0']]);
 const DREIECK = wandle(GALAXIE, [['/.14)*4.70-1.', '/.14)*2.90-1.'], [MITTE, 'exp(-length(pb*vec3(8.,12.,8.))*3.4)*1.5'], ['smoothstep(.43,.64,n))*3.4', 'smoothstep(.46,.60,n))*4.6'], ['smoothstep(.44,.56,n)*26.', 'smoothstep(.42,.54,n)*60.']]);
-const SRC = { loch: [HOLE, 150, 84], nebel: [NEBEL, 60, 36], galaxie: [GALAXIE, 44, 28], andromeda: [ANDROMEDA, 44, 28], dreieck: [DREIECK, 44, 28] };
+const SRC = { loch: [HOLE, 150, 84], nebel: [NEBEL, 60, 36], galaxie: [GALAXIE, 44, 28], andromeda: [ANDROMEDA, 44, 28], dreieck: [DREIECK, 44, 28], zentrum: [ZENTRUM, 62, 40] };
 export function createDeep({ fine = true } = {}) {
   const mats = {};
-  const mat = id => mats[id] ??= new THREE.ShaderMaterial({ vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: SRC[id][0], defines: { STEPS: SRC[id][fine ? 1 : 2] }, depthTest: false, depthWrite: false, uniforms: { uRo: { value: new THREE.Vector3() }, uRx: { value: new THREE.Vector3() }, uRy: { value: new THREE.Vector3() }, uRz: { value: new THREE.Vector3() }, uTan: { value: 1 }, uAsp: { value: 1 }, uT: { value: 0 }, uShow: { value: 0 }, uVol: { value: volume() } } });
+  const mat = id => mats[id] ??= new THREE.ShaderMaterial({ vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: SRC[id][0], defines: { STEPS: SRC[id][fine ? 1 : 2], LAGEN: fine ? 11 : 8 }, depthTest: false, depthWrite: false, uniforms: { uRo: { value: new THREE.Vector3() }, uRx: { value: new THREE.Vector3() }, uRy: { value: new THREE.Vector3() }, uRz: { value: new THREE.Vector3() }, uTan: { value: 1 }, uAsp: { value: 1 }, uT: { value: 0 }, uShow: { value: 0 }, uVol: { value: volume() } } });
   return { ids: Object.keys(SRC), mat,
     /** Kamera in den Raum des Objekts legen: at und Drehung des Objekts, scale = Grösse einer Objekteinheit in der Welt */
     aim(id, cam, { inv = null, t = 0, show = 1 } = {}) { const m = mat(id), U = m.uniforms; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; U.uRx.value.set(e[0], e[1], e[2]); U.uRy.value.set(e[4], e[5], e[6]); U.uRz.value.set(-e[8], -e[9], -e[10]); U.uRo.value.set(e[12], e[13], e[14]); if (inv) { U.uRo.value.applyMatrix4(inv); [U.uRx, U.uRy, U.uRz].forEach(u => u.value.applyMatrix3(rot.setFromMatrix4(inv)).normalize()); } U.uTan.value = Math.tan(cam.fov * Math.PI / 360); U.uAsp.value = cam.aspect; U.uT.value = t; U.uShow.value = show; return m; },
