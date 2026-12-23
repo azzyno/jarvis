@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     }
   }
   if (process.env.GEMINI_KEY) {
-    for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemma-4-31b-it']) {
+    for (const model of ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemma-4-31b-it']) {
       try { return res.status(200).json({ message: await call('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', process.env.GEMINI_KEY, model, messages), quelle: 'gemini:' + model }); }
       catch (e) { errs.push('gemini ' + model + ': ' + e.message); }
     }
