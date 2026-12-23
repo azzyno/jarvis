@@ -10,6 +10,7 @@ import { settings as liveSettings, dueBriefings, googleConfigured, googleOvervie
 import { makeAgents, SCHEMA as AG_SCHEMA } from './_agents.js';
 import { COMMAND_SCHEMA, withLease, setupAllowed, watchConfig, watchDue, trafficResult, saxoSnapshot } from './_command.js';
 import { makeSetup, SETUP_SCHEMA, dayPlanFacts } from './_setup.js';
+import { makeWerk, WERK_SCHEMA, githubAusweis } from './_werk.js';
 
 const E = process.env;
 const PREVIEW = E.VERCEL_ENV === 'preview';
@@ -63,7 +64,7 @@ function schema() {
       if exists (select 1 from pg_roles where rolname='authenticated') then
         execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
-    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).catch(e => { ready = null; throw e; });
+    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).then(() => q(WERK_SCHEMA)).catch(e => { ready = null; throw e; });
   return ready;
 }
 
@@ -328,7 +329,9 @@ async function runTrafficWatch() {
   await AG().setS('traffic_watch_state',state);return {status:state.status};
 }
 let _ag = null; const AG = () => _ag || (_ag = makeAgents({ q, enc, dec, getJ, SELF, E, siriTool, SIRI_TOOLS, pushAll }));
-const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.length < 20) return false; const h = await AG().getS('tick_hash', null); return !!h && h === sha(t).toString('hex'); };
+let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll }));
+/* Takt: gültig mit Schlüssel (GitHub-Geheimnis oder eigener Zeitgeber der Datenbank) oder mit dem von GitHub signierten Lauf-Ausweis */
+const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.startsWith('ey')) return githubAusweis(t).catch(() => false); if (t.length < 20) return false; const h = sha(t).toString('hex'); return h === await AG().getS('tick_hash', null) || h === await AG().getS('tick_hash_db', null); };
 const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
 
 export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: '2mb' } } };
@@ -354,7 +357,7 @@ export default async function handler(req, res) {
     if (!okCron || !DBURL) return res.status(401).json({ error: 'nur Zeitplan' });
     try {
       await schema(); if(await AG().getS('notaus',false))return res.status(200).json({ok:true,skipped:'Not-Aus'}); const art = req.query.art === 'abend' ? 'abend' : 'morgen';
-      let nw = null; try { nw = await nightWatch(art); } catch (e) { nw = { fehler: String(e.message).slice(0, 120) }; }
+      await withLease(q,'command-cycle',()=>WK().lauf({frist:15000})).catch(()=>{}); let nw = null; try { nw = await nightWatch(art); } catch (e) { nw = { fehler: String(e.message).slice(0, 120) }; }
       if (!dueBriefings(await getLiveSettings()).includes(art)) return res.status(200).json({ok:true,skipped:'ausserhalb Zeitfenster'});
       const b0 = await withLease(q,'command-cycle',()=>briefing(art)); if(b0.busy)return res.status(200).json({busy:true});
       const p = b0.schon ? { gesendet: 0 } : await pushAll(art === 'abend' ? 'Abend-Briefing' : 'Guten Morgen, Boss', art === 'morgen' && nw && nw.aenderungen && nw.aenderungen.length ? 'Nachtwache: ' + nw.aenderungen[0] : art === 'morgen' && nw && nw.abfahrt ? `Briefing bereit · Abfahrt nach ${nw.abfahrt.ziel} spätestens ${nw.abfahrt.zeit}` : 'Dein persönliches Briefing ist bereit.');
@@ -378,20 +381,29 @@ export default async function handler(req, res) {
     if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
     try { await schema(); if (!(await tickOk(req))) return res.status(401).json({ error: 'Takt-Schlüssel ungültig' });
       const out=await withLease(q,'command-cycle',async()=>{
-        await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:req.headers['x-jarvis-worker']==='dedicated'?'dedicated':'scheduler'});
+        await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:['dedicated','datenbank'].includes(req.headers['x-jarvis-worker'])?req.headers['x-jarvis-worker']:'scheduler'});
         if(await AG().getS('notaus',false))return {notaus:true,gelaufen:0};
         const started=Date.now(), briefings=[];
+        const werk=await WK().lauf({frist:25000}).catch(e=>({fehler:String(e.message).slice(0,120)}));   // eigene Aufträge zuerst, in jedem Takt
+        const voll=await AG().getS('takt_voll',0); if(started-voll<14*60000) return {gelaufen:werk.gelaufen||0,werk,briefings,watch:{skipped:true}}; await AG().setS('takt_voll',started);
         for(const art of dueBriefings(await getLiveSettings())){try{const item=await briefing(art);if(!item.schon&&!(await AG().getS('notaus',false)))await pushAll(art==='morgen'?'Guten Morgen, Boss':'Abend-Briefing','Dein persönliches Briefing ist bereit.');briefings.push({art,ok:true});}catch{briefings.push({art,ok:false});}}
         const watch=Date.now()-started<12000&&!(await AG().getS('notaus',false))?await runTrafficWatch():{skipped:true};
         const tick=Date.now()-started<30000?await AG().tick():{gelaufen:0,missions:'nächster Takt'};
         if(Date.now()-started<40000) await agentCycle().catch(e=>ST().log('System','Agenten-Zyklus','fehler',e.message));
-        return {...tick,briefings,watch};
+        return {...tick,werk,briefings,watch};
       }); return res.status(200).json(out); }
     catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 160) }); }
   }
   if (a === 'push-key') { if (!DBURL) return res.status(503).json({}); try { await schema(); return res.status(200).json({ key: (await vapid()).pub }); } catch (e) { return res.status(500).json({ error: String(e.message).slice(0, 120) }); } }
 
   if (!guard(req, res, { perMin: 60 })) return;
+  if (a === 'denk' && req.method === 'POST') {   // Denken mit Werkzeugen: ohne Anmeldung nur öffentliche Quellen, mit Anmeldung auch die eigenen Daten
+    let bd = req.body; if (typeof bd === 'string') try { bd = JSON.parse(bd); } catch (e) { bd = {}; } bd = bd || {};
+    try { let privat = false; if (DBURL) { await schema(); privat = await session(req); if (req.headers.authorization && !privat) return res.status(401).json({ error: 'Sitzung abgelaufen' }); if (await AG().getS('notaus', false)) return res.status(423).json({ error: 'Not-Aus ist aktiv' }); }
+      const o = bd.ort, w = bd.wahl || {}, zahl = (v, lo, hi) => (Number.isFinite(+v) && v !== null ? Math.max(lo, Math.min(hi, +v)) : undefined);
+      return res.status(200).json(await WK().denke({ messages: Array.isArray(bd.messages) ? bd.messages : [], kontext: String(bd.kontext || ''), privat, ort: o && Number.isFinite(o.lat) && Number.isFinite(o.lon) ? { name: String(o.name || 'Standort').slice(0, 60), lat: o.lat, lon: o.lon } : null, termine: (Array.isArray(bd.termine) ? bd.termine : []).slice(0, 20), wahl: privat ? {} : { vorlauf: zahl(w.vorlauf, 10, 240), puffer: zahl(w.puffer, 0, 90), verkehrsmittel: w.verkehrsmittel === 'oev' ? 'oev' : 'auto' } })); }
+    catch (e) { return res.status(502).json({ error: String(e.message || e).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 200) }); }
+  }
   if (a === 'cesium') return res.status(200).json({ token: String(E.CESIUM_TOKEN || '').trim() || null });   // öffentlicher Browser-Token (in Cesium auf azzyno.github.io beschränkt)
   if (a === 'osm') {   // Strassen/Gleise/Wege für die simulierte Stadt – OpenStreetMap via Overpass, serverseitig 30 Tage zwischengespeichert
     const lat = +req.query.lat, lon = +req.query.lon, r = Math.min(2500, Math.max(200, Math.round(+req.query.r || 900)));
@@ -644,6 +656,15 @@ export default async function handler(req, res) {
       const st = ['neu', 'gemerkt', 'verworfen', 'in Arbeit'].includes(b.status) ? b.status : null; if (!st) return res.status(400).json({ error: 'ungültig' });
       await q('update jv_opps set status = $2 where id = $1', [+b.id, st]); return res.status(200).json({ ok: true });
     }
+    if (a === 'werk') { const hb = await AG().getS('worker_heartbeat', null), pc = (await q('select count(*)::int n from jv_push'))[0].n; return res.status(200).json({ auftraege: await WK().liste(), profil: await WK().profil(), takt: hb, zeitgeber: !!(await AG().getS('tick_hash_db', null)), push: pc, sync: await WK().syncStand(), notaus: await AG().getS('notaus', false) }); }
+    if (a === 'werk-neu') { const r0 = await WK().lege({ art: b.art, titel: b.titel, auftrag: b.auftrag, ab: b.ab ? Date.parse(b.ab) : null, takt: b.takt || 'einmal', nur_wenn: b.nur_wenn }); await audit(req, 'auftrag angelegt', r0.art); return res.status(200).json(r0); }
+    if (a === 'werk-stopp') { const ok = await WK().stoppe(b.id); await audit(req, 'auftrag gestoppt', String(b.id)); return res.status(200).json({ ok }); }
+    if (a === 'werk-lauf' && req.method === 'POST') return res.status(200).json(await withLease(q, 'command-cycle', () => WK().lauf({ frist: 30000 })));
+    if (a === 'werk-profil' && req.method === 'POST') { const r0 = await WK().setzeProfil(b); await audit(req, 'profil geändert', Object.keys(b).join(',')); return res.status(200).json(r0); }
+    if (a === 'plan') return res.status(200).json(await WK().plane({ tag: String(b.tag || req.query.tag || 'morgen').slice(0, 20), privat: true, dazu: Array.isArray(b.termine) ? b.termine : [] }));
+    if (a === 'sync' && req.method === 'POST') return res.status(200).json(await WK().sync(b));
+    if (a === 'sync-loeschen' && req.method === 'POST') { if (b.bestaetigt !== true) return res.status(400).json({ error: 'Löschen braucht Bestätigung.' }); const n = await WK().syncLoeschen(b.art); await audit(req, 'abgleich gelöscht', b.art + ' ' + n); return res.status(200).json({ ok: true, geloescht: n }); }
+    if (a === 'dauerbetrieb' && req.method === 'POST') { const r0 = await WK().dauerbetrieb(b.an === true, SELF); await audit(req, 'dauerbetrieb ' + (r0.an ? 'an' : 'aus'), r0.grund || ''); return res.status(200).json(r0); }
     if (a === 'budget') { const v = Math.max(0, Math.min(500, +b.chf || 0)); await AG().setS('budget_chf', v); await audit(req, 'budget', v + ' CHF'); return res.status(200).json({ ok: true, budget_chf: v }); }
     if (a === 'notaus') { const on = !!b.an; await AG().setS('notaus', on); if (on) await q("update jv_runs set status = 'fehler', ende = now(), ergebnis = $1 where status = 'läuft'", [enc('Durch Not-Aus gestoppt.')]); await audit(req, on ? 'NOT-AUS aktiviert' : 'Not-Aus aufgehoben'); return res.status(200).json({ ok: true, notaus: on }); }
     if (a === 'tick-key') { const t = 'jt_' + b64u(crypto.randomBytes(30)); await AG().setS('tick_hash', sha(t).toString('hex')); await audit(req, 'takt-schlüssel erstellt'); return res.status(200).json({ schluessel: t }); }
