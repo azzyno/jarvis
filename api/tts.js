@@ -24,7 +24,9 @@ const STT_PROMPT = 'Du bist die Spracherkennung von JARVIS, dem Assistenten eine
   'Schreibe genau, was er sagt – Schweizerdeutsch in korrektes Hochdeutsch übertragen, Englisch/Kurdisch in der gesprochenen Sprache lassen. ' +
   'Häufige Wörter: JARVIS, Boss, Bern, Köniz, Thun, Münsingen, Shoppyland, Onlyhair, AZZYNO, Kurdistan, Rojava, Başûr, Bakur, Rojhilat, Erbil, Audi S3, BMW M235i, Swisscom, Swiss Life, SMI, Bitcoin, Wetter, Briefing, Tresor. ' +
   'Gib NUR den gesprochenen Text zurück, ohne Anführungszeichen, ohne Kommentar. ' +
-  'Wenn nichts Verständliches an JARVIS gerichtet gesagt wird (nur Geräusche, Atmen, Stille, Musik, Fernseher im Hintergrund), gib genau "-" zurück.';
+  'Kurmancî schreibst du in kurdischer Lateinschrift mit ê, î, û, ç, ş, zum Beispiel: «Rojbaş, tu çawa yî? Sibê hewa li Bernê çawa ye?». Kurmancî ist Sprache, nie Geräusch. ' +
+  'Bist du unsicher, schreibe, was du am ehesten hörst. Nur wenn gar kein Mensch spricht (Geräusche, Atmen, Stille, Musik), gib genau "-" zurück.';
+const STT_KU = 'In dieser Aufnahme spricht ein Mensch, sehr wahrscheinlich Kurdisch (Kurmancî), vielleicht auch Türkisch, Berndeutsch oder Deutsch. Schreibe wortgetreu auf, was er sagt. Kurmancî in kurdischer Lateinschrift mit ê, î, û, ç, ş. Häufige Wörter: rojbaş, silav, îro, sibê, hewa, çawa, li, ji, ez, tu, min, te, kar, mal, Bern, spas, erê, na. Übersetze nicht. Gib nur den Text zurück.';
 
 
 /* Überlastete Modelle einige Minuten überspringen; langes Nachdenken abschalten, wo das Modell es erlaubt */
@@ -33,13 +35,13 @@ async function stt(req, res, key, audio, mime, zuvor = '') {
   mime = String(mime || 'audio/wav').split(';')[0];
   const mimes = [...new Set([mime, ...(/mp4|m4a|aac/.test(mime) ? ['audio/aac', 'audio/mp4', 'video/mp4'] : /webm/.test(mime) ? ['audio/webm', 'video/webm', 'audio/ogg'] : [])])];
   if (!audio || audio.length < 2000) return res.status(200).json({ text: '' });
-  const errs = [];
+  const errs = []; let leer = null;
   const frisch = STT_MODELS.filter(m => (pause.get(m) || 0) < Date.now()), liste = frisch.length ? frisch : STT_MODELS, zusatz = zuvor ? ` JARVIS sagte zuletzt: «${String(zuvor).slice(0, 160)}». Das hilft nur beim Verstehen, schreibe es nicht auf.` : '';
   for (const mt of mimes) for (const model of liste.slice(0, mt === mimes[0] ? 3 : 1)) {
     try {
       const frag = async schalter => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6500); try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: STT_PROMPT + zusatz }, { inlineData: { mimeType: mt, data: audio } }] }],
+        body: JSON.stringify({ contents: [{ parts: [{ text: leer ? STT_KU : STT_PROMPT + zusatz }, { inlineData: { mimeType: mt, data: audio } }] }],
           generationConfig: { temperature: 0, maxOutputTokens: 600, ...(schalter ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) } }) }); return [r, await r.json().catch(() => ({}))]; } finally { clearTimeout(to); } };
       let [r, d] = await frag(!ohneSchalter.has(model)); if (r.status === 400 && !ohneSchalter.has(model)) { ohneSchalter.add(model); [r, d] = await frag(false); }
       if (r.status === 429 || r.status >= 500) pause.set(model, Date.now() + 3 * 6e4);
@@ -47,9 +49,12 @@ async function stt(req, res, key, audio, mime, zuvor = '') {
       let t = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
       t = t.replace(/^["„“']+|["“”']+$/g, '').trim();
       if (t === '-' || /^[-–.\s]*$/.test(t)) t = '';
+      /* Das Gerät hat Sprache erkannt: Hört das erste Modell nichts, versucht es ein zweites, mit Kurmancî im Sinn */
+      if (!t && !leer && audio.length > 30000) { leer = model; continue; }
       return res.status(200).json({ text: t, quelle: model });
     } catch (e) { pause.set(model, Date.now() + 6e4); errs.push(model + ': ' + e.message); }
   }
+  if (leer) return res.status(200).json({ text: '', quelle: leer });
   return res.status(502).json({ error: 'Ohr nicht verfügbar', details: errs });
 }
 
