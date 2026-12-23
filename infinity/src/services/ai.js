@@ -4,13 +4,13 @@
    Gesprächsverlauf nur im Arbeitsspeicher; dauerhaft merkt sich JARVIS nur, was im Gedächtnis steht. */
 
 import { directive, sprechbar } from '../mind/regie.js';
-import { tun, planFrage, planSatz, geraten } from '../mind/werkzeuge.js';
+import { tun, planFrage, planSatz, geraten, abfahrtFrage, willSehen } from '../mind/werkzeuge.js';
 const MAX_TOOL_ROUNDS = 6;
 
 export function createAI({ api, bus, log, tools, control = null, context = () => '', geraet = null, konto = null, lagebild = () => ({}), store = null }) {
   let seq = 0;
   const history = [];
-  let busy = false;
+  let busy = false, frage = '';
   const setState = s => { document.body.dataset.ai = s; bus.emit('ai:state', s); };
   setState('idle');
 
@@ -22,6 +22,7 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
     const may = control ? control.check(name) : 'ok';
     if (may === 'no') return JSON.stringify({ status: 'NICHT ERLAUBT', hinweis: `Autonomiestufe ${control.level()} erlaubt das nicht. Sag dem Boss, dass er die Stufe unter Transcendence ändern kann.` });
     if (may === 'ask') { control.ask('Notiz speichern', [args.thema, args.inhalt].filter(Boolean).join(': ').slice(0, 300), () => fn(args)); return JSON.stringify({ status: 'FREIGABE ERFORDERLICH', hinweis: 'Noch nicht gespeichert. Der Boss muss es unten antippen und freigeben.' }); }
+    if (/city_3d|explore|flights|satellites|cameras|open|show_module/.test(name) && !willSehen(frage)) return JSON.stringify({ status: 'NICHT NÖTIG', hinweis: 'Der Boss will eine Antwort, keine Ansicht. Antworte ihm direkt.' });
     const act = { id: 'w' + ++seq, kind: 'tool', name, label: name.replace('jarvis_', '').replace(/_/g, ' ') }; bus.emit('act:start', act);
     try { const r = await fn(args); bus.emit('act:end', { ...act, ok: true }); return JSON.stringify(r); }
     catch (e) { bus.emit('act:end', { ...act, ok: false, error: e.message }); log.warn('werkzeug', `${name}: ${e.message}`); return JSON.stringify({ status: 'OFFLINE', fehler: e.message }); }
@@ -44,15 +45,16 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
   async function send(text) {
     text = String(text || '').trim();
     if (!text || busy) return null;
-    busy = true; setState('thinking'); let plan = null;
+    busy = true; frage = text; setState('thinking'); let plan = null;
     const mark0 = history.length;
     history.push({ role: 'user', content: text });
     bus.emit('ai:message', { role: 'user', content: text });
     try {
       const g = await server(text);
-      if (g) { (g.karten || []).forEach(k => bus.emit('karte', k)); const { text: roh, szene } = directive(g.text), rein = sprechbar(roh), pk = (g.karten || []).find(k => k.art === 'tagesplan'), content = pk && (geraten(rein, pk.daten) || rein.length > 520) ? planSatz(pk.daten) : rein || 'Erledigt, Boss.'; history.push({ role: 'assistant', content }); api.mark('chat', 'LIVE', g.quelle || 'Sprachmodell'); if (szene) bus.emit('ai:szene', szene); bus.emit('ai:message', { role: 'assistant', content, source: g.quelle || null }); (g.aktionen || []).forEach(a => bus.emit('ai:aktion', a)); bus.emit('ai:exchange', { frage: text, antwort: content }); setState('idle'); return content; }
+      if (g) { (g.karten || []).forEach(k => bus.emit('karte', k)); const { text: roh, szene } = directive(g.text), rein = sprechbar(roh), pk = (g.karten || []).find(k => k.art === 'tagesplan'), content = pk && (geraten(rein, pk.daten) || rein.length > 520) ? planSatz(pk.daten) : rein || 'Erledigt, Boss.'; history.push({ role: 'assistant', content }); api.mark('chat', 'LIVE', g.quelle || 'Sprachmodell'); if (szene && (szene.type !== 'flug' || willSehen(text))) bus.emit('ai:szene', szene); bus.emit('ai:message', { role: 'assistant', content, source: g.quelle || null }); (g.aktionen || []).forEach(a => bus.emit('ai:aktion', a)); bus.emit('ai:exchange', { frage: text, antwort: content }); setState('idle'); return content; }
       /* Tagesfragen: erst rechnen, dann sprechen. So stimmen die Zeiten, egal was das Sprachmodell kann. */
       const darf = geraet && !(control && control.level() < 2), pt = darf && planFrage(text); if (pt) { const act = { id: 'w' + ++seq, kind: 'tool', name: 'tag_planen', label: 'Tag planen' }; bus.emit('act:start', act); let p = null; try { p = await geraet.tag_planen({ tag: pt }); } catch (e) { log.warn('tagesplan', e.message); } bus.emit('act:end', { ...act, ok: !!p }); if (p) { plan = p; const { ablauf, aufstehen_ms, losfahren_ms, ...k } = p; history.push({ role: 'system', content: 'Soeben für diese Frage gerechnet, Zahlen unverändert übernehmen, in höchstens vier gesprochenen Sätzen antworten, ohne Listen: ' + JSON.stringify(k).slice(0, 4000) }); } }
+      const ht = darf && !pt && abfahrtFrage(text); if (ht) { const act = { id: 'w' + ++seq, kind: 'tool', name: 'abfahrten', label: 'Abfahrten' }; bus.emit('act:start', act); let r = null; try { r = await geraet.abfahrten({ haltestelle: ht }); } catch (e) { log.warn('abfahrten', e.message); } bus.emit('act:end', { ...act, ok: !!r }); if (r) history.push({ role: 'system', content: 'Soeben live abgefragt, nur diese Abfahrten nennen, kurz antworten: ' + JSON.stringify(r).slice(0, 2500) }); }
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
         const d = await api.call('chat', 'chat', { method: 'POST', body: { messages: withContext(text) }, timeout: 30000, retry: false });
         const m = d.message || {};
@@ -66,7 +68,7 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
         const { text: roh, szene } = directive(m.content), rein = sprechbar(roh), content = plan && (geraten(rein, plan) || rein.length > 420) ? planSatz(plan) : rein || 'Ich habe dazu gerade keine Antwort, Boss.';
         history.push({ role: 'assistant', content });
         api.mark('chat', 'LIVE', d.quelle || 'Sprachmodell');
-        if (szene) bus.emit('ai:szene', szene);
+        if (szene && (szene.type !== 'flug' || willSehen(text))) bus.emit('ai:szene', szene);
         bus.emit('ai:message', { role: 'assistant', content, source: d.quelle || null });
         bus.emit('ai:exchange', { frage: text, antwort: content });
         setState('idle');
