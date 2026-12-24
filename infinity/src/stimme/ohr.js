@@ -1,6 +1,6 @@
 /* OHR: erkennt gesprochene Sätze auf dem Gerät. Kein Ton verlässt es. Einmalig 330 MB, danach aus dem Gerätespeicher. */
 import * as ort from '../../vendor/ort/ort.wasm.min.mjs';
-import { wortmodell, deute } from './entziffern.js';
+import { wortmodell, deute, EIGENE } from './entziffern.js';
 import { verzeichnis, richte } from './richten.js';
 ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
 const O = f => new URL('../../assets/stimme/' + f, import.meta.url).href; let S = null, z = null, M = null, V = null;
@@ -11,7 +11,7 @@ async function lade(melde) {
   for (const [f, n, sha] of alle) { const u = O(f) + '?' + sha.slice(0, 8), teil = new Uint8Array(n); let r = c && await c.match(u), neu = !r; if (r && +r.headers.get('content-length') && +r.headers.get('content-length') !== n) { await c.delete(u); r = null; neu = true; }
     if (!r) { r = await fetch(u); if (!r.ok) throw new Error('Gehör ' + r.status); } const L = r.body.getReader(); let p = 0; for (;;) { const { done, value } = await L.read(); if (done) break; if (p + value.length > n) throw new Error('Gehör: falsche Grösse'); teil.set(value, p); p += value.length; da += value.length; if (da - zu > 2e6) { zu = da; melde(da / ganz); } }
     if (p !== n) throw new Error('Gehör: Übertragung unvollständig'); if (neu) { if (await hex(teil) !== sha) throw new Error('Gehör: Prüfsumme falsch'); if (c) await c.put(u, new Response(teil, { headers: { 'content-length': String(n) } })).catch(() => {}); } daten.push({ path: f, data: teil }); }
-  const [ku, de] = await Promise.all(['wort-ku.txt', 'wort-de.txt'].map(async f => (await fetch(O(f))).text())); M = { de: wortmodell(de), ku: wortmodell(ku) }; V = verzeichnis(M.ku); z = ['', ...Object.keys(d.z)];
+  const [ku, de] = await Promise.all(['wort-ku.txt', 'wort-de.txt'].map(async f => (await fetch(O(f))).text())); M = { de: wortmodell(de, EIGENE.de), ku: wortmodell(ku, EIGENE.ku) }; V = verzeichnis(M.ku); z = ['', ...Object.keys(d.z)];
   const kopf = daten.shift().data; S = await ort.InferenceSession.create(kopf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableMemPattern: false, externalData: daten }); daten = null; }
 async function hoere(x) { const n = x.length, y = new Float32Array(n + 8000); let m = 0, v = 0; y.set(x, 3200); for (const a of y) m += a; m /= y.length; for (const a of y) v += (a - m) ** 2; v = Math.sqrt(v / y.length) + 1e-5; for (let i = 0; i < y.length; i++) y[i] = (y[i] - m) / v; const r = await S.run({ x: new ort.Tensor('float32', y, [1, y.length]) }); const T = deute(r.logits.data, z, M, { ku: r.logits_ku.data }); if (T.s === 'ku' && T.text) T.text = richte(T.text, V, { mu: .35 }); return T; }
 let kette = Promise.resolve(), gilt = 0;
