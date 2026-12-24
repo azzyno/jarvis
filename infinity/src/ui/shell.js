@@ -83,7 +83,7 @@ export function initShell() {
   bus.on('voice:listening', on => { mic.setAttribute('aria-pressed', String(on)); });
   bus.on('voice:final', (t, zusammen) => handle(t, 'voice', zusammen === true));
   bus.ruhe = () => !voice.speaking() && document.body.dataset.versteht == null; bus.on('voice:versteht', on => { on ? document.body.dataset.versteht = '' : delete document.body.dataset.versteht; });
-  let ohrT = 0; bus.on('ohr:laden', k => { if (k < 0) return toast('Mein Gehör konnte nicht geladen werden. Vorerst hört das iPhone zu.', 6000); if (k >= 1) { if (ohrT) toast('Mein Gehör ist bereit. Ab jetzt bleibt deine Stimme auf dem iPhone.', 5000); ohrT = 0; return; } if (Date.now() - ohrT > 3000) { ohrT = Date.now(); toast(`Ich lade mein Gehör, einmalig: ${Math.round(k * 100)} Prozent. Du kannst schon reden.`, 4000); } });
+  let ohrT = 0; bus.on('ohr:laden', k => { if (k < 0) return toast('Mein Gehör konnte nicht geladen werden. Vorerst hört das iPhone zu.', 6000); if (k >= 1) { if (ohrT) toast('Mein Gehör ist bereit. Ab jetzt bleibt deine Stimme auf dem iPhone.', 5000); ohrT = 0; return; } if (store.read('ohr-da')) return; if (Date.now() - ohrT > 3000) { ohrT = Date.now(); toast(`Ich lade mein Gehör, einmalig: ${Math.round(k * 100)} Prozent. Du kannst schon reden.`, 4000); } });
   let laedt = 0; bus.on('stimme:laden', ({ s, k }) => { if (k >= 1) { if (laedt) toast(s === 'ku' ? 'Kurdische Stimme bereit.' : 'Meine Stimme ist bereit. Sie bleibt auf deinem iPhone.', 4000); laedt = 0; return; } if (Date.now() - laedt > 2500) { laedt = Date.now(); toast(`Ich lade meine ${s === 'ku' ? 'kurdische ' : ''}Stimme, einmalig: ${Math.round(k * 100)} Prozent`, 4000); } });
   bus.on('voice:error', msg => { toast(msg); feedback.haptic('warn'); });
 
