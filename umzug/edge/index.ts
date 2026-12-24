@@ -5,7 +5,7 @@
 import process0 from 'node:process';
 import { Buffer } from 'node:buffer';
 import pg from 'pg';
-import { makeUmzug, speicher, GEHEIM } from '../../api/_umzug.js';
+import { makeUmzug, speicher, GEHEIM, ABSENDER } from '../../api/_umzug.js';
 // deno-lint-ignore no-explicit-any
 type A = any;
 const D = (globalThis as A).Deno, DB = D.env.get('SUPABASE_DB_URL') || '', BASIS = D.env.get('JARVIS_BASIS') || `${D.env.get('SUPABASE_URL')}/functions/v1/jarvis/`;
@@ -29,7 +29,7 @@ const json = (o: A, s = 200) => new Response(JSON.stringify(o), { status: s, hea
 
 async function bediene(r: Request): Promise<Response> {
   const u = new URL(r.url), name = u.pathname.split('/').filter(Boolean).pop() || '';
-  if (name === 'umzug') { try { const os = await start().then(LADE.os); await os.anlegen(); const U = makeUmzug({ q, pool: () => pool, E: env, geheimnis: G }); if (r.method === 'GET') return json(await U.bereit()); const b = await r.json(), a = await U.empfange(b); if (b.fertig) D.exit ? (bereit = null) : 0; return json(a); } catch (e) { return json({ error: String((e as Error).message).slice(0, 200) }, 400); } }
+  if (name === 'umzug') { try { const os = await start().then(LADE.os); await os.anlegen(); const U = makeUmzug({ q, pool: () => pool, E: env, geheimnis: G, von: D.env.get('JARVIS_ABSENDER') || ABSENDER }); if (r.method === 'GET') return json(await U.bereit()); const b = await r.json(), a = await U.empfange(b); if (b.fertig) D.exit ? (bereit = null) : 0; return json(a); } catch (e) { return json({ error: String((e as Error).message).slice(0, 200) }, 400); } }
   if (!Object.hasOwn(LADE, name)) return json({ error: 'Unbekannt' }, 404); await start();
   const headers: A = Object.fromEntries(r.headers), query: A = {}; for (const [k, v] of u.searchParams) query[k] = k in query ? [query[k], v].flat() : v;
   const teilbar = r.method === 'GET' && name !== 'os', k = name + u.search, mit = headers.origin || ''; if (teilbar) { const [z] = await q('select typ, v from jv_zwischen where k = $1 and bis > now()', [k]).catch(() => []); if (z) { const h: A = { 'Content-Type': z.typ, 'X-Zwischenspeicher': 'ja', Vary: 'Origin' }; const { cors } = await import('../../api/_geo.js'); cors({ headers }, { setHeader: (a: string, b: string) => (h[a] = b) }); return new Response(z.v, { headers: h }); } }

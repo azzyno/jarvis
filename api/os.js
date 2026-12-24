@@ -14,7 +14,7 @@ import { makeWerk, WERK_SCHEMA, githubAusweis, planText, ohneGedanken } from './
 import { makeWelt } from './_welt.js';
 import { makeTresor } from './_tresor.js';
 import { MISSION_SCHEMA } from './_mission.js';
-import { makeUmzug } from './_umzug.js';
+import { makeUmzug, absender, ZIEL } from './_umzug.js';
 import { makeLeitung, makeKI, LEITUNG_SCHEMA, OHNE_TARIF } from './_leitung.js';
 
 const E = process.env;
@@ -363,10 +363,14 @@ let _WK = null; const WK = () => _WK || (_WK = makeWerk({ q, enc, dec, E, AG, ST
 const tickOk = async req => { const t = String(req.headers['x-jarvis-tick'] || '').trim(); if (t.startsWith('ey')) return githubAusweis(t).catch(() => false); if (t.length < 20) return false; const h = sha(t).toString('hex'); return h === await AG().getS('tick_hash', null) || h === await AG().getS('tick_hash_db', null); };
 const siriKeyOk = async req => { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); if (!t.startsWith('jv_')) return false; const r = await q("select v from jv_settings where k = 'siri_keys'"); if (!r.length) return false; return JSON.parse(r[0].v).includes(sha(t).toString('hex')); };
 
+/* Fernsicherung: einmal am Tag eine verschlüsselte, zurückgelesene Kopie in die frühere Datenbank. Nur der neue Server hat SICHERUNG_URL. */
+async function fernsichern(jetzt = false) { if (!E.SICHERUNG_URL || E.SICHERUNG_URL === DBURL) return { ok: false, grund: 'Hier nicht eingerichtet' }; const l = await AG().getS('fernsicherung', null); if (!jetzt && l && Date.now() - Date.parse(l.am) < 20 * 3600e3) return { ok: true, frisch: true }; const c = new pg.Client({ connectionString: E.SICHERUNG_URL.replace(/[?&]sslmode=[^&]*/, ''), ssl: /localhost|127\.0\.0\.1/.test(E.SICHERUNG_URL) ? false : { rejectUnauthorized: false }, connectionTimeoutMillis: 8000 }); c.on('error', () => {}); await c.connect(); try { const r = await makeUmzug({ q, pool: db, E }).sichere(c); await AG().setS('fernsicherung', r); return r; } finally { await c.end().catch(() => {}); } }
+
 /* Ein Takt: Aufträge, Prüfer, Briefings, Missionen. Nie zwei gleichzeitig. */
 async function taktInnen(art) { return await withLease(q,'command-cycle',async()=>{
         await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:art});
         if(await AG().getS('umgezogen',false))return {umgezogen:true,gelaufen:0};
+        await fernsichern().catch(e=>ST().log('System','Fernsicherung','fehler',String(e.message).slice(0,120)));
         if(await AG().getS('notaus',false))return {notaus:true,gelaufen:0};
         const started=Date.now(), briefings=[];
         await nachliefern().catch(()=>{});
@@ -397,8 +401,9 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-16', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET, ort: E.JARVIS_ORT || 'vercel' };
+    const out = { version: 'omega-2080-transcendence-17', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET, ort: E.JARVIS_ORT || 'vercel' };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
+    if (out.tabellen) try { out.umgezogen = !!(await AG().getS('umgezogen', false)); const f = await AG().getS('fernsicherung', null); out.fernsicherung = f && f.am; } catch (e) {}
     out.tresor = TR.art(); try { out.vault = dec(enc('ok')) === 'ok'; out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
     if (out.tabellen) try { const hb = await AG().getS('worker_heartbeat', null); out.takt = hb && hb.at; out.zeitgeber = !!(await AG().getS('tick_hash_db', null)); out.ki_stufe = (await KI().stand()).stufe; out.weckrufe = Object.fromEntries((await q("select art, count(*)::int n, max(zeit) z from jv_wecker where zeit > now() - interval '24 hours' group by art")).map(r => [r.art, { anzahl: r.n, zuletzt: r.z }])); out.abgebrochen = (await q("select count(*)::int n from jv_wecker where zeit > now() - interval '24 hours' and (status = 'fehler' or status = 'läuft' and zeit < now() - interval '3 minutes')"))[0].n; } catch (e) {}
     return res.status(200).json(out);
@@ -408,7 +413,7 @@ export default async function handler(req, res) {
     const okCron = !!E.CRON_SECRET && req.headers.authorization === 'Bearer ' + E.CRON_SECRET;
     if (!okCron || !DBURL) return res.status(401).json({ error: 'nur Zeitplan' });
     try {
-      await schema(); if(await AG().getS('notaus',false))return res.status(200).json({ok:true,skipped:'Not-Aus'}); const art = req.query.art === 'abend' ? 'abend' : 'morgen';
+      await schema(); if(await AG().getS('umgezogen',false))return res.status(200).json({ok:true,skipped:'umgezogen'}); if(await AG().getS('notaus',false))return res.status(200).json({ok:true,skipped:'Not-Aus'}); const art = req.query.art === 'abend' ? 'abend' : 'morgen';
       await withLease(q,'command-cycle',()=>WK().lauf({frist:15000})).catch(()=>{}); let nw = null; try { nw = await nightWatch(art); } catch (e) { nw = { fehler: String(e.message).slice(0, 120) }; }
       if (!dueBriefings(await getLiveSettings()).includes(art)) return res.status(200).json({ok:true,skipped:'ausserhalb Zeitfenster'});
       const b0 = await withLease(q,'command-cycle',()=>briefing(art)); if(b0.busy)return res.status(200).json({busy:true});
@@ -421,6 +426,7 @@ export default async function handler(req, res) {
     if (!DBURL) return res.status(503).json({ antwort: 'Mein Gedächtnis ist nicht verbunden.' });
     try {
       await schema();
+      if (E.JARVIS_ORT !== 'supabase' && ZIEL.adresse && await AG().getS('umgezogen', false)) { const w = await fetch(ZIEL.adresse.replace(/umzug$/, 'os?a=siri'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: String(req.headers.authorization || '') }, body: typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}), signal: AbortSignal.timeout(50000) }); return res.status(w.status).json(await w.json()); }   /* bestehende Kurzbefehle laufen weiter */
       if (!(await siriKeyOk(req))) return res.status(401).json({ antwort: 'Dieser Kurzbefehl ist nicht freigeschaltet, Boss.' });
       let bb = req.body; if (typeof bb === 'string') try { bb = JSON.parse(bb); } catch (e) { bb = { text: bb }; }
       const text = String((bb && (bb.text || bb.Text)) || (req.query && req.query.text) || '').replace(/^\s*(variable\s+)?(au)?swählen\s*/i, '').trim().slice(0, 1000);
@@ -443,7 +449,7 @@ export default async function handler(req, res) {
   if (a === 'wartung') {                   // Einrichtung ohne Handarbeit: nur mit dem von GitHub signierten Ausweis. Gibt nur Zahlen und Zustände zurück, nie Inhalte oder Schlüssel.
     if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
     try { await schema(); const t = String(req.headers['x-jarvis-tick'] || ''); if (!t.startsWith('ey') || !(await githubAusweis(t).catch(() => false))) return res.status(401).json({ error: 'Nur mit signiertem Ausweis' });
-      const w = String((req.query && req.query.was) || 'stand'), T = { umzug: () => withLease(q, 'command-cycle', () => makeUmzug({ q, pool: db, E }).sende()), 'umzug-still': async () => { await AG().setS('umgezogen', true); return { still: true }; }, 'umzug-zurueck': async () => { await AG().setS('umgezogen', false); return { still: false }; }, 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }), 'denk-probe': async () => { const r = await WK().denke({ messages: [{ role: 'user', content: 'Wie ist das Wetter in Thun? Antworte in einem Satz.' }], privat: false, hintergrund: true }); return { ok: true, text: r.text, quelle: r.quelle, werkzeuge: r.werkzeuge }; } };
+      const w = String((req.query && req.query.was) || 'stand'), T = { umzug: () => withLease(q, 'command-cycle', () => makeUmzug({ q, pool: db, E }).sende()), 'umzug-probe': () => withLease(q, 'command-cycle', () => makeUmzug({ q, pool: db, E }).sende({ probe: true })), 'umzug-rueckkehr': () => withLease(q, 'command-cycle', () => makeUmzug({ q, pool: db, E }).rueckkehr()), 'fern-sichern': () => fernsichern(true), 'umzug-still': async () => { await AG().setS('umgezogen', true); return { still: true }; }, 'umzug-zurueck': async () => { await AG().setS('umgezogen', false); return { still: false }; }, 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ absender: absender(E), umgezogen: await AG().getS('umgezogen', false), mb: Math.round((await q('select pg_database_size(current_database())::float8 b'))[0].b / 1048576), zeilen: (await q("select coalesce(sum(n_live_tup), 0)::int n from pg_stat_user_tables where relname like 'jv\\_%'"))[0].n, fern: await AG().getS('fernsicherung', null), tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }), 'denk-probe': async () => { const r = await WK().denke({ messages: [{ role: 'user', content: 'Wie ist das Wetter in Thun? Antworte in einem Satz.' }], privat: false, hintergrund: true }); return { ok: true, text: r.text, quelle: r.quelle, werkzeuge: r.werkzeuge }; } };
       if (!Object.hasOwn(T, w)) return res.status(400).json({ error: 'unbekannte Wartung' }); const r0 = await T[w](); if (w !== 'stand') await audit(req, 'wartung ' + w, r0.ok === false ? r0.grund || 'nein' : 'ok'); return res.status(200).json(r0); }
     catch (e) { return res.status(500).json({ error: String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 160) }); }
   }
