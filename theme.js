@@ -6,7 +6,7 @@
 (function () {
   const J = window.J; if (!J) return;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const NEWS = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/news';
+  const NEWS = 'https://jarvis-iota-weld.vercel.app/api/news';
 
   /* ---------- Grundgerüst ---------- */
   const scan = document.createElement('div'); scan.id = 'cmdScan'; document.body.appendChild(scan);

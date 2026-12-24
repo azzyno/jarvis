@@ -8,7 +8,7 @@
 (function () {
   const J = window.J; if (!J) return;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+  const API = 'https://jarvis-iota-weld.vercel.app/api/';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const V = () => window.JARVIS || {};
   const HOME = [7.4474, 46.9480];

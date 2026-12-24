@@ -2,7 +2,7 @@
    Quelle: CelesTrak (öffentliche NORAD-Bahnelemente) über /api/sats.
    Positionen sind BERECHNET (SGP4, satellite.js) – keine Live-Ortung. Sichtbar ab ~120 km Kamerahöhe. */
 (() => {
-  const API = (location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href);
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   const COL = { stations: '#ffd27a', visual: '#e8eef8', 'gps-ops': '#7fd3ff', galileo: '#8fb0ff', weather: '#9be6b4' };
   let sat = null, V = null, C = null, pts = null, labels = null, path = null, list = [], timer = null, stand = null, started = false;
 

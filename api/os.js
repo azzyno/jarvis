@@ -152,7 +152,7 @@ function connectors() {
 }
 
 /* ---------- Briefing (läuft auch bei geschlossener Seite: Vercel Cron) ---------- */
-const SELF = (E.JARVIS_API_BASE || 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/').replace(/\/?$/, '/');
+const SELF = (E.JARVIS_API_BASE || 'https://jarvis-iota-weld.vercel.app/api/').replace(/\/?$/, '/');
 async function getLiveSettings() { const rows = await q("select v from jv_settings where k='live_config'"); return liveSettings(rows.length ? JSON.parse(dec(rows[0].v)) : {}); }
 const getJ = async (u, ms = 15000) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, { signal: ac.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
 let _ST = null; const ST = () => _ST || (_ST = makeSetup({ q, enc, dec, E, SELF }));

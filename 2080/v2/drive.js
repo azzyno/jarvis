@@ -2,7 +2,7 @@
    Echte Quellen: Open-Meteo (Wetter/Prognose), geo.admin.ch + Photon (Orte), OSRM (Strecke), JARVIS-Server /api/route
    (TomTom-Live-Verkehr nur falls dort eingerichtet, ÖV live, Apple-Karten-Link). Nichts wird erfunden – fehlt etwas, sagt JARVIS es. */
 (() => {
-  const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
+  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
   const $ = s => document.querySelector(s);
   const T = (u, ms = 9000, o = {}) => fetch(u, { ...o, signal: AbortSignal.timeout(ms) });
   const hhmm = d => d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });
