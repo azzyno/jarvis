@@ -3,7 +3,7 @@
    Sender: schickt nur an ZIEL und nur, wenn der Fingerabdruck stimmt. Beides steht fest im Code und ist leer, solange der Boss den Umzug nicht freigegeben hat.
    Alles geht in Teilen in eine Zwischenablage. Erst wenn Zahl und Prüfsumme jeder Tabelle stimmen, schreibt der Empfänger alles in einer einzigen Transaktion. Die alte Datenbank bleibt unverändert stehen. */
 import crypto from 'node:crypto'; import zlib from 'node:zlib';
-export const ZIEL = { adresse: '', finger: '' }, ABSENDER = '';
+export const ZIEL = { adresse: '', finger: '' }, ABSENDER = 'MCowBQYDK2VwAyEASj+w7sKZFnvZHH63U2uVS+EpYn1+yJlzSc+nQXbc2H4=';
 export const GEHEIM = ['GEMINI_KEY', 'TOMTOM_KEY', 'WINDY_KEY', 'CESIUM_TOKEN', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'OWNER_SETUP_SECRET', 'VAULT_KEY', 'CRON_SECRET', 'EXTRA_ORIGIN', 'SICHERUNG_URL'];
 const NICHT = ['jv_umzug', 'jv_zwischen', 'jv_challenges', 'jv_leases'], id = s => '"' + String(s).replace(/"/g, '""') + '"', sha = t => crypto.createHash('sha256').update(t).digest('hex');
 export const finger = pub => sha(Buffer.from(pub, 'base64')).slice(0, 40);
