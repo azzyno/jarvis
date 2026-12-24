@@ -3,7 +3,7 @@
 export function wortmodell(txt) { const [a, b = ''] = txt.split('\n\n'), W = new Map(), C = []; let N = 0; a.split('\n').forEach((z, i) => { const k = z.lastIndexOf(' '); W.set(z.slice(0, k), i); C.push(+z.slice(k + 1)); N += C[i]; }); const V = new Map(), S = new Map(); for (const z of b.split('\n')) { if (!z) continue; const [x, ...P] = z.split(' '); const m = new Map(); let s = 0; for (const p of P) { const [y, c] = p.split(':'); m.set(+y, +c); s += +c; } V.set(+x, m); S.set(+x, s); }
   /* Vorausschau: Jeder Wortanfang kennt sein häufigstes Wort. So kostet ein unmögliches Wort sofort, nicht erst an seinem Ende. */
   const an = new Map(); for (const [w, i] of W) for (let k = 1; k <= w.length; k++) { const a = w.slice(0, k); if ((an.get(a) || 0) < C[i]) an.set(a, C[i]); }
-  const fremd = n => -7 - 1.5 * n; return { ANFANG: W.size, id: w => W.get(w), vorschau: w => { const c = an.get(w); return c ? Math.max(Math.log(.45 * c / N), fremd(w.length)) : fremd(w.length); }, p(vor, w) { const i = W.get(w); if (i == null) return fremd(w.length); const u = (C[i] + .5) / N, m = V.get(vor), g = m && m.get(i); return Math.log(.55 * (g ? Math.max(0, g - .6) / Math.max(S.get(vor), 12) : 0) + .45 * u); } }; }
+  const fremd = n => -7 - 1.5 * n; return { ANFANG: W.size, woerter: () => [...W.keys()], id: w => W.get(w), vorschau: w => { const c = an.get(w); return c ? Math.max(Math.log(.45 * c / N), fremd(w.length)) : fremd(w.length); }, p(vor, w) { const i = W.get(w); if (i == null) return fremd(w.length); const u = (C[i] + .5) / N, m = V.get(vor), g = m && m.get(i); return Math.log(.55 * (g ? Math.max(0, g - .6) / Math.max(S.get(vor), 12) : 0) + .45 * u); } }; }
 const A = .6, B0 = 1;
 const add = (a, b) => (a === -Infinity ? b : b === -Infinity ? a : a > b ? a + Math.log1p(Math.exp(b - a)) : b + Math.log1p(Math.exp(a - b)));
 /** L: Logits [T × C] flach, z: Zeichen je Spalte (Spalte 0 = leer). Zurück: { text, wert } */
@@ -19,5 +19,6 @@ export function suche(L, z, M, { breite = 24, alpha = A, beta = B0, kante = 9 } 
     B = [...neu.values()].sort((a, b) => add(b.b, b.n) + b.s - add(a.b, a.n) - a.s).slice(0, breite); }
   let best = null; for (const h of B) { const s = add(h.b, h.n) + h.s - (h.st || 0) + (h.w ? alpha * M.p(h.v, h.w) + beta : 0); if (!best || s > best.wert) best = { text: (h.t + h.w).trim(), wert: s }; } return best;
 }
-/** Beide Sprachen versuchen. { text, s, sicher } – sicher: Abstand je Zeichen */
-export function deute(L, z, modelle) { const R = Object.entries(modelle).map(([s, M]) => ({ s, ...suche(L, z, M) })).sort((a, b) => b.wert - a.wert), n = Math.max(6, R[0].text.length); return { text: R[0].text, s: R[0].s, sicher: R[1] ? (R[0].wert - R[1].wert) / n : 1, andere: R[1] && R[1].text }; }
+/** Beide Sprachen versuchen. Welche es ist, entscheiden die gemeinsamen Laute; hat die Siegerin eine eigene Ausgabeschicht (eigen: { ku: Logits }), wird damit fertig entziffert.
+   { text, s, sicher } – sicher: Abstand je Zeichen */
+export function deute(L, z, modelle, eigen = {}) { const R = Object.entries(modelle).map(([s, M]) => ({ s, ...suche(L, z, M) })).sort((a, b) => b.wert - a.wert), n = Math.max(6, R[0].text.length), s = R[0].s, text = eigen[s] ? suche(eigen[s], z, modelle[s]).text : R[0].text; return { text, s, sicher: R[1] ? (R[0].wert - R[1].wert) / n : 1, andere: R[1] && R[1].text }; }

@@ -1,3 +1,0 @@
-Panorama über dem Thunersee bei Hilterfingen (46.735 N, 7.650 E), gerechnet mit tools/panorama/.
-Höhen: Terrain Tiles (Mapzen/AWS Open Data; SRTM, swissALTI3D u. a.), rund 105 m je Punkt. Farben: © swisstopo (SWISSIMAGE, freie Geodaten).
-Echt sind Lage, Höhe und Umriss der Berge. Unterhalb von rund 100 m ist das Relief ergänzt, ebenso die Lichter am Ufer bei Nacht.

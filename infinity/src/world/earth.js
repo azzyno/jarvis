@@ -56,7 +56,7 @@ export async function mountEarth(root) {
     <aside class="earth-holo glass" hidden></aside>
     <div class="earth-badges"></div>
     <div class="earth-presence" aria-hidden="true"><span></span></div>
-    <p class="earth-legal">NASA · Natural Earth · © swisstopo · Sentinel-2 cloudless 2016 by EOX (Copernicus) · Terrain Tiles (Mapzen) · © OpenStreetMap-Mitwirkende · Digitraffic · USGS · HYG</p>
+    <p class="earth-legal">NASA · Natural Earth · © swisstopo · CelesTrak · Sentinel-2 cloudless 2016 by EOX (Copernicus) · Terrain Tiles (Mapzen) · © OpenStreetMap-Mitwirkende · Digitraffic · USGS · HYG</p>
     <div class="earth-pop glass" hidden></div>`;
   root.append(el);
   const $ = s => el.querySelector(s), canvas = $('.earth-canvas');

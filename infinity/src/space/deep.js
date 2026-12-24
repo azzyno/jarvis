@@ -3,7 +3,7 @@
    Nebel und Galaxie: Volumen mit Leuchten und Staub. Struktur nachempfunden, nicht vermessen; das steht auch in der Beschriftung.
    Gerechnet wird in halber Auflösung in ein eigenes Ziel (stage.fx), darum bleibt der Aufwand auf dem Handy begrenzt. */
 import * as THREE from '../../vendor/three.module.min.js';
-import { volume } from './phenomena.js';
+import { volume } from './volumen.js';
 
 const HEAD = `varying vec2 v; uniform vec3 uRo,uRx,uRy,uRz; uniform float uTan,uAsp,uT,uShow; uniform sampler3D uVol;
 float hash(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
