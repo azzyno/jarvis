@@ -7,7 +7,7 @@
    ===================================================================== */
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
   const ZTZ = 'Europe/Zurich';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

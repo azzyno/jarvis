@@ -43,7 +43,7 @@ const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);el.textConte
 $('gen').onclick=()=>{const b=new Uint8Array(32);crypto.getRandomValues(b);$('vk').textContent=btoa(String.fromCharCode(...b))};
 $('cVk').onclick=()=>{const t=$('vk').textContent;if(t)copy(t,$('cVk'))};
 $('chk').onclick=async()=>{$('res').innerHTML='<div>Prüfe …</div>';
- try{const d=await (await fetch('https://jarvis-iota-weld.vercel.app/api/os?a=health&t='+Date.now())).json();
+ try{const d=await (await fetch('https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/os?a=health&t='+Date.now())).json();
   const L=[['Datenbank verbunden',d.datenbank],['Tabellen angelegt',d.tabellen],['Verschlüsselung',d.vault],['Face ID eingerichtet',d.eigner]];
   $('res').innerHTML=L.map(([n,v])=>`<div><span>${n}</span><b class="${v?'ok':'no'}">${v?'✓ bereit':'✗ fehlt'}</b></div>`).join('')+(d.fehler?`<div class="no">${d.fehler}</div>`:'')+(L.slice(0,3).every(x=>x[1])?'<p class="ok" style="margin-top:10px">Alles bereit, Boss.</p>':'');
  }catch(e){$('res').innerHTML='<div class="no">Server nicht erreichbar – Redeploy abwarten und nochmals prüfen.</div>'}};

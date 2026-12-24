@@ -1,6 +1,6 @@
 // Produktions-Prüfung ohne Anmeldung: nur öffentliche, lesende Endpunkte. Keine Daten werden verändert.
-const B = process.env.API || 'https://jarvis-iota-weld.vercel.app/api/';
-const H = { origin: 'https://azzyno.github.io', 'content-type': 'application/json', ...(/supabase/.test(process.env.API || '') ? { 'x-region': 'eu-central-1' } : {}) };
+const B = process.env.API || 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+const H = { origin: 'https://azzyno.github.io', 'content-type': 'application/json', ...(!/vercel/.test(process.env.API || '') ? { 'x-region': 'eu-central-1' } : {}) };
 const R = []; const check = (n, ok, d) => { R.push({ n, ok: !!ok, d }); console.log(ok ? 'OK  ' : 'FAIL', n, '·', JSON.stringify(d).slice(0, 260)); };
 const get = async (p, o = {}) => { const t = Date.now(); try { const r = await fetch(B + p, { headers: H, signal: AbortSignal.timeout(30000), ...o }); const ct = r.headers.get('content-type') || ''; return { s: r.status, ms: Date.now() - t, b: ct.includes('json') ? await r.json() : { bytes: (await r.arrayBuffer()).byteLength, ct } }; } catch (e) { return { s: 0, b: { error: e.message } }; } };
 const h = await get('os?a=health'); check('Datenbank, Tresor, Eigentümer', h.s === 200 && h.b.tabellen && h.b.vault && h.b.eigner, h.b);
