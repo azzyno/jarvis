@@ -24,9 +24,9 @@ jobs:
           echo "::add-mask::$AUSWEIS"
           if [ -n "$WAS" ]; then
             case "$WAS" in stand|tresor-probe|tresor-umstellen|zeitgeber|ki-stufe|denk-probe|umzug-probe|umzug|umzug-zurueck|umzug-rueckkehr|fern-sichern) ;; *) echo "unbekannt"; exit 1 ;; esac
-            CODE=$(curl -sS --max-time 140 -o antwort.json -w "%{http_code}" -X POST "${B}os?a=wartung&was=$WAS" -H "x-jarvis-tick: $AUSWEIS" -H "content-length: 0")
+            CODE=$(curl -sS --max-time 140 -o antwort.json -w "%{http_code}" -X POST "${B}os?a=wartung&was=$WAS" -H "x-region: eu-central-1" -H "x-jarvis-tick: $AUSWEIS" -H "content-length: 0")
             echo "HTTP $CODE"; cat antwort.json; echo; test "$CODE" = "200"; exit 0
           fi
-          CODE=$(curl -sS --max-time 140 -o antwort.json -w "%{http_code}" -X POST "${B}os?a=tick" -H "x-jarvis-tick: $AUSWEIS" -H "content-length: 0")
+          CODE=$(curl -sS --max-time 140 -o antwort.json -w "%{http_code}" -X POST "${B}os?a=tick" -H "x-region: eu-central-1" -H "x-jarvis-tick: $AUSWEIS" -H "content-length: 0")
           echo "HTTP $CODE"
           test "$CODE" = "200"

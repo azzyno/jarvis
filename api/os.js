@@ -74,7 +74,8 @@ function tabellen() {
       if exists (select 1 from pg_roles where rolname='authenticated') then
         execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
-    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).then(() => q(WERK_SCHEMA)).then(() => q(LEITUNG_SCHEMA)).then(() => q(MISSION_SCHEMA)).catch(e => { ready = null; throw e; });
+    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).then(() => q(WERK_SCHEMA)).then(() => q(LEITUNG_SCHEMA)).then(() => q(MISSION_SCHEMA)).then(() => q(`do $$ declare t text; begin /* Jede Tabelle ist von aussen zu, auch eine später dazugekommene */
+      for t in select tablename from pg_tables where schemaname = current_schema() and tablename like 'jv\\_%' and not rowsecurity loop execute format('alter table %I enable row level security', t); if exists (select 1 from pg_roles where rolname = 'anon') then execute format('revoke all on %I from anon', t); end if; if exists (select 1 from pg_roles where rolname = 'authenticated') then execute format('revoke all on %I from authenticated', t); end if; end loop; end $$`)).catch(e => { ready = null; throw e; });
   return ready;
 }
 
