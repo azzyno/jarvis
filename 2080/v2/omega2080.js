@@ -6,7 +6,7 @@
   const $ = (s, r = document) => r.querySelector(s), B = document.body;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const QS = new URLSearchParams(location.search), TEST = QS.has('test');
-  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
+  const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
   const tag = s => `<b class="ox-tag ox-${s.toLowerCase().replace(/[^a-z]/g, '')}">${esc(s)}</b>`;
   const toast = m => window.APP && APP.toast ? APP.toast(m) : console.log(m);
   const safe = f => (...a) => { try { const r = f(...a); if (r && r.catch) r.catch(e => toast(e.message)); } catch (e) { toast(e.message); } };

@@ -7,7 +7,7 @@
    Keine erfundenen Daten.
    ===================================================================== */
 (function () {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NAVY = '#1c2b4a', CH = '#a8864a', RED = '#c4553f';

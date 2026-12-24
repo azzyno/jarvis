@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       wartung: { description: 'stand, tresor-probe, tresor-umstellen, zeitgeber, ki-stufe, denk-probe, umzug-probe, umzug, umzug-zurueck, umzug-rueckkehr, fern-sichern (leer = nur wecken)', default: '' }
-      server: { description: 'alt oder neu', default: 'alt' }
+      server: { description: 'alt oder neu', default: 'neu' }
 permissions:
   id-token: write
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - name: Takt senden oder warten
         env: { WAS: '${{ inputs.wartung }}', SERVER: '${{ inputs.server }}' }
         run: |
-          B="https://jarvis-iota-weld.vercel.app/api/"; if [ "$SERVER" = "neu" ]; then B="https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/"; fi
+          B="https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/"; if [ "$SERVER" = "alt" ]; then B="https://jarvis-iota-weld.vercel.app/api/"; fi
           AUSWEIS=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jarvis-takt" | jq -r .value)
           echo "::add-mask::$AUSWEIS"
           if [ -n "$WAS" ]; then

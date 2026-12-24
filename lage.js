@@ -11,7 +11,7 @@
 (function () {
   if (typeof THREE === 'undefined' || !window.J) return;
   const J = window.J;
-  const API = 'https://jarvis-iota-weld.vercel.app/api/news';
+  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/news';
   const stage = document.getElementById('lageStage'); if (!stage) return;
   const $ = s => stage.querySelector(s);
   const isMobile = matchMedia('(max-width:899px)').matches;
