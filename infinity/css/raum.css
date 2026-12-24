@@ -126,4 +126,4 @@ body:is([data-ort="wetter"],[data-ort="tag"],[data-ort="arbeit"],[data-ort="firm
 .befund .row { align-items: start; } .befund .kv { white-space: nowrap; } .befund .row[data-s="schlecht"] .kv { color: #ffb4a0; } .befund .row[data-s="knapp"] .kv { color: #e8cf98; } .befund .rat { color: var(--ice); margin-top: 4px; } .vorh > li[data-s="braucht"] { border-left-color: #e8cf98; } .vorh > li[data-s="entfaellt"] { opacity: .6; }
 .anf li > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 body[data-route="welt"]:has(.earth)::before, body:not([data-route="home"]):has(.view canvas)::before { display: none; }
-.lead-s + .btn, .lead-s + button { margin-top: 18px; }
+.lead-s + button, .lead-s + div:has(> button:first-child) { margin-top: 18px; }
