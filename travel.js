@@ -4,7 +4,7 @@
    als Lagekarte. Wird von JARVIS (Stimme) und von Hand aufgerufen.
    ===================================================================== */
 (function () {
-  const BASE = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+  const BASE = 'https://jarvis-iota-weld.vercel.app/api/';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = document.createElement('div'); el.id = 'travel'; el.innerHTML = '<div class="tv-sheet"><button class="tv-x" aria-label="Schliessen">✕</button><div class="tv-body"></div></div>';
   document.body.appendChild(el);

@@ -8,7 +8,7 @@
   const B = document.body, $ = (s, r = document) => r.querySelector(s);
   const mobile = matchMedia('(max-width:700px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const API = (location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href);
+  const API = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href);
   window.BLACK_HOLD = true;
   B.classList.add('black', 'sky');
 

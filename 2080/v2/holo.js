@@ -4,7 +4,7 @@
    (Kurse: Yahoo Finance, verzögert; Filialen: Adressen + Öffnungszeiten) – alles andere ist ausdrücklich Gestaltung, keine Daten. */
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
+  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
   const TEST = navigator.webdriver || /[?&]test=/.test(location.search);
   const COL = { fin: 0x8fd3ff, onlyhair: 0xe6c47a, nexora: 0xd8b46a, hevra: 0xff7a8a, azzyno: 0xb08cff };
   const INFO = { fin: ['FINANZEN', 'Märkte als Lichtring – Höhe = Tagesveränderung.'], onlyhair: ['ONLYHAIR', 'Vier Filialen auf der Holo-Karte – leuchtend = jetzt geöffnet.'], nexora: ['NEXORA', 'Drei Branchen-Konzepte als schwebende Bildschirme.'], hevra: ['HEVRA', 'Community als Lichtnetz – Gestaltung, keine Nutzerdaten.'], azzyno: ['AZZYNO', 'Klangskulptur – Gestaltung, keine Streamingzahlen.'] };

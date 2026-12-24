@@ -5,7 +5,7 @@
    Ehrlich: Die 3D-Aufnahmen sind bei Tag fotografiert. Nachts wird das Bild abgedunkelt und die echten Strassen
    (OpenStreetMap) leuchten warm. Beleuchtete Fenster gibt es als Daten nicht – die werden darum nicht erfunden. */
 (() => {
-  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+  const API = 'https://jarvis-iota-weld.vercel.app/api/';
   const VER = '1.124';
   const BASE = `https://cesium.com/downloads/cesiumjs/releases/${VER}/Build/Cesium/`;
   const mobile = matchMedia('(max-width:700px)').matches;

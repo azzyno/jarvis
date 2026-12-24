@@ -1,6 +1,6 @@
 /* JARVIS OMEGA · Tresor: Anmeldung, verschlüsseltes Gedächtnis, Verbindungen, Protokoll */
 (() => {
-  const OS = (location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/os' : new URL('/api/os', location.origin).href);
+  const OS = (location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/os' : new URL('/api/os', location.origin).href);
   const SK = 'jv-tok';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let tok = null, kats = [], tab = 'mem', filt = '';

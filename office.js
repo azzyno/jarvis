@@ -18,7 +18,7 @@
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   host.insertBefore(renderer.domElement, host.firstChild);
   const cv = renderer.domElement;
-  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+  const API = 'https://jarvis-iota-weld.vercel.app/api/';
   const $ = s => document.querySelector(s);
 
   const BG = 0xeef0f4;

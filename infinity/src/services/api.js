@@ -1,11 +1,9 @@
 /* Schnittstellenverwaltung.
    Alle externen Aufrufe laufen hier durch: Zeitlimit, ein Wiederholungsversuch, Schutzschalter gegen Dauerfehler
    und ehrliche Statusangaben (LIVE / VERZÖGERT / OFFLINE / NICHT EINGERICHTET / ANMELDUNG / PRÜFE).
-   Das Backend läuft seit dem 24.12.2026 auf Supabase (Zürich). */
+   Das Backend ist das bestehende, geprüfte JARVIS-Backend – unverändert. */
 
-export const BACKEND = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
-/* Der Server rechnet immer in Frankfurt, neben der Datenbank in Zürich, auch wenn der Boss auf Reisen ist */
-const REGION = 'forceFunctionRegion=eu-central-1', nah = p => p + (BACKEND.includes('supabase') ? (p.includes('?') ? '&' : '?') + REGION : '');
+export const BACKEND = 'https://jarvis-iota-weld.vercel.app/api/';
 
 export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) => fetch(...a) }) {
   const ifaces = new Map();
@@ -49,7 +47,7 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
     for (let attempt = 0; ; attempt++) {
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), timeout); live.add(ac);
       try {
-        const r = await fetchImpl(base + nah(path), { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ac.signal, credentials: 'omit', cache: 'no-store' });
+        const r = await fetchImpl(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ac.signal, credentials: 'omit', cache: 'no-store' });
         if (raw && r.ok) return await r.arrayBuffer();
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: r.status, data: d });
@@ -67,7 +65,7 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   /** Antwort in Stücken (eine JSON-Zeile je Ereignis). was(e) wird sofort aufgerufen; zurück kommt das letzte Ereignis. */
   async function strom(id, path, { body, auth = false, timeout = 60000, was, signal } = {}) {
     if (stopped) throw Object.assign(new Error('Not-Aus ist aktiv'), { code: 'STOP' }); const act = { id: 'n' + ++seq, kind: 'api', name: id, label: (ifaces.get(id) || {}).label || id }, headers = { 'Content-Type': auth ? 'application/json' : 'text/plain;charset=UTF-8' }; if (auth) headers.Authorization = 'Bearer ' + store.legacySession(); const ac = new AbortController(), to = setTimeout(() => ac.abort(), timeout); live.add(ac); if (signal) signal.addEventListener('abort', () => ac.abort(), { once: true }); bus.emit('act:start', act);
-    try { const r = await fetchImpl(base + nah(path), { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal, credentials: 'omit', cache: 'no-store' }); if (!r.ok || !/ndjson/.test(r.headers.get('content-type') || '')) { const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: r.status, data: d }); bus.emit('act:end', { ...act, ok: true }); return d; }
+    try { const r = await fetchImpl(base + path, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal, credentials: 'omit', cache: 'no-store' }); if (!r.ok || !/ndjson/.test(r.headers.get('content-type') || '')) { const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: r.status, data: d }); bus.emit('act:end', { ...act, ok: true }); return d; }
       const L = r.body.getReader(), D = new TextDecoder(); let rest = '', ende = null; for (;;) { const { done, value } = await L.read(); if (value) rest += D.decode(value, { stream: true }); const Z = rest.split('\n'); rest = Z.pop(); for (const z of Z) if (z.trim()) { const e = JSON.parse(z); if (e.t === 'fehler') throw Object.assign(new Error(e.error), { code: 502 }); if (e.t === 'ende') ende = e; else was && was(e); } if (done) break; } if (!ende) throw new Error('Verbindung abgerissen'); bus.emit('act:end', { ...act, ok: true }); return ende; }
     catch (e) { const f = stopped ? Object.assign(new Error('Durch Not-Aus abgebrochen'), { code: 'STOP' }) : signal && signal.aborted ? Object.assign(new Error('abgelöst'), { code: 'ABGELOEST' }) : e.name === 'AbortError' ? Object.assign(new Error('Zeitüberschreitung'), { code: 'TIMEOUT' }) : e; bus.emit('act:end', { ...act, ok: false, error: f.message }); throw f; } finally { clearTimeout(to); live.delete(ac); }
   }

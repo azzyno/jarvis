@@ -8,7 +8,7 @@
   const B = document.body, $ = (s, r = document) => r.querySelector(s);
   const mobile = matchMedia('(max-width:700px)').matches;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
+  const API = 'https://jarvis-iota-weld.vercel.app/api/';
   window.BLACK_HOLD = true;
   B.classList.add('black', 'sky');
 

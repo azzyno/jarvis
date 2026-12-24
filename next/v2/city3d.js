@@ -5,7 +5,7 @@
    Ehrlich: Die 3D-Aufnahmen sind bei Tag fotografiert. Nachts wird das Bild abgedunkelt und die echten Strassen
    (OpenStreetMap) leuchten warm. Beleuchtete Fenster gibt es als Daten nicht – die werden darum nicht erfunden. */
 (() => {
-  const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
+  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
   const GOOGLE_ALLOWED = location.hostname === 'azzyno.github.io'; // existing ion referrer allowlist; never reuse production token on preview
   const CH = 'https://3d.geo.admin.ch/ch.swisstopo.';
   let source = '', swissTerrain = null, swissImagery = null, worldImagery = null;
