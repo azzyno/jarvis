@@ -6,3 +6,5 @@ Rechnen: onnxruntime-web (MIT).
 Sprechpausen: Silero VAD (MIT), snakers4/silero-vad, Fassung von k2-fsa/sherpa-onnx.
 Gehör: Meta Omnilingual ASR, CTC 300M (Apache 2.0), ONNX-Fassung von k2-fsa/sherpa-onnx, hier auf 8 Bit und 40 Zeichen verkleinert.
 Wortmodell Kurmancî: Sätze aus Mozilla Common Voice (CC0) und KurdishBLARK InterdialectCorpus (CC BY-NC-SA 4.0, nur nicht kommerziell). Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.
+Kurdische Ausgabeschicht (in ohr-kopf.bin): eigene kleine Anpassung von JARVIS, gelernt an 139 Aufnahmen von LIDA Stories, Sprecherin Rabia Ege, Geschichten 0001 und 0014 bis 0030 (CC BY 4.0, lidastories.net). Geprüft an 137 anderen Aufnahmen derselben Sprecherin.
+Wortmodell Kurmancî zusätzlich: Übungssätze aus dem Kurs «ziman» (CC BY-SA 4.0) und Wortliste Kurdish Tech.

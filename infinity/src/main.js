@@ -132,14 +132,14 @@ const router = createRouter({ root, routes, bus, log, reduced,
 OS.space = await kernel.start('raum', async () => {
   const canvas = document.getElementById('raum'); let sp = null;
   const lease = resources.request('raum', Math.min(150, resources.budgetMB), () => { if (sp) { sp.dispose(); document.body.dataset.raum = 'bild'; } }); if (!lease.ok) { document.body.dataset.raum = 'bild'; log.info('raum', lease.reason); return null; }
-  try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced, workItems: [{ id: 'nexora', name: 'NEXORA', to: '#/welt/nexora' }, { id: 'onlyhair', name: 'Onlyhair', to: '#/onlyhair' }, { id: 'musik', name: 'Xwîn Serîno', to: '#/welt/musik' }, { id: 'schmiede', name: 'Schmiede', to: '#/welt/projekte' }] }); document.body.dataset.raum = 'gl'; return sp; }
+  try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced }); document.body.dataset.raum = 'gl'; return sp; }
   catch (e) { document.body.dataset.raum = 'bild'; resources.release(lease.id); throw e; }
 });
 bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
 if (OS.space) { const sp = OS.space; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
   bus.on('presence', s => sp.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 })); bus.on('voice:pulse', v => sp.pulse(Math.min(1, v * 2)));
-  /* Licht mit Bedeutung: Knoten sind echte Einträge, Wurzeln leuchten bei echten Aufrufen */
-  let acts = 0; bus.on('act:start', () => { acts++; sp.setState({ act: 1 }); }); bus.on('act:end', () => { acts = Math.max(0, acts - 1); sp.setState({ act: acts ? 1 : 0 }); }); const count = () => sp.mind.memories((OS.memory ? OS.memory.list().length : 0) + (OS.talks ? OS.talks.list().length : 0) + (OS.tasks ? OS.tasks.open().length : 0)); count(); ['fakten', 'gespraeche', 'aufgaben'].forEach(e => bus.on(e, count)); bus.on('erinnert', () => sp.mind.recall());
+  /* Satelliten und Raumstation: Bahndaten höchstens zweimal am Tag holen, der Rest wird gerechnet */
+  (async () => { try { const K = 'inf:bahnen'; let d = null; try { d = JSON.parse(localStorage.getItem(K)); } catch (e) {} if (!d || Date.now() - d.am > 432e5) { const r = await api.call('sats', 'sats?g=stations,visual', { timeout: 20000 }); d = { am: Date.now(), quelle: r.quelle, stand: r.stand, sats: r.sats }; try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} } const L = await import('../vendor/satellite.es.js'); if (sp.alive()) sp.trabanten(d, L); } catch (e) { log.info('raum', 'Keine Bahndaten: ' + e.message); } })();
   bus.on('presence', s => sp.setState({ sleep: s.standby ? 1 : 0 }));
   bus.on('route', r => { const home = r.name === 'home'; if (sp.borrowed() || !sp.alive()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
 await router.start();
