@@ -14,6 +14,7 @@ import { makeWerk, WERK_SCHEMA, githubAusweis, planText, ohneGedanken } from './
 import { makeWelt } from './_welt.js';
 import { makeTresor } from './_tresor.js';
 import { MISSION_SCHEMA } from './_mission.js';
+import { makeUmzug } from './_umzug.js';
 import { makeLeitung, makeKI, LEITUNG_SCHEMA, OHNE_TARIF } from './_leitung.js';
 
 const E = process.env;
@@ -49,6 +50,7 @@ function backupFirst() {
     end loop; end $$;`);
 }
 async function schema() { await tabellen(); await TR.lade(); }
+export const anlegen = () => tabellen();
 function tabellen() {
   if (!ready) ready = backupFirst().then(() => q(`
     create table if not exists jv_memories (id bigserial primary key, kategorie text not null default 'Sonstiges', thema text not null, thema_tag text not null, inhalt text not null, quelle text default 'manuell', status text not null default 'gueltig', ersetzt_durch bigint, erstellt timestamptz not null default now(), aktualisiert timestamptz not null default now());
@@ -364,6 +366,7 @@ const siriKeyOk = async req => { const t = String(req.headers.authorization || '
 /* Ein Takt: Aufträge, Prüfer, Briefings, Missionen. Nie zwei gleichzeitig. */
 async function taktInnen(art) { return await withLease(q,'command-cycle',async()=>{
         await AG().setS('worker_heartbeat',{at:new Date().toISOString(),kind:art});
+        if(await AG().getS('umgezogen',false))return {umgezogen:true,gelaufen:0};
         if(await AG().getS('notaus',false))return {notaus:true,gelaufen:0};
         const started=Date.now(), briefings=[];
         await nachliefern().catch(()=>{});
@@ -394,7 +397,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-15', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
+    const out = { version: 'omega-2080-transcendence-16', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET, ort: E.JARVIS_ORT || 'vercel' };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     out.tresor = TR.art(); try { out.vault = dec(enc('ok')) === 'ok'; out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
     if (out.tabellen) try { const hb = await AG().getS('worker_heartbeat', null); out.takt = hb && hb.at; out.zeitgeber = !!(await AG().getS('tick_hash_db', null)); out.ki_stufe = (await KI().stand()).stufe; out.weckrufe = Object.fromEntries((await q("select art, count(*)::int n, max(zeit) z from jv_wecker where zeit > now() - interval '24 hours' group by art")).map(r => [r.art, { anzahl: r.n, zuletzt: r.z }])); out.abgebrochen = (await q("select count(*)::int n from jv_wecker where zeit > now() - interval '24 hours' and (status = 'fehler' or status = 'läuft' and zeit < now() - interval '3 minutes')"))[0].n; } catch (e) {}
@@ -434,13 +437,13 @@ export default async function handler(req, res) {
   if (a === 'weiter') { if (!DBURL) return res.status(204).end(); try { await schema(); const k = String(req.headers['x-jarvis-kette'] || ''); if (k.length !== 40 || ![0, 1, 2].some(v => k === kettenschluessel(v))) return res.status(401).json({ error: 'gesperrt' }); await takt('kette'); return res.status(200).json({ ok: true }); } catch (e) { return res.status(500).json({ error: 'Weckruf gescheitert' }); } }
   if (a === 'wecken') {                    // Weckruf von Vercel (48 im Tag) oder von der App. Ohne Ausweis, weil er nichts mitgibt und nichts verrät: Er stösst nur an, was ohnehin fällig ist, höchstens alle vier Minuten.
     if (!DBURL) return res.status(204).end();
-    try { await schema(); const hb = await AG().getS('worker_heartbeat', null); if (hb && Date.now() - Date.parse(hb.at) < 4 * 60000) return res.status(200).json({ ok: true, wach: true }); await takt(req.headers['x-vercel-cron-schedule'] || /vercel-cron/.test(req.headers['user-agent'] || '') ? 'vercel' : 'app'); return res.status(200).json({ ok: true }); }
+    try { await schema(); const hb = await AG().getS('worker_heartbeat', null); if (hb && Date.now() - Date.parse(hb.at) < 4 * 60000) return res.status(200).json({ ok: true, wach: true }); await takt(req.query.n === 'db' ? 'datenbank' : req.headers['x-vercel-cron-schedule'] || /vercel-cron/.test(req.headers['user-agent'] || '') ? 'vercel' : 'app'); return res.status(200).json({ ok: true }); }
     catch (e) { return res.status(500).json({ error: 'Weckruf gescheitert' }); }
   }
   if (a === 'wartung') {                   // Einrichtung ohne Handarbeit: nur mit dem von GitHub signierten Ausweis. Gibt nur Zahlen und Zustände zurück, nie Inhalte oder Schlüssel.
     if (!DBURL) return res.status(503).json({ error: 'keine Datenbank' });
     try { await schema(); const t = String(req.headers['x-jarvis-tick'] || ''); if (!t.startsWith('ey') || !(await githubAusweis(t).catch(() => false))) return res.status(401).json({ error: 'Nur mit signiertem Ausweis' });
-      const w = String((req.query && req.query.was) || 'stand'), T = { 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }), 'denk-probe': async () => { const r = await WK().denke({ messages: [{ role: 'user', content: 'Wie ist das Wetter in Thun? Antworte in einem Satz.' }], privat: false, hintergrund: true }); return { ok: true, text: r.text, quelle: r.quelle, werkzeuge: r.werkzeuge }; } };
+      const w = String((req.query && req.query.was) || 'stand'), T = { umzug: () => withLease(q, 'command-cycle', () => makeUmzug({ q, pool: db, E }).sende()), 'umzug-still': async () => { await AG().setS('umgezogen', true); return { still: true }; }, 'umzug-zurueck': async () => { await AG().setS('umgezogen', false); return { still: false }; }, 'tresor-probe': () => TR.probe(), 'tresor-umstellen': () => withLease(q, 'command-cycle', () => TR.umstellen()), zeitgeber: () => WK().dauerbetrieb(true, SELF), 'ki-stufe': () => KI().pruefe(), stand: async () => ({ tresor: TR.art(), zeitgeber: await WK().zeitgeberStand(), ki: await KI().stand() }), 'denk-probe': async () => { const r = await WK().denke({ messages: [{ role: 'user', content: 'Wie ist das Wetter in Thun? Antworte in einem Satz.' }], privat: false, hintergrund: true }); return { ok: true, text: r.text, quelle: r.quelle, werkzeuge: r.werkzeuge }; } };
       if (!Object.hasOwn(T, w)) return res.status(400).json({ error: 'unbekannte Wartung' }); const r0 = await T[w](); if (w !== 'stand') await audit(req, 'wartung ' + w, r0.ok === false ? r0.grund || 'nein' : 'ok'); return res.status(200).json(r0); }
     catch (e) { return res.status(500).json({ error: String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 160) }); }
   }
@@ -540,6 +543,7 @@ export default async function handler(req, res) {
     }
 
     if (!authed) return res.status(401).json({ error: 'Bitte anmelden.', einrichten: !claimed });
+    if (req.method === 'POST' && await AG().getS('umgezogen', false)) return res.status(410).json({ error: 'JARVIS ist umgezogen. Öffne die App neu.', umgezogen: true });
 
     if (a === 'logout') { const t = String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim(); await q('delete from jv_sessions where hash = $1', [sha(t).toString('hex')]); return res.status(200).json({ ok: true }); }
     if (a === 'me') return res.status(200).json({ kategorien: KATEGORIEN, geraete: await q('select geraet, erstellt from jv_keys order by erstellt') });
@@ -721,7 +725,7 @@ export default async function handler(req, res) {
     if (a === 'ki-privat' && req.method === 'POST') { const ja = b.ja === true; await AG().setS('ki_privat', ja); await audit(req, 'private daten fürs denken ' + (ja ? 'freigegeben' : 'gesperrt')); return res.status(200).json({ ok: true, ja }); }
     if (a === 'ki-frei' && req.method === 'POST') { await KI().bestaetige(b.ja); await audit(req, 'hintergrund-ki ' + (b.ja === true ? 'an' : 'aus')); return res.status(200).json(await KI().stand()); }
     if (a === 'sitzungen-beenden' && req.method === 'POST') { const t = sha(String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim()).toString('hex'), r0 = await q('delete from jv_sessions where hash <> $1 returning hash', [t]); await audit(req, 'andere sitzungen beendet', String(r0.length)); return res.status(200).json({ ok: true, beendet: r0.length }); }
-    if (a === 'vorhaben') { const V = WK().vorhaben; if (req.method === 'POST') { if (b.ziel) { const v = await V.starte(b); await audit(req, 'vorhaben gestartet'); return res.status(200).json({ ok: true, vorhaben: v }); } return res.status(200).json({ ok: await V.setze(b.id, b.was) }); } return res.status(200).json({ vorhaben: await V.liste(), arbeitsbuch: await V.arbeitsbuch(30) }); }
+    if (a === 'vorhaben') { const V = WK().vorhaben; if (req.method === 'POST') { if (b.ziel) { const v = await V.starte(b); await audit(req, 'vorhaben gestartet'); return res.status(200).json({ ok: true, vorhaben: v }); } if (b.was === 'schritt') return res.status(200).json({ ok: true, schritt: await AG().getS('notaus', false) ? null : await V.lauf(Date.now() + 45000) }); return res.status(200).json({ ok: await V.setze(b.id, b.was) }); } return res.status(200).json({ vorhaben: await V.liste(), arbeitsbuch: await V.arbeitsbuch(30) }); }
     if (a === 'werk') { const hb = await AG().getS('worker_heartbeat', null), pc = (await q('select count(*)::int n from jv_push'))[0].n; return res.status(200).json({ auftraege: await WK().liste(), profil: await WK().profil(), takt: hb, zeitgeber: !!(await AG().getS('tick_hash_db', null)), push: pc, sync: await WK().syncStand(), notaus: await AG().getS('notaus', false) }); }
     if (a === 'werk-neu') { const r0 = await WK().lege({ art: b.art, titel: b.titel, auftrag: b.auftrag, ab: b.ab ? Date.parse(b.ab) : null, takt: b.takt || 'einmal', nur_wenn: b.nur_wenn }); await audit(req, 'auftrag angelegt', r0.art); return res.status(200).json(r0); }
     if (a === 'werk-stopp') { const ok = await WK().stoppe(b.id); await audit(req, 'auftrag gestoppt', String(b.id)); return res.status(200).json({ ok }); }
