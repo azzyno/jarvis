@@ -141,7 +141,7 @@ export async function dayPlanFacts({ plan, now = new Date(), tomtomRoute, J }) {
   const home = plan && plan.home, work = plan && plan.plan && plan.plan[wd];
   const pos = home || { lat: 46.948, lon: 7.4474, name: 'Bern' };
   const F = {};
-  let wx = null, wxErr = null; for (let k = 0; k < 2 && !wx; k++) { try { wx = await J(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation,snowfall,weather_code&timezone=Europe%2FZurich&forecast_days=2`); } catch (e) { wxErr = String(e.message || e).slice(0, 80); if (!k) await new Promise(r => setTimeout(r, 1500)); } }
+  let wx = null, wxErr = null; for (let k = 0; k < 2 && !wx; k++) { try { wx = await J(`https://api.open-meteo.com/v1/forecast?latitude=${(+(pos.lat)).toFixed(2)}&longitude=${(+(pos.lon)).toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation,snowfall,weather_code&timezone=Europe%2FZurich&forecast_days=2`); } catch (e) { wxErr = String(e.message || e).slice(0, 80); if (!k) await new Promise(r => setTimeout(r, 1500)); } }
   if (wx && wx.hourly) { const H = wx.hourly, today = zDate(now); const idx = H.time.map((t, i) => [t, i]).filter(([t]) => t.startsWith(today) && +t.slice(11, 13) >= new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zurich' })).getHours()).map(x => x[1]);
     const at = h => { const i = H.time.indexOf(today + 'T' + String(h).padStart(2, '0') + ':00'); return i >= 0 ? Math.round(H.temperature_2m[i]) : null; };
     const firstRain = idx.find(i => H.precipitation[i] >= .2 && !(H.snowfall[i] > 0)), firstSnow = idx.find(i => H.snowfall[i] > 0);

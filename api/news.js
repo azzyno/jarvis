@@ -73,7 +73,7 @@ async function images(country) {
 }
 async function weather(c) {
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+(c.lat)).toFixed(2)}&longitude=${(+(c.lon)).toFixed(2)}&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`);
     const j = await r.json(); return { temp: j.current?.temperature_2m, wind: j.current?.wind_speed_10m, code: j.current?.weather_code };
   } catch (e) { return null; }
 }

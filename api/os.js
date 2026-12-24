@@ -13,6 +13,7 @@ import { makeSetup, SETUP_SCHEMA, dayPlanFacts } from './_setup.js';
 import { makeWerk, WERK_SCHEMA, githubAusweis, planText, ohneGedanken } from './_werk.js';
 import { makeWelt } from './_welt.js';
 import { makeTresor } from './_tresor.js';
+import { MISSION_SCHEMA } from './_mission.js';
 import { makeLeitung, makeKI, LEITUNG_SCHEMA, OHNE_TARIF } from './_leitung.js';
 
 const E = process.env;
@@ -71,7 +72,7 @@ function tabellen() {
       if exists (select 1 from pg_roles where rolname='authenticated') then
         execute 'revoke all on jv_memories, jv_audit, jv_keys, jv_sessions, jv_challenges, jv_briefings, jv_push, jv_settings, jv_records, jv_business from authenticated';
       end if;
-    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).then(() => q(WERK_SCHEMA)).then(() => q(LEITUNG_SCHEMA)).catch(e => { ready = null; throw e; });
+    end $$;`)).then(() => q(AG_SCHEMA)).then(() => q(COMMAND_SCHEMA)).then(() => q(SETUP_SCHEMA)).then(() => q(WERK_SCHEMA)).then(() => q(LEITUNG_SCHEMA)).then(() => q(MISSION_SCHEMA)).catch(e => { ready = null; throw e; });
   return ready;
 }
 
@@ -263,6 +264,15 @@ async function siriTool(name, a) {
   if (name === 'kurdistan') { const d = await getJ(SELF + 'search?q=' + encodeURIComponent(KQ[a.region] || KQ['Başûr'])); return J(d ? (d.artikel || []).slice(0, 10).map(x => `${x.t} (${x.s})`) : 'nicht erreichbar'); }
   return 'unbekannt';
 }
+/* Siri, Uhr, AirPods, Auto: Apple hört zu und liest vor, gedacht wird mit demselben Kopf wie in der App. Was sonst das Gerät einträgt, trägt hier der Server ein. */
+async function siriDenke(text) {
+  if (await AG().getS('notaus', false)) return 'Der Not-Aus ist aktiv. Heb ihn zuerst in der App auf.'; let hist = []; try { const o = await AG().getS('siri_verlauf', null); if (o) { const v = JSON.parse(dec(o)); if (Date.now() - v.t < 10 * 60e3) hist = v.m; } } catch (e) {}
+  const W = WK(), uhr = new Promise(r => setTimeout(() => r(null), 23000)), denk = W.denke({ messages: [...hist, { role: 'user', content: text }], privat: true, kontext: 'Er fragt über Siri, vielleicht im Auto oder auf der Uhr. Er sieht nichts, die Antwort wird vorgelesen: höchstens drei kurze Sätze. Zeige keine Bilder und öffne keinen Raum.' }); denk.catch(() => {});
+  const r = await Promise.race([denk, uhr]); if (!r) { await W.lege({ art: 'recherche', titel: text.slice(0, 60), auftrag: text }); return 'Das braucht länger. Ich arbeite weiter und schicke dir das Ergebnis als Mitteilung.'; }
+  let zusatz = ''; const neu = [], id = k => k + Date.now().toString(36) + neu.length; for (const a of r.aktionen || []) { if (a.art === 'aufgabe' && a.text) neu.push({ art: 'aufgabe', id: id('a'), am: Date.now(), d: { text: a.text, um: a.um || null, ok: false, am: Date.now(), gemeldet: false } }); else if (a.art === 'merken' && !a.frage && a.text) neu.push({ art: 'fakt', id: id('f'), am: Date.now(), d: { text: a.text, kategorie: a.kategorie, am: Date.now() } }); else if (a.art === 'merken' || a.art === 'projekt') zusatz = ' Das Eintragen bestätigst du in der App.'; }
+  if (neu.length) await W.sync({ aenderungen: neu }); const antwort = (String(r.text || 'Erledigt.').replace(/\[\[[^\]]*\]\]|https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim() + zusatz).slice(0, 700);
+  await AG().setS('siri_verlauf', enc(JSON.stringify({ t: Date.now(), m: [...hist, { role: 'user', content: text }, { role: 'assistant', content: antwort }].slice(-8) }))); return antwort;
+}
 async function siri(text) {
   await KI().vor(false); const key = String(E.GEMINI_KEY || '').match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/); if (!key) throw new Error('kein Gehirn');
   let hist = []; try { const h = await q("select v from jv_settings where k = 'siri_hist'"); if (h.length) { const o = JSON.parse(dec(h[0].v)); if (Date.now() - o.t < 10 * 60000) hist = o.m; } } catch (e) {}
@@ -384,7 +394,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-14', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
+    const out = { version: 'omega-2080-transcendence-15', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     out.tresor = TR.art(); try { out.vault = dec(enc('ok')) === 'ok'; out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
     if (out.tabellen) try { const hb = await AG().getS('worker_heartbeat', null); out.takt = hb && hb.at; out.zeitgeber = !!(await AG().getS('tick_hash_db', null)); out.ki_stufe = (await KI().stand()).stufe; out.weckrufe = Object.fromEntries((await q("select art, count(*)::int n, max(zeit) z from jv_wecker where zeit > now() - interval '24 hours' group by art")).map(r => [r.art, { anzahl: r.n, zuletzt: r.z }])); out.abgebrochen = (await q("select count(*)::int n from jv_wecker where zeit > now() - interval '24 hours' and (status = 'fehler' or status = 'läuft' and zeit < now() - interval '3 minutes')"))[0].n; } catch (e) {}
@@ -412,7 +422,7 @@ export default async function handler(req, res) {
       let bb = req.body; if (typeof bb === 'string') try { bb = JSON.parse(bb); } catch (e) { bb = { text: bb }; }
       const text = String((bb && (bb.text || bb.Text)) || (req.query && req.query.text) || '').replace(/^\s*(variable\s+)?(au)?swählen\s*/i, '').trim().slice(0, 1000);
       if (!text) return res.status(200).json({ antwort: 'Ja, Boss?' });
-      const antwort = await siri(text); await audit(req, 'siri', text.slice(0, 40));
+      const antwort = await (bb && bb.alt ? siri(text) : siriDenke(text)); await audit(req, 'siri');
       return res.status(200).json({ antwort });
     } catch (e) { return res.status(200).json({ antwort: 'Da ist etwas schiefgelaufen, Boss: ' + String(e.message).slice(0, 80) }); }
   }
@@ -455,7 +465,7 @@ export default async function handler(req, res) {
     try { if (DBURL) { await q('CREATE TABLE IF NOT EXISTS jv_geocache (k text PRIMARY KEY, v jsonb, at timestamptz DEFAULT now())'); const hit = await q("SELECT v FROM jv_geocache WHERE k=$1 AND at > now() - interval '30 days'", [key]); if (hit[0]) { res.setHeader('Cache-Control', 'public, max-age=86400'); return res.status(200).json(hit[0].v); } } } catch (e) {}
     const QL = `[out:json][timeout:40];(way(around:${r * 2},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link)$"];way(around:${r},${lat},${lon})[highway~"^(residential|unclassified|living_street|pedestrian)$"];way(around:${Math.round(r * .7)},${lat},${lon})[highway=footway];way(around:${Math.round(r * 2.5)},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
     const KEEP = ['highway', 'railway', 'bridge', 'layer', 'service', 'footway', 'oneway', 'lanes'];
-    for (const h of ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://maps.mail.ru/osm/tools/overpass', 'https://overpass.private.coffee']) {
+    for (const h of ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee']) {
       try {
         const rr = await fetch(h + '/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(QL), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'AETHRON/1.0 (https://azzyno.github.io/jarvis/)' }, signal: AbortSignal.timeout(40000) });
         if (!rr.ok) continue;
@@ -711,6 +721,7 @@ export default async function handler(req, res) {
     if (a === 'ki-privat' && req.method === 'POST') { const ja = b.ja === true; await AG().setS('ki_privat', ja); await audit(req, 'private daten fürs denken ' + (ja ? 'freigegeben' : 'gesperrt')); return res.status(200).json({ ok: true, ja }); }
     if (a === 'ki-frei' && req.method === 'POST') { await KI().bestaetige(b.ja); await audit(req, 'hintergrund-ki ' + (b.ja === true ? 'an' : 'aus')); return res.status(200).json(await KI().stand()); }
     if (a === 'sitzungen-beenden' && req.method === 'POST') { const t = sha(String(req.headers.authorization || '').replace(/^\s*Bearer\s*/i, '').trim()).toString('hex'), r0 = await q('delete from jv_sessions where hash <> $1 returning hash', [t]); await audit(req, 'andere sitzungen beendet', String(r0.length)); return res.status(200).json({ ok: true, beendet: r0.length }); }
+    if (a === 'vorhaben') { const V = WK().vorhaben; if (req.method === 'POST') { if (b.ziel) { const v = await V.starte(b); await audit(req, 'vorhaben gestartet'); return res.status(200).json({ ok: true, vorhaben: v }); } return res.status(200).json({ ok: await V.setze(b.id, b.was) }); } return res.status(200).json({ vorhaben: await V.liste(), arbeitsbuch: await V.arbeitsbuch(30) }); }
     if (a === 'werk') { const hb = await AG().getS('worker_heartbeat', null), pc = (await q('select count(*)::int n from jv_push'))[0].n; return res.status(200).json({ auftraege: await WK().liste(), profil: await WK().profil(), takt: hb, zeitgeber: !!(await AG().getS('tick_hash_db', null)), push: pc, sync: await WK().syncStand(), notaus: await AG().getS('notaus', false) }); }
     if (a === 'werk-neu') { const r0 = await WK().lege({ art: b.art, titel: b.titel, auftrag: b.auftrag, ab: b.ab ? Date.parse(b.ab) : null, takt: b.takt || 'einmal', nur_wenn: b.nur_wenn }); await audit(req, 'auftrag angelegt', r0.art); return res.status(200).json(r0); }
     if (a === 'werk-stopp') { const ok = await WK().stoppe(b.id); await audit(req, 'auftrag gestoppt', String(b.id)); return res.status(200).json({ ok }); }
