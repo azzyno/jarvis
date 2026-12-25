@@ -1,15 +1,23 @@
 /* ARBEITER: rechnet die Stimme auf dem Gerät, getrennt vom Bild. Kein Netz ausser dem einmaligen Laden der Stimmdateien.
    Deutsch spricht mund.js und gibt den Ton stückweise weiter. Kurmancî spricht bis auf Weiteres eine Stimme aus kurdischen Aufnahmen. */
-import * as ort from '../../vendor/ort/ort.wasm.min.mjs';
 import laute from '../../assets/stimme/laute.js';
 import { mund, umrechner } from './mund.js'; import { aussprache } from './aussprache.js';
-const O = f => new URL('../../assets/stimme/' + f, import.meta.url).href; ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
-let daten = null, tab = null; const S = {};
-async function hole(f, melde) { const c = await caches.open('jarvis-stimme-1').catch(() => null), u = O(f); if (c) for (const alt of ['jarvis-ku.onnx', 'jarvis-de.onnx', 'jarvis-de2.onnx']) c.delete(O(alt)).catch(() => {}); /* frühere Stimmen */ let r = c && await c.match(u); if (r) return r.arrayBuffer(); r = await fetch(u); if (!r.ok) throw new Error('Stimmdatei ' + r.status); const n = +r.headers.get('content-length') || 0, L = r.body.getReader(), T = []; let da = 0, z = 0; for (;;) { const { done, value } = await L.read(); if (done) break; T.push(value); da += value.length; if (n && da - z > 1e6) { z = da; melde(da / n); } } const b = new Blob(T); if (c) await c.put(u, new Response(b)).catch(() => {}); return b.arrayBuffer(); }
-let M = null; const TEILE = { 'mund-kopf.onnx': 76, 'mund-ton.onnx': 41.4, 'mund-fluss.onnx': 10, 'mund-text.bin': 4.1, 'mund-stimme.bin': .5 }, SUMME = 132;
+const O = f => new URL('../../assets/stimme/' + f, import.meta.url).href; let ort = null, daten = null, tab = null, M = null; const S = {}, LAGER = 'jarvis-stimme-1';
+/** Datei stückweise: beim ersten Mal vom Netz direkt in den Gerätespeicher, danach von dort. Sie liegt nie doppelt im Arbeitsspeicher. */
+async function strom(u, ziel, melde = () => {}) {
+  const c = await caches.open(LAGER).catch(() => null); let r = c && await c.match(u).catch(() => null), neu = false;
+  if (!r) { r = await fetch(u); if (!r.ok) throw new Error('Stimmdatei ' + r.status); neu = true; let da = 0; const zaehl = n => { da += n; melde(da); };
+    if (c && globalThis.TransformStream) try { await c.put(u, new Response(r.body.pipeThrough(new TransformStream({ transform(x, k) { zaehl(x.length); k.enqueue(x); } })))); r = await c.match(u); } catch (e) { r = null; } if (!r || r.bodyUsed) { neu = false; r = await fetch(u); if (!r.ok) throw new Error('Stimmdatei ' + r.status); } }
+  const L = r.body.getReader(); let da = 0; for (;;) { const { done, value } = await L.read(); if (done) break; ziel(value); da += value.length; if (!neu) melde(da); } }
+async function ganz(f, melde) { const T = []; let n = 0; await strom(O(f), x => { T.push(x); n += x.length; }, d => melde(d / 39.2e6)); const y = new Uint8Array(n); let o = 0; for (const t of T) { y.set(t, o); o += t.length; } return y.buffer; }
 async function bereit(s, melde = () => {}) {
-  if (s === 'de') { if (M) return; let da = 0; const json = await (await fetch(O('mund.json'))).json(); M = await mund({ ort, json, hole: async f => { const b = await hole(f, k => melde((da + k * TEILE[f]) / SUMME)); da += TEILE[f]; return b; } }); return; }
-  if (!tab) tab = await (await fetch(O('laute.json'))).json(); if (!daten) daten = await (await fetch(O('laute.data'))).arrayBuffer(); if (!S[s]) S[s] = await ort.InferenceSession.create(await hole(tab[s].datei || `jarvis-${s}.onnx`, melde), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  if (s === 'de') { if (M) return; const json = await (await fetch(O('mund.json'), { cache: 'no-cache' })).json(), v = '?' + json.teile[0][2].toString(16), gut = [...json.teile.map(t => t[0]), 'mund-text.bin', 'mund-stimme.bin'].map(f => O(f) + v), summe = json.teile.reduce((a, t) => a + t[1], 0) + 4.7e6; let fest = 0, gemeldet = 0;
+    const versuch = () => { fest = 0; return mund({ json, wasm: async () => (await fetch(new URL('./mund.wasm', import.meta.url))).arrayBuffer(), hole: async (f, n, ziel) => { await strom(O(f) + v, ziel, d => { if (fest + d - gemeldet > 2e6) { gemeldet = fest + d; melde(Math.min(.99, gemeldet / summe)); } }); fest += n; } }); };
+    const leeren = async nur => { const c = await caches.open(LAGER).catch(() => null); if (c) for (const q of await c.keys()) if (nur ? gut.includes(q.url) : !gut.includes(q.url) && !/jarvis-ku2/.test(q.url)) await c.delete(q); };
+    try { M = await versuch(); } catch (e) { if (!/PRUEFSUMME|Grösse|unvollständig/.test(e.message)) throw e; await leeren(true); M = await versuch(); } /* beschädigt abgelegt: einmal frisch holen */
+    leeren(false).catch(() => {}); return; }
+  if (!ort) { ort = await import('../../vendor/ort/ort.wasm.min.mjs'); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href; }
+  if (!tab) tab = await (await fetch(O('laute.json'))).json(); if (!daten) daten = await (await fetch(O('laute.data'))).arrayBuffer(); if (!S[s]) S[s] = await ort.InferenceSession.create(await ganz(tab[s].datei || `jarvis-${s}.onnx`, melde), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
 }
 /** Text → Lautnummern (espeak-ng) */
 async function nummern(text, s) { const aus = []; const M = await laute({ print: t => aus.push(t), printErr() {}, locateFile: f => O(f), getPreloadedPackage: () => daten.slice(0) }); M.callMain(['-l', s, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); const T = tab[s].ids, ids = [...T['^'], ...T._]; for (const z of aus) { let d; try { d = JSON.parse(z); } catch (e) { continue; } for (const p of d.phonemes || []) for (const ph of [].concat(p)) if (T[ph]) ids.push(...T[ph], ...T._); } ids.push(...T.$); return ids; }
