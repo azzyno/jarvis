@@ -6,4 +6,6 @@ await sag('Wie höch isch eigentlich de Niese, und wenn hets d Bahn det ufe geh?
 await sag('Und morgen, lohnt es sich da raufzufahren?', d => d.werkzeuge.some(w => w.name === 'wetter' && w.ok));
 await sag('Ach, ich hätte jetzt Lust auf den roten Planeten', d => d.aktionen.some(a => a.befehl === 'mars'), true);
 await sag('Rojbaş, tu çawa yî? Îro hewa li Bernê çawa ye?', d => /[êîûçş]/.test(d.text) && d.werkzeuge.some(w => w.name === 'wetter' && w.ok), true);
+await sag('Ich suche für NEXORA Restaurants in Thun, die noch keine Webseite haben.', d => d.werkzeuge.some(w => w.name === 'betriebe_finden' && w.ok), true);
+await sag('Was sind 250 Euro in Franken, und wann ist der nächste Feiertag im Kanton Bern?', d => d.werkzeuge.some(w => w.name === 'waehrung' && w.ok) && d.werkzeuge.some(w => w.name === 'feiertage' && w.ok), true);
 console.log(`\nGESPRÄCH: ${gut} von ${n}`);
