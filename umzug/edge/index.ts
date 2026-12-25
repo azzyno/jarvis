@@ -29,6 +29,7 @@ const json = (o: A, s = 200) => new Response(JSON.stringify(o), { status: s, hea
 
 async function bediene(r: Request): Promise<Response> {
   const u = new URL(r.url), name = u.pathname.split('/').filter(Boolean).pop() || '';
+  if (name === 'umzug' && D.env.get('JARVIS_UMZUG_OFFEN') !== 'ja') { /* Umzug abgeschlossen am 25.12.2026: Empfänger zu, sein privater Schlüssel gelöscht */ await q("delete from vault.secrets where name = 'jarvis_umzug'").catch(() => {}); return json({ error: 'Umzug abgeschlossen' }, 410); }
   if (name === 'umzug') { try { const os = await start().then(LADE.os); await os.anlegen(); const U = makeUmzug({ q, pool: () => pool, E: env, geheimnis: G, von: D.env.get('JARVIS_ABSENDER') || ABSENDER }); if (r.method === 'GET') return json(await U.bereit()); const b = await r.json(), a = await U.empfange(b); if (b.fertig) D.exit ? (bereit = null) : 0; return json(a); } catch (e) { return json({ error: String((e as Error).message).slice(0, 200) }, 400); } }
   if (!Object.hasOwn(LADE, name)) return json({ error: 'Unbekannt' }, 404); await start();
   const headers: A = Object.fromEntries(r.headers), query: A = {}; for (const [k, v] of u.searchParams) query[k] = k in query ? [query[k], v].flat() : v;
