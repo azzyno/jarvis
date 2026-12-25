@@ -6,6 +6,6 @@ Laute: espeak-ng über piper-phonemize (GPL-3.0), Quelle: github.com/rhasspy/esp
 Rechnen: onnxruntime-web (MIT).
 Sprechpausen: Silero VAD (MIT), snakers4/silero-vad, Fassung von k2-fsa/sherpa-onnx.
 Gehör: Meta Omnilingual ASR, CTC 300M (Apache 2.0), ONNX-Fassung von k2-fsa/sherpa-onnx, hier auf 8 Bit und 40 Zeichen verkleinert.
-Gehör Kurmancî (ohr-ku.bin): die obersten sechs Schichten desselben Modells, von JARVIS neu angelernt an 5276 Aufnahmen aus Mozilla Common Voice 22 Kurmancî (CC0). Gebaut mit tools/kurdisch.
+Gehör Kurmancî (ohr-ku.bin): die obersten sechs Schichten desselben Modells, von JARVIS neu angelernt an 9725 Aufnahmen aus Mozilla Common Voice 22 Kurmancî (CC0). Gebaut mit tools/kurdisch.
 Wortmodell Kurmancî: Common Voice 22 (CC0) und Worthäufigkeiten aus «corpus-kmr» von ZanithraStudios (CC BY-SA 4.0; darin Wikipedia, Tatoeba, kurdish-ai/kurdish-corpus CC BY 4.0, Webtexte). Die abgeleitete Liste wort-ku.txt steht ebenfalls unter CC BY-SA 4.0.
 Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.
