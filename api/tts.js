@@ -8,7 +8,7 @@ function cleanKey(v) {
   return m ? m[0] : v.replace(/[\s"'`]/g, '');
 }
 const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];   /* jedes hat ein eigenes Tageskontingent */
-const VOICES = ['Charon', 'Orus', 'Iapetus', 'Algenib', 'Fenrir', 'Rasalgethi', 'Sadaltager', 'Alnilam'];
+const VOICES = ['Charon', 'Orus', 'Iapetus', 'Algenib', 'Fenrir', 'Rasalgethi', 'Sadaltager', 'Alnilam', 'Gacrux'];
 
 function wav(pcm, rate = 24000) {
   const h = Buffer.alloc(44);
