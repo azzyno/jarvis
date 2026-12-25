@@ -404,7 +404,7 @@ export default async function handler(req, res) {
   if (PREVIEW && !DBURL && a !== 'cesium') return res.status(503).json({error:'Isolierte Testdatenbank noch nicht eingerichtet. Produktionsdaten sind geschützt.', staging:true});
 
   if (a === 'health') {
-    const out = { version: 'omega-2080-transcendence-19', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET, ort: E.JARVIS_ORT || 'vercel' };
+    const out = { version: 'omega-2080-transcendence-20', datenbank: !!DBURL, tabellen: false, vault: false, eigner: false, vault_eigen: false, zeitplan: !!E.CRON_SECRET, ort: E.JARVIS_ORT || 'vercel' };
     if (DBURL) { try { await schema(); out.tabellen = true; out.eigner = (await q('select count(*)::int n from jv_keys'))[0].n > 0; out.sicherung = (await q(`select count(*)::int n from pg_tables where schemaname = current_schema() and tablename like 'jv_${BACKUP_TAG}_%'`))[0].n; } catch (e) { out.fehler = String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '…').slice(0, 120); } }
     if (out.tabellen) try { out.umgezogen = !!(await AG().getS('umgezogen', false)); const f = await AG().getS('fernsicherung', null); out.fernsicherung = f && f.am; const l = await AG().getS('auslastung', null); if (l) out.belegt_prozent = l.prozent; } catch (e) {}
     out.tresor = TR.art(); try { out.vault = dec(enc('ok')) === 'ok'; out.vault_eigen = out.tresor !== 'passwort'; } catch (e) {}
