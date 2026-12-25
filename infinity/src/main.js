@@ -94,6 +94,7 @@ OS.ai = await kernel.start('ki', async () => {
   /* Was der Boss auf dem Gerät eingetragen hat, geht nur mit, wenn er etwas dazu fragt */
   const lagebild = () => ({ ort: OS.geraet ? OS.geraet.wo() : null, termine: OS.tasks ? OS.tasks.open().filter(t => t.um && t.um > Date.now() - 36e5 && t.um < Date.now() + 8 * 864e5).slice(0, 20).map(t => ({ titel: t.text, start: t.um, art: 'aufgabe', ort: (t.text.match(/\b(?:in|nach)\s+([A-ZÄÖÜ][\wäöüé-]+)\s*$/) || [])[1] || '' })) : [], wahl: store.read('plan-wahl') || {} });
   /* Aktionen, die der Server vorschlägt, führt das Gerät aus */
+  bus.on('voice:rechnet', n => { resources.schont = n > 0; });
   bus.on('ai:satz', m => { if (OS.voice.talking() || store.settings().speakReplies || document.body.dataset.route === 'fahren') OS.voice.satz(m.text, document.body.dataset.route === 'fahren'); }); bus.on('ai:zwischen', m => { if (OS.voice.talking() || store.settings().speakReplies) OS.voice.speak(m.text); }); bus.on('ai:message', m => { if (m.role === 'user') OS.voice.stopSpeaking(); });
   /* Der Server schläft nach kurzer Zeit ein. Sobald der Boss zu reden beginnt, wird er geweckt, dann ist er beim letzten Wort schon wach. */
   let wachAm = Date.now(); bus.on('ai:message', () => { wachAm = Date.now(); }); bus.on('voice:beginn', () => { if (Date.now() - wachAm > 6e4 && !control.stopped()) { wachAm = Date.now(); api.call('os', 'os?a=health', { timeout: 6000, retry: false }).catch(() => {}); } });
