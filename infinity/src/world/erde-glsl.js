@@ -1,10 +1,10 @@
 /* ERDE · gemeinsame Rechnung für die Erde im Raum (space) und in der World Engine (globe), damit der Übergang nicht auffällt.
-   Lufthülle: Einfachstreuung nach Rayleigh und Mie, Lichtweg zur Sonne mit der Chapman-Näherung nach Schüler. Skalenhöhe 3,5-fach überhöht, sonst wäre der Saum auf dem Handy dünner als ein Bildpunkt.
+   Lufthülle: Einfachstreuung nach Rayleigh und Mie, Lichtweg zur Sonne mit der Chapman-Näherung nach Schüler. Skalenhöhe zweifach überhöht, sonst wäre der Saum auf dem Handy dünner als ein Bildpunkt.
    Wolken: Satellitenkarte. Sie treibt langsam weiter (Windfeld in zwei Phasen); die Drift ist gestaltet, die Lage der Wolken echt.
    Alle Richtungen im selben Bezugssystem: N Normale, V zum Auge, L zur Sonne, A Nordachse. Erdradius = 1. */
 export const ERDE = `
 uniform sampler2D uCloud; uniform float uLive,uCT;
-const float AH=.0045; const vec3 TR=vec3(.046,.108,.265); const float TM=.022;
+const float AH=.0027; const vec3 TR=vec3(.046,.108,.265); const float TM=.022;
 float chap(float X,float c){ float k=sqrt(1.5707963*X); if(c>=0.) return k/((k-1.)*c+1.); float x0=sqrt(max(0.,1.-c*c))*X; return 2.*sqrt(1.5707963*x0)*exp(min(60.,X-x0))-k/((1.-k)*c+1.); }
 vec3 sunAt(float mu){ return exp(-(TR+TM)*min(400.,chap(1./AH,mu))); }
 /* Streulicht entlang des Blicks. o: Auge (Einheiten Erdradius), d: Richtung, b: Weglänge bis zur Oberfläche oder <0 */

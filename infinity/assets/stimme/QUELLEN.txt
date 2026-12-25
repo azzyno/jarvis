@@ -1,6 +1,6 @@
-Keine Datei hier steht unter einer nur nichtkommerziellen Lizenz (Stand 25.12.2026). Offen: Das Grundmodell «lessac», aus dem die deutsche Stimme weitertrainiert wurde, beruht auf Aufnahmen für die Forschung; für die kurdische Stimme ist kein Grundmodell angegeben.
-Stimme Deutsch: Thorsten (Thorsten Müller), Datensatz CC0, Modell Piper «thorsten medium» (Rhasspy/OHF-Voice), feinabgestimmt aus «lessac».
-Stimme Kurmancî: «kurmanci-tts-piper» von atenax (MIT), gelernt an Aufnahmen aus Mozilla Common Voice 24 (CC0, Datensatz atenax/kmr_tts). JARVIS spricht mit Stimme 77 von 90, langsam und ruhig eingestellt.
+Keine Datei hier steht unter einer nur nichtkommerziellen Lizenz (Stand 25.12.2026).
+Stimme Deutsch: Thorsten (Thorsten Müller), Modell «Thorsten-Voice/Piper-Thorsten-CC0», von Grund auf neu gelernt, ohne Grundmodell, Datensatz und Modell CC0.
+Stimme Kurmancî: «kurmanci-tts-piper» von atenax (MIT), gelernt an Aufnahmen aus Mozilla Common Voice 24 (CC0, Datensatz atenax/kmr_tts). JARVIS spricht mit Stimme 77 von 90, langsam und ruhig eingestellt. Ein Grundmodell nennt der Autor nicht; der Vergleich der Gewichte mit allen öffentlichen Piper-Stimmen mittlerer Grösse zeigt keine Verwandtschaft (höchste Korrelation 0,056).
 Gewichte der Stimmen als float16 gespeichert (tools/stimme_halbieren.py), sonst unverändert. Klangformung in src/stimme/stimme.js.
 Laute: espeak-ng über piper-phonemize (GPL-3.0), Quelle: github.com/rhasspy/espeak-ng, github.com/wide-video/piper-phonemize, npm @diffusionstudio/piper-wasm. Sprachdaten auf de, en, ku gekürzt.
 Rechnen: onnxruntime-web (MIT).
