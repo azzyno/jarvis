@@ -1,3 +1,4 @@
 Gebäude (swissBUILDINGS3D 3.0, 2026), Gelände (swissALTI3D, 2025), Oberfläche (swissSURFACE3D Raster, 2022/2023), Luftbild (SWISSIMAGE 10 cm, 2024), Brücken (swissTLM3D, 2026): © swisstopo, offene Geodaten, auch geschäftlich frei nutzbar mit Nennung der Quelle.
 Höhen des weiteren Umlands: Terrain Tiles (AWS Open Data, Mapzen; enthält SRTM, EU-DEM).
 Nicht vermessen, sondern hergeleitet: Fassaden, Fenster, Lauben, Lage der Laternen. Baumkronen: eigene Darstellung, Ort, Höhe und Farbe jedes Baums aus Laservermessung und Luftbild.
+Gleise und Strassen für Trams und Busse: © OpenStreetMap-Mitwirkende, ODbL. Fahrplan: transport.opendata.ch.
