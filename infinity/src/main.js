@@ -139,6 +139,7 @@ OS.space = await kernel.start('raum', async () => {
   catch (e) { document.body.dataset.raum = 'bild'; resources.release(lease.id); throw e; }
 });
 bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
+const licht = () => import('./mind/sky.js').then(m => { const h = m.bodies(new Date(), 46.95, 7.45).sonne.alt; document.body.dataset.licht = h > 5 ? 'tag' : h > -7 ? 'rand' : 'nacht'; }).catch(() => {}); licht(); setInterval(licht, 6e5);
 if (OS.space) { const sp = OS.space; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
   bus.on('presence', s => sp.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 })); bus.on('voice:pulse', v => sp.pulse(Math.min(1, v * 2)));
   /* Satelliten und Raumstation: Bahndaten höchstens zweimal am Tag holen, der Rest wird gerechnet */

@@ -9,7 +9,7 @@
 html { height: 100%; } html, body { background: #000; } body { font-family: var(--font); font-weight: 300; letter-spacing: -.005em; color: var(--text); -webkit-tap-highlight-color: transparent; }
 body[data-route="home"] { overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; } button, input { font-family: inherit; }
 #raum, .raum-still, .raum-bild { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 0; display: block; } .raum-still { z-index: 0; pointer-events: none; }
-.raum-bild { background: #000 url("../assets/raum/still.jpg") 50% 40% / cover no-repeat; opacity: 0; pointer-events: none; transition: opacity .8s; } body[data-raum="bild"] .raum-bild { opacity: 1; } body[data-raum="bild"]:not([data-route="home"]) .raum-bild { opacity: .22; }
+.raum-bild { background: #000 url("../assets/raum/erde-nacht.jpg") 50% 40% / cover no-repeat; opacity: 0; pointer-events: none; transition: opacity .8s; } body[data-raum="bild"] .raum-bild { opacity: 1; } body[data-raum="bild"]:not([data-route="home"]) .raum-bild { opacity: .22; }
 body[data-raum="bild"] #raum { visibility: hidden; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .view { position: relative; z-index: 2; }
 
@@ -129,3 +129,5 @@ body[data-route="welt"]:has(.earth)::before, body:not([data-route="home"]):has(.
 .lead-s + button, .lead-s + div:has(> button:first-child) { margin-top: 18px; }
 /* Schrift über hellen Wolken: ein weicher, kühler Schatten statt eines schwarzen Hofs */
 .tag { text-shadow: 0 1px 2px rgba(8, 14, 28, .9), 0 0 9px rgba(8, 14, 28, .72), 0 0 26px rgba(8, 14, 28, .62); } .tag > :not(b) { color: rgba(255, 255, 255, .9); }
+/* Ohne 3D-Grafik: das Bild passt zum Stand der Sonne über der Schweiz */
+body[data-licht="tag"] .raum-bild { background-image: url("../assets/raum/erde-tag.jpg"); } body[data-licht="rand"] .raum-bild { background-image: url("../assets/raum/erde-rand.jpg"); }
