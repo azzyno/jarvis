@@ -38,6 +38,7 @@ export function createResources({ bus, log, device = detectDevice(), guard, stor
   }
 
   const api = {
+    schont: false,
     budgetMB, device,
     tier: () => tier,
     params: () => ({ tier, ...TIERS[tier], dpr: Math.min(device.dpr, TIERS[tier].maxDpr) * TIERS[tier].scale, paused }),
