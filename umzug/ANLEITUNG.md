@@ -1,6 +1,6 @@
-# Umzug des Servers · vorbereitet, nicht ausgeführt
+# Umzug des Servers · vollzogen am 25.12.2026
 
-Stand 24.12.2026. Es geschieht nichts, solange der Boss nicht zugestimmt hat: `ZIEL` in `api/_umzug.js` ist leer.
+Ausgeführt am 25.12.2026 zwischen 10:45 und 10:47 mit Zustimmung des Boss: 20 Tabellen, 721 Zeilen, nichts unlesbar, nie beide Server zugleich aktiv. Der Empfänger ist geschlossen. Rückweg: neu `umzug-still` und `fern-sichern`, dann alt `umzug-rueckkehr`, danach die Adresse der App. Was folgt, ist der ursprüngliche Plan.
 
 ## Warum
 Vercel Hobby erlaubt nur persönlichen, nicht kommerziellen Gebrauch. JARVIS verwaltet Onlyhair, NEXORA und Xwîn Serîno.
