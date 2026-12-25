@@ -127,3 +127,5 @@ body:is([data-ort="wetter"],[data-ort="tag"],[data-ort="arbeit"],[data-ort="firm
 .anf li > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 body[data-route="welt"]:has(.earth)::before, body:not([data-route="home"]):has(.view canvas)::before { display: none; }
 .lead-s + button, .lead-s + div:has(> button:first-child) { margin-top: 18px; }
+/* Schrift über hellen Wolken: ein weicher, kühler Schatten statt eines schwarzen Hofs */
+.tag { text-shadow: 0 1px 2px rgba(8, 14, 28, .9), 0 0 9px rgba(8, 14, 28, .72), 0 0 26px rgba(8, 14, 28, .62); } .tag > :not(b) { color: rgba(255, 255, 255, .9); }
