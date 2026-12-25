@@ -131,3 +131,6 @@ body[data-route="welt"]:has(.earth)::before, body:not([data-route="home"]):has(.
 .tag { text-shadow: 0 1px 2px rgba(8, 14, 28, .9), 0 0 9px rgba(8, 14, 28, .72), 0 0 26px rgba(8, 14, 28, .62); } .tag > :not(b) { color: rgba(255, 255, 255, .9); }
 /* Ohne 3D-Grafik: das Bild passt zum Stand der Sonne über der Schweiz */
 body[data-licht="tag"] .raum-bild { background-image: url("../assets/raum/erde-tag.jpg"); } body[data-licht="rand"] .raum-bild { background-image: url("../assets/raum/erde-rand.jpg"); }
+/* In der Stadt: oben ein Name und ein Satz, unten eine Zeile Wege zum Wischen. Der Rest gehört dem Bild */
+body[data-ort="stadt"] .r-doors { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; left: 0; right: 0; padding: 0 18px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 34px), transparent); } body[data-ort="stadt"] .r-doors::-webkit-scrollbar { display: none; } body[data-ort="stadt"] .r-doors button { white-space: nowrap; flex: none; }
+body[data-ort="stadt"] .r-head { text-shadow: 0 1px 2px rgba(8, 14, 28, .55), 0 0 22px rgba(8, 14, 28, .45); } body[data-ort="stadt"] .r-note { max-width: 32ch; } body[data-ort="stadt"] .r-foto { display: none; }
