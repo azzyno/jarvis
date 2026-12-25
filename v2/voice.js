@@ -2,7 +2,7 @@
    Mikrofon antippen → sprechen → nach kurzer Pause hört er auf → Antwort mit Stimme.
    Genau der Ablauf, der im Selbsttest auf dem iPhone funktioniert hat. */
 (() => {
-  const API = 'https://jarvis-iota-weld.vercel.app/api/';
+  const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
   const $ = s => document.querySelector(s);
   const B = document.body;
   let state = 'idle', hist = [], level = 0, turn = 0;

@@ -85,7 +85,7 @@
     const q = `[out:json][timeout:30];(way(around:${r * 2},${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link)$"];way(around:${r},${lat},${lon})[highway~"^(residential|unclassified|living_street|pedestrian)$"];way(around:${Math.round(r * .7)},${lat},${lon})[highway=footway];way(around:${r * 2.5},${lat},${lon})[railway~"^(tram|rail|light_rail)$"];);out geom;`;
     let d = null;
     try { // 1. eigener AETHRON-Server (zwischengespeichert, zuverlässig)
-      const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
+      const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
       const rr = await fetch(`${API}os?a=osm&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&r=${r}`, { signal: AbortSignal.timeout(50000) });
       if (rr.ok) { d = await rr.json(); if (!d.elements || !d.elements.length) d = null; }
     } catch (e) {}

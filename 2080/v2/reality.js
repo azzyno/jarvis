@@ -7,7 +7,7 @@
 (() => {
   const C = () => window.Cesium;
   const VER = '1.124', BASE = `https://cesium.com/downloads/cesiumjs/releases/${VER}/Build/Cesium/`, CH = 'https://3d.geo.admin.ch/ch.swisstopo.';
-  const API = location.hostname === 'azzyno.github.io' ? 'https://jarvis-iota-weld.vercel.app/api/' : new URL('/api/', location.origin).href;
+  const API = location.hostname === 'azzyno.github.io' ? 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' : new URL('/api/', location.origin).href;
   const BUSINESS = (() => { try { return localStorage.getItem('rx_business') === '1'; } catch (e) { return false; } })();
   const GOOGLE_ALLOWED = !BUSINESS && (location.hostname === 'azzyno.github.io');
   const QS = new URLSearchParams(location.search), HOUR = QS.get('hour'), WXQ = QS.get('wx');

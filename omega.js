@@ -7,7 +7,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 /* ============ CONFIG ============ */
 const CFG_KEY = 'omega-config';
 const DEFAULT_AGENT = 'agent_7801m7r749fcfc2s7xe473y90x39';
-const TOKEN_PROXY = 'https://jarvis-iota-weld.vercel.app/api/saxo-token'; // wird nach dem Vercel-Deploy gesetzt
+const TOKEN_PROXY = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/saxo-token'; // wird nach dem Vercel-Deploy gesetzt
 const DEFAULT_SAXO = '0ffb385c5cdf4eb9aff2ec1391a9c999';
 let cfg = { agentId: DEFAULT_AGENT, finnhubKey: '', saxoAppKey: DEFAULT_SAXO, saxoEnv: 'sim', volume: 1, transcript: true };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
@@ -117,7 +117,7 @@ async function greetFacts() {
   const f = [`Uhrzeit Bern ${now.toLocaleTimeString('de-CH', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit' })}, ${now.toLocaleDateString('de-CH', { timeZone: 'Europe/Zurich', weekday: 'long' })}.`];
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
-    const r = await fetch('https://jarvis-iota-weld.vercel.app/api/weather?q=Bern', { signal: ctl.signal }); clearTimeout(t);
+    const r = await fetch('https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/weather?q=Bern', { signal: ctl.signal }); clearTimeout(t);
     const d = await r.json(); if (d.jetzt) f.push(`Wetter Bern: ${Math.round(d.jetzt.temp)} Grad, ${d.jetzt.wetter}.`);
   } catch (e) {}
   const L = window.__lageData; if (L && L.hotspots) f.push(`Weltlage: ${L.total} Schlagzeilen, Brennpunkte ${L.hotspots.filter(h => !h.watch).map(h => h.n).join(', ')}.`);
@@ -144,7 +144,7 @@ const clientTools = {
   jarvis_route: async ({ ziel, start }) => { try { const d = await window.TRAVEL.route(ziel, start); return JSON.stringify(window.TRAVEL.short.route(d)).slice(0, 5000); } catch (e) { return 'Route nicht verfügbar: ' + e.message; } },
   jarvis_satellites: async () => { try { J.go('cockpit'); window.ORBIT && window.ORBIT.start(); const r = window.ORBIT ? await window.ORBIT.summary() : { fehler: 'Orbit-Modul nicht geladen' }; return JSON.stringify(r).slice(0, 5000); } catch (e) { return 'Satelliten nicht verfügbar: ' + e.message; } },
   jarvis_cameras: async ({ ort } = {}) => { try { J.go('cockpit'); let lat = 46.948, lon = 7.4474, name = 'Bern';
-    if (ort) { const r = await fetch('https://jarvis-iota-weld.vercel.app/api/weather?q=' + encodeURIComponent(ort)); const w = await r.json(); if (w && w.ort) { lat = w.ort.lat; lon = w.ort.lon; name = w.ort.name; } }
+    if (ort) { const r = await fetch('https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/weather?q=' + encodeURIComponent(ort)); const w = await r.json(); if (w && w.ort) { lat = w.ort.lat; lon = w.ort.lon; name = w.ort.name; } }
     const m = window.SIT && window.SIT.getMap(); if (m) m.flyTo({ center: [lon, lat], zoom: 10, pitch: 40, duration: 2600 });
     setTimeout(() => { const p = document.getElementById('shCams'); if (window.CAMS && p && !p.classList.contains('on')) window.CAMS.toggle(); }, 2700);
     const r = window.CAMS ? await window.CAMS.summary(lat, lon, 40) : { fehler: 'Kamera-Modul nicht geladen' }; return JSON.stringify({ ort: name, ...r }).slice(0, 3000); } catch (e) { return 'Kameras nicht verfügbar: ' + e.message; } },
