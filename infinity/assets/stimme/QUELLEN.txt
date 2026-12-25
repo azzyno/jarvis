@@ -1,10 +1,11 @@
+Alles hier ist auch für geschäftliche Nutzung freigegeben (Stand 25.12.2026).
 Stimme Deutsch: Thorsten (Thorsten Müller), Datensatz CC0, Modell Piper «thorsten medium» (Rhasspy/OHF-Voice), feinabgestimmt aus «lessac».
-Stimme Kurmancî: Renas, Modell «ku-berfin_renas-medium» von rojanu, CC BY-NC 4.0 (nur nicht kommerziell, mit Nennung).
-Gewichte als float16 gespeichert (tools/stimme_halbieren.py), sonst unverändert. JARVIS spricht damit tiefer (Klangformung in src/stimme/stimme.js).
+Stimme Kurmancî: «kurmanci-tts-piper» von atenax (MIT), gelernt an Aufnahmen aus Mozilla Common Voice 24 (CC0, Datensatz atenax/kmr_tts). JARVIS spricht mit Stimme 77 von 90, langsam und ruhig eingestellt.
+Gewichte der Stimmen als float16 gespeichert (tools/stimme_halbieren.py), sonst unverändert. Klangformung in src/stimme/stimme.js.
 Laute: espeak-ng über piper-phonemize (GPL-3.0), Quelle: github.com/rhasspy/espeak-ng, github.com/wide-video/piper-phonemize, npm @diffusionstudio/piper-wasm. Sprachdaten auf de, en, ku gekürzt.
 Rechnen: onnxruntime-web (MIT).
 Sprechpausen: Silero VAD (MIT), snakers4/silero-vad, Fassung von k2-fsa/sherpa-onnx.
 Gehör: Meta Omnilingual ASR, CTC 300M (Apache 2.0), ONNX-Fassung von k2-fsa/sherpa-onnx, hier auf 8 Bit und 40 Zeichen verkleinert.
-Wortmodell Kurmancî: Sätze aus Mozilla Common Voice (CC0) und KurdishBLARK InterdialectCorpus (CC BY-NC-SA 4.0, nur nicht kommerziell). Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.
-Kurdische Ausgabeschicht (in ohr-kopf.bin): eigene kleine Anpassung von JARVIS, gelernt an 139 Aufnahmen von LIDA Stories, Sprecherin Rabia Ege, Geschichten 0001 und 0014 bis 0030 (CC BY 4.0, lidastories.net). Geprüft an 137 anderen Aufnahmen derselben Sprecherin.
-Wortmodell Kurmancî zusätzlich: Übungssätze aus dem Kurs «ziman» (CC BY-SA 4.0) und Wortliste Kurdish Tech.
+Gehör Kurmancî (ohr-ku.bin): die obersten sechs Schichten desselben Modells, von JARVIS neu angelernt an 5276 Aufnahmen aus Mozilla Common Voice 22 Kurmancî (CC0). Gebaut mit tools/kurdisch.
+Wortmodell Kurmancî: Common Voice 22 (CC0) und Worthäufigkeiten aus «corpus-kmr» von ZanithraStudios (CC BY-SA 4.0; darin Wikipedia, Tatoeba, kurdish-ai/kurdish-corpus CC BY 4.0, Webtexte). Die abgeleitete Liste wort-ku.txt steht ebenfalls unter CC BY-SA 4.0.
+Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.
