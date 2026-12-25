@@ -1,9 +1,9 @@
 /* Schnittstellenverwaltung.
    Alle externen Aufrufe laufen hier durch: Zeitlimit, ein Wiederholungsversuch, Schutzschalter gegen Dauerfehler
    und ehrliche Statusangaben (LIVE / VERZÖGERT / OFFLINE / NICHT EINGERICHTET / ANMELDUNG / PRÜFE).
-   Das Backend ist das bisherige JARVIS-Backend. */
+   Das Backend läuft seit dem 24.12.2026 auf Supabase (Zürich). */
 
-export const BACKEND = 'https://jarvis-iota-weld.vercel.app/api/';
+export const BACKEND = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/';
 /* Der Server rechnet immer in Frankfurt, neben der Datenbank in Zürich, auch wenn der Boss auf Reisen ist */
 const REGION = 'forceFunctionRegion=eu-central-1', nah = p => p + (BACKEND.includes('supabase') ? (p.includes('?') ? '&' : '?') + REGION : '');
 

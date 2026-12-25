@@ -106,7 +106,7 @@ Du wirst vorgelesen: natürlich gesprochen, meist 1 bis 3 Sätze, bei Plänen un
 
 /** So lange darf ein begonnener Satz stocken, bevor das nächste Modell übernimmt */
 export const STILLE = { ms: 5000 };
-export function makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, KI = null, LT = null, now = () => Date.now(), fetcher = (...a) => fetch(...a), modelle = null, SELBST = 'https://jarvis-iota-weld.vercel.app/api/' }) {
+export function makeWerk({ q, enc, dec, E, AG, ST, siriTool, pushAll, KI = null, LT = null, now = () => Date.now(), fetcher = (...a) => fetch(...a), modelle = null, SELBST = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/' }) {
   const J = (u, ms = 9000) => getJson(u, ms), kurz = (x, n = 5000) => JSON.stringify(x).slice(0, n);
   /* ---------- Profil: Zuhause, Vorlauf, Verkehrsmittel, Kalender-Adresse ---------- */
   const profil = async () => { const [p, w] = await Promise.all([ST().getSec('werk_profil'), ST().getSec('work_plan')]); return { vorlauf: 60, puffer: w && w.puffer != null ? w.puffer : 10, verkehrsmittel: 'auto', ...(p || {}), zuhause: (p && p.zuhause) || (w && w.home) || null, plan: w }; };

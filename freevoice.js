@@ -7,7 +7,7 @@
            spricht die beste Systemstimme des Geräts.
    ===================================================================== */
 const J = window.J;
-const API = 'https://jarvis-iota-weld.vercel.app/api/chat';
+const API = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/chat';
 const PIPER = 'https://esm.sh/@mintplex-labs/piper-tts-web@1.0.4';
 const VOICE_ID = 'de_DE-thorsten-medium';
 const EL = window.JARVIS;                         // ElevenLabs-Variante (bleibt wählbar)
@@ -92,7 +92,7 @@ function playBuf(ab) {
 }
 
 /* ---------- Stimme: Google Gemini (Charon, gratis) ---------- */
-const TTS = 'https://jarvis-iota-weld.vercel.app/api/tts';
+const TTS = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/tts';
 let gemFail = 0;
 async function gemSynth(text) {
   if (gemFail >= 3) return null;
@@ -167,7 +167,7 @@ function hush() { speakId++; try { cur && cur.stop(); } catch (e) {} cur = null;
    Antippen → Mikrofon an → Sie sprechen → nach kurzer Pause geht es von selbst aus.
    Das Mikrofon ist NUR offen, während Sie sprechen. Dadurch bleibt der Lautsprecher frei,
    es gibt kein Echo und keine Störgeräusche. Erkennung gratis über Google Gemini. */
-const STT = 'https://jarvis-iota-weld.vercel.app/api/tts';
+const STT = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/tts';
 const recOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let micCtx = null, micStream = null, mrec = null, anal = null, vadT = null, earOn = false, micRms = 0, sttBusy = false, lastUser = 0, deafUntil = 0;
@@ -245,7 +245,7 @@ function stopRec() {}
 const extraTools = {
   async jarvis_flights({ ort } = {}) {
     J.go('cockpit'); let lat = null, lon = null;
-    if (ort) { try { const w = await (await fetch('https://jarvis-iota-weld.vercel.app/api/weather?q=' + encodeURIComponent(ort))).json(); if (w.ort) { lat = w.ort.lat; lon = w.ort.lon; } } catch (e) {} }
+    if (ort) { try { const w = await (await fetch('https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/weather?q=' + encodeURIComponent(ort))).json(); if (w.ort) { lat = w.ort.lat; lon = w.ort.lon; } } catch (e) {} }
     return JSON.stringify(window.ATLAS ? await window.ATLAS.flights(lat, lon) : { fehler: 'Atlas nicht geladen' }).slice(0, 4000);
   },
   async jarvis_vision({ modus }) { J.go('cockpit'); window.VISION && window.VISION.set(modus, true); return 'Sichtmodus ' + modus + ' aktiv.'; },
