@@ -61,7 +61,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     /// Getippt oder über Siri gefragt
     func frage(_ t: String, bild: String? = nil) async { let t = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }; do { let r = try await denke(t, bild: bild); if vorlesen { await sprich(r.text, privat: r.privat) } } catch is CancellationError {} catch { meldung = error.localizedDescription } }
     var vorlesen: Bool { get { UserDefaults.standard.bool(forKey: "vorlesen") } set { UserDefaults.standard.set(newValue, forKey: "vorlesen") } }
-    func sprich(_ t: String, privat: Bool) async { if privat || !(await charonSpricht(t)) { await geraet.sprich(t) } }
+    func sprich(_ t: String, privat: Bool) async { if !privat, await charonSpricht(t) { return }; await geraet.sprich(t) }
     private var laut: Lautsprecher?
     private func charonSpricht(_ t: String) async -> Bool { guard !charon.an, let d = try? await server.rede(t) else { return false }; laut = Lautsprecher(d); await laut?.spiele(); return laut != nil }
 
@@ -72,7 +72,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
             for try await e in server.denke(H, ort: wo.jetzt, bild: bild) {
                 switch e.t.s {
                 case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""
-                case "tut": W.append(e.n.s); tut = Werktext.fuer(e.n.s); case "karte": karten.append(Karte(art: e.x.art.s, d: e.x.daten)); case "aktion": tue(e.x)
+                case "tut": W.append(e["n"].s); tut = Werktext.fuer(e["n"].s); case "karte": karten.append(Karte(art: e.x.art.s, d: e.x.daten)); case "aktion": tue(e.x)
                 case "ende": text = e.text.s; privat = e.privat.b; erinnert = false; W += e.werkzeuge.l.map(\.name.s); if karten.isEmpty { karten = e.karten.l.map { Karte(art: $0.art.s, d: $0.daten) } }
                 default: break }
             }

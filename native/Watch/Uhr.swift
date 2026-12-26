@@ -30,7 +30,7 @@ import WatchKit
     }
     func frage(_ t: String) async {
         let t = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }; schweig(); denkt = true; antwort = ""; fehler = ""; zeilen.append(.init(vonIhm: true, text: t)); WKInterfaceDevice.current().play(.start); defer { denkt = false }
-        do { var privat = false, W: [String] = [], text = ""; for try await e in server.denke(zeilen) { switch e.t.s { case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""; case "tut": W.append(e.n.s); case "ende": text = e.text.s; privat = e.privat.b; W += e.werkzeuge.l.map(\.name.s); default: break } }
+        do { var privat = false, W: [String] = [], text = ""; for try await e in server.denke(zeilen) { switch e.t.s { case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""; case "tut": W.append(e["n"].s); case "ende": text = e.text.s; privat = e.privat.b; W += e.werkzeuge.l.map(\.name.s); default: break } }
             text = text.replacingOccurrences(of: #"\[\[[^\]]*\]\]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); antwort = text; zeilen.append(.init(vonIhm: false, text: text)); if zeilen.count > 20 { zeilen.removeFirst(zeilen.count - 20) }; denkt = false; WKInterfaceDevice.current().play(.success); await sprich(text, privat: privat || Vertraulich.ist(text, frage: t, werkzeuge: W)) }
         catch Fehler.abgelaufen { melde(nil) } catch { fehler = error.localizedDescription; WKInterfaceDevice.current().play(.failure) }
     }

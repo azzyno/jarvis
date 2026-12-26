@@ -16,13 +16,13 @@ struct Hinweis: View { let t: String; init(_ t: String) { self.t = t }; var body
 /// Lädt etwas vom Core und zeigt ehrlich, wenn es nicht geht
 struct Geladen<I: View>: View {
     @Environment(Kern.self) private var kern; let hole: () async throws -> Wert; @ViewBuilder let inhalt: (Wert) -> I
-    @State private var w: Wert?, fehler: String?
+    @State private var w: Wert?; @State private var fehler: String?
     var body: some View { Group { if !kern.angemeldet { VStack(alignment: .leading, spacing: 14) { Hinweis("Das ist persönlich. Dafür meldest du dich einmal mit Face ID an."); Button("Anmelden") { Task { await kern.anmelden() } }.buttonStyle(.glassProminent).foregroundStyle(.black).font(.j(17, .medium)) } } else if let w { inhalt(w) } else if let fehler { VStack(alignment: .leading) { Hinweis(fehler); Button("Nochmals") { Task { await lade() } }.font(.j(17, .regular)).foregroundStyle(Color.glut) } } else { ProgressView().padding(.vertical, 30) } }.task(id: kern.angemeldet) { await lade() } }
     private func lade() async { guard kern.angemeldet else { return }; fehler = nil; do { let x = try await hole(); withAnimation(.smooth) { w = x } } catch is CancellationError {} catch Fehler.abgelaufen { kern.abmelden() } catch { fehler = error.localizedDescription } }
 }
 
 struct TagSeite: View {
-    @Environment(Kern.self) private var kern; @State private var neu = "", wann: Date?, morgen = false
+    @Environment(Kern.self) private var kern; @State private var neu = ""; @State private var wann: Date?; @State private var morgen = false
     var body: some View {
         Ueber("Aufgaben"); if kern.offen.isEmpty { Hinweis("Nichts offen.") }
         ForEach(kern.offen) { a in HStack(alignment: .top, spacing: 14) { Button { withAnimation(.snappy) { kern.hake(a) } } label: { Image(systemName: "circle").font(.system(size: 23, weight: .light)) }.accessibilityLabel("Erledigt: \(a.text)"); VStack(alignment: .leading, spacing: 2) { Text(a.text).font(.j(18)); if let w = a.wann { Text("\(Lesart.tag(w)), \(Lesart.uhr(w))").font(.j(14)).foregroundStyle(w < .now ? .orange : Color.leise) } }; Spacer() }.padding(.vertical, 12).contextMenu { Button("Löschen", systemImage: "trash", role: .destructive) { kern.loesche(a) } }; Strich() }
@@ -51,7 +51,7 @@ struct AgentenSeite: View {
     @Environment(Kern.self) private var kern
     var body: some View { Geladen { async let a = kern.server.tu("bericht", ["gelesen": .wahr(true)]), b = kern.server.tu("leitung", frist: 40); return .objekt(["bericht": try await a, "leitung": try await b]) } inhalt: { d in
         Text(d.bericht.text.s).font(.j(21)).lineSpacing(4).padding(.vertical, 12); let B = d.leitung.befunde.l.sorted { ($0.prio.n ?? 0) > ($1.prio.n ?? 0) }; Ueber(B.isEmpty ? "Nichts braucht dich" : "Was dich braucht"); ForEach(Array(B.prefix(20).enumerated()), id: \.offset) { _, b in BefundZeile(b: b); Strich() }
-        Ueber("Prüfer"); ForEach(Array(d.leitung.pruefer.l.enumerated()), id: \.offset) { _, p in VStack(alignment: .leading, spacing: 2) { Text(p.n.s).font(.j(17, .regular)); Text(p.rolle.s).font(.j(14)).foregroundStyle(Color.leise) }.padding(.vertical, 10); Strich() } } }
+        Ueber("Prüfer"); ForEach(Array(d.leitung.pruefer.l.enumerated()), id: \.offset) { _, p in VStack(alignment: .leading, spacing: 2) { Text(p["n"].s).font(.j(17, .regular)); Text(p.rolle.s).font(.j(14)).foregroundStyle(Color.leise) }.padding(.vertical, 10); Strich() } } }
 }
 struct BefundZeile: View { @Environment(Kern.self) private var kern; let b: Wert; @State private var weg = false
     var body: some View { HStack(alignment: .top) { VStack(alignment: .leading, spacing: 4) { Text(b.titel.s).font(.j(18, .regular)); if b.text.da { Text(b.text.s).font(.j(15)).foregroundStyle(Color.leise) }; if b.quelle.da { Text(b.quelle.s).font(.j(13)).foregroundStyle(Color.leise) } }; Spacer(); Button { weg = true; Haptik.fertig(); Task { _ = try? await kern.server.tu("befund", ["id": b.id, "status": .text("erledigt")]) } } label: { Image(systemName: weg ? "checkmark.circle.fill" : "circle").font(.system(size: 23, weight: .light)) }.accessibilityLabel("Erledigt") }.padding(.vertical, 12).opacity(weg ? 0.4 : 1) }

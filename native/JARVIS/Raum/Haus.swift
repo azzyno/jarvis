@@ -4,7 +4,7 @@ import SwiftUI
 /// Das Zuhause: die Welt, ein Gespräch, eine Leiste. Keine Kacheln.
 struct Haus: View {
     @Environment(Kern.self) private var kern
-    @State private var schreibt = false, text = "", orte = false; @FocusState private var fokus: Bool
+    @State private var schreibt = false; @State private var text = ""; @State private var orte = false; @FocusState private var fokus: Bool
     var body: some View {
         @Bindable var kern = kern
         ZStack {
@@ -84,7 +84,7 @@ struct PlanBild: View {
 struct WegBild: View {
     @Environment(Kern.self) private var kern; let d: Wert
     var body: some View { VStack(alignment: .leading, spacing: 10) { Text("\(d.von.s) nach \(d.nach.s)").font(.j(17, .regular)); if let m = d.auto.minuten.n { HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(Int(m))").font(.j(64, .thin)); Text("Minuten, \(d.auto.km.s) km").font(.j(16)); if let s = d.auto.stau_minuten.n, s > 0 { Text("\(Int(s)) im Stau").font(.j(16)).foregroundStyle(.orange) } } }; ForEach(Array(d.oev.l.prefix(3).enumerated()), id: \.offset) { _, v in Text("\(v.ab.s) bis \(v.an.s), Gleis \(v.gleis.da ? v.gleis.s : "offen")").font(.j(15)).foregroundStyle(Color.leise) }
-        if let lat = d.b.lat.n, let lon = d.b.lon.n { Button("Losfahren") { Fahrt.eins.ziel = Standort(name: d.nach.s, lat: lat, lon: lon); kern.seite = .fahren }.buttonStyle(.glassProminent).foregroundStyle(.black).font(.j(17, .medium)) } }.foregroundStyle(.white) }
+        if let lat = d["b"].lat.n, let lon = d["b"].lon.n { Button("Losfahren") { Fahrt.eins.ziel = Standort(name: d.nach.s, lat: lat, lon: lon); kern.seite = .fahren }.buttonStyle(.glassProminent).foregroundStyle(.black).font(.j(17, .medium)) } }.foregroundStyle(.white) }
 }
 struct ZahlenBild: View {
     let d: Wert; private var P: [Wert] { Array(d.punkte.l.prefix(9)) }; private var mitZahl: Bool { P.allSatisfy { $0.wert.n != nil } }

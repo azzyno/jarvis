@@ -5,7 +5,7 @@ import SwiftUI
 /// Die Welt um das Gespräch: echte Erde und echte Städte aus Apple Karten, fotorealistisch und in 3D. Dazu Planeten aus Aufnahmen der NASA.
 struct Welt: View {
     let blick: Blick
-    @State private var kamera: MapCameraPosition = .camera(Welt.erde), himmel: String?, dreh: Task<Void, Never>?
+    @State private var kamera: MapCameraPosition = .camera(Welt.erde); @State private var himmel: String?; @State private var dreh: Task<Void, Never>?
     static let erde = MapCamera(centerCoordinate: .init(latitude: 34, longitude: 14), distance: 26_000_000)
     @Environment(\.accessibilityReduceMotion) private var ruhig
     var body: some View {
