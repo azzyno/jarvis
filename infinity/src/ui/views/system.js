@@ -22,7 +22,8 @@ export async function mount(root) {
       row('Grafikbudget', g.lease ? `vergeben an ${g.lease.owner} (${g.lease.mb} MB)` : 'frei', kv(g.budgetMB + ' MB')),
       row('Bildzeit', 'Mittel der letzten 2 s', kv(g.frameMs ? g.frameMs + ' ms' : '–')),
       row('Absturzschutz', g.hold3d ? '3D pausiert nach wiederholtem Absturz' : g.safe ? 'sicherer Modus nach Absturz' : 'kein Absturz erkannt', badge(g.hold3d ? 'OFFLINE' : g.safe ? 'VERZÖGERT' : 'LIVE')),
-      row('Gerät', `${g.device.ios ? 'iOS' : g.device.mobile ? 'Mobil' : 'Desktop'} · Pixeldichte ${g.device.dpr}`, kv(BUILD)));
+      row('Gerät', `${g.device.ios ? 'iOS' : g.device.mobile ? 'Mobil' : 'Desktop'} · Pixeldichte ${g.device.dpr}`, kv(BUILD)),
+      row('Fassung', `${OS.version ? OS.version.stand : 'unbekannt'}${OS.version && OS.version.geprueft ? ', geprüft ' + new Date(OS.version.geprueft).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : ''}`, kv(OS.version && OS.version.neu ? OS.version.neu + ' bereit' : 'von selbst')));
     const f = presence.facts();
     presRows.replaceChildren(row('Aktueller Zustand', 'abgeleitet aus echten Ereignissen', kv(p.label)),
       row('Zuhören', 'Spracherkennung aktiv', kv(f.listening ? 'ja' : 'nein')), row('Sprechen', 'Gerätestimme aktiv', kv(f.speaking ? 'ja' : 'nein')),
