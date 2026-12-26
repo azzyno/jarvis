@@ -8,7 +8,9 @@ permissions: { contents: read }
 concurrency: { group: apple, cancel-in-progress: true }
 jobs:
   bau:
-    runs-on: macos-26
+    # Gratis-Macs sind manchmal ausgebucht. Drei Standardtypen, damit einer frei ist.
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     defaults: { run: { working-directory: native, shell: bash } }
     steps:
@@ -45,7 +47,7 @@ jobs:
           for f in $(ls *.png | sort -u); do sips -s format jpeg -s formatOptions 62 -Z 1100 "$f" --out /tmp/k.jpg > /dev/null 2>&1; echo "BILD-ANFANG ${f%.png}"; base64 -b 4000 -i /tmp/k.jpg; echo "BILD-ENDE"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: bilder, path: "bilder\n*.log", retention-days: 5, if-no-files-found: ignore }
+        with: { name: 'bilder-${{ matrix.mac }}', path: "bilder\n*.log", retention-days: 5, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: success()
-        with: { name: ipa, path: JARVIS-ohne-Unterschrift.ipa, retention-days: 30 }
+        with: { name: 'ipa-${{ matrix.mac }}', path: JARVIS-ohne-Unterschrift.ipa, retention-days: 30 }
