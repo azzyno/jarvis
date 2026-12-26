@@ -57,7 +57,7 @@ struct UhrWelle: View { var laeuft: Bool; @Environment(\.isLuminanceReduced) pri
     private static let form: [Double] = [0.26, 0.5, 0.8, 1, 0.74, 0.46, 0.24]
     private var lebt: Bool { laeuft && !ruht }
     private func hoch(_ i: Int, _ t: Double) -> Double { guard lebt else { return Self.form[i] }; let w = max(0, sin(t * 3.4 - Double(i) * 0.7)); return 0.2 + 0.75 * w * w }
-    private func male(_ c: GraphicsContext, _ g: CGSize, _ t: Double) { let b = g.width / 13; for i in 0..<7 { let h = max(b, g.height * hoch(i, t)); let r = CGRect(x: Double(i) * b * 2, y: (g.height - h) / 2, width: b, height: h); c.fill(Path(roundedRect: r, cornerRadius: b / 2), with: .color(glut)) } }
+    private func male(_ c: GraphicsContext, _ g: CGSize, _ t: Double) { let b = g.width / 13; for i in 0..<7 { let h = max(b, g.height * CGFloat(hoch(i, t))); let r = CGRect(x: CGFloat(i * 2) * b, y: (g.height - h) / 2, width: b, height: h); c.fill(Path(roundedRect: r, cornerRadius: b / 2), with: .color(glut)) } }
     var body: some View { TimelineView(.animation(minimumInterval: 1 / 20, paused: !lebt)) { z in Canvas { c, g in male(c, g, z.date.timeIntervalSinceReferenceDate) } }.accessibilityHidden(true) }
 }
 struct Sprechen: View {

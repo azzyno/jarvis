@@ -8,8 +8,8 @@ permissions: { contents: read }
 concurrency: { group: apple, cancel-in-progress: true }
 jobs:
   bau:
-    # Gratis-Macs sind manchmal ausgebucht. Drei Standardtypen, damit einer frei ist.
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-15-intel] } }
+    # Gratis-Macs sind manchmal ausgebucht. Zwei Standardtypen, damit einer frei ist.
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     defaults: { run: { working-directory: native, shell: bash } }
@@ -27,8 +27,8 @@ jobs:
           grep -E "warning:" ../bau.log | grep -v "appintents\|deployment" | sort -u | head -40 || true
       - name: Prüfungen und Rundgang
         run: |
-          set -o pipefail; xcodebuild test-without-building -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1; R=$?
-          grep -E "Test [Cc]ase|error:|Executed" ../test.log | sort -u | head -80; [ $R = 0 ] || tail -60 ../test.log | cut -c1-400; mkdir -p ../bilder; xcrun xcresulttool export attachments --path ../ergebnis.xcresult --output-path ../bilder || true; exit $R
+          R=0; xcodebuild test-without-building -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1 || R=$?
+          grep -E "Test [Cc]ase|error:|Executed" ../test.log | sort -u | head -80 || true; [ $R = 0 ] || tail -60 ../test.log | cut -c1-400; mkdir -p ../bilder; xcrun xcresulttool export attachments --path ../ergebnis.xcresult --output-path ../bilder || true; exit $R
       - name: Uhr im Simulator
         if: always()
         run: |
