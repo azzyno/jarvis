@@ -84,6 +84,7 @@ OS.ai = await kernel.start('ki', async () => {
     async jarvis_satellites() { return earth({ type: 'earth', action: 'layer', layer: 'satelliten' }); },
   };
   async function earth(c) {
+    if (OS.stadtStatt && await OS.stadtStatt(c)) return { status: 'LIVE', hinweis: 'Wird gezeigt. Menschen, Autos und Tiere sind simuliert.' };
     if (OS.earth) return { ...(await OS.earth.command(c)), hinweis: 'In der Erde angezeigt.' };
     OS.earthQueue = c; OS.go('#/welt/erde');
     return { status: 'LIVE', hinweis: 'Die Erde öffnet sich und fliegt hin. Live-Daten sind gekennzeichnet; Verkehr in der Stadt ist eine Simulation.' };
@@ -154,6 +155,8 @@ if (OS.space) { const sp = { setState: s => OS.space && OS.space.alive() && OS.s
   (async () => { try { const K = 'inf:bahnen'; let d = null; try { d = JSON.parse(localStorage.getItem(K)); } catch (e) {} if (!d || Date.now() - d.am > 432e5) { const r = await api.call('sats', 'sats?g=stations,visual', { timeout: 20000 }); d = { am: Date.now(), quelle: r.quelle, stand: r.stand, sats: r.sats }; try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} } const L = await import('../vendor/satellite.es.js'); OS.trabDaten = [d, L]; if (OS.space && OS.space.alive()) OS.space.trabanten(d, L); } catch (e) { log.info('raum', 'Keine Bahndaten: ' + e.message); } })();
   bus.on('presence', s => sp.setState({ sleep: s.standby ? 1 : 0 }));
   bus.on('route', r => { const home = r.name === 'home', sp = OS.space; if (!sp || !sp.alive() || sp.borrowed()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
+/* Ein alter Reiter soll nicht in der alten Erde aufwachen */
+if (/^#\/welt\/erde/.test(location.hash) && store.read('startort') !== 'erde') history.replaceState(null, '', '#/');
 await router.start();
 /* Native Hülle: meldet Beginn und Ende des Gesprächs, damit der Ton über die AirPods läuft */
 const huelle = globalThis.webkit && webkit.messageHandlers && webkit.messageHandlers.jarvis; if (huelle) bus.on('voice:dialog', on => huelle.postMessage({ was: on ? 'gespraech' : 'ende' }));
