@@ -15,12 +15,30 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
 
 /// Der Kern der App: ein Gespräch, ein Gedächtnis, eine Welt. Alles andere sieht nur hinein.
 @MainActor @Observable final class Kern {
-    let server: Server, charon: Charon
-    @ObservationIgnored let geraet = Geraetestimme(), anmeldung = Anmeldung(), wo = Ortung(), speicher: Speicher
-    private(set) var zeilen: [Zeile] = [], karten: [Karte] = [], merksaetze: [Merksatz] = [], aufgaben: [Aufgabe] = [], gespraeche: [Wert] = []
-    private(set) var angemeldet = false, denkt = false, tut = "", antwort = ""
-    var blick: Blick = .erde, entwurf: Entwurf?, seite: Seite?, gesperrt = false, meldung: String?
-    @ObservationIgnored private var gesehen: [String: String] = [:], stand = 0.0, wartet: Task<Void, Never>?, weg: Date?
+    let server: Server
+    let charon: Charon
+    @ObservationIgnored let geraet = Geraetestimme()
+    @ObservationIgnored let anmeldung = Anmeldung()
+    @ObservationIgnored let wo = Ortung()
+    @ObservationIgnored let speicher: Speicher
+    private(set) var zeilen: [Zeile] = []
+    private(set) var karten: [Karte] = []
+    private(set) var merksaetze: [Merksatz] = []
+    private(set) var aufgaben: [Aufgabe] = []
+    private(set) var gespraeche: [Wert] = []
+    private(set) var angemeldet = false
+    private(set) var denkt = false
+    private(set) var tut = ""
+    private(set) var antwort = ""
+    var blick: Blick = .erde
+    var entwurf: Entwurf?
+    var seite: Seite?
+    var gesperrt = false
+    var meldung: String?
+    @ObservationIgnored private var gesehen: [String: String] = [:]
+    @ObservationIgnored private var stand = 0.0
+    @ObservationIgnored private var wartet: Task<Void, Never>?
+    @ObservationIgnored private var weg: Date?
     enum Seite: String, Identifiable, CaseIterable { case tag = "Dein Tag", post = "Post", geld = "Geld", agenten = "Agenten", gedaechtnis = "Gedächtnis", kamera = "Kamera", fahren = "Fahren", einrichten = "Einrichten"; var id: String { rawValue } }
 
     init(server: Server = Server(), speicher: Speicher = Speicher()) {

@@ -8,8 +8,18 @@ import WatchKit
 
 /// Dieselbe Person, dasselbe Gedächtnis, dieselben Agenten: Die Uhr spricht direkt mit dem Core, auch ohne iPhone in der Nähe.
 @MainActor @Observable final class UhrKern: NSObject, WCSessionDelegate {
-    private(set) var zeilen: [Zeile] = [], antwort = "", denkt = false, spricht = false, angemeldet = Schluesselbund.lies("sitzung") != nil, aufgaben: [(id: String, text: String, wann: Date?)] = [], plan: [Wert] = [], wichtig: [Wert] = [], fehler = ""
-    @ObservationIgnored private let server: Server, mund = AVSpeechSynthesizer(); @ObservationIgnored private var spieler: AVAudioPlayer?
+    private(set) var zeilen: [Zeile] = []
+    private(set) var antwort = ""
+    private(set) var denkt = false
+    private(set) var spricht = false
+    private(set) var angemeldet = Schluesselbund.lies("sitzung") != nil
+    private(set) var aufgaben: [(id: String, text: String, wann: Date?)] = []
+    private(set) var plan: [Wert] = []
+    private(set) var wichtig: [Wert] = []
+    private(set) var fehler = ""
+    @ObservationIgnored private let server: Server
+    @ObservationIgnored private let mund = AVSpeechSynthesizer()
+    @ObservationIgnored private var spieler: AVAudioPlayer?
     override init() {
         #if DEBUG
         server = Probenetz.an ? Probenetz.server() : Server(); super.init(); if Probenetz.an { angemeldet = true; if ProcessInfo.processInfo.arguments.contains("-sprechen") { Task { await frage("Wie ist das Wetter?") } }; return }

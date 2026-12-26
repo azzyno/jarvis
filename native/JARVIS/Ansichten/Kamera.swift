@@ -4,8 +4,11 @@ import SwiftUI
 
 /// Zeig ihm etwas: Kamera auf, Frage dazu, Antwort. Das Bild geht nur für diese eine Frage hinaus und wird nicht gespeichert.
 @MainActor @Observable final class Auge: NSObject, AVCapturePhotoCaptureDelegate {
-    @ObservationIgnored let sitzung = AVCaptureSession(); @ObservationIgnored private let foto = AVCapturePhotoOutput(); @ObservationIgnored private var warte: CheckedContinuation<UIImage?, Never>?
-    private(set) var bereit = false, hinweis = ""
+    @ObservationIgnored let sitzung = AVCaptureSession()
+    @ObservationIgnored private let foto = AVCapturePhotoOutput()
+    @ObservationIgnored private var warte: CheckedContinuation<UIImage?, Never>?
+    private(set) var bereit = false
+    private(set) var hinweis = ""
     func start() async { guard !bereit else { return }; guard await AVCaptureDevice.requestAccess(for: .video) else { hinweis = "Die Kamera ist nicht erlaubt."; return }; guard let k = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back) ?? AVCaptureDevice.default(for: .video), let e = try? AVCaptureDeviceInput(device: k), sitzung.canAddInput(e), sitzung.canAddOutput(foto) else { hinweis = "Hier gibt es keine Kamera. Wähl ein Foto."; return }; sitzung.beginConfiguration(); sitzung.sessionPreset = .photo; sitzung.addInput(e); sitzung.addOutput(foto); sitzung.commitConfiguration(); let s = sitzung; await Task.detached { s.startRunning() }.value; bereit = true }
     func stopp() { let s = sitzung; Task.detached { s.stopRunning() } }
     func nimm() async -> UIImage? { guard bereit else { return nil }; return await withCheckedContinuation { c in warte = c; foto.capturePhoto(with: AVCapturePhotoSettings(), delegate: self) } }

@@ -20,7 +20,8 @@ struct Schleuse {
     enum Lage: Equatable { case aus, verbindet, hoert, denkt, spricht }
     private(set) var lage: Lage = .aus
     private(set) var pegel: Float = 0
-    private(set) var gehoert = "", gesagt = ""
+    private(set) var gehoert = ""
+    private(set) var gesagt = ""
     var fehler: String?
     /// Beantwortet einen Auftrag. Zurück kommt, was Charon sagen darf; nil heisst: Es war vertraulich und wurde auf dem Gerät gesprochen.
     @ObservationIgnored var werkzeug: (String) async -> String? = { _ in "Nicht verfügbar." }
@@ -28,9 +29,16 @@ struct Schleuse {
     @ObservationIgnored var runde: (_ frage: String, _ antwort: String) -> Void = { _, _ in }
 
     private let server: Server
-    private let maschine = AVAudioEngine(), mund = AVAudioPlayerNode()
+    private let maschine = AVAudioEngine()
+    private let mund = AVAudioPlayerNode()
     private let tonAus = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
-    private var leitung: URLSessionWebSocketTask?, lauscht: Task<Void, Never>?, schleuse = Schleuse(), klingt = 0, nummer = 0, ruhe: Task<Void, Never>?, offeneTaten: [String: Task<Void, Never>] = [:]
+    private var leitung: URLSessionWebSocketTask?
+    private var lauscht: Task<Void, Never>?
+    private var schleuse = Schleuse()
+    private var klingt = 0
+    private var nummer = 0
+    private var ruhe: Task<Void, Never>?
+    private var offeneTaten: [String: Task<Void, Never>] = [:]
     init(server: Server) { self.server = server }
     var an: Bool { lage != .aus }
 

@@ -6,7 +6,12 @@ import SwiftUI
 @MainActor @Observable final class Fahrt {
     static let eins = Fahrt()
     var ziel: Standort? { didSet { strecke = nil; if ziel != nil { Task { await rechne() } } } }
-    private(set) var strecke: MKRoute?, parken: [MKMapItem] = [], sucht = false, fehler = "", briefing = "", unterwegs: [Wert] = []
+    private(set) var strecke: MKRoute?
+    private(set) var parken: [MKMapItem] = []
+    private(set) var sucht = false
+    private(set) var fehler = ""
+    private(set) var briefing = ""
+    private(set) var unterwegs: [Wert] = []
     var ankunft: Date? { strecke.map { Date(timeIntervalSinceNow: $0.expectedTravelTime) } }
     func suche(_ t: String) async { sucht = true; defer { sucht = false }; let r = MKLocalSearch.Request(); r.naturalLanguageQuery = t; if let e = try? await MKLocalSearch(request: r).start(), let m = e.mapItems.first { let k = m.location.coordinate; ziel = Standort(name: m.name ?? t, lat: k.latitude, lon: k.longitude) } else { fehler = "Dieses Ziel finde ich nicht." } }
     func rechne() async { guard let ziel else { return }; sucht = true; fehler = ""; parken = []; defer { sucht = false }; let r = MKDirections.Request(); r.source = .forCurrentLocation(); r.destination = Self.punkt(ziel); r.transportType = .automobile; r.departureDate = Date(); do { strecke = try await MKDirections(request: r).calculate().routes.first } catch { fehler = "Ich kann die Strecke gerade nicht berechnen. Ist der Standort erlaubt?" }
