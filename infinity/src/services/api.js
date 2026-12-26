@@ -58,7 +58,8 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
         if (stopped) throw Object.assign(new Error('Durch Not-Aus abgebrochen'), { code: 'STOP' });
         const transient = e.name === 'AbortError' || e.code === undefined || e.code >= 500;
         if (retry && transient && attempt === 0) { await new Promise(r => setTimeout(r, 600)); continue; }
-        if (f) { f.fails++; if (f.fails >= 3) { f.openUntil = Date.now() + 60e3; log.warn('api', f.label + ': Schutzschalter 60 s'); } }
+        /* Ein klares Nein des Servers (falscher Code, gesperrter Tresor, fehlendes Postfach) ist kein Ausfall und pausiert nichts */
+        if (f && (transient || e.code === 429)) { f.fails++; if (f.fails >= 3) { f.openUntil = Date.now() + 60e3; log.warn('api', f.label + ': Schutzschalter 60 s'); } }
         throw e.name === 'AbortError' ? Object.assign(new Error('Zeitüberschreitung'), { code: 'TIMEOUT' }) : e;
       } finally { clearTimeout(to); live.delete(ac); }
     }
