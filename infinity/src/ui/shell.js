@@ -110,9 +110,12 @@ export function initShell() {
     }
 /* Er bleibt, wo du bist: Das Gespräch läuft über jeder Ansicht weiter (ui/rede.js). Nur wer nach dem All fragt, verlässt die Erde */
     if (!home() && location.hash !== '#/fahren' && (mention(text) || /\b(?:universum|weltall|sonnensystem|planeten|galaxien?)\b/i.test(text))) { go('#/'); for (let i = 0; i < 40 && !OS.raum; i++) await new Promise(r => setTimeout(r, 50)); }
-    ai ? ai.send(text, { ersetzt: zusammen }) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
+    return ai ? ai.send(text, { ersetzt: zusammen }) : toast('Die KI-Schicht ist gerade nicht verfügbar.');
   }
   OS.handle = handle;
+  /* Echtzeitgespräch: Charon ruft für Daten und Aufträge denselben Weg wie jede getippte Frage; was er allein beantwortet, kommt in denselben Verlauf */
+  if (voice.helfer) Object.assign(voice.helfer, { ausfuehren: t => handle(t, 'voice'), verlauf: () => (ai ? ai.history().filter(m => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-8).map(m => ({ role: m.role, content: String(m.content).slice(0, 260) })) : []), wo: () => (OS.raum ? OS.raum.place() : document.body.dataset.route) || '' });
+  bus.on('voice:gespraech', x => { if (ai && x.frage) { ai.dazu(x.frage, x.antwort); bus.emit('ai:exchange', x); } });
   /* ---------- Regie: gesprochene Sätze bewegen den Raum sofort, ohne Sprachmodell ---------- */
   async function scene(c, said = '') {
     const say = t => { if (said) reply(t); else voice.resume(); };
@@ -204,8 +207,8 @@ export function initShell() {
   /* Ein Tipp beginnt das Gespräch. Spricht JARVIS, unterbricht ein Tipp ihn; hört er zu, beendet ein Tipp das Gespräch. */
   OS.listen = () => { feedback.both('light', 'listen'); if (voice.talking()) return voice.speaking() ? voice.interrupt() : voice.dialog(false); if (voice.ohrFrage()) return ohrFrage(); voice.dialog(true); };
   /* Einmal, vor dem ersten Zuhören: Wohin die Aufnahme geht, entscheidet der Boss */
-  function ohrFrage() { const wahl = (v, t, u, erst) => h('button', { class: 'ohrwahl' + (erst ? ' erst' : ''), type: 'button', onclick: e => { store.set({ ohr: v }); voice.unlock(); e.currentTarget.closest('.sheet').querySelector('.actions:last-child button').click(); setTimeout(() => voice.dialog(true), 60); } }, h('b', { text: t }), h('span', { text: u }));
-    unfold(null, sh => sh.append(h('h2', { text: 'Wie soll ich dir zuhören?' }), h('p', { text: 'Nach einem Tipp höre ich durchgehend zu, bis du nochmals tippst.' }), wahl('lokal', 'Auf deinem iPhone', 'Deutsch und Kurmancî, auch gemischt. Deine Stimme verlässt das Gerät nie. Einmal 406 MB laden, am besten im WLAN.', true), wahl('jarvis', 'Über deinen Server', 'Stärker bei Schweizerdeutsch. Deine Sätze gehen an Google. Für die Schweiz sichert Google zu, sie nicht zur Verbesserung seiner Modelle zu nutzen.'), wahl('geraet', 'Mit Apple', 'Sofort bereit, nur Hochdeutsch.'), h('p', { class: 'muted', text: 'Ändern kannst du das unter Einstellungen, Stimme.' })), { label: 'Wie soll ich zuhören', bus, feedback }); }
+  function ohrFrage() { const wahl = (v, t, u, erst) => h('button', { class: 'ohrwahl' + (erst ? ' erst' : ''), type: 'button', onclick: e => { store.set({ ohr: v }); store.write('live-gefragt', 1); voice.unlock(); e.currentTarget.closest('.sheet').querySelector('.actions:last-child button').click(); setTimeout(() => voice.dialog(true), 60); } }, h('b', { text: t }), h('span', { text: u }));
+    store.write('live-gefragt', 1); unfold(null, sh => sh.append(h('h2', { text: 'Wie soll ich dir zuhören?' }), h('p', { text: 'Nach einem Tipp höre ich zu, bis du nochmals tippst.' }), wahl('live', 'In Echtzeit, mit Charon', 'Ein echtes Gespräch: Antwort nach rund einer Sekunde, einfach dazwischenreden. Dafür geht deine Stimme an Google, nur während des Gesprächs und nur, wenn jemand spricht. Gratis, aber pro Tag begrenzt.', true), wahl('lokal', 'Auf deinem iPhone', 'Deine Stimme verlässt das Gerät nie, nur meine Antworten spricht Charon. Einmal 406 MB laden, am besten im WLAN.'), wahl('jarvis', 'Über deinen Server', 'Stärker bei Schweizerdeutsch. Deine Sätze gehen an Google. Für die Schweiz sichert Google zu, sie nicht zur Verbesserung seiner Modelle zu nutzen.'), wahl('geraet', 'Mit Apple', 'Sofort bereit, nur Hochdeutsch.'), h('p', { class: 'muted', text: 'Ändern kannst du das unter Einstellungen, Stimme.' })), { label: 'Wie soll ich zuhören', bus, feedback }); }
   /* Sagt der Boss nach dem Antippen nichts, meldet sich JARVIS selbst mit dem Wichtigsten. Höchstens alle drei Stunden. */
   bus.on('voice:still', n => { if (n !== 1 || Date.now() - (store.read('gemeldet') || 0) < 108e5) return; const l = OS.lage(); if (!l.length) return; store.write('gemeldet', Date.now()); reply(l.slice(0, 2).map(x => x.text).join(' ')); });
   bus.on('voice:bereit', on => { on ? document.body.dataset.bereit = '' : delete document.body.dataset.bereit; });
