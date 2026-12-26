@@ -7,7 +7,7 @@ function cleanKey(v) {
   const m = v.match(/AIza[0-9A-Za-z_\-]{20,}|AQ\.[A-Za-z0-9_\-.]{20,}/);
   return m ? m[0] : v.replace(/[\s"'`]/g, '');
 }
-const MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];   /* jedes hat ein eigenes Tageskontingent */
+const MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];   /* jedes hat ein eigenes Tageskontingent */
 const VOICES = ['Charon', 'Orus', 'Iapetus', 'Algenib', 'Fenrir', 'Rasalgethi', 'Sadaltager', 'Alnilam', 'Gacrux'];
 
 function wav(pcm, rate = 24000) {
@@ -77,21 +77,21 @@ export default async function handler(req, res) {
   const errs = []; const deadline=Date.now()+19000;
   for (const model of goodModel ? [goodModel, ...MODELS.filter(m => m !== goodModel)] : MODELS) {
     try {
-      const left=deadline-Date.now(); if(left<1000)break; const ac = new AbortController(); const to = setTimeout(() => ac.abort(), Math.min(left,12000));
+      const left=deadline-Date.now(); if(left<1000)break; if ((pause.get(model) || 0) > Date.now()) { errs.push(model + ': ruht'); continue; } const ac = new AbortController(); const to = setTimeout(() => ac.abort(), Math.min(left, 7000 + text.length * 18));
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }),
       });
       clearTimeout(to);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { await beleg(r.status, JSON.stringify(d)); errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
+      if (!r.ok) { if (r.status === 429 || r.status >= 500) pause.set(model, Date.now() + 5 * 6e4); if (r.status === 404) pause.set(model, Date.now() + 36e5); await beleg(r.status, JSON.stringify(d)); errs.push(model + ': ' + r.status + ' ' + ((d.error && d.error.message) || '').slice(0, 120)); continue; }
       const part = d.candidates && d.candidates[0] && d.candidates[0].content && (d.candidates[0].content.parts || []).find(p => p.inlineData);
       if (!part) { errs.push(model + ': kein Audio'); continue; }
       const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;
       goodModel = model;
       res.setHeader('Content-Type', 'audio/wav'); res.setHeader('X-Model', model); res.setHeader('Access-Control-Expose-Headers', 'X-Model');
       return res.status(200).send(wav(Buffer.from(part.inlineData.data, 'base64'), rate));
-    } catch (e) { errs.push(model + ': ' + e.message); }
+    } catch (e) { if (goodModel === model) goodModel = null; pause.set(model, Date.now() + 3 * 6e4); errs.push(model + ': ' + e.message); }   /* wer hängt, ruht, damit der nächste Satz nicht wieder wartet */
   }
   return res.status(502).json({ error: 'Stimme nicht verfügbar', details: errs });
 }
