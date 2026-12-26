@@ -19,7 +19,7 @@ const fl = await get('flights?lat=46.9&lon=7.4&nm=40'); check('Flugverkehr (oder
 const sa = await get('sats'); check('Satelliten', sa.s === 200, sa.s === 200 ? Object.keys(sa.b).slice(0, 5) : { s: sa.s, b: sa.b });
 const wc = await get('webcams?lat=46.948&lon=7.4474'); check('Webcams', wc.s === 200, wc.s === 200 ? Object.keys(wc.b).slice(0, 5) : { s: wc.s, b: wc.b });
 const ce = await get('os?a=cesium'); check('Cesium-Token wird ausgegeben (Wert nicht protokolliert)', ce.s === 200 && !!ce.b.token, { token: !!ce.b.token });
-const ch = await get('chat', { method: 'POST', body: JSON.stringify({ messages: [{ role: 'user', content: 'Antworte nur mit dem Wort bereit.' }] }) }); check('KI-Chat', ch.s === 200 && ch.b.message, ch.b.quelle || ch.b);
+const ch = await get('chat', { method: 'POST', headers: { ...H, 'x-jarvis-bereich': 'test' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'Antworte nur mit dem Wort bereit.' }] }) }); check('KI-Chat', ch.s === 200 && ch.b.message, ch.b.quelle || ch.b);
 const tt = await get('tts', { method: 'POST', body: JSON.stringify({ text: 'Systemprüfung abgeschlossen, Boss.' }) }); check('Stimme Charon', tt.s === 200 && tt.b.bytes > 5000, tt.b);
 const fails = R.filter(x => !x.ok).length; console.log('\nPRODUKTION:', R.length - fails, 'von', R.length, 'bestanden');
 (await import('node:fs')).writeFileSync('prod-smoke.json', JSON.stringify(R, null, 2)); process.exit(fails ? 1 : 0);
