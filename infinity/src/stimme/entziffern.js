@@ -12,7 +12,7 @@ export function gemischt(E, F, { bleib = .93 } = {}) { const V = 1e6, b = Math.l
 const A = .6, B0 = 1;
 const add = (a, b) => (a === -Infinity ? b : b === -Infinity ? a : a > b ? a + Math.log1p(Math.exp(b - a)) : b + Math.log1p(Math.exp(a - b)));
 /** L: Logits [T × C] flach, z: Zeichen je Spalte (Spalte 0 = leer). Zurück: { text, wert } */
-export function suche(L, z, M, { breite = 24, alpha = A, beta = B0, kante = 9 } = {}) {
+export function suche(L, z, M, { breite = 24, alpha = A, beta = B0, kante = 9, liste = 0 } = {}) {
   const C = z.length, T = L.length / C; let B = [{ k: '', w: '', v: M.ANFANG, t: '', b: 0, n: -Infinity, s: 0, e: '' }]; const lp = new Float32Array(C);
   for (let i = 0; i < T; i++) { let m = -Infinity, sum = 0; const o = i * C; for (let c = 0; c < C; c++) if (L[o + c] > m) m = L[o + c]; for (let c = 0; c < C; c++) sum += Math.exp(L[o + c] - m); const ln = Math.log(sum) + m; for (let c = 0; c < C; c++) lp[c] = L[o + c] - ln;
     const neu = new Map(), hol = (k, f) => { let x = neu.get(k); if (!x) neu.set(k, x = { ...f(), k, b: -Infinity, n: -Infinity }); return x; };
@@ -22,8 +22,12 @@ export function suche(L, z, M, { breite = 24, alpha = A, beta = B0, kante = 9 } 
       /* Der Boss spricht, das Modell trennt manchmal nicht: Wortgrenze ohne gehörte Pause erlauben */
       if (h.w && M.id(h.w) != null && lp[0] < -.005) for (let c = 1; c < C; c++) { if (lp[c] < -3 || z[c] === ' ' || z[c] === "'") continue; const ch = z[c], k = h.k + ' ' + ch, x = hol(k, () => ({ w: ch, v: M.id(h.w), t: h.t + h.w + ' ', s: h.s - (h.st || 0) + alpha * M.p(h.v, h.w) + beta - 2.4 + alpha * M.vorschau(ch), e: ch, st: alpha * M.vorschau(ch) })); x.n = add(x.n, (ch === h.e ? h.b : ges) + lp[c]); } }
     B = [...neu.values()].sort((a, b) => add(b.b, b.n) + b.s - add(a.b, a.n) - a.s).slice(0, breite); }
+  if (liste) { const L2 = new Map(); for (const h of B) { const t = (h.t + h.w).trim(), s = add(h.b, h.n) + h.s - (h.st || 0) + (h.w ? alpha * M.p(h.v, h.w) + beta : 0); if (t && !(L2.get(t) > s)) L2.set(t, s); } return [...L2].sort((a, b) => b[1] - a[1]).slice(0, liste).map(([text, wert]) => ({ text, wert })); }
   let best = null; for (const h of B) { const s = add(h.b, h.n) + h.s - (h.st || 0) + (h.w ? alpha * M.p(h.v, h.w) + beta : 0); if (!best || s > best.wert) best = { text: (h.t + h.w).trim(), wert: s }; } return best;
 }
+/** Mehrere mögliche Sätze statt nur eines: abwechselnd aus beiden Ausgaben, ohne Doppel. Gemessen an 250 fremden Aufnahmen steckt in acht Lesarten fast immer eine deutlich bessere als die erste.
+   Welche gemeint ist, entscheidet das Sprachmodell aus dem Zusammenhang, nicht die Wortstatistik. */
+export function lesarten(LL, z, M, n = 8) { const Q = LL.map(L => suche(L, z, M, { liste: n })), aus = []; for (let i = 0; i < n; i++) for (const q of Q) if (q[i] && !aus.includes(q[i].text) && aus.length < n) aus.push(q[i].text); return aus; }
 /** Nur die gehörten Laute, ohne Wortliste. Zweite Lesart für den Fall, dass die Wortliste danebenliegt. */
 export function laute(L, z) { const C = z.length; let t = '', vor = 0; for (let i = 0; i < L.length / C; i++) { let m = 0; for (let c = 1; c < C; c++) if (L[i * C + c] > L[i * C + m]) m = c; if (m && m !== vor) t += z[m]; vor = m; } return t.replace(/\s+/g, ' ').trim(); }
 /** Beide Sprachen versuchen. Welche es ist, entscheiden die gemeinsamen Laute; hat die Siegerin eine eigene Ausgabeschicht (eigen: { ku: Logits }), wird damit fertig entziffert.

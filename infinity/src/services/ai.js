@@ -11,7 +11,7 @@ const MAX_TOOL_ROUNDS = 6;
 export function createAI({ api, bus, log, tools, control = null, context = () => '', geraet = null, konto = null, lagebild = () => ({}), store = null }) {
   let seq = 0;
   /* Kurdisch oder gemischt gesprochen: Die reinen Laute gehen als zweite Lesart mit, damit der Sinn aus beiden erschlossen wird */
-  let laut = null; bus.on('voice:laut', l => { laut = l; }); const lesart = () => { const l = laut; laut = null; return l && Date.now() - l.am < 6000 ? `\nDer letzte Satz kam übers Gehör${l.gemischt ? ', Deutsch und Kurmancî gemischt' : ''}. So klang er ohne Wortliste: «${l.laut}». Passt das besser als der Text, richte dich danach.` : ''; };
+  let laut = null; bus.on('voice:laut', l => { laut = l; }); const lesart = () => { const l = laut; laut = null; return l && Date.now() - l.am < 6000 ? `\nDer letzte Satz kam übers Gehör${l.gemischt ? ', Deutsch und Kurmancî gemischt' : ''}. ${l.laut ? `So klang er ohne Wortliste: «${l.laut}». ` : ''}${(l.lesarten || []).length ? `Weitere mögliche Lesarten, das Gehör irrt sich in einzelnen Wörtern: ${l.lesarten.map(t => `«${t}»`).join(', ')}. ` : ''}Nimm die Lesart, die als Satz und im Gespräch Sinn ergibt, auch gemischt aus mehreren. Sag nichts über die Auswahl. Frag nur nach, wenn wirklich keine passt.` : ''; };
   const history = [];
   let frage = '', vorne = null, zaehler = 0; const laufend = new Set();   /* mehrere Fragen gleichzeitig: Die neueste ist vorne, ältere arbeiten nebenher weiter */
   const setState = s => { document.body.dataset.ai = s; bus.emit('ai:state', s); };

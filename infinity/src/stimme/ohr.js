@@ -1,6 +1,6 @@
 /* OHR: erkennt gesprochene Sätze auf dem Gerät. Kein Ton verlässt es. Einmalig 406 MB, danach aus dem Gerätespeicher. */
 import * as ort from '../../vendor/ort/ort.wasm.min.mjs';
-import { wortmodell, deute, laute, gemischt, EIGENE } from './entziffern.js';
+import { wortmodell, deute, laute, gemischt, EIGENE, lesarten } from './entziffern.js';
 ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
 const O = f => new URL('../../assets/stimme/' + f, import.meta.url).href; let S = null, K = null, z = null, M = null;
 const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -14,6 +14,6 @@ async function lade(melde) {
   const kopf = daten.shift().data, oben = daten.pop().data; if (c) c.keys().then(L => { const gut = alle.map(([f, , sha]) => O(f) + '?' + sha.slice(0, 8)); for (const q of L) if (!gut.includes(q.url)) c.delete(q); }).catch(() => {}); S = await ort.InferenceSession.create(kopf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableMemPattern: false, externalData: daten }); daten = null; K = await ort.InferenceSession.create(oben, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableMemPattern: false }); }
 async function hoere(x) { const n = x.length, y = new Float32Array(n + 8000); let m = 0, v = 0; y.set(x, 3200); for (const a of y) m += a; m /= y.length; for (const a of y) v += (a - m) ** 2; v = Math.sqrt(v / y.length) + 1e-5; for (let i = 0; i < y.length; i++) y[i] = (y[i] - m) / v; const r = await S.run({ x: new ort.Tensor('float32', y, [1, y.length]) }); let T = deute(r.logits.data, z, M);
   /* Kurmancî: eigener Oberbau, angelernt an über 5000 freien Aufnahmen (Common Voice, CC0). Er rechnet nur, wenn es danach klingt. */
-  if (T.s === 'ku' || T.gemischt) { const k = (await K.run({ h: r.h })).logits_ku.data; T = deute(r.logits.data, z, M, { ku: k }); const l = laute(k, z); if (T.text && l !== T.text) T.laut = l.slice(0, 300); } return T; }
+  if (T.s === 'ku' || T.gemischt) { const k = (await K.run({ h: r.h })).logits_ku.data; T = deute(r.logits.data, z, M, { ku: k }); const l = laute(k, z); if (T.text && l !== T.text) T.laut = l.slice(0, 300); if (T.text) T.lesarten = lesarten([k, r.logits.data], z, T.gemischt ? M.mix : M.ku).filter(t => t !== T.text).slice(0, 7).map(t => t.slice(0, 240)); } return T; }
 let kette = Promise.resolve(), gilt = 0;
 onmessage = e => { const { id, was, x, nr } = e.data; if (nr) gilt = Math.max(gilt, nr); kette = kette.then(async () => { try { if (was === 'laden') { await lade(k => postMessage({ id, k })); return postMessage({ id, ok: true }); } if (nr && nr < gilt && was === 'zwischen') return postMessage({ id, ok: true, text: null }); const t0 = performance.now(); if (!S) await lade(() => {}); const r = await hoere(x); postMessage({ id, ok: true, ...r, ms: performance.now() - t0, dauer: x.length / 16 }); } catch (f) { postMessage({ id, fehler: String(f && f.message || f) }); } }); };
