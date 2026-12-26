@@ -11,7 +11,7 @@ import { createDeep } from './deep.js';
 import { targetKind } from '../mind/kosmos.js';
 import { NOISE } from './glsl.js';
 import { createStadt } from '../stadt/stadt.js';
-import { STAEDTE } from '../stadt/orte.js';
+import { STAEDTE, blickVon } from '../stadt/orte.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /* Zwei Ebenen derselben Welt: die Umlaufbahn (Erde, Nullpunkt E) und die Heimat (Gelände um Bern, Nullpunkt H). Dazwischen fliegt die Kamera durch die Wolken.
@@ -127,7 +127,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     const L = inS ? { light: LEER } : imLand ? region : place === 'universum' && zoomV > .35 ? obj.universum : obj.erde; light.copy(L.light); if (schleier > 0) wolke.update(schleier, clock, region ? region.U.uAmb.value : null, region ? region.U.uSunC.value : null); wolke.mesh.visible = schleier > .003; scene.updateMatrixWorld();
     const P = PLACES[place]; let fx = null; if (ferne) ferne.zeige(deepOn ? tief : null, px, 1); if (deepOn && KARTE.has(tief)) fx = null; else if (deepOn) fx = deep.aim(tief, camera, { t: clock % 1000, show: 1 }); else if (uni && zoomV > 1.95 && !ziel) { obj.universum.far.updateMatrixWorld(); fx = deep.aim('galaxie', camera, { inv: invM.copy(obj.universum.far.matrixWorld).invert(), t: clock % 1000, show: Math.min(1, (zoomV - 1.95) / .75) }); }
     if (region && region.group.visible) { S.camera.updateProjectionMatrix(); S.camera.updateMatrixWorld(); region.vorab(S.renderer, S.camera, S.size[0], S.size[1]); }
-    if (inS) { const n = stadt.U.uNacht.value, tr = stadt.trueb() * (1 - n); S.render(clock % 1000, { blur, light: null, rays: 0, sat: 1.32 + .18 * tr, exposure: (.45 + 1.4 * n + .42 * tr) * dim, bloom: .06 + .05 * n }); project(); return; }
+    if (inS) { const n = stadt.U.uNacht.value, tr = stadt.trueb() * (1 - n); S.render(clock % 1000, { blur, light: null, rays: 0, sat: 1.32 + .18 * tr, exposure: (.45 + 1.4 * n + .42 * tr) * stadt.auge() * dim, bloom: .06 + .05 * n }); project(); return; }
     S.render(clock % 1000, { fx, warp, light: deepOn || hop || place === 'universum' && zoomV > 2.3 ? null : light, rays: P.rays * (1 - schleier), blur, sat: imLand ? 1.42 : 1.06, exposure: (imLand ? 1.25 + .42 * (1 - region.U.uNacht.value) : 1.25) * dim * (1 - dip) * (1 - Math.pow(warp, 4) * .97), bloom: ziel && ziel !== 'sonne' ? .07 : place === 'universum' ? .15 : place === 'erde' ? .06 : .08 }); project();
   }
   /* Beschriftungen folgen ihren Dingen im Raum */
@@ -161,7 +161,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
   /* gleiche scheinbare Grösse der Erde trotz anderem Blickwinkel der World Engine */
   function matchRange(d) { const a = aspect(), fe = a < 1 ? Math.min(75 * Math.PI / 180, 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) / Math.max(.45, a) * .82)) : Math.PI / 4, size = Math.tan(Math.asin(Math.min(.95, .64 / d))) / Math.tan(cur.f * Math.PI / 360), ang = Math.atan(size * Math.tan(fe / 2)); return Math.max(1.5e6, Math.min(3e7, 6371000 * (1 / Math.sin(ang) - 1))); }
   function stadtFehler() { const f = fly; fly = null; schleier = 0; place = 'erde'; from = null; welt = 'E'; pose('erde', goal); cur.p.copy(goal.p); cur.l.copy(goal.l); cur.f = goal.f; stadtId = ''; f.done && bus.emit('raum:stadtfehler'); bus.emit('raum:ort', { id: 'erde', from: 'stadt' }); }
-  async function zurStadt(id, station) { const C = STAEDTE[id], P = C && C.stationen[station || C.start]; if (!P || !alive) return false; stadtNeed(); PLACES.stadt.name = C.name; if (welt === 'S' && stadtId === id) { stadt.flieg({ ...P, sek: reduced() ? .01 : 4.6 }); return true; } if (welt === 'S') { await goto('erde', { quick: true }); if (!alive) return false; } stadtId = id; stadt.ziel({ ...P }); stadt.laden(id).then(o => { if (o) stadt.ziel({ ...P }); }).catch(e => { log.warn('stadt', e.message); if (fly && fly.wolken === 'S') fly.wart = 99; }); return goto('stadt'); }
+  async function zurStadt(id, station, unten) { const C = STAEDTE[id], Q = C && C.stationen[station || C.start], P = Q && blickVon(Q, unten); if (!P || !alive) return false; stadtNeed(); PLACES.stadt.name = C.name; if (welt === 'S' && stadtId === id) { stadt.flieg({ ...P, sek: reduced() ? .01 : 4.6 }); return true; } if (welt === 'S') { await goto('erde', { quick: true }); if (!alive) return false; } stadtId = id; stadt.ziel({ ...P }); stadt.laden(id).then(o => { if (o) stadt.ziel({ ...P }); }).catch(e => { log.warn('stadt', e.message); if (fly && fly.wolken === 'S') fly.wart = 99; }); return goto('stadt'); }
   heimat = (la, lo) => { heim = { lat: la, lon: lo }; if (obj.erde) obj.erde.hier(la, lo); };
   wolke = createSchleier(); scene.add(wolke.mesh); zuhause(); pose('kern', goal); cur.p.copy(goal.p); cur.l.copy(goal.l); cur.f = goal.f;
   raf = requestAnimationFrame(loop);
@@ -183,7 +183,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     borrow() { if (!ghost) ghost = still(); borrowed = true; cancelAnimationFrame(raf); S.free(); return S.renderer; }, reveal, borrowed: () => borrowed,
     giveBack() { if (!borrowed || !alive) return; borrowed = false; diveD = 0; S.own(); last = 0; frozen = false; raf = requestAnimationFrame(loop); if (ghost) reveal(300); },
     /** Uhrzeit für Tests und «zeig mir den Sonnenaufgang» festhalten. null: jetzt */ uhr(d) { zeitE = festZeit = d; if (region) region.zeit(d); if (stadt) stadt.zeit(d); },
-    /** In eine Stadt fliegen oder darin weiter. Erfüllt mit true, wenn die Ansicht steht */ stadt(id, station) { return zurStadt(id, station); }, stadtWelt: () => stadt,
+    /** In eine Stadt fliegen oder darin weiter. Erfüllt mit true, wenn die Ansicht steht */ stadt(id, station, unten) { return zurStadt(id, station, unten); }, /** Einen Ort schon laden, während die Erde zu sehen ist. true, sobald er steht */ async vorladen(id) { if (stadtId && stadtId !== id && place === 'stadt') return false; stadtNeed(); if (stadtId !== id) { stadtId = id; stadtWeg = 0; try { await stadt.laden(id); } catch (e) { stadtId = ''; log.warn('stadt', e.message); return false; } } for (let i = 0; i < 240 && alive; i++) { stadtWeg = 0; if (stadt.bereit()) return true; await new Promise(r => setTimeout(r, 250)); } return false; }, stadtWelt: () => stadt,
     snapshot: () => ({ place, welt, stadt: stadt ? stadt.stand() : null, heimat: region ? region.stand() : null, trabanten: obj.erde ? obj.erde.trabanten.stand() : null, ziel: tief || ziel, sprung: !!hop, zoom: +zoom.toFixed(2), flying: !!fly, borrowed, alive, dpr: S.dpr, size: S.size, level: +level.toFixed(3), state: { ...st }, frozen }),
     frame, stage: S,
     dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); offTier && offTier(); offWx && offWx(); wolke.mesh.geometry.dispose(); wolke.mesh.material.dispose(); Object.entries(obj).forEach(([k, o]) => k !== 'wetter' && o.dispose()); region && region.dispose(); deep.dispose(); ferne && ferne.dispose(); stadt && stadt.dispose(); S.dispose(); resources.contextDestroyed(); },

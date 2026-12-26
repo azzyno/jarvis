@@ -1,0 +1,48 @@
+/* WEG · Strecke, Schritte und Ansagen. Rein, ohne Netz und ohne Karte, unit-getestet. Quelle der Strecke: OSRM auf OpenStreetMap-Daten. */
+const G = Math.PI / 180, R = 6371000;
+export const meter = (a, b) => { const x = (b[0] - a[0]) * G * Math.cos((a[1] + b[1]) / 2 * G), y = (b[1] - a[1]) * G; return Math.hypot(x, y) * R; };
+export const kurs = (a, b) => (Math.atan2((b[0] - a[0]) * Math.cos((a[1] + b[1]) / 2 * G), b[1] - a[1]) / G + 360) % 360;
+const RICHTUNG = { uturn: 'wenden', 'sharp right': 'scharf rechts abbiegen', right: 'rechts abbiegen', 'slight right': 'leicht rechts halten', straight: 'geradeaus weiter', 'slight left': 'leicht links halten', left: 'links abbiegen', 'sharp left': 'scharf links abbiegen' };
+const ORDNUNG = ['', 'erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte', 'achte'];
+/** Ein Schritt von OSRM als deutsche Anweisung, ohne Entfernung */
+export function anweisung(s) {
+  const m = s.maneuver || {}, r = RICHTUNG[m.modifier] || 'geradeaus weiter', n = s.name || s.ref || '', auf = n ? (/^(?:A|E)?\d+$/.test(n) ? `, Strasse ${n}` : ` auf ${n}`) : '', ziel = s.destinations ? ` Richtung ${String(s.destinations).split(',')[0].replace(/^[A-Z]?\d+:\s*/, '').trim()}` : '';
+  switch (m.type) {
+    case 'depart': return n ? `Starte auf ${n}` : 'Los gehts';
+    case 'arrive': return m.modifier === 'left' ? 'Ziel erreicht, links' : m.modifier === 'right' ? 'Ziel erreicht, rechts' : 'Ziel erreicht';
+    case 'roundabout': case 'rotary': return `im Kreisel die ${ORDNUNG[m.exit] || (m.exit ? m.exit + '.' : 'nächste')} Ausfahrt nehmen${auf}`;
+    case 'exit roundabout': case 'exit rotary': return `Kreisel verlassen${auf}`;
+    case 'merge': return `einfädeln${ziel || auf}`;
+    case 'on ramp': return `Auffahrt nehmen${ziel || auf}`;
+    case 'off ramp': return `Ausfahrt nehmen${ziel || auf}`;
+    case 'fork': return `${/left/.test(m.modifier) ? 'links' : /right/.test(m.modifier) ? 'rechts' : 'geradeaus'} halten${ziel || auf}`;
+    case 'new name': case 'continue': case 'notification': if (!m.modifier || m.modifier === 'straight') return `geradeaus weiter${auf}`; return r + auf;
+    default: return r + (ziel || auf);
+  }
+}
+/** Pfeil für den Schritt: Drehung in Grad, 0 heisst geradeaus */
+export const pfeil = s => ({ uturn: 180, 'sharp right': 135, right: 90, 'slight right': 40, straight: 0, 'slight left': -40, left: -90, 'sharp left': -135 }[(s.maneuver || {}).modifier] ?? 0);
+export const weite = m => (m >= 9950 ? `${Math.round(m / 1000)} km` : m >= 950 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : m >= 100 ? `${Math.round(m / 50) * 50} m` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
+const sprich = m => (m >= 950 ? (m < 1450 ? 'einem Kilometer' : `${String(Math.round(m / 500) / 2).replace('.', ',')} Kilometern`) : `${m >= 100 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10)} Metern`);
+export const dauer = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+/** Antwort von OSRM → Linie mit Strecke je Punkt und Schritte mit ihrem Ort auf der Linie */
+export function strecke(r) {
+  const L = r.geometry.coordinates, s = [0]; for (let i = 1; i < L.length; i++) s.push(s[i - 1] + meter(L[i - 1], L[i]));
+  const S = []; let d = 0; for (const leg of r.legs || []) for (const st of leg.steps || []) { S.push({ d, text: anweisung(st), pfeil: pfeil(st), art: st.maneuver.type, name: st.name || '', ort: st.maneuver.location }); d += st.distance; }
+  const ges = s[s.length - 1], k = d > 0 ? ges / d : 1; S.forEach(x => { x.d *= k; }); return { L, s, S: S.filter((x, i) => i === 0 || !(x.art === 'new name' && !x.name)), m: r.distance, sek: r.duration };
+}
+/** Wo auf der Strecke? ab: letzte bekannte Stelle, damit Schleifen und Gegenrichtung nicht springen */
+export function lage(W, p, ab = 0) {
+  let best = null; const suche = (von, bis) => { for (let i = 1; i < W.L.length; i++) { if (W.s[i] < von || W.s[i - 1] > bis) continue; const a = W.L[i - 1], b = W.L[i], c = Math.cos(p[1] * G), ux = (b[0] - a[0]) * c, uy = b[1] - a[1], q = ux * ux + uy * uy, t = q ? Math.max(0, Math.min(1, ((p[0] - a[0]) * c * ux + (p[1] - a[1]) * uy) / q)) : 0, x = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], m = meter(p, x); if (!best || m < best.neben) best = { neben: m, d: W.s[i - 1] + (W.s[i] - W.s[i - 1]) * t, punkt: x, kurs: kurs(a, b) }; } };
+  suche(ab - 60, ab + 1500); if (!best || best.neben > 60) { const alt = best; best = null; suche(0, Infinity); if (alt && best && best.neben > alt.neben * .6) best = alt; }
+  const ges = W.s[W.s.length - 1], n = W.S.find(x => x.d > best.d + 8) || W.S[W.S.length - 1]; return { ...best, rest: ges - best.d, restSek: W.sek * (ges - best.d) / Math.max(1, ges), schritt: n, bis: Math.max(0, n.d - best.d) };
+}
+/** Merkt sich, was schon gesagt wurde, und liefert höchstens eine Ansage. Je schneller, desto früher. */
+export function ansager() {
+  const gesagt = new Map();
+  return (l, v = 0) => { const st = l.schritt; if (!st) return null; const schon = gesagt.get(st) || 0, jetzt = Math.max(18, v * 4), vor = Math.max(90, v * 16), weit = v > 19 ? 1100 : 0; const gross = st.text.replace(/^./, c => c.toUpperCase());
+    if (l.bis <= jetzt && schon < 3) { gesagt.set(st, 3); return st.art === 'arrive' ? st.text + '.' : `Jetzt ${st.text}.`; }
+    if (l.bis <= vor && l.bis > jetzt * 1.3 && schon < 2) { gesagt.set(st, 2); return st.art === 'arrive' ? `In ${sprich(l.bis)} bist du da.` : `In ${sprich(l.bis)} ${st.text}.`; }
+    if (weit && l.bis <= weit && l.bis > vor * 1.5 && schon < 1) { gesagt.set(st, 1); return st.art === 'arrive' ? null : `In ${sprich(l.bis)} ${st.text}.`; }
+    if (!gesagt.has(st)) { gesagt.set(st, 0); if (l.bis > 2500 && st.art !== 'arrive') return `Du bleibst ${sprich(l.bis).replace('einem Kilometer', 'einen Kilometer').replace('Kilometern', 'Kilometer')} auf der Strasse.`; } return null; };
+}

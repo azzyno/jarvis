@@ -11,7 +11,7 @@ vec2 flUV(vec2 p){ return vec2(p.x/uOrt.x+.5,.5-p.y/uOrt.y); }
 /* Luft: Ferne wird heller und blauer, zur Sonne hin warm */
 vec3 luft(vec3 c,vec3 P){ vec3 v=P-cameraPosition; float d=length(v); v/=d; float hq=exp(-max(0.,min(cameraPosition.y,P.y))/1400.); float f=1.-exp(-d/uSicht*mix(.45,1.,hq)); vec3 l=himmel(normalize(vec3(v.x,max(v.y,.015),v.z))); vec3 ex=exp(-d/uSicht*vec3(.72,1.,1.45)*mix(.45,1.,hq)); return c*ex+l*(1.-ex)*mix(1.,.92,f); }
 /* alb: Eigenfarbe, N: Richtung der Fläche, ao: Himmelssicht 0..1 */
-vec3 beleuchte(vec3 alb,vec3 N,vec3 P,float ao,float sh){ float nl=max(0.,dot(N,uL)); vec3 amb=mix(uHor*.34+uGlut*.05,uZen*.80+uHor*.13,N.y*.5+.5)*(ao*.90+.10); vec3 rueck=(uSun*max(0.,uL.y)*.16+uHor*.18)*vec3(.30,.27,.22)*(1.-N.y)*.5*mix(.5,1.,ao); vec3 c=alb*(uSun*nl*sh+amb+rueck); c+=alb*uMondC*max(0.,dot(N,uMondL))*mix(.35,1.,ao); c+=alb*vec3(.056,.044,.040)*uNacht*(.35+.65*ao)*.8+alb*vec3(.030,.044,.085)*uNacht*ao*(.4+.6*max(0.,N.y)); return c; }
+vec3 beleuchte(vec3 alb,vec3 N,vec3 P,float ao,float sh){ float nl=max(0.,dot(N,uL)); vec3 amb=mix(uHor*.42+uGlut*.05,uZen*.80+uHor*.22,N.y*.5+.5)*(ao*.86+.14); amb=mix(amb,vec3(dot(amb,vec3(.33,.45,.22))),.42)*1.72; vec3 rueck=(uSun*max(0.,uL.y)*.16+uHor*.18)*vec3(.30,.27,.22)*(1.-N.y)*.5*mix(.5,1.,ao); vec3 c=alb*(uSun*nl*sh+amb+rueck); c+=alb*uMondC*max(0.,dot(N,uMondL))*mix(.35,1.,ao); c+=alb*vec3(.056,.044,.040)*uNacht*(.35+.65*ao)*.8+alb*vec3(.030,.044,.085)*uNacht*ao*(.4+.6*max(0.,N.y)); return c; }
 vec3 lampe(vec2 p){ float l=texture2D(uFl,flUV(p)).b; return vec3(1.,.60,.27)*l*l*l*1.2; }
 `;
 export const KRUMM = 'P.y-=dot(P.xz-cameraPosition.xz,P.xz-cameraPosition.xz)*6.8e-8;';
