@@ -1,5 +1,5 @@
 /* MUND: die Stimme von JARVIS, auf dem Gerät gerechnet. Der Klang ist ein eigener Entwurf aus zwei gemischten Entwürfen, im Stimmfach von Charon, keinem Menschen nachgeahmt.
-   Der Ton entsteht in Stücken von 80 Millisekunden und wird sofort weitergegeben. Keine nachträgliche Tonhöhe, keine Filter.
+   Der Ton entsteht in Stücken von 80 Millisekunden und wird sofort weitergegeben. Keine nachträgliche Tonhöhe. Klangfarbe und Lautstärke gleicht erst voice.js an Charon an.
    Modell: Pocket TTS Deutsch von Kyutai (CC BY 4.0). Rechenkern: eigener, tools/mund/mund.c. */
 const D = 1024, RATE = 24000, BILD = 1920;
 /** Zerlegt Text in Wortstücke (Unigramm-Modell, Viterbi). Rein, unit-getestet. */
