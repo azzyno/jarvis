@@ -1,0 +1,4 @@
+/* STUDIO */
+.studio .w-bilder { display: flex; flex-wrap: wrap; gap: 26px 22px; align-items: flex-end; margin: 14px 0 10px; } .studio .w-bild { margin: 0; width: min(100%, calc(var(--v) * 460px)); } .studio .w-bild canvas { display: block; width: 100%; height: auto; border-radius: 3px; } .studio figcaption { margin-top: 8px; }
+.studio .w-seite { width: 100%; height: min(72vh, 640px); border: 0; border-radius: 3px; background: #fff; margin: 14px 0 6px; } .studio .w-text { max-width: 60ch; } .studio .w-punkt { padding: 14px 0; border-top: 1px solid var(--line, #ffffff1f); max-width: 64ch; } .studio .w-punkt p { margin: 4px 0 0; color: var(--text-2); } .studio .w-fehlt { color: var(--accent); }
+.studio .w-wahl { width: 100%; background: none; border: 0; border-top: 1px solid var(--line, #ffffff1f); color: inherit; font: inherit; text-align: left; min-height: 56px; cursor: pointer; }

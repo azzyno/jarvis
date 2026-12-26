@@ -1,0 +1,51 @@
+/* STUDIO · Webseite: eine vollständige, eigenständige Datei. Kein Skript, keine fremden Quellen, keine Cookies, Schrift eingebettet. Gestaltung nach Ton, Worte aus dem Auftrag.
+   Was der Boss nicht genannt hat, steht als sichtbare Lücke da, nie als Erfindung. */
+import { kontrast, saat } from './zeichner.js';
+const e = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const TON = { warm: { g: '#f4ece1', t: '#251a13', l: '#6d5a4b', a: '#9c3f1c', f: '#e6d5c1', titel: 'Bodoni Moda', gw: 480, en: '-.02em' }, klar: { g: '#f1f3f0', t: '#0f1620', l: '#4d5865', a: '#1536d6', f: '#dde2e4', titel: 'Geologica', gw: 620, en: '-.045em' }, 'kräftig': { g: '#121110', t: '#f6efe4', l: '#b5a999', a: '#e8b13a', f: '#24211e', titel: 'Big Shoulders Display', gw: 800, en: '-.005em' }, ruhig: { g: '#e7ebe4', t: '#172019', l: '#50604f', a: '#1d5b43', f: '#d3dbcf', titel: 'Geologica', gw: 380, en: '-.03em' } };
+/** Zeichnung für den Kopf: gewachsene Ringe wie Höhenlinien oder Holz, je Betrieb anders, reine Vektoren */
+function bild(name, T) { const r = saat(name), K = [2, 3, 5, 7].map(k => [k, r() * 6.28, (.16 - k * .014) * (.6 + r() * .8)]), n = 30, ak = 8 + Math.floor(r() * 9), P = []; for (let i = 1; i <= n; i++) { const R = i * 15.5, D = []; for (let a = 0; a < 72; a++) { const w = a / 72 * 6.2832; let q = R; for (const [k, p, s] of K) q += R * s * Math.sin(w * k + p + i * .045) * Math.min(1, i / 9); D.push([(400 + q * Math.cos(w) * 1.12).toFixed(1), (330 + q * Math.sin(w)).toFixed(1)]); } P.push(`<path d="M${D.map(d => d.join(',')).join('L')}Z" stroke="${i === ak ? T.a : T.t}" stroke-width="${i === ak ? 7 : 1.5}" opacity="${i === ak ? 1 : (.82 - i * .017).toFixed(2)}"/>`); } return `<svg viewBox="0 0 760 660" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linejoin="round" aria-hidden="true" focusable="false"><defs><linearGradient id="v" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset=".42" stop-color="#fff"/></linearGradient><mask id="m"><rect width="760" height="660" fill="url(#v)"/></mask></defs><g mask="url(#m)">${P.join('')}</g></svg>`; }
+/** schrift: { name: base64-woff2 } */
+export function webseite(w, schrift = {}) { const d = w.felder, T = TON[d.ton] || TON.klar, lueck = t => `<span class="fehlt">${t} folgt</span>`, F = Object.entries(schrift).map(([n, L]) => L.map(x => `@font-face{font-family:"${n}";src:url(data:font/woff2;base64,${x.b}) format("woff2");font-weight:${x.w};font-display:swap${x.r ? ';unicode-range:' + x.r : ''}}`).join('')).join(''), hatK = d.mail || d.telefon, ziel = d.mail ? 'mailto:' + e(d.mail) : d.telefon ? 'tel:' + e(d.telefon.replace(/[^\d+]/g, '')) : '#kontakt';
+  return `<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>${e(d.name)}: ${e(d.kopf)}</title>
+<meta name="description" content="${e(d.unterzeile)}">
+<meta property="og:title" content="${e(d.name)}"><meta property="og:description" content="${e(d.unterzeile)}">
+<style>${F}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{background:${T.g};color:${T.t};font:330 18px/1.6 Geologica,system-ui,sans-serif;overflow-x:hidden}a{color:inherit}
+h1,h2{font-family:"${T.titel}",Geologica,serif;font-weight:${T.gw};letter-spacing:${T.en};text-wrap:balance}h1{font-size:clamp(2.9rem,8.6vw,7rem);line-height:.98;max-width:11ch}h2{font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.04;max-width:16ch}h3{font-weight:560;font-size:1.12rem;line-height:1.35}p{max-width:58ch;text-wrap:pretty}
+.b{width:min(1180px,100%);margin:auto;padding-inline:clamp(22px,5vw,56px)}header .b{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:22px}header a{text-decoration:none}.n{font-weight:620;font-size:1.1rem}nav{display:flex;gap:26px}nav a{padding:12px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-color:${T.a}}
+.held{position:relative;overflow:hidden;padding-block:clamp(56px,11vh,130px) clamp(64px,12vh,150px)}.held svg{position:absolute;right:0;top:0;width:min(60vw,1000px);height:100%;z-index:0}.held .b{position:relative;z-index:1}.held p{font-size:1.28rem;line-height:1.5;max-width:36ch;margin:26px 0 34px;color:${T.t}}
+.k{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;background:${T.a};color:${kontrast(T.a, '#ffffff') > 4.5 ? '#fff' : '#141210'};text-decoration:none;font-weight:560;border-radius:3px}.k:hover{filter:brightness(1.12)}a:focus-visible,summary:focus-visible{outline:3px solid ${T.a};outline-offset:4px}
+section{padding-block:clamp(60px,10vh,120px)}.ueber{background:${T.f}}.ueber .b,.weg .b,.kon .b{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(26px,5vw,80px)}.ueber p{font-size:1.2rem}
+.lei ul{list-style:none;padding:0;margin-top:clamp(30px,5vh,60px)}.lei li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px clamp(26px,5vw,80px);padding:26px 0;border-top:1px solid ${T.t}33}.lei li:last-child{border-bottom:1px solid ${T.t}33}.lei h3{font-size:1.4rem;font-weight:480}.lei p{color:${T.l}}
+.weg ol{list-style:none;padding:0;counter-reset:s;display:grid;gap:34px}.weg li{counter-increment:s;padding-left:64px;position:relative}.weg li::before{content:counter(s);position:absolute;left:0;top:-.18em;font:${T.gw} 2.6rem/1 "${T.titel}",serif;color:${T.a}}.weg p{color:${T.l}}
+details{border-top:1px solid ${T.t}33}details:last-of-type{border-bottom:1px solid ${T.t}33}summary{cursor:pointer;padding:22px 40px 22px 0;font-weight:520;position:relative;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;font-size:1.5rem;line-height:1}details[open] summary::after{content:"\\2013"}details p{padding-bottom:24px;color:${T.l}}.fra h2{margin-bottom:34px}
+.kon{background:${T.t};color:${T.g}}.kon dl{display:grid;gap:18px}.kon dt{font-size:.92rem;opacity:.72}.kon dd{margin:0;font-size:1.24rem;overflow-wrap:anywhere}.kon a{text-underline-offset:5px;padding:6px 0;display:inline-block}.fehlt{display:inline-block;border-bottom:2px dashed currentColor;opacity:.75}footer{background:${T.t};color:${T.g};padding-block:26px 40px;font-size:.92rem}footer .b{border-top:1px solid ${T.g}33;padding-top:22px}
+@media (max-width:760px){.ueber .b,.weg .b,.kon .b,.lei li{grid-template-columns:minmax(0,1fr)}nav a:not(:last-child){display:none}.held{padding-bottom:0}.held svg{position:static;display:block;width:100%;height:300px;margin-top:40px}.held{display:flex;flex-direction:column}.held .b{order:-1}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.held svg{display:none}}
+</style>
+</head>
+<body>
+<header><div class="b"><a class="n" href="#oben">${e(d.name)}</a><nav aria-label="Hauptnavigation"><a href="#leistungen">Leistungen</a>${d.ablauf.length ? '<a href="#ablauf">Ablauf</a>' : ''}<a href="#kontakt">Kontakt</a></nav></div></header>
+<main id="oben">
+<div class="held">${bild(d.name, T)}<div class="b"><h1>${e(d.kopf)}</h1><p>${e(d.unterzeile)}</p><a class="k" href="${ziel}">${e(d.aktion)}</a></div></div>
+${d.ueber ? `<section class="ueber"><div class="b"><h2>Über ${e(d.name)}</h2><p>${e(d.ueber)}</p></div></section>` : ''}
+<section class="lei" id="leistungen"><div class="b"><h2>Leistungen</h2><ul>${d.leistungen.map(l => `<li><h3>${e(l.t)}</h3><p>${e(l.x)}</p></li>`).join('')}</ul></div></section>
+${d.ablauf.length ? `<section class="weg ueber" id="ablauf"><div class="b"><h2>So läuft es ab</h2><ol>${d.ablauf.map(l => `<li><h3>${e(l.t)}</h3><p>${e(l.x)}</p></li>`).join('')}</ol></div></section>` : ''}
+${d.fragen.length ? `<section class="fra"><div class="b"><h2>Häufige Fragen</h2>${d.fragen.map(l => `<details><summary>${e(l.t)}</summary><p>${e(l.x)}</p></details>`).join('')}</div></section>` : ''}
+<section class="kon" id="kontakt"><div class="b"><h2>Kontakt</h2><dl>
+<div><dt>Telefon</dt><dd>${d.telefon ? `<a href="tel:${e(d.telefon.replace(/[^\d+]/g, ''))}">${e(d.telefon)}</a>` : lueck('Telefon')}</dd></div>
+<div><dt>E-Mail</dt><dd>${d.mail ? `<a href="mailto:${e(d.mail)}">${e(d.mail)}</a>` : lueck('E-Mail')}</dd></div>
+<div><dt>Adresse</dt><dd>${d.adresse ? e(d.adresse) : lueck('Adresse')}</dd></div>
+<div><dt>Öffnungszeiten</dt><dd>${d.zeiten ? e(d.zeiten) : lueck('Zeiten')}</dd></div></dl></div></section>
+</main>
+<footer><div class="b">© ${new Date(w.am).getFullYear()} ${e(d.name)}. Verantwortlich: ${d.adresse && hatK ? e(d.name) + ', ' + e(d.adresse) : lueck('Impressum')}</div></footer>
+</body>
+</html>`; }
+/** Qualitätskontrolle: jede Zeile ist eine echte Messung an der fertigen Datei. Rein, unit-getestet. */
+export function pruefeWebseite(html, w) { const d = w.felder, T = TON[d.ton] || TON.klar, hat = r => r.test(html), P = [], p = (t, ok, x = '') => P.push({ t, ok: !!ok, x }); p('Keine fremden Quellen, kein Skript, keine Cookies', !/<script|<iframe|<link/i.test(html) && !/(?:src|url\()\s*=?\s*["']?https?:/i.test(html)); p('Genau eine Hauptüberschrift', (html.match(/<h1/g) || []).length === 1); p('Lesbar: Text und Taste mit genug Kontrast', kontrast(T.t, T.g) >= 7 && kontrast(T.l, T.g) >= 4.5 && kontrast(T.l, T.f) >= 4.5, `${kontrast(T.t, T.g).toFixed(1)} zu 1`); p('Passt aufs Handy', hat(/name="viewport"/) && hat(/max-width:760px/)); p('Titel und Beschreibung für Suchmaschinen', hat(/<title>[^<]{10,}/) && d.unterzeile.length > 30, d.unterzeile.length > 160 ? 'Beschreibung etwas lang' : ''); const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1])); p('Alle Verweise führen irgendwohin', [...html.matchAll(/href="#([^"]+)"/g)].every(m => ids.has(m[1]))); p('Lädt schnell', html.length < 4e5, `${Math.round(html.length / 1024)} KB, eine Datei`); const L = ['telefon', 'mail', 'adresse', 'zeiten'].filter(k => !d[k]); p('Kontaktangaben vollständig', !L.length, L.length ? 'fehlt: ' + L.map(k => ({ telefon: 'Telefon', mail: 'E-Mail', adresse: 'Adresse', zeiten: 'Öffnungszeiten' }[k])).join(', ') : ''); return P; }

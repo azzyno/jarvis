@@ -16,13 +16,25 @@ export function schleuse({ vor = 12, nach = 34 } = {}) { let ring = [], auf = fa
     if (!auf) { ring.push(x); if (ring.length > vor) ring.shift(); if (folge >= (spricht ? 7 : 3)) { auf = true; still = 0; const r = ring; ring = []; return { raus: r, beginn: true }; } return null; }
     still = p > .35 ? 0 : still + 1; if (still > nach) { auf = false; still = folge = 0; return { raus: [x], ende: true }; } return { raus: [x] }; } }; }
 
-export function createLive({ api, log, WS = globalThis.WebSocket, kontext = () => ({}) }) {
+/** Echo-Wächter: Wie laut kommt die eigene Stimme am Mikrofon an? Das lernt er je Gerät (k). Laut genug für den Boss ist nur, was deutlich darüber liegt. Rein, unit-getestet. */
+export function echowaechter({ k = .12, faktor = 2.4, boden = .012 } = {}) { let aus = [], proben = [];
+  return { k: () => k, strenger() { k = Math.min(2.5, Math.max(k, .05) * 1.6); return k; },
+    /** mik, laut: Pegel (RMS 0 bis 1) des Mikrofons und der eigenen Ausgabe im selben Takt. true = das ist nur Echo */
+    schritt(mik, laut) { aus.push(laut); if (aus.length > 14) aus.shift(); const l = Math.max(...aus); if (l < .004) return false; const soll = k * l, echo = mik < Math.max(boden, soll * faktor); if (echo && l > .02) { proben.push(mik / l); if (proben.length >= 60) { const s = proben.sort((a, b) => a - b)[51]; k = Math.min(2.5, Math.max(.01, k * .7 + s * .3)); proben = []; } } return echo; } }; }
+/** Hat das Mikrofon ihn selbst gehört? Drei oder mehr Wörter, fast alle aus dem, was er eben gesagt hat. Rein, unit-getestet. */
+export function selbstgehoert(ein, gesagt) { const W = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').match(/[\p{L}\p{N}]+/gu) || [], a = W(ein), b = new Set(W(gesagt)); return a.length >= 3 && a.filter(w => b.has(w)).length >= a.length * .8; }
+
+/* Sätze, die er oft sagt, liegen nach dem ersten Mal auf dem Gerät: keine Wartezeit, kein Kontingent. Vertrauliches kommt nie hinein, weil es gar nicht erst zu Google geht. */
+export function createSpeicher({ idb = globalThis.indexedDB, max = 160 } = {}) { let db = null; const auf = () => (db ||= new Promise((ja, no) => { if (!idb) return no(new Error('kein Speicher')); const r = idb.open('jarvis-charon', 1); r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 't' }).createIndex('am', 'am'); r.onsuccess = () => ja(r.result); r.onerror = () => no(r.error); })), warte = r => new Promise((ja, no) => { r.onsuccess = () => ja(r.result); r.onerror = () => no(r.error); });
+  return { async hole(t) { try { const d = await auf(), s = d.transaction('s', 'readwrite').objectStore('s'), x = await warte(s.get(t)); if (!x) return null; x.am = Date.now(); s.put(x); return x.b; } catch (e) { return null; } }, async lege(t, b) { try { const d = await auf(), s = d.transaction('s', 'readwrite').objectStore('s'); s.put({ t, b, am: Date.now() }); const n = await warte(s.count()); if (n > max) { let weg = n - max; s.index('am').openCursor().onsuccess = e => { const c = e.target.result; if (c && weg-- > 0) { c.delete(); c.continue(); } }; } } catch (e) {} } }; }
+
+export function createLive({ api, log, WS = globalThis.WebSocket, kontext = () => ({}), nutzung = () => {}, speicher = null }) {
   /** Eine Leitung: Ausweis holen, verbinden, einrichten */
   async function leitung(art, empfang, zu) {
     const a = await api.call('live', 'tts', { method: 'POST', body: { live: 1, art, ...(art === 'gespraech' ? kontext() : {}) }, timeout: 9000, retry: false }); if (!a || !a.ausweis || !/^wss:\/\/generativelanguage\.googleapis\.com\//.test(a.url || '')) throw new Error('kein Ausweis');
-    return new Promise((ja, no) => { const s = new WS(a.url + '?access_token=' + encodeURIComponent(a.ausweis)); let da = false, tot = false; const ende = m => { if (tot) return; tot = true; clearTimeout(z); da ? zu(m) : no(new Error(m || 'Leitung zu')); }, z = setTimeout(() => { try { s.close(); } catch (e) {} ende('Leitung zu langsam'); }, 9000), L = { sende: o => { if (!tot && s.readyState === 1) { s.send(JSON.stringify(o)); return true; } return false; }, zu() { tot = true; clearTimeout(z); try { s.close(); } catch (e) {} }, lebt: () => !tot && s.readyState === 1, seit: 0 };
-      s.onopen = () => s.send(JSON.stringify({ setup: a.setup })); s.onerror = () => ende('Verbindungsfehler'); s.onclose = e => ende(e && e.reason || 'geschlossen');
-      s.onmessage = async e => { let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch (x) { return; } if (m.setupComplete) { da = true; clearTimeout(z); L.seit = Date.now(); return ja(L); } if (!tot) empfang(m, L); }; s.binaryType = 'blob'; });
+    return new Promise((ja, no) => { const s = new WS(a.url + '?access_token=' + encodeURIComponent(a.ausweis)); let da = false, tot = false; const ende = m => { if (tot) return; tot = true; clearTimeout(z); da ? zu(m) : no(new Error(m || 'Leitung zu')); }, z = setTimeout(() => { try { s.close(); } catch (e) {} ende('Leitung zu langsam'); }, 9000), L = { sende: o => { if (!tot && s.readyState === 1) { s.send(JSON.stringify(o)); return true; } return false; }, zu() { if (!tot && da) nutzung({ sekunden: Math.round((Date.now() - L.seit) / 1000) }); tot = true; clearTimeout(z); try { s.close(); } catch (e) {} }, lebt: () => !tot && s.readyState === 1, seit: 0 };
+      s.onopen = () => s.send(JSON.stringify({ setup: a.setup })); s.onerror = () => ende('Verbindungsfehler'); s.onclose = e => { if (/quota|exhaust|limit/i.test(e && e.reason || '')) nutzung({ abgelehnt: 1 }); if (da) nutzung({ sekunden: Math.round((Date.now() - L.seit) / 1000) }); ende(e && e.reason || 'geschlossen'); };
+      s.onmessage = async e => { let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch (x) { return; } if (m.usageMetadata) nutzung({ tokens: +m.usageMetadata.totalTokenCount || 0, leitung: L }); if (m.setupComplete) { nutzung({ sitzungen: 1 }); da = true; clearTimeout(z); L.seit = Date.now(); return ja(L); } if (!tot) empfang(m, L); }; s.binaryType = 'blob'; });
   }
   const teileVon = c => ((c.modelTurn || {}).parts || []).filter(p => p.inlineData && /^audio\//.test(p.inlineData.mimeType || 'audio/')).map(p => b64ab(p.inlineData.data));
 
@@ -38,7 +50,9 @@ export function createLive({ api, log, WS = globalThis.WebSocket, kontext = () =
   /* Ohne Arbeit schliesst sich die Leitung nach zwei Minuten */
   function schlafen() { clearTimeout(ruhe); ruhe = setTimeout(() => { if (laeuft || schlange.length) return schlafen(); if (M) M.zu(); M = null; }, 12e4); }
   /** x: { text, ton(Float32Array), ende(), fehler(e) } */
-  function sprich(x) { schlafen(); schlange.push(x); naechster(); return () => { const i = schlange.indexOf(x); if (i >= 0) schlange.splice(i, 1); else if (laeuft === x) { clearTimeout(x.uhr); laeuft = null; verwerfen = true; naechster(); } }; }
+  function sprich(x) { let ab = null, tot = false; if (!speicher || x.text.length > 90) return holen(x);
+    speicher.hole(x.text).then(b => { if (tot) return; if (b) { nutzung({ gespart: 1 }); x.ton(new Float32Array(b)); return x.ende(); } const S = [], t = x.ton, e = x.ende; x.ton = p => { S.push(p); t(p); }; x.ende = () => { const n = S.reduce((a, p) => a + p.length, 0), g = new Float32Array(n); let o = 0; for (const p of S) { g.set(p, o); o += p.length; } speicher.lege(x.text, g.buffer); e(); }; ab = holen(x); }); return () => { tot = true; ab && ab(); }; }
+  function holen(x) { schlafen(); schlange.push(x); naechster(); return () => { const i = schlange.indexOf(x); if (i >= 0) schlange.splice(i, 1); else if (laeuft === x) { clearTimeout(x.uhr); laeuft = null; verwerfen = true; naechster(); } }; }
 
   /* ---------- Gespräch ---------- */
   /** h: { ton(x), fertig(), unterbrochen(), gehoert(t), gesagt(t), runde(), werkzeug({id,auftrag}), weg(id), zu(grund) } */

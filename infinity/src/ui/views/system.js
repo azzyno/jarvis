@@ -5,7 +5,7 @@ import { OS } from '../../os.js';
 
 export async function mount(root) {
   const { api, kernel, resources, bus, log, presence, BUILD } = OS;
-  const ifRows = h('div', { class: 'rows' }), modRows = h('div', { class: 'rows' }), gpuRows = h('div', { class: 'rows' }), presRows = h('div', { class: 'rows' });
+  const ifRows = h('div', { class: 'rows' }), modRows = h('div', { class: 'rows' }), gpuRows = h('div', { class: 'rows' }), presRows = h('div', { class: 'rows' }), charonRows = h('div', { class: 'rows', id: 'charon' });
   const logBox = h('pre', { class: 'kv', style: { whiteSpace: 'pre-wrap', margin: 0, maxHeight: '240px', overflow: 'auto' } });
   const probeBtn = h('button', { class: 'liquid-btn primary', type: 'button', text: 'Schnittstellen prüfen', onclick: async () => { probeBtn.disabled = true; probeBtn.textContent = 'Prüfe …'; ifRows.append(h('div', { class: 'loading', style: { margin: '8px 0' } })); await api.probeAll(); probeBtn.disabled = false; probeBtn.textContent = 'Erneut prüfen'; } });
   const row = (t, sub, right) => h('div', { class: 'row' }, h('div', {}, h('b', { text: t }), sub && h('small', { text: sub })), right);
@@ -24,6 +24,7 @@ export async function mount(root) {
       row('Absturzschutz', g.hold3d ? '3D pausiert nach wiederholtem Absturz' : g.safe ? 'sicherer Modus nach Absturz' : 'kein Absturz erkannt', badge(g.hold3d ? 'OFFLINE' : g.safe ? 'VERZÖGERT' : 'LIVE')),
       row('Gerät', `${g.device.ios ? 'iOS' : g.device.mobile ? 'Mobil' : 'Desktop'} · Pixeldichte ${g.device.dpr}`, kv(BUILD)),
       row('Fassung', `${OS.version ? OS.version.stand : 'unbekannt'}${OS.version && OS.version.geprueft ? ', geprüft ' + new Date(OS.version.geprueft).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : ''}`, kv(OS.version && OS.version.neu ? OS.version.neu + ' bereit' : 'von selbst')));
+    if (OS.voice && OS.voice.nutzung) { const n = OS.voice.nutzung(), min = s => `${Math.round(s / 60)} min`; charonRows.replaceChildren(row('Heute gesprochen', `${n.sitzungen} Sitzungen, ${n.gespart} Sätze ohne Google aus dem Gerätespeicher`, kv(min(n.sekunden))), row('Verbrauch', 'Tokens, von Google selbst gemeldet', kv(n.tokens.toLocaleString('de-CH'))), row('Von Google abgewiesen', n.abgelehnt ? `zuletzt ${new Date(n.zuletzt).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}` : 'Das Gratis-Kontingent war heute nie erschöpft', badge(n.abgelehnt ? 'VERZÖGERT' : 'LIVE')), ...(n.vorher || []).slice(0, 6).map(v => row(new Date(v.tag + 'T12:00:00').toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }), `${v.sitzungen} Sitzungen, ${v.abgelehnt} abgewiesen`, kv(min(v.sekunden))))); }
     const f = presence.facts();
     presRows.replaceChildren(row('Aktueller Zustand', 'abgeleitet aus echten Ereignissen', kv(p.label)),
       row('Zuhören', 'Spracherkennung aktiv', kv(f.listening ? 'ja' : 'nein')), row('Sprechen', 'Gerätestimme aktiv', kv(f.speaking ? 'ja' : 'nein')),
@@ -43,6 +44,7 @@ export async function mount(root) {
     h('div', { class: 'actions', style: { justifyContent: 'flex-start', margin: '18px 0' } }, h('a', { class: 'liquid-btn', href: '#/entwicklung', text: 'Entwicklung' }), h('a', { class: 'liquid-btn', href: '#/verbindung', text: 'Verbindung' })),
     fold('Dieses Gerät messen', 'Bildrate, Ruckler, Ladezeit', b => b.append(h('p', { class: 'muted', style: { fontSize: '13px' }, text: 'JARVIS fährt selbst durch sechs Orte und misst jedes Bild. Kurz: etwa eine Minute. Mit Wärmetest: etwa drei Minuten. Bitte den Bildschirm anlassen.' }), h('div', { class: 'actions', style: { justifyContent: 'flex-start' } }, h('button', { class: 'liquid-btn primary', type: 'button', id: 'messen', text: 'Messen', onclick: () => mStart(false) }), h('button', { class: 'liquid-btn', type: 'button', text: 'Mit Wärmetest', onclick: () => mStart(true) }), mCopy), mBox)),
     fold('Schnittstellen', 'Backend, Sprachmodell, Wetter, Anmeldung', b => b.append(ifRows, h('div', { style: { marginTop: '10px' } }, probeBtn)), true),
+    fold('Charon', 'Was heute wirklich verbraucht wurde', b => b.append(charonRows)),
     fold('Präsenz', 'Woher die Zustände von JARVIS kommen', b => b.append(presRows)),
     fold('Grafik & Ressourcen', 'ein Kontext, Budget, Qualität, Absturzschutz', b => b.append(gpuRows)),
     fold('Module', 'jedes isoliert in eigener Fehlergrenze', b => b.append(modRows)),
