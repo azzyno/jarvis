@@ -171,7 +171,7 @@ guard.stage('bereit'); try { performance.mark('inf:bereit'); } catch (e) {}
 
 /* Prüfschnittstelle für automatisierte Tests – enthält keine Schlüssel */
 window.INFINITY = {
-  build: OS.BUILD,
+  build: OS.BUILD, get version() { return OS.version; },
   state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), raum: OS.space ? OS.space.snapshot() : null, ort: OS.raum ? OS.raum.place() : null, layer: document.body.dataset.layer || null,
     modules: kernel.status(), gpu: resources.snapshot(), entity: document.body.dataset.raum, guard: guard.raw(), phase: document.body.dataset.phase, wx: document.body.dataset.wx,
     interfaces: api.list().map(({ id, status }) => ({ id, status })), errors: log.items().filter(i => i.level === 'error').map(i => i.src + ': ' + i.msg.split('\n')[0]), earth: OS.earth ? OS.earth.state() : null }),
@@ -180,3 +180,6 @@ window.INFINITY = {
 /* Nur im Labor (Tests): Stimme und Ereignisse beobachten */
 try { if (localStorage.getItem('inf:labor') === '1') Object.assign(window.INFINITY, { voice: OS.voice, bus }); } catch (e) {}
 document.documentElement.dataset.ready = '1';
+/* Neue Fassungen: von selbst erkennen, ganz holen, im ruhigen Moment wechseln. Nie mitten im Gespräch, beim Schreiben oder unterwegs */
+{ const { createVersion } = await import('./core/version.js'); let zuletzt = Date.now(); for (const n of ['pointerdown', 'keydown', 'input']) addEventListener(n, () => { zuletzt = Date.now(); }, { passive: true, capture: true });
+  const cmd = document.getElementById('cmd'); OS.version = createVersion({ BUILD: OS.BUILD, bus, log, ruhig: () => !(OS.voice && (OS.voice.listening() || OS.voice.talking() || OS.voice.speaking())) && !document.body.dataset.fahrt && !document.body.dataset.tour && !OS.messung && !(cmd && cmd.value) && !document.querySelector('#view input:focus, #view textarea:focus') && (document.hidden || Date.now() - zuletzt > (performance.now() < 15000 ? 1500 : 12000)) }); OS.version.start().catch(e => log.info('version', e.message)); }
