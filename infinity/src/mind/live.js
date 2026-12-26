@@ -5,6 +5,9 @@ const SYM = { smi: '^SSMI', dax: '^GDAXI', nasdaq: '^IXIC', 's&p': '^GSPC', gold
 export function symbol(q) { const t = String(q || '').trim(), k = Object.keys(SYM).find(k => t.toLowerCase().includes(k)); return k ? SYM[k] : /^[\^A-Z0-9.=-]{1,15}$/.test(t.toUpperCase()) && !/\s/.test(t) ? t.toUpperCase() : null; }
 const pct = p => (p == null ? '' : `${p > 0 ? 'plus' : p < 0 ? 'minus' : ''} ${Math.abs(p).toFixed(1).replace('.', ',')} Prozent`.trim());
 
+/** Deutsche Schlagzeilen vor fremdsprachigen, sonst bleibt die Reihenfolge */
+export const deutschZuerst = L => { if (!L) return L; const d = t => /[äöüß]|\b(der|die|das|und|nach|mit|für|bei|im|ist|ein|eine|von|vor|auf|gegen|wegen|zum|zur|nicht|sich|aus)\b/i.test(t) && !/\b(the|and|of|with|after|says|for|to)\b/i.test(t) ? 0 : 1; return L.map((a, i) => [d(a.t || ''), i, a]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); };
+
 /** Reine Zusammenstellung des Briefings aus geprüften Teilen – unit-getestet */
 export function compose({ wx, tasks = [], news, quotes, due = [], now = new Date() }) {
   const parts = [], day = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -13,7 +16,7 @@ export function compose({ wx, tasks = [], news, quotes, due = [], now = new Date
   const end = new Date(now); end.setHours(23, 59, 59); const today = tasks.filter(t => t.um && t.um <= end.getTime()), rest = tasks.filter(t => !t.um), next = tasks.filter(t => t.um > end.getTime()).sort((a, b) => a.um - b.um)[0];
   parts.push({ id: 'aufgaben', titel: 'Aufgaben', status: 'LIVE', text: today.length ? `Heute steht an: ${today.map(t => `${t.text} um ${new Date(t.um).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`).join(', ')}.` : next || rest.length ? ['Heute kein fester Termin.', next && `Als Nächstes: ${next.text}, ${new Date(next.um).toLocaleString('de-CH', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.`, rest.length && `Ohne Termin offen: ${rest.slice(0, 3).map(t => t.text).join(', ')}.`].filter(Boolean).join(' ') : 'Keine offenen Aufgaben.' });
   const k = quotes && (quotes.kurse || []).filter(q => q.kurs != null && q.pct != null); parts.push(k && k.length ? { id: 'maerkte', titel: 'Märkte', status: 'VERZÖGERT', text: k.slice(0, 3).map(q => `${q.n} ${pct(q.pct) || 'unverändert'}`).join(', ') + '.' } : { id: 'maerkte', titel: 'Märkte', status: 'OFFLINE', text: 'Kurse sind gerade nicht erreichbar.' });
-  const n = news && news.headlines; parts.push(n && n.length ? { id: 'welt', titel: 'Weltlage', status: 'LIVE', text: n.slice(0, 3).map(a => `${a.t}${a.s ? ' (' + a.s + ')' : ''}`).join('. ') + '.' } : { id: 'welt', titel: 'Weltlage', status: 'OFFLINE', text: 'Nachrichten sind gerade nicht erreichbar.' });
+  const n = news && deutschZuerst(news.headlines); parts.push(n && n.length ? { id: 'welt', titel: 'Weltlage', status: 'LIVE', text: n.slice(0, 3).map(a => `${a.t}${a.s ? ' (' + a.s + ')' : ''}`).join('. ') + '.' } : { id: 'welt', titel: 'Weltlage', status: 'OFFLINE', text: 'Nachrichten sind gerade nicht erreichbar.' });
   if (due.length) parts.splice(2, 0, { id: 'projekte', titel: 'Fristen', status: 'LIVE', text: due.slice(0, 4).map(d => `${d.name} ${inDays(d.tage)}`).join(', ') + '.' });
   return { tag: day, parts, text: `Heute ist ${day}. ` + parts.map(p => p.text).join(' ') };
 }
