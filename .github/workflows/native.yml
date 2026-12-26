@@ -8,8 +8,8 @@ permissions: { contents: read }
 concurrency: { group: apple, cancel-in-progress: true }
 jobs:
   bau:
-    # Gratis-Macs sind manchmal ausgebucht. Zwei Standardtypen, damit einer frei ist.
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
+    # Gratis-Macs sind manchmal ausgebucht. Drei Standardtypen, damit einer frei ist.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel, macos-26, macos-15] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     defaults: { run: { working-directory: native, shell: bash } }
