@@ -42,7 +42,7 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
   async function server(text, lauf) {
     if (!kann() || control && control.level() < 2) return null; const auth = !!(konto && konto.an()), L = lagebild();
     const H = history.filter(m => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-14).map(m => ({ role: m.role, content: m.content }));
-    try { const d = await api.strom('chat', 'os?a=denk', { auth, signal: lauf.ac.signal, was: e => ereignis(e, lauf), body: { strom: true, messages: H, kontext: context(text) + lesart(), ...L, ...(sicht() ? { bild: sicht() } : {}) }, timeout: 60000 }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
+    try { const d = await api.strom('chat', 'os?a=denk', { auth, signal: lauf.ac.signal, was: e => ereignis(e, lauf), body: { strom: true, messages: H, kontext: context(text, true) + lesart(), ...L, ...(sicht() ? { bild: sicht() } : {}) }, timeout: 60000 }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
     catch (e) { if (e.code === 400 && /unbekannte Aktion/i.test(e.message) || e.code === 401 && /Bitte anmelden|einrichten/i.test(e.message + JSON.stringify(e.data || {}))) { setze(false); return null; } if (e.code === 401 && store) { store.setSession(null); bus.emit('konto'); } if (e.code === 'STOP' || e.code === 'ABGELOEST') throw e; log.warn('denken', e.message); return null; }
   }
   /* Zwischenstände: Bilder und Bewegungen sofort, dazu ein kurzer Satz, wenn es länger dauert */
