@@ -6,6 +6,8 @@ import SwiftUI
 struct Welt: View {
     let blick: Blick
     @State private var kamera: MapCameraPosition = .camera(Welt.erde); @State private var himmel: String?; @State private var dreh: Task<Void, Never>?
+    /// Berge brauchen Abstand, Städte Nähe
+    static func nah(_ o: Standort) -> Double { ["Matterhorn": 11_000, "Kapadokien": 5200][o.name] ?? 2400 }
     static let erde = MapCamera(centerCoordinate: .init(latitude: 34, longitude: 14), distance: 26_000_000)
     @Environment(\.accessibilityReduceMotion) private var ruhig
     var body: some View {
@@ -25,14 +27,14 @@ struct Welt: View {
         case .himmel(let n): withAnimation(.smooth(duration: 1.6)) { himmel = n }
         case .ort(let o):
             let k = CLLocationCoordinate2D(latitude: o.lat, longitude: o.lon); if himmel != nil { withAnimation(.smooth(duration: 1)) { himmel = nil } }
-            if ruhig { kamera = .camera(.init(centerCoordinate: k, distance: 2600, heading: 20, pitch: 62)); return }
+            if ruhig { kamera = .camera(.init(centerCoordinate: k, distance: Self.nah(o), heading: 20, pitch: 62)); return }
             withAnimation(.easeInOut(duration: 2.2)) { kamera = .camera(.init(centerCoordinate: k, distance: 5_000_000)) }; try? await Task.sleep(for: .seconds(2.1)); guard blick == z else { return }
-            withAnimation(.easeInOut(duration: 4.2)) { kamera = .camera(.init(centerCoordinate: k, distance: 2400, heading: 24, pitch: 66)) }; try? await Task.sleep(for: .seconds(4.6)); guard blick == z else { return }; kreise(k)
+            withAnimation(.easeInOut(duration: 4.2)) { kamera = .camera(.init(centerCoordinate: k, distance: Self.nah(o), heading: 24, pitch: 66)) }; try? await Task.sleep(for: .seconds(4.6)); guard blick == z else { return }; kreise(k, Self.nah(o))
         }
     }
     /// Die Erde dreht sich langsam, aber nur anderthalb Minuten: danach ruht das Bild und der Akku
-    private func drehe() { guard !ruhig else { return }; dreh = Task { try? await Task.sleep(for: .seconds(1.6)); guard !Task.isCancelled else { return }; withAnimation(.linear(duration: 90)) { kamera = .camera(.init(centerCoordinate: .init(latitude: 30, longitude: -40), distance: 26_000_000)) } } }
-    private func kreise(_ k: CLLocationCoordinate2D) { dreh = Task { withAnimation(.linear(duration: 60)) { kamera = .camera(.init(centerCoordinate: k, distance: 2100, heading: 118, pitch: 68)) } } }
+    private func drehe() { guard !ruhig else { return }; dreh = Task { try? await Task.sleep(for: .seconds(1.6)); guard !Task.isCancelled else { return }; withAnimation(.linear(duration: 90)) { kamera = .camera(.init(centerCoordinate: .init(latitude: 30, longitude: 2), distance: 24_000_000)) } } }
+    private func kreise(_ k: CLLocationCoordinate2D, _ d: Double) { dreh = Task { withAnimation(.linear(duration: 60)) { kamera = .camera(.init(centerCoordinate: k, distance: d * 0.88, heading: 118, pitch: 68)) } } }
 }
 
 /// Ein Himmelskörper aus echten Aufnahmen, mit Sonnenlicht von der Seite

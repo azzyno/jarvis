@@ -9,7 +9,7 @@ struct Haus: View {
         @Bindable var kern = kern
         ZStack {
             Welt(blick: kern.blick)
-            LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.36), .init(color: .black.opacity(0.80), location: 0.80), .init(color: .black.opacity(0.94), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea().allowsHitTesting(false)
+            LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.36), .init(color: .black.opacity(0.80), location: 0.80), .init(color: .black.opacity(0.88), location: 0.93), .init(color: .black.opacity(0.25), location: 0.97)], startPoint: .top, endPoint: .bottom).ignoresSafeArea().allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 0) { Kopf(); Spacer(minLength: 0); Rede(); leiste }.padding(.horizontal, 24)
             if kern.gesperrt { Sperre().transition(.opacity) }
         }

@@ -32,7 +32,7 @@ jobs:
       - name: Uhr im Simulator
         if: always()
         run: |
-          U=$(xcrun simctl list devices available | grep -E "Watch Ultra|Series 11" | head -1 | grep -oE "[0-9A-F-]{36}"); A=$(find ../dd/Build/Products -name "JARVISWatch.app" -maxdepth 3 | head -1); echo "$U $A"; test -n "$U" -a -n "$A"
+          U=$(xcrun simctl list devices available | grep -E "Apple Watch (Ultra|Series)" | head -1 | grep -oE "[0-9A-F-]{36}"); A=$(find ../dd/Build/Products -name "JARVISWatch.app" -maxdepth 3 | head -1); echo "$U $A"; [ -n "$U" ] || exit 0; test -n "$A"
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl install "$U" "$A"; mkdir -p ../bilder
           for S in sprechen heute wichtig; do xcrun simctl terminate "$U" ch.jarvis.infinity.watchkitapp 2>/dev/null || true; xcrun simctl launch "$U" ch.jarvis.infinity.watchkitapp -probe "-$S"; sleep 9; xcrun simctl io "$U" screenshot "../bilder/uhr-$S.png"; done
       - name: Paket für das iPhone (ohne Unterschrift)
