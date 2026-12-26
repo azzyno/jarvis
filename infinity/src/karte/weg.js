@@ -46,3 +46,10 @@ export function ansager() {
     if (weit && l.bis <= weit && l.bis > vor * 1.5 && schon < 1) { gesagt.set(st, 1); return st.art === 'arrive' ? null : `In ${sprich(l.bis)} ${st.text}.`; }
     if (!gesagt.has(st)) { gesagt.set(st, 0); if (l.bis > 2500 && st.art !== 'arrive') return `Du bleibst ${sprich(l.bis).replace('einem Kilometer', 'einen Kilometer').replace('Kilometern', 'Kilometer')} auf der Strasse.`; } return null; };
 }
+
+const woerter = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').split(/[^a-z0-9]+/).filter(w => w && !['der', 'die', 'das', 'in', 'im', 'am', 'an', 'bei', 'von', 'schweiz'].includes(w));
+/** Treffer ordnen: Jedes gesuchte Wort muss vorkommen, ganz zählt mehr als der Anfang, Überflüssiges und Ferne zählen wenig dagegen. bei: [lon, lat] */
+export function ordne(frage, L, bei) {
+  const Q = woerter(frage), wert = x => { const W = woerter(x.name); let p = 0, fehlt = 0; for (const q of Q) { if (W.includes(q)) p += 3; else if (q.length > 2 && W.some(w => w.startsWith(q))) p += 1; else { p -= 3; fehlt++; } } return { x, fehlt, p: p - Math.max(0, W.length - Q.length) * .22 - (bei ? Math.min(1.6, Math.log10(1 + meter(bei, [x.lon, x.lat]) / 1000) * .5) : 0) + (x.plus || 0) }; };
+  const R = L.map(wert).sort((a, b) => b.p - a.p), gut = R.filter(r => !r.fehlt); return (gut.length ? gut : R.filter(r => r.fehlt < Q.length)).map(r => r.x);
+}

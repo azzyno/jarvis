@@ -6,15 +6,19 @@ import { jahreszeit } from '../../stadt/jahr.js';
 import { bodies } from '../../mind/sky.js';
 import { createBahn, lage as bahnLage } from '../../world/bahn.js';
 import { stil } from '../../karte/stil.js';
-import { strecke, lage, ansager, weite, dauer, meter } from '../../karte/weg.js';
+import { strecke, lage, ansager, weite, dauer, meter, ordne } from '../../karte/weg.js';
 
 const J = async (u, ms = 9000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms), credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 /** Orte finden: erst die Schweizer Adresssuche, dann weltweit */
 export async function finde(text, bei) {
   const q = encodeURIComponent(text.trim().slice(0, 100)), rein = s => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-  const [ch, welt] = await Promise.all([J(`https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&limit=5&origins=address,gg25,gazetteer,zipcode&sr=4326&searchText=${q}`, 5000).then(d => (d.results || []).map(x => ({ name: rein(x.attrs.label), lat: +x.attrs.lat, lon: +x.attrs.lon }))).catch(() => []),
-    J(`https://photon.komoot.io/api/?limit=6&lang=de&q=${q}${bei ? `&lat=${bei.lat.toFixed(1)}&lon=${bei.lon.toFixed(1)}` : ''}`, 6000).then(d => (d.features || []).map(f => { const p = f.properties; return { name: [p.name || [p.street, p.housenumber].filter(Boolean).join(' '), p.city && p.city !== p.name ? p.city : '', p.countrycode === 'CH' ? '' : p.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })).catch(() => [])]);
-  const L = []; for (const x of /\d/.test(text) ? [...ch, ...welt] : [...welt.slice(0, 3), ...ch, ...welt.slice(3)]) if (x.name && Number.isFinite(x.lat) && Number.isFinite(x.lon) && !L.some(y => y.name === x.name || meter([y.lon, y.lat], [x.lon, x.lat]) < 60)) L.push(x); return L.slice(0, 6);
+  const zahl = (a, b) => Number.isFinite(a) && Number.isFinite(b);
+  const Q = await Promise.all([
+    J(`https://transport.opendata.ch/v1/locations?type=station&query=${q}`, 5000).then(d => (d.stations || []).filter(x => x.id && x.coordinate).map(x => ({ name: x.name, lat: x.coordinate.x, lon: x.coordinate.y, plus: x.icon === 'train' ? .5 : -.4 }))),
+    J(`https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&limit=8&origins=address,gg25,gazetteer,zipcode&sr=4326&searchText=${q}`, 5000).then(d => (d.results || []).map(x => ({ name: rein(x.attrs.label).replace(/ #(?= |$)/, ''), lat: +x.attrs.lat, lon: +x.attrs.lon, plus: x.attrs.origin === 'gg25' ? .8 : 0 }))),
+    J(`https://photon.komoot.io/api/?limit=8&lang=de&q=${q}${bei ? `&lat=${bei.lat.toFixed(1)}&lon=${bei.lon.toFixed(1)}` : ''}`, 6000).then(d => (d.features || []).map(f => { const p = f.properties; return { name: [p.name || [p.street, p.housenumber].filter(Boolean).join(' '), p.name && p.housenumber ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.city && p.city !== p.name ? p.city : '', p.countrycode === 'CH' ? '' : p.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], plus: ['city', 'town'].includes(p.osm_value) || p.type === 'city' ? .9 : .1 }; })),
+  ].map(p => p.catch(() => [])));
+  const L = []; for (const x of ordne(text, Q.flat().filter(x => x.name && zahl(x.lat, x.lon)), bei && [bei.lon, bei.lat])) if (!L.some(y => y.name === x.name || meter([y.lon, y.lat], [x.lon, x.lat]) < 60)) L.push(x); return L.slice(0, 6);
 }
 const DIENST = { auto: 'car', velo: 'bike', fuss: 'foot' };
 export async function rechne(art, a, b) { const d = await J(`https://routing.openstreetmap.de/routed-${DIENST[art]}/route/v1/driving/${a.lon.toFixed(5)},${a.lat.toFixed(5)};${b.lon.toFixed(5)},${b.lat.toFixed(5)}?steps=true&overview=full&geometries=geojson`, 14000); if (d.code !== 'Ok' || !d.routes[0]) throw new Error('keine Strecke'); return strecke(d.routes[0]); }
