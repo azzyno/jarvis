@@ -1,0 +1,71 @@
+# XcodeGen: «xcodegen» erzeugt daraus das Xcode-Projekt. Signiert wird hier nichts. Zum Installieren braucht es eine Apple-ID in Xcode.
+name: JARVIS
+options: { bundleIdPrefix: ch.jarvis.infinity, deploymentTarget: { iOS: "26.0", watchOS: "26.0" }, createIntermediateGroups: true, developmentLanguage: de }
+settings: { SWIFT_VERSION: "5.0", SWIFT_STRICT_CONCURRENCY: minimal, MARKETING_VERSION: "0.5", CURRENT_PROJECT_VERSION: "1", CODE_SIGN_STYLE: Automatic, ENABLE_USER_SCRIPT_SANDBOXING: "YES", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon }
+targets:
+  JARVIS:
+    type: application
+    platform: iOS
+    sources: [Kern, JARVIS]
+    dependencies: [{ target: JARVISWidgets }, { target: JARVISWatch }]
+    info:
+      path: Erzeugt/App-Info.plist
+      properties:
+        CFBundleDisplayName: JARVIS
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes: [{ CFBundleURLName: ch.jarvis.infinity, CFBundleURLSchemes: [jarvis] }]
+        UILaunchScreen: { UIColorName: Start }
+        UIAppFonts: [Geologica.ttf]
+        UIUserInterfaceStyle: Dark
+        CADisableMinimumFrameDurationOnPhone: true
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: JARVIS hört nur zu, wenn du das Gespräch startest.
+        NSSpeechRecognitionUsageDescription: Damit JARVIS im Auto versteht, was du sagst.
+        NSFaceIDUsageDescription: Face ID schützt deine Daten in JARVIS.
+        NSCameraUsageDescription: Damit du JARVIS etwas zeigen kannst.
+        NSLocationWhenInUseUsageDescription: Für Wetter, Wege und Parkplätze in deiner Nähe.
+        NSAppleMusicUsageDescription: Damit du im Fahrmodus die Musik steuern kannst.
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [ch.jarvis.infinity.auffrischen]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true, UISceneConfigurations: { CPTemplateApplicationSceneSessionRoleApplication: [{ UISceneConfigurationName: Auto, UISceneClassName: CPTemplateApplicationScene, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).AutoSzene }] } }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    entitlements: { path: Erzeugt/App.entitlements, properties: { com.apple.security.application-groups: [group.ch.jarvis.infinity] } }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: ch.jarvis.infinity, TARGETED_DEVICE_FAMILY: "1,2" }
+  JARVISWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Kern/Geteilt.swift]
+    info: { path: Erzeugt/Widgets-Info.plist, properties: { CFBundleDisplayName: JARVIS, CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension } } }
+    entitlements: { path: Erzeugt/Widgets.entitlements, properties: { com.apple.security.application-groups: [group.ch.jarvis.infinity] } }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: ch.jarvis.infinity.widgets, ASSETCATALOG_COMPILER_APPICON_NAME: "" }
+  JARVISWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch, JARVIS/Dienste/Probe.swift, Kern/Wert.swift, Kern/Schluesselbund.swift, Kern/Server.swift, Kern/Vertraulich.swift]
+    dependencies: [{ target: JARVISUhrWidget }]
+    info: { path: Erzeugt/Watch-Info.plist, properties: { CFBundleDisplayName: JARVIS, CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), WKApplication: true, WKCompanionAppBundleIdentifier: ch.jarvis.infinity } }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: ch.jarvis.infinity.watchkitapp }
+  JARVISUhrWidget:
+    type: app-extension
+    platform: watchOS
+    sources: [UhrWidget]
+    info: { path: Erzeugt/UhrWidget-Info.plist, properties: { CFBundleDisplayName: JARVIS, CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension } } }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: ch.jarvis.infinity.watchkitapp.widget, ASSETCATALOG_COMPILER_APPICON_NAME: "" }
+  JARVISTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: JARVIS }]
+    settings: { GENERATE_INFOPLIST_FILE: "YES" }
+  JARVISUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: JARVIS }]
+    settings: { GENERATE_INFOPLIST_FILE: "YES" }
+schemes:
+  JARVIS:
+    build: { targets: { JARVIS: all } }
+    test: { targets: [JARVISTests, JARVISUITests] }

@@ -1,0 +1,139 @@
+import CoreLocation
+import Observation
+import SwiftUI
+import UserNotifications
+import WidgetKit
+
+/// Wohin die Welt gerade schaut. Sie folgt dem Gespräch.
+enum Blick: Equatable { case erde, ort(Standort), himmel(String)
+    var name: String { switch self { case .erde: "Erde"; case .ort(let o): o.name; case .himmel(let h): h } } }
+struct Karte: Identifiable, Equatable { let id = UUID(); let art: String; let d: Wert }
+struct Merksatz: Codable, Identifiable, Hashable { var id: String; var text: String; var am: Double; var kategorie: String? }
+struct Aufgabe: Codable, Identifiable, Hashable { var id: String; var text: String; var um: Double?; var ok: Bool; var am: Double; var gemeldet: Bool?
+    var wann: Date? { um.map { Date(timeIntervalSince1970: $0 / 1000) } } }
+struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betreff: String; var text: String; var an: String }
+
+/// Der Kern der App: ein Gespräch, ein Gedächtnis, eine Welt. Alles andere sieht nur hinein.
+@MainActor @Observable final class Kern {
+    let server: Server, charon: Charon
+    @ObservationIgnored let geraet = Geraetestimme(), anmeldung = Anmeldung(), wo = Ortung(), speicher: Speicher
+    private(set) var zeilen: [Zeile] = [], karten: [Karte] = [], merksaetze: [Merksatz] = [], aufgaben: [Aufgabe] = [], gespraeche: [Wert] = []
+    private(set) var angemeldet = false, denkt = false, tut = "", antwort = ""
+    var blick: Blick = .erde, entwurf: Entwurf?, seite: Seite?, gesperrt = false, meldung: String?
+    @ObservationIgnored private var gesehen: [String: String] = [:], stand = 0.0, wartet: Task<Void, Never>?, weg: Date?
+    enum Seite: String, Identifiable, CaseIterable { case tag = "Dein Tag", post = "Post", geld = "Geld", agenten = "Agenten", gedaechtnis = "Gedächtnis", kamera = "Kamera", fahren = "Fahren", einrichten = "Einrichten"; var id: String { rawValue } }
+
+    init(server: Server = Server(), speicher: Speicher = Speicher()) {
+        self.server = server; self.speicher = speicher; charon = Charon(server: server); angemeldet = server.sitzung() != nil
+        let a = speicher.lies(); merksaetze = a.merksaetze; aufgaben = a.aufgaben; zeilen = a.zeilen; stand = a.stand; gesehen = a.gesehen; gesperrt = angemeldet && a.sperre
+        charon.kontext = { [weak self] in self?.kontextLive() ?? [:] }
+        charon.werkzeug = { [weak self] t in await self?.auftragVonCharon(t) }
+        charon.runde = { [weak self] f, a in self?.merke(f, a) }
+    }
+
+    // MARK: Gespräch
+    private func kontextLive() -> [String: Wert] {
+        ["verlauf": .liste(zeilen.suffix(8).filter { !Vertraulich.ist($0.text) }.map { .objekt(["role": .text($0.vonIhm ? "user" : "assistant"), "content": .text($0.text)]) }), "wo": .text(blick.name)]
+    }
+    private func merke(_ f: String, _ a: String) { if !f.isEmpty { zeilen.append(.init(vonIhm: true, text: f)) }; if !a.isEmpty { zeilen.append(.init(vonIhm: false, text: a)) }; if zeilen.count > 60 { zeilen.removeFirst(zeilen.count - 60) }; if let z = Blick.aus(f) { reise(z) }; sichere() }
+    private func auftragVonCharon(_ t: String) async -> String? {
+        if t.range(of: "gespräch beenden", options: .caseInsensitive) != nil { Task { try? await Task.sleep(for: .seconds(2)); charon.stopp() }; return "Beendet." }
+        do { let r = try await denke(t, still: true); guard r.privat else { return r.text }; await geraet.sprich(r.text); return nil } catch { return "Das ging nicht: " + error.localizedDescription }
+    }
+    /// Getippt oder über Siri gefragt
+    func frage(_ t: String, bild: String? = nil) async { let t = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }; do { let r = try await denke(t, bild: bild); if vorlesen { await sprich(r.text, privat: r.privat) } } catch is CancellationError {} catch { meldung = error.localizedDescription } }
+    var vorlesen: Bool { get { UserDefaults.standard.bool(forKey: "vorlesen") } set { UserDefaults.standard.set(newValue, forKey: "vorlesen") } }
+    func sprich(_ t: String, privat: Bool) async { if privat || !(await charonSpricht(t)) { await geraet.sprich(t) } }
+    private var laut: Lautsprecher?
+    private func charonSpricht(_ t: String) async -> Bool { guard !charon.an, let d = try? await server.rede(t) else { return false }; laut = Lautsprecher(d); await laut?.spiele(); return laut != nil }
+
+    @discardableResult func denke(_ t: String, bild: String? = nil, still: Bool = false) async throws -> (text: String, privat: Bool) {
+        denkt = true; tut = ""; antwort = ""; karten = []; if !still { zeilen.append(.init(vonIhm: true, text: t)) }; if let z = Blick.aus(t) { reise(z) }; defer { denkt = false; tut = "" }
+        var W: [String] = [], text = "", privat = false, erinnert = false; let H = still ? zeilen + [.init(vonIhm: true, text: t)] : zeilen
+        do {
+            for try await e in server.denke(H, ort: wo.jetzt, bild: bild) {
+                switch e.t.s {
+                case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""
+                case "tut": W.append(e.n.s); tut = Werktext.fuer(e.n.s); case "karte": karten.append(Karte(art: e.x.art.s, d: e.x.daten)); case "aktion": tue(e.x)
+                case "ende": text = e.text.s; privat = e.privat.b; erinnert = false; W += e.werkzeuge.l.map(\.name.s); if karten.isEmpty { karten = e.karten.l.map { Karte(art: $0.art.s, d: $0.daten) } }
+                default: break }
+            }
+        } catch Fehler.abgelaufen { abmelden(); throw Fehler.abgelaufen }
+        text = text.replacingOccurrences(of: #"\[\[[^\]]*\]\]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); antwort = text; if !still { zeilen.append(.init(vonIhm: false, text: text)); sichere() }
+        Haptik.fertig(); return (text, privat || Vertraulich.ist(text, frage: t, werkzeuge: W, erinnert: erinnert))
+    }
+    private func tue(_ a: Wert) {
+        switch a.art.s {
+        case "ort": if let lat = a.lat.n, let lon = a.lon.n { reise(.ort(.init(name: a.name.s, lat: lat, lon: lon))) }
+        case "raum": if let z = Blick.aus(a.befehl.s) { reise(z) } else if let s = Seite.aus(a.befehl.s) { seite = s }
+        case "aufgabe": neueAufgabe(a.text.s, a.um.n)
+        case "merken": if a.frage.b { meldung = "Soll ich mir merken: «\(a.text.s)»? Sag einfach «Ja, merk dir das»." } else { merkeDir(a.text.s, a.kategorie.s) }
+        case "mailentwurf": let e = a.entwurf; entwurf = Entwurf(d: e, betreff: e.betreff.s, text: e.text.s, an: e.an.s)
+        default: break }
+    }
+    func reise(_ z: Blick) { guard z != blick else { return }; withAnimation(.smooth(duration: 1.2)) { blick = z }; Haptik.reise() }
+    func leere() { karten = []; antwort = ""; meldung = nil }
+
+    // MARK: Gedächtnis, auf allen Geräten dasselbe
+    func merkeDir(_ t: String, _ k: String = "") { guard t.count > 2 else { return }; merksaetze.insert(.init(id: "f" + UUID().uuidString.prefix(8).lowercased(), text: t, am: jetzt, kategorie: k.isEmpty ? nil : k), at: 0); sichere(); gleicheAb() }
+    func vergiss(_ m: Merksatz) { merksaetze.removeAll { $0.id == m.id }; sichere(); gleicheAb() }
+    func neueAufgabe(_ t: String, _ um: Double? = nil) { guard !t.isEmpty else { return }; let a = Aufgabe(id: "a" + UUID().uuidString.prefix(8).lowercased(), text: t, um: um, ok: false, am: jetzt, gemeldet: false); aufgaben.append(a); Erinnerung.plane(a); sichere(); gleicheAb(); Haptik.fertig() }
+    func hake(_ a: Aufgabe) { guard let i = aufgaben.firstIndex(where: { $0.id == a.id }) else { return }; aufgaben[i].ok.toggle(); Erinnerung.plane(aufgaben[i]); sichere(); gleicheAb(); Haptik.fertig() }
+    func loesche(_ a: Aufgabe) { aufgaben.removeAll { $0.id == a.id }; Erinnerung.weg(a.id); sichere(); gleicheAb() }
+    var offen: [Aufgabe] { aufgaben.filter { !$0.ok }.sorted { ($0.um ?? .infinity) < ($1.um ?? .infinity) } }
+    private var jetzt: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
+    private func sichere() { speicher.schreibe(.init(merksaetze: merksaetze, aufgaben: aufgaben, zeilen: Array(zeilen.suffix(60)), stand: stand, gesehen: gesehen, sperre: speicher.lies().sperre)); Schaufenster.zeige(offen.first) }
+    func gleicheAb(sofort: Bool = false) { wartet?.cancel(); wartet = Task { if !sofort { try? await Task.sleep(for: .seconds(2)) }; guard !Task.isCancelled else { return }; try? await abgleich() } }
+    func abgleich() async throws {
+        guard angemeldet else { return }; var A: [Wert] = []; let t = jetzt
+        func kurz<T: Encodable>(_ x: T) -> String { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; return (try? e.encode(x)).map { String(decoding: $0, as: UTF8.self) } ?? "" }
+        func sammle<T: Codable & Identifiable>(_ art: String, _ L: [T]) where T.ID == String { for x in L where gesehen[art + ":" + x.id] != kurz(x) { A.append(.objekt(["art": .text(art), "id": .text(x.id), "am": .zahl(t), "d": Wert.lies(Data(kurz(x).utf8)) ?? .nichts])) }; let da = Set(L.map(\.id)); for k in gesehen.keys where k.hasPrefix(art + ":") && !da.contains(String(k.dropFirst(art.count + 1))) { A.append(.objekt(["art": .text(art), "id": .text(String(k.dropFirst(art.count + 1))), "am": .zahl(t), "weg": .wahr(true)])) } }
+        sammle("fakt", merksaetze); sammle("aufgabe", aufgaben)
+        let r: Wert; do { r = try await server.tu("sync", ["seit": .zahl(stand), "aenderungen": .liste(Array(A.prefix(400)))]) } catch Fehler.abgelaufen { abmelden(); throw Fehler.abgelaufen }
+        for e in r.eintraege.l { let id = e.id.s, d = try? JSONEncoder().encode(e.d)
+            switch e.art.s {
+            case "fakt": merksaetze.removeAll { $0.id == id }; if !e.weg.b, let d, var m = try? JSONDecoder().decode(Merksatz.self, from: d.mitId(id)) { m.id = id; merksaetze.append(m) }
+            case "aufgabe": aufgaben.removeAll { $0.id == id }; if !e.weg.b, let d, var a = try? JSONDecoder().decode(Aufgabe.self, from: d.mitId(id)) { a.id = id; aufgaben.append(a); Erinnerung.plane(a) } else { Erinnerung.weg(id) }
+            case "gespraech": gespraeche.removeAll { $0.id.s == id }; if !e.weg.b { gespraeche.append(.objekt(e.d.o.merging(["id": .text(id)]) { a, _ in a })) }
+            default: break } }
+        merksaetze.sort { $0.am > $1.am }; stand = r.stand.n ?? stand; gesehen = Dictionary(merksaetze.map { ("fakt:" + $0.id, kurz($0)) } + aufgaben.map { ("aufgabe:" + $0.id, kurz($0)) }) { a, _ in a }; sichere()
+    }
+
+    // MARK: Anmeldung und Leben der App
+    func anmelden() async { do { try await anmeldung.anmelden(); angemeldet = true; stand = 0; Haptik.fertig(); Uhrdraht.teile(); try? await abgleich() } catch is CancellationError {} catch { meldung = error.localizedDescription } }
+    func abmelden() { Schluesselbund.setze("sitzung", nil); angemeldet = false; Uhrdraht.teile() }
+    func imHintergrund() { weg = Date(); if !charon.an { geraet.stopp() }; Erinnerung.planeHintergrund() }
+    func imVordergrund() { if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
+    func entsperre() async { if await Gesichtssperre.oeffne() { withAnimation(.smooth) { gesperrt = false }; Haptik.fertig() } }
+    var sperre: Bool { get { speicher.lies().sperre } set { var a = speicher.lies(); a.sperre = newValue; speicher.schreibe(a) } }
+}
+private extension Data { func mitId(_ id: String) -> Data { guard case .objekt(var o)? = Wert.lies(self) else { return self }; o["id"] = .text(id); if o["am"] == nil { o["am"] = .zahl(0) }; if o["ok"] == nil { o["ok"] = .wahr(false) }; return (try? JSONEncoder().encode(Wert.objekt(o))) ?? self } }
+
+/// Was er gerade tut, in Worten statt Funktionsnamen
+enum Werktext { static func fuer(_ n: String) -> String { ["wetter": "Wetter", "route": "Weg", "fahrt": "Fahrt", "kalender": "Kalender", "mails": "Post", "mail_lesen": "Post", "finanzen": "Finanzen", "recherche": "Recherche", "maerkte": "Märkte", "nachrichten": "Nachrichten", "weltlage": "Weltlage", "tag_planen": "Tagesplan", "gedaechtnis_suchen": "Gedächtnis", "projekte": "Aufträge", "agentenbericht": "Agenten"][n] ?? "Moment" } }
+
+extension Blick {
+    private static let sterne: [String: String] = ["mond": "Mond", "mars": "Mars", "jupiter": "Jupiter", "saturn": "Saturn", "merkur": "Merkur", "venus": "Venus", "neptun": "Neptun", "ganymed": "Ganymed", "kallisto": "Kallisto", "europa der mond": "Europa", "sonnensystem": "Saturn", "universum": "Saturn", "weltraum": "Mars", "weltall": "Mars"]
+    /// Worum geht es im Satz? Nur Eindeutiges bewegt die Welt, Orte liefert der Core mit Koordinaten.
+    static func aus(_ t: String) -> Blick? { let k = " " + t.lowercased().components(separatedBy: CharacterSet.letters.inverted).joined(separator: " ") + " "; if k.contains(" zurück zur erde ") || k == " erde " || k.contains(" zeig mir die erde ") { return .erde }; for (w, n) in sterne where k.contains(" \(w) ") { return .himmel(n) }; return nil }
+}
+extension Kern.Seite { static func aus(_ b: String) -> Self? { ["mein tag": .tag, "post": .post, "finanzen": .geld, "vermögen": .geld, "agenten": .agenten, "gedächtnis": .gedaechtnis][b.lowercased()] } }
+
+/// Gesichert auf dem Gerät, verschlüsselt durch iOS, solange es gesperrt ist
+struct Speicher: Sendable {
+    struct Inhalt: Codable, Sendable { var merksaetze: [Merksatz] = [], aufgaben: [Aufgabe] = [], zeilen: [Zeile] = [], stand = 0.0, gesehen: [String: String] = [:], sperre = true }
+    var datei = URL.applicationSupportDirectory.appending(path: "jarvis.json")
+    func lies() -> Inhalt { (try? Data(contentsOf: datei)).flatMap { try? JSONDecoder().decode(Inhalt.self, from: $0) } ?? .init() }
+    func schreibe(_ i: Inhalt) { try? FileManager.default.createDirectory(at: datei.deletingLastPathComponent(), withIntermediateDirectories: true); if let d = try? JSONEncoder().encode(i) { try? d.write(to: datei, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) } }
+}
+
+/// Standort nur während der Nutzung und nur ungefähr
+@MainActor final class Ortung: NSObject, CLLocationManagerDelegate {
+    private let m = CLLocationManager(); private(set) var jetzt: Standort?
+    override init() { super.init(); m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyKilometer }
+    func erlaube() { m.requestWhenInUseAuthorization() }
+    func frage() { if [.authorizedWhenInUse, .authorizedAlways].contains(m.authorizationStatus) { m.requestLocation() } }
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations L: [CLLocation]) { guard let l = L.last else { return }; let lat = l.coordinate.latitude, lon = l.coordinate.longitude; Task { @MainActor in self.jetzt = Standort(name: "Standort", lat: (lat * 1000).rounded() / 1000, lon: (lon * 1000).rounded() / 1000) } }
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { Task { @MainActor in self.frage() } }
+}

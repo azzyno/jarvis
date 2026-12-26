@@ -1,0 +1,60 @@
+import AVFoundation
+import Observation
+import SwiftUI
+import WatchConnectivity
+import WatchKit
+
+@main struct JarvisUhr: App { @State private var k = UhrKern(); var body: some Scene { WindowGroup { UhrHaus().environment(k) } } }
+
+/// Dieselbe Person, dasselbe Gedächtnis, dieselben Agenten: Die Uhr spricht direkt mit dem Core, auch ohne iPhone in der Nähe.
+@MainActor @Observable final class UhrKern: NSObject, WCSessionDelegate {
+    private(set) var zeilen: [Zeile] = [], antwort = "", denkt = false, spricht = false, angemeldet = Schluesselbund.lies("sitzung") != nil, aufgaben: [(id: String, text: String, wann: Date?)] = [], plan: [Wert] = [], wichtig: [Wert] = [], fehler = ""
+    @ObservationIgnored private let server: Server, mund = AVSpeechSynthesizer(); @ObservationIgnored private var spieler: AVAudioPlayer?
+    override init() {
+        #if DEBUG
+        server = Probenetz.an ? Probenetz.server() : Server(); super.init(); if Probenetz.an { angemeldet = true; if ProcessInfo.processInfo.arguments.contains("-sprechen") { Task { await frage("Wie ist das Wetter?") } }; return }
+        #else
+        server = Server(); super.init()
+        #endif
+        if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
+    }
+    func frage(_ t: String) async {
+        let t = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }; schweig(); denkt = true; antwort = ""; fehler = ""; zeilen.append(.init(vonIhm: true, text: t)); WKInterfaceDevice.current().play(.start); defer { denkt = false }
+        do { var privat = false, W: [String] = [], text = ""; for try await e in server.denke(zeilen) { switch e.t.s { case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""; case "tut": W.append(e.n.s); case "ende": text = e.text.s; privat = e.privat.b; W += e.werkzeuge.l.map(\.name.s); default: break } }
+            text = text.replacingOccurrences(of: #"\[\[[^\]]*\]\]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); antwort = text; zeilen.append(.init(vonIhm: false, text: text)); if zeilen.count > 20 { zeilen.removeFirst(zeilen.count - 20) }; denkt = false; WKInterfaceDevice.current().play(.success); await sprich(text, privat: privat || Vertraulich.ist(text, frage: t, werkzeuge: W)) }
+        catch Fehler.abgelaufen { melde(nil) } catch { fehler = error.localizedDescription; WKInterfaceDevice.current().play(.failure) }
+    }
+    /// Charon, wenn erreichbar und nichts Vertrauliches. Sonst spricht die Uhr selbst.
+    private func sprich(_ t: String, privat: Bool) async { spricht = true; defer { spricht = false }; try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio); try? AVAudioSession.sharedInstance().setActive(true); if !privat, let d = try? await server.rede(t), let p = try? AVAudioPlayer(data: d) { spieler = p; p.play(); while p.isPlaying { try? await Task.sleep(for: .milliseconds(120)) }; return }; let u = AVSpeechUtterance(string: t); u.voice = AVSpeechSynthesisVoice(language: "de-DE"); mund.speak(u); while mund.isSpeaking { try? await Task.sleep(for: .milliseconds(120)) } }
+    func schweig() { spieler?.stop(); spieler = nil; mund.stopSpeaking(at: .immediate) }
+    func lade() async { guard angemeldet else { return }; do { async let p = server.tu("plan", ["tag": .text("heute")]), s = server.tu("sync", ["seit": .zahl(0), "aenderungen": .liste([])]), l = server.tu("leitung", frist: 40); plan = try await p.ablauf.l; aufgaben = try await s.eintraege.l.filter { $0.art.s == "aufgabe" && !$0.weg.b && !$0.d.ok.b }.map { ($0.id.s, $0.d.text.s, $0.d.um.n.map { Date(timeIntervalSince1970: $0 / 1000) }) }.sorted { ($0.wann ?? .distantFuture) < ($1.wann ?? .distantFuture) }; wichtig = try await l.befunde.l.sorted { ($0.prio.n ?? 0) > ($1.prio.n ?? 0) } } catch Fehler.abgelaufen { melde(nil) } catch { fehler = error.localizedDescription } }
+    func hake(_ id: String, _ text: String, _ wann: Date?) async { aufgaben.removeAll { $0.id == id }; WKInterfaceDevice.current().play(.success); let t = (Date().timeIntervalSince1970 * 1000).rounded(); var d: [String: Wert] = ["text": .text(text), "ok": .wahr(true), "am": .zahl(t), "id": .text(id)]; if let wann { d["um"] = .zahl(wann.timeIntervalSince1970 * 1000) }; _ = try? await server.tu("sync", ["seit": .zahl(0), "aenderungen": .liste([.objekt(["art": .text("aufgabe"), "id": .text(id), "am": .zahl(t), "d": .objekt(d)])])]) }
+    private func melde(_ s: String?) { Schluesselbund.setze("sitzung", s); angemeldet = s?.isEmpty == false; if angemeldet { Task { await lade() } } }
+    nonisolated func session(_ s: WCSession, activationDidCompleteWith a: WCSessionActivationState, error: Error?) { let t = s.receivedApplicationContext["sitzung"] as? String; Task { @MainActor in if let t, t != Schluesselbund.lies("sitzung") ?? "" { self.melde(t) } } }
+    nonisolated func session(_ s: WCSession, didReceiveApplicationContext c: [String: Any]) { let t = c["sitzung"] as? String; Task { @MainActor in self.melde(t) } }
+}
+
+struct UhrHaus: View {
+    @Environment(UhrKern.self) private var k; @State private var seite = ProcessInfo.processInfo.arguments.contains("-heute") ? 1 : ProcessInfo.processInfo.arguments.contains("-wichtig") ? 2 : 0
+    var body: some View { TabView(selection: $seite) { Sprechen().tag(0); Heute().tag(1); Wichtig().tag(2) }.tabViewStyle(.verticalPage).task { await k.lade() } }
+}
+private let glut = Color(red: 1, green: 0.90, blue: 0.76)
+struct UhrWelle: View { var laeuft: Bool; @Environment(\.isLuminanceReduced) private var ruht
+    var body: some View { TimelineView(.animation(minimumInterval: 1 / 20, paused: !laeuft || ruht)) { z in Canvas { c, g in let t = z.date.timeIntervalSinceReferenceDate, b = g.width / 13; for (i, f) in [0.26, 0.5, 0.8, 1, 0.74, 0.46, 0.24].enumerated() { let h = max(b, g.height * (laeuft && !ruht ? 0.2 + 0.75 * pow(max(0, sin(t * 3.4 - Double(i) * 0.7)), 2) : f)); c.fill(Path(roundedRect: .init(x: Double(i) * b * 2, y: (g.height - h) / 2, width: b, height: h), cornerRadius: b / 2), with: .color(glut)) } } }.accessibilityHidden(true) } }
+struct Sprechen: View {
+    @Environment(UhrKern.self) private var k
+    var body: some View { ScrollView { VStack(alignment: .leading, spacing: 12) {
+        if !k.angemeldet { Text("Melde dich auf dem iPhone in JARVIS an. Danach ist die Uhr bereit.").font(.body.weight(.light)) } else {
+            Text(k.antwort.isEmpty ? (k.denkt ? "Einen Moment" : "Ja, Boss?") : k.antwort).font(k.antwort.count > 90 ? .body : .title3).fontWeight(.light).opacity(k.denkt && k.antwort.isEmpty ? 0.6 : 1)
+            if !k.fehler.isEmpty { Text(k.fehler).font(.footnote).foregroundStyle(.orange) }
+            if k.spricht { Button("Stopp") { k.schweig() } }
+            ForEach(["Was steht heute an?", "Habe ich neue Mails?", "Ich fahre los"], id: \.self) { t in Button(t) { Task { await k.frage(t) } }.font(.footnote).disabled(k.denkt) } } }.frame(maxWidth: .infinity, alignment: .leading) }
+        .safeAreaInset(edge: .bottom) { if k.angemeldet { TextFieldLink(prompt: Text("Sprich")) { UhrWelle(laeuft: k.denkt || k.spricht).frame(width: 54, height: 26).padding(.vertical, 4).frame(maxWidth: .infinity) } onSubmit: { t in Task { await k.frage(t) } }.disabled(k.denkt).accessibilityLabel("Mit JARVIS sprechen") } } }
+}
+struct Heute: View {
+    @Environment(UhrKern.self) private var k
+    var body: some View { List { Section("Heute") { if k.plan.isEmpty { Text("Nichts geplant").foregroundStyle(.secondary) }; ForEach(Array(k.plan.prefix(8).enumerated()), id: \.offset) { _, p in HStack(alignment: .firstTextBaseline) { Text(p.um.s).monospacedDigit().foregroundStyle(glut).font(.footnote); Text(p.was.s) } } }; Section("Aufgaben") { if k.aufgaben.isEmpty { Text("Nichts offen").foregroundStyle(.secondary) }; ForEach(k.aufgaben, id: \.id) { a in Button { Task { await k.hake(a.id, a.text, a.wann) } } label: { VStack(alignment: .leading) { Text(a.text); if let w = a.wann { Text(w, format: .dateTime.weekday().hour().minute()).font(.caption2).foregroundStyle(.secondary) } } } } } }.privacySensitive() }
+}
+struct Wichtig: View { @Environment(UhrKern.self) private var k
+    var body: some View { List { Section(k.wichtig.isEmpty ? "Nichts braucht dich" : "Was dich braucht") { ForEach(Array(k.wichtig.prefix(10).enumerated()), id: \.offset) { _, b in VStack(alignment: .leading, spacing: 2) { Text(b.titel.s).font(.footnote.weight(.medium)); if b.text.da { Text(b.text.s).font(.caption2).foregroundStyle(.secondary) } } } } }.privacySensitive() }
+}

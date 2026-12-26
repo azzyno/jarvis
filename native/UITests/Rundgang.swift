@@ -1,0 +1,14 @@
+import XCTest
+
+/// Geht im Simulator durch die App und hält jede Ansicht fest. Kein echtes iPhone: Kamera, Mikrofon, Face ID und Leistung zeigt erst das Gerät.
+final class Rundgang: XCTestCase {
+    private func bild(_ a: XCUIApplication, _ n: String) { let s = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); s.name = n; s.lifetime = .keepAlways; add(s) }
+    private func start(_ arg: [String] = []) -> XCUIApplication { let a = XCUIApplication(); a.launchArguments = ["-probe"] + arg; a.launch(); return a }
+    private func seite(_ a: XCUIApplication, _ n: String) { a.buttons["orte"].tap(); let k = a.buttons["seite-\(n)"]; XCTAssertTrue(k.waitForExistence(timeout: 8)); if !k.isHittable { a.swipeUp() }; k.tap(); sleep(3) }
+    override func setUp() { continueAfterFailure = true }
+    func testRaumUndWetter() { let a = start(); XCTAssertTrue(a.buttons["sprechen"].waitForExistence(timeout: 20)); sleep(9); bild(a, "01-raum"); a.buttons["schreiben"].tap(); let e = a.textFields["eingabe"].exists ? a.textFields["eingabe"] : a.textViews["eingabe"]; XCTAssertTrue(e.waitForExistence(timeout: 5)); e.tap(); e.typeText("Wie ist das Wetter?"); a.buttons["Senden"].tap(); XCTAssertTrue(a.staticTexts["Drei Grad und bewölkt. Ab fünf wird es nass."].waitForExistence(timeout: 12)); sleep(2); bild(a, "02-wetter") }
+    func testReisen() { let a = start(); for (n, w, d) in [("Bern", "03-bern", 16), ("Matterhorn", "04-matterhorn", 16), ("Saturn", "05-saturn", 9), ("Mars", "06-mars", 9)] { XCTAssertTrue(a.buttons["orte"].waitForExistence(timeout: 20)); a.buttons["orte"].tap(); a.swipeUp(); let k = a.buttons["reise-\(n)"]; XCTAssertTrue(k.waitForExistence(timeout: 8)); k.tap(); sleep(UInt32(d)); bild(a, w) } }
+    func testSeiten() { let a = start(["-angemeldet"]); XCTAssertTrue(a.buttons["orte"].waitForExistence(timeout: 20)); a.buttons["orte"].tap(); sleep(1); bild(a, "07-orte"); a.swipeDown(velocity: .fast); sleep(1); for (n, w) in [("tag", "08-tag"), ("post", "09-post"), ("geld", "10-geld"), ("agenten", "11-agenten"), ("gedaechtnis", "12-gedaechtnis"), ("einrichten", "13-einrichten"), ("fahren", "14-fahren")] { seite(a, n); bild(a, w); XCTAssertTrue(a.buttons["schliessen"].waitForExistence(timeout: 5), n); a.buttons["schliessen"].tap(); sleep(1) } }
+    func testAufgabeUndMerken() { let a = start(); seite(a, "tag"); let f = a.textFields["neue-aufgabe"]; XCTAssertTrue(f.waitForExistence(timeout: 5)); f.tap(); f.typeText("Milch kaufen\n"); XCTAssertTrue(a.staticTexts["Milch kaufen"].waitForExistence(timeout: 5)); a.buttons["Erledigt: Milch kaufen"].tap(); XCTAssertTrue(a.staticTexts["Milch kaufen"].waitForNonExistence(timeout: 5)) }
+    func testGesperrtZeigtNichts() { let a = start(["-angemeldet", "-gesperrt"]); XCTAssertTrue(a.buttons["entsperren"].waitForExistence(timeout: 20)); bild(a, "15-gesperrt") }
+}
