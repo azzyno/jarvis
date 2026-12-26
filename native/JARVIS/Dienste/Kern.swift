@@ -32,6 +32,9 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     private(set) var antwort = ""
     var blick: Blick = .erde
     var entwurf: Entwurf?
+    var freigabe: Freigabe?
+    private(set) var jetzt: [Jetzt] = []
+    @ObservationIgnored private var jetztAm = Date.distantPast
     var seite: Seite?
     var gesperrt = false
     var meldung: String?
@@ -86,6 +89,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
         case "raum": if let z = Blick.aus(a.befehl.s) { reise(z) } else if let s = Seite.aus(a.befehl.s) { seite = s }
         case "aufgabe": neueAufgabe(a.text.s, a.um.n)
         case "merken": if a.frage.b { meldung = "Soll ich mir merken: «\(a.text.s)»? Sag einfach «Ja, merk dir das»." } else { merkeDir(a.text.s, a.kategorie.s) }
+        case "anschluss": let v = a.vorgabe; freigabe = Freigabe(id: v.id.s, dienst: v.dienst.s, werkzeug: v.werkzeug.s, angaben: v.angaben.o.sorted { $0.key < $1.key }.map { "\($0.key.replacingOccurrences(of: "_", with: " ")): \($0.value.klar)" }, zerstoert: v.zerstoert.b, heikel: v.heikel.b); Haptik.beginn()
         case "mailentwurf": let e = a.entwurf; entwurf = Entwurf(d: e, betreff: e.betreff.s, text: e.text.s, an: e.an.s)
         default: break }
     }
@@ -121,7 +125,13 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     func anmelden() async { do { try await anmeldung.anmelden(); angemeldet = true; stand = 0; Haptik.fertig(); Uhrdraht.teile(); try? await abgleich() } catch is CancellationError {} catch { meldung = error.localizedDescription } }
     func abmelden() { Schluesselbund.setze("sitzung", nil); angemeldet = false; Uhrdraht.teile() }
     func imHintergrund() { weg = Date(); if !charon.an { geraet.stopp() }; Erinnerung.planeHintergrund() }
-    func imVordergrund() { if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
+    /// Was jetzt zählt, höchstens zwei Punkte: losfahren, Fälliges, was ein Agent dringend fand. Kein Sprachmodell, alles vom Core gerechnet.
+    func pruefeLage() async {
+        guard angemeldet, !gesperrt, Date().timeIntervalSince(jetztAm) > 300 else { return }; jetztAm = .now; async let p = try? server.tu("plan", ["tag": .text("heute")]), l = try? server.tu("leitung", frist: 40); let plan = await p ?? .nichts, leitung = await l ?? .nichts; jetzt = Jetzt.waehle(plan: plan, leitung: leitung, aufgaben: offen, um: .now)
+    }
+    /// Sein Ja gilt für genau diesen einen Aufruf
+    func entscheide(_ f: Freigabe, _ ja: Bool) async { freigabe = nil; do { _ = try await server.tu("anschluss", ["tun": .text(ja ? "ja" : "nein"), "id": .text(f.id)], frist: 45); antwort = ja ? "Erledigt bei \(f.dienst)." : "Gut, ich lasse es."; if ja { Haptik.fertig() } } catch { meldung = error.localizedDescription } }
+    func imVordergrund() { Task { await pruefeLage() }; if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
     func entsperre() async { if await Gesichtssperre.oeffne() { withAnimation(.smooth) { gesperrt = false }; Haptik.fertig() } }
     var sperre: Bool { get { speicher.lies().sperre } set { var a = speicher.lies(); a.sperre = newValue; speicher.schreibe(a) } }
 }
@@ -154,4 +164,17 @@ struct Speicher: Sendable {
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations L: [CLLocation]) { guard let l = L.last else { return }; let lat = l.coordinate.latitude, lon = l.coordinate.longitude; Task { @MainActor in self.jetzt = Standort(name: "Standort", lat: (lat * 1000).rounded() / 1000, lon: (lon * 1000).rounded() / 1000) } }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { Task { @MainActor in self.frage() } }
+}
+
+/// Ein fremder Dienst soll etwas tun. JARVIS legt es vor, er entscheidet.
+struct Freigabe: Identifiable, Equatable { let id, dienst, werkzeug: String; let angaben: [String]; let zerstoert, heikel: Bool }
+struct Jetzt: Identifiable, Equatable {
+    let titel, text: String; let seite: Kern.Seite; let rang: Int; var id: String { titel }
+    /// Rein, unit-getestet: nur was in den nächsten zwei Stunden zählt oder ein Agent als dringend meldet
+    static func waehle(plan: Wert, leitung: Wert, aufgaben: [Aufgabe], um jetzt: Date) -> [Jetzt] {
+        var L: [Jetzt] = []; if let ms = plan.losfahren_ms.n { let m = Int((ms / 1000 - jetzt.timeIntervalSince1970) / 60); if (-5...120).contains(m) { L.append(.init(titel: m <= 0 ? "Jetzt losfahren" : "In \(m) Minuten losfahren", text: plan.losfahren.s, seite: .fahren, rang: m <= 20 ? 0 : 2)) } }
+        for a in aufgaben { if let w = a.wann { let m = Int(w.timeIntervalSince(jetzt) / 60); if m < 0 && m > -1440 { L.append(.init(titel: a.text, text: "seit \(Lesart.uhr(w)) fällig", seite: .tag, rang: 1)) } else if (0...120).contains(m) { L.append(.init(titel: a.text, text: "um \(Lesart.uhr(w))", seite: .tag, rang: 3)) } } }
+        for b in leitung.befunde.l where (b.prio.n ?? 0) >= 7 && b.art.s != "vorschlag" { L.append(.init(titel: b.titel.s, text: b.agent.s, seite: .agenten, rang: 10 - Int(b.prio.n ?? 0) + 1)) }
+        return Array(L.sorted { $0.rang < $1.rang }.prefix(2))
+    }
 }

@@ -15,7 +15,7 @@ struct Welt: View {
             Color.black
             Map(position: $kamera, interactionModes: [.pan, .zoom, .rotate, .pitch]) {}
                 .mapStyle(.imagery(elevation: .realistic)).mapControlVisibility(.hidden).opacity(himmel == nil ? 1 : 0)
-            if let himmel { Himmel(name: himmel).transition(.opacity.combined(with: .scale(scale: 1.25))) }
+            if let himmel { Himmel(name: himmel).transition(.opacity) }
         }
         .ignoresSafeArea().onChange(of: blick, initial: true) { _, z in Task { await reise(z) } }
     }
@@ -23,8 +23,12 @@ struct Welt: View {
     private func reise(_ z: Blick) async {
         dreh?.cancel()
         switch z {
-        case .erde: withAnimation(.smooth(duration: 1.4)) { himmel = nil; kamera = .camera(Self.erde) }; drehe()
-        case .himmel(let n): withAnimation(.smooth(duration: 1.6)) { himmel = n }
+        case .erde:
+            if himmel != nil, !ruhig { kamera = .camera(.init(centerCoordinate: .init(latitude: 20, longitude: 14), distance: 120_000_000)); withAnimation(.easeInOut(duration: 0.6)) { himmel = nil }; try? await Task.sleep(for: .seconds(0.4)); guard blick == z else { return }; withAnimation(.easeOut(duration: 2.4)) { kamera = .camera(Self.erde) } } else { withAnimation(.smooth(duration: 1.4)) { himmel = nil; kamera = .camera(Self.erde) } }; drehe()
+        case .himmel(let n):
+            /* Erst weg von der Erde, dann taucht der Planet als Punkt auf und kommt näher */
+            if himmel == nil, !ruhig { withAnimation(.easeIn(duration: 1.3)) { kamera = .camera(.init(centerCoordinate: .init(latitude: 20, longitude: 14), distance: 120_000_000)) }; try? await Task.sleep(for: .seconds(1.15)); guard blick == z else { return } }
+            withAnimation(.easeInOut(duration: 0.5)) { himmel = n }
         case .ort(let o):
             let k = CLLocationCoordinate2D(latitude: o.lat, longitude: o.lon); if himmel != nil { withAnimation(.smooth(duration: 1)) { himmel = nil } }
             if ruhig { kamera = .camera(.init(centerCoordinate: k, distance: Self.nah(o), heading: 20, pitch: 62)); return }
@@ -42,6 +46,7 @@ struct Himmel: UIViewRepresentable {
     let name: String
     static let bilder = ["Mond": "moon", "Mars": "mars", "Jupiter": "jupiter", "Saturn": "saturn", "Merkur": "mercury", "Venus": "venus", "Neptun": "neptune", "Ganymed": "ganymede", "Kallisto": "callisto", "Europa": "europa"]
     /// Umdrehungen je Minute, übertrieben, damit man sie sieht. Verhältnisse ungefähr echt, Venus dreht rückwärts.
+    static let luft: [String: String] = ["Mars": "0.95, 0.55, 0.34", "Venus": "1.0, 0.86, 0.58", "Neptun": "0.36, 0.60, 1.0", "Jupiter": "0.80, 0.68, 0.55", "Saturn": "0.85, 0.74, 0.52"]
     static let tempo: [String: Double] = ["Jupiter": 1.0, "Saturn": 0.93, "Neptun": 0.6, "Mars": 0.4, "Venus": -0.05, "Mond": 0.08, "Merkur": 0.06]
     func makeCoordinator() -> Halt { Halt() }
     final class Halt { var name = "", lauf: Task<Void, Never>? }
@@ -51,11 +56,14 @@ struct Himmel: UIViewRepresentable {
     private func baue(_ v: SCNView, _ h: Halt) {
         h.name = name; h.lauf?.cancel(); let s = SCNScene(); s.background.contents = Self.sternhimmel; let k = SCNSphere(radius: 1); k.segmentCount = 160
         let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.roughness.contents = 0.96; m.metalness.contents = 0.0; m.diffuse.contents = UIColor(white: 0.16, alpha: 1); m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; k.materials = [m]
+        /* Lufthülle: am Rand streut das Sonnenlicht. Ein kleiner Metal-Zusatz, nur auf der Tagseite. */
+        if let f = Self.luft[name] { m.shaderModifiers = [.fragment: "float rand = 1.0 - max(0.0, dot(normalize(_surface.normal), normalize(_surface.view))); float tag = smoothstep(0.02, 0.35, dot(_output.color.rgb, float3(0.333))); _output.color.rgb += float3(\(f)) * pow(rand, 3.2) * tag * 0.55;"] }
         let p = SCNNode(geometry: k), achse = SCNNode(); achse.addChildNode(p); achse.eulerAngles.z = name == "Saturn" ? 0.42 : name == "Mars" ? 0.44 : 0.05; achse.eulerAngles.x = name == "Saturn" ? 0.24 : 0; s.rootNode.addChildNode(achse)
         if let t = Self.tempo[name] { p.runAction(.repeatForever(.rotateBy(x: 0, y: CGFloat(t) * 2 * .pi, z: 0, duration: 60))) }
         if name == "Saturn" { let r = SCNTube(innerRadius: 1.24, outerRadius: 2.27, height: 0.002); r.radialSegmentCount = 200; let q = SCNMaterial(); q.lightingModel = .constant; q.diffuse.contents = Self.ringe; q.isDoubleSided = true; q.blendMode = .alpha; let e = SCNPlane(width: 4.54, height: 4.54); e.materials = [q]; let n = SCNNode(geometry: e); n.eulerAngles.x = -.pi / 2; achse.addChildNode(n) }
         let l = SCNNode(); l.light = SCNLight(); l.light!.type = .directional; l.light!.intensity = 2400; l.light!.color = UIColor(red: 1, green: 0.97, blue: 0.92, alpha: 1); l.eulerAngles = SCNVector3(-0.25, -0.95, 0); s.rootNode.addChildNode(l)
         let c = SCNNode(); c.camera = SCNCamera(); c.camera!.fieldOfView = 34; c.camera!.wantsHDR = true; c.camera!.wantsExposureAdaptation = false; c.position = SCNVector3(0, 0.12, name == "Saturn" ? 7.4 : 4.9); s.rootNode.addChildNode(c); v.scene = s; v.pointOfView = c; v.isPlaying = true
+        if !UIAccessibility.isReduceMotionEnabled { let ziel = c.position; c.position = SCNVector3(ziel.x + 9, ziel.y + 3, 95); let flug = SCNAction.move(to: ziel, duration: 3.4); flug.timingMode = .easeOut; flug.timingFunction = { t in 1 - pow(1 - t, 4) }; let schau = SCNLookAtConstraint(target: s.rootNode); schau.influenceFactor = 1; c.constraints = [schau]; c.runAction(flug) { c.constraints = nil; c.look(at: SCNVector3Zero) } }
         guard let b = Self.bilder[name] else { return }; h.lauf = Task { @MainActor in for g in ["1k", "4k"] { guard let i = await Bildlager.hole("\(b)-\(g).jpg"), !Task.isCancelled else { continue }; SCNTransaction.begin(); SCNTransaction.animationDuration = 0.8; m.diffuse.contents = i; SCNTransaction.commit() } }
     }
     static let ringe: UIImage = UIGraphicsImageRenderer(size: .init(width: 1400, height: 1400)).image { x in let c = x.cgContext, m = CGPoint(x: 700, y: 700); for r in stride(from: 382.0, to: 700, by: 1) { let u = (r - 382) / 318, luecke = (u > 0.66 && u < 0.72) || u > 0.985, a = u < 0.2 ? 0.18 + u * 0.8 : 0.72 + 0.16 * sin(u * 91) * cos(u * 37); c.setStrokeColor(UIColor(red: 0.86, green: 0.78, blue: 0.64, alpha: luecke ? 0.04 : a).cgColor); c.setLineWidth(1.3); c.strokeEllipse(in: .init(x: m.x - r, y: m.y - r, width: 2 * r, height: 2 * r)) } }

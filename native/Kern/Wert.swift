@@ -23,6 +23,8 @@ enum Wert: Codable, Hashable, Sendable {
     var b: Bool { if case .wahr(let b) = self { return b }; return false }
     var l: [Wert] { if case .liste(let l) = self { return l }; return [] }
     var o: [String: Wert] { if case .objekt(let o) = self { return o }; return [:] }
+    /// Für Menschen lesbar, auch bei Listen und Ja oder Nein
+    var klar: String { switch self { case .wahr(let b): b ? "ja" : "nein"; case .liste(let l): l.map(\.klar).joined(separator: ", "); case .objekt(let o): o.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value.klar)" }.joined(separator: ", "); default: s } }
     var da: Bool { switch self { case .nichts: false; case .text(let s): !s.isEmpty; case .liste(let l): !l.isEmpty; case .objekt(let o): !o.isEmpty; default: true } }
 }
 
