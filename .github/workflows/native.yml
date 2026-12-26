@@ -19,7 +19,7 @@ jobs:
       - name: Werkzeug
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
-          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; echo "PRUEFSUMME $(shasum -a 256 /tmp/x.zip)"; unzip -q /tmp/x.zip -d /tmp/x; X=$(find /tmp/x -path '*bin/xcodegen' | head -1); chmod +x "$X"; "$X"
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; echo 'a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73  /tmp/x.zip' | shasum -a 256 -c; unzip -q /tmp/x.zip -d /tmp/x; X=$(find /tmp/x -path '*bin/xcodegen' | head -1); chmod +x "$X"; "$X"
           xcrun simctl list devices available | grep -E "iPhone 17 Pro Max|Watch Ultra|^--" || true
       - name: Bauen für den Simulator
         run: |
@@ -28,7 +28,7 @@ jobs:
       - name: Prüfungen und Rundgang
         run: |
           set -o pipefail; xcodebuild test-without-building -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1; R=$?
-          grep -E "Test [Cc]ase|error:|Executed" ../test.log | sort -u | head -80; mkdir -p ../bilder; xcrun xcresulttool export attachments --path ../ergebnis.xcresult --output-path ../bilder || true; exit $R
+          grep -E "Test [Cc]ase|error:|Executed" ../test.log | sort -u | head -80; [ $R = 0 ] || tail -60 ../test.log | cut -c1-400; mkdir -p ../bilder; xcrun xcresulttool export attachments --path ../ergebnis.xcresult --output-path ../bilder || true; exit $R
       - name: Uhr im Simulator
         if: always()
         run: |
