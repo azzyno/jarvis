@@ -289,13 +289,14 @@ export async function mountEarth(root) {
 
   /* ---------- Befehle (Sprache, Eingabe, KI) ---------- */
   async function command(c) {
+    if (OS.stadtStatt && await OS.stadtStatt(c)) return { status: 'LIVE' };   /* Bern und die anderen vermessenen Orte zeigt nur noch die neue Stadt */
     if (!engine) {
       /* sichere 2D-Ansicht: Ort drehen und Live-Wetter zeigen */
       if (fallback && (c.action === 'fly' || c.action === 'weather')) { const p = await resolvePlace(c.ort); if (p) { fallback.show(p); return { status: 'LIVE', ort: p.name, hinweis: '3D ist auf diesem Gerät gerade nicht aktiv – sichere 2D-Ansicht.' }; } }
       toast('3D ist gerade nicht aktiv – sichere Ansicht.'); return { status: 'OFFLINE' };
     }
     parts.controls.stop();
-    if (c.time) setTime(c.time);
+    if (c.time) setTime(c.time); else if ((c.action === 'fly' || c.action === 'weather') && timeMode === 'jetzt' && document.body.dataset.licht === 'nacht') setTime('mittag');   /* nachts wäre hier nur Schwarz zu sehen; das Schild «Zeit: Mittag» sagt es */
     if (c.action === 'layer') { parts.layers.toggle(c.layer, true); if (c.layer === 'flugzeuge' && engine.view.range > 3e6) await parts.camera.fly({ ...PLACES.schweiz }); return { status: 'LIVE' }; }
     if (c.action === 'weltreise') { weltreise(); return { status: 'LIVE' }; }
     if (c.action === 'rundgang') { rundgang(); return { status: 'LIVE' }; }
