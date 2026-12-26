@@ -1,0 +1,8 @@
+/* JAHRESZEIT · aus dem heutigen Datum, für die Schweiz auf 400 bis 600 Metern. Schnee kommt nie von hier, sondern gemessen vom Wetterdienst. Rein, unit-getestet. */
+const st = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const tagImJahr = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5) + 1;
+/** kahl: Laubbäume ohne Blätter, herbst: Verfärbung, frisch: helles Frühlingsgrün, bluete: Obst- und Zierbäume, gras: wie grün die Wiesen sind (alles 0 bis 1) */
+export function jahreszeit(d) { const t = tagImJahr(d); const kahl = t < 180 ? 1 - st(95, 122, t) : st(300, 330, t); return { tag: t, name: t < 60 || t >= 335 ? 'Winter' : t < 152 ? 'Frühling' : t < 244 ? 'Sommer' : 'Herbst', kahl, herbst: st(268, 305, t) * (t > 200 ? 1 : 0), frisch: t < 180 ? st(95, 118, t) * (1 - st(135, 165, t)) : 0, bluete: t < 180 ? st(92, 104, t) * (1 - st(116, 128, t)) : 0, gras: t < 180 ? .35 + .65 * st(70, 110, t) : 1 - .65 * st(290, 335, t), kalt: t < 180 ? 1 - st(80, 135, t) : st(275, 325, t) }; }
+/** Wie belebt ist es? 0 bis 1 nach Stunde, Wochentag und Regen, getrennt für Menschen und Autos */
+const M = [.16, .12, .09, .07, .08, .16, .36, .66, .74, .66, .72, .84, 1, .94, .86, .88, .96, 1, .92, .74, .60, .50, .38, .26], A = [.10, .07, .05, .05, .08, .20, .48, .92, .90, .70, .66, .72, .76, .74, .74, .80, .94, 1, .86, .60, .44, .34, .26, .17];
+export function betrieb(d, regen = 0) { const h = d.getHours(), k = d.getMinutes() / 60, l = L => L[h] + (L[(h + 1) % 24] - L[h]) * k, we = d.getDay() % 6 === 0; return { menschen: l(M) * (we ? (h > 5 && h < 11 ? .7 : 1.05) : 1) * (1 - .45 * regen), autos: Math.min(1, l(A) * (we ? .72 : 1)) }; }
