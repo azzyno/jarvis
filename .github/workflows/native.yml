@@ -19,7 +19,7 @@ jobs:
       - name: Werkzeug
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
-          which xcodegen || brew install xcodegen; xcodegen
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; echo "PRUEFSUMME $(shasum -a 256 /tmp/x.zip)"; unzip -q /tmp/x.zip -d /tmp/x; X=$(find /tmp/x -path '*bin/xcodegen' | head -1); chmod +x "$X"; "$X"
           xcrun simctl list devices available | grep -E "iPhone 17 Pro Max|Watch Ultra|^--" || true
       - name: Bauen für den Simulator
         run: |
