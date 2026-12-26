@@ -16,7 +16,7 @@ import WidgetKit
 
 /// Mitteilungen, die das iPhone selbst plant: Sie kommen ohne Server und ohne bezahltes Konto. Echte Push-Mitteilungen des Servers brauchen von Apple eine Berechtigung, die es nur im bezahlten Programm gibt.
 enum Erinnerung {
-    static let auffrischen = "ch.jarvis.infinity.auffrischen"
+    static let auffrischen = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.first ?? "ch.jarvis.infinity.auffrischen"
     static func erlaube() async -> Bool { (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false }
     static func weg(_ id: String) { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
     static func plane(_ a: Aufgabe) { weg(a.id); guard !a.ok, let w = a.wann, w > Date() else { return }; let i = UNMutableNotificationContent(); i.title = "JARVIS"; i.body = a.text; i.sound = .default; i.interruptionLevel = .timeSensitive; i.categoryIdentifier = "aufgabe"; UNUserNotificationCenter.current().add(.init(identifier: a.id, content: i, trigger: UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: w), repeats: false))) }

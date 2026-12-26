@@ -1,2 +1,6 @@
 *.xcodeproj
 Erzeugt/
+.bau/
+.projekt.yml
+bau.log
+*.vorher

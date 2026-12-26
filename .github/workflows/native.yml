@@ -25,6 +25,8 @@ jobs:
         run: |
           set -o pipefail; xcodebuild build-for-testing -IDEBuildingContinueBuildingAfterErrors=YES -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO > ../bau.log 2>&1 || { grep -E "error:|fatal" ../bau.log | grep -v swiftmacro | sort -u | head -80; exit 1; }
           grep -E "warning:" ../bau.log | grep -v "appintents\|deployment" | sort -u | head -40 || true
+      - name: Installationsdatei prüfen
+        run: bash -n installieren.command && sed 's/ch\.jarvis\.infinity/ch.jarvis.abc123/g' project.yml > .projekt.yml && "$(find /tmp/x -path '*bin/xcodegen' | head -1)" -s .projekt.yml -p /tmp/andere -r . -q && ls /tmp/andere && rm .projekt.yml
       - name: Prüfungen und Rundgang
         run: |
           R=0; xcodebuild test-without-building -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1 || R=$?

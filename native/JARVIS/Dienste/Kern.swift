@@ -33,8 +33,8 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     var blick: Blick = .erde
     var entwurf: Entwurf?
     var freigabe: Freigabe?
-    private(set) var jetzt: [Jetzt] = []
-    @ObservationIgnored private var jetztAm = Date.distantPast
+    private(set) var wichtig: [Jetzt] = []
+    @ObservationIgnored private var wichtigAm = Date.distantPast
     var seite: Seite?
     var gesperrt = false
     var meldung: String?
@@ -127,7 +127,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     func imHintergrund() { weg = Date(); if !charon.an { geraet.stopp() }; Erinnerung.planeHintergrund() }
     /// Was jetzt zählt, höchstens zwei Punkte: losfahren, Fälliges, was ein Agent dringend fand. Kein Sprachmodell, alles vom Core gerechnet.
     func pruefeLage() async {
-        guard angemeldet, !gesperrt, Date().timeIntervalSince(jetztAm) > 300 else { return }; jetztAm = .now; async let p = try? server.tu("plan", ["tag": .text("heute")]), l = try? server.tu("leitung", frist: 40); let plan = await p ?? .nichts, leitung = await l ?? .nichts; jetzt = Jetzt.waehle(plan: plan, leitung: leitung, aufgaben: offen, um: .now)
+        guard angemeldet, !gesperrt, Date().timeIntervalSince(wichtigAm) > 300 else { return }; wichtigAm = .now; async let p = try? server.tu("plan", ["tag": .text("heute")]), l = try? server.tu("leitung", frist: 40); let plan = await p ?? .nichts, leitung = await l ?? .nichts; wichtig = Jetzt.waehle(plan: plan, leitung: leitung, aufgaben: offen, um: .now)
     }
     /// Sein Ja gilt für genau diesen einen Aufruf
     func entscheide(_ f: Freigabe, _ ja: Bool) async { freigabe = nil; do { _ = try await server.tu("anschluss", ["tun": .text(ja ? "ja" : "nein"), "id": .text(f.id)], frist: 45); antwort = ja ? "Erledigt bei \(f.dienst)." : "Gut, ich lasse es."; if ja { Haptik.fertig() } } catch { meldung = error.localizedDescription } }

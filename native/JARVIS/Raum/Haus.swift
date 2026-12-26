@@ -53,9 +53,9 @@ struct Rede: View {
         ScrollView { VStack(alignment: .leading, spacing: 20) {
             if !kern.karten.isEmpty { ForEach(kern.karten) { KartenAnsicht(karte: $0) } }
             Text(worte.isEmpty && lage == nil ? gruss : worte).font(.j(worte.count > 150 ? 21 : 28)).lineSpacing(5).foregroundStyle(.white).contentTransition(.opacity).textSelection(.enabled).accessibilityIdentifier("antwort")
-            if worte.isEmpty, lage == nil, kern.karten.isEmpty { ForEach(kern.jetzt) { j in Button { kern.seite = j.seite } label: { HStack(alignment: .firstTextBaseline, spacing: 12) { Text(j.titel).font(.j(19)).multilineTextAlignment(.leading); Spacer(minLength: 0); Text(j.text).font(.j(15)).foregroundStyle(Color.leise) }.contentShape(.rect) }.buttonStyle(.plain).accessibilityIdentifier("jetzt").transition(.opacity) } }
+            if worte.isEmpty, lage == nil, kern.karten.isEmpty { ForEach(kern.wichtig) { j in Button { kern.seite = j.seite } label: { HStack(alignment: .firstTextBaseline, spacing: 12) { Text(j.titel).font(.j(19)).multilineTextAlignment(.leading); Spacer(minLength: 0); Text(j.text).font(.j(15)).foregroundStyle(Color.leise) }.contentShape(.rect) }.buttonStyle(.plain).accessibilityIdentifier("jetzt").transition(.opacity) } }
             if let lage { Text(lage).font(.j(16)).foregroundStyle(Color.leise).contentTransition(.opacity).accessibilityIdentifier("lage") }
-        }.frame(maxWidth: .infinity, alignment: .leading).animation(.smooth(duration: 0.35), value: worte).animation(.smooth, value: kern.karten).animation(.smooth, value: kern.jetzt) }
+        }.frame(maxWidth: .infinity, alignment: .leading).animation(.smooth(duration: 0.35), value: worte).animation(.smooth, value: kern.karten).animation(.smooth, value: kern.wichtig) }
             .defaultScrollAnchor(.bottom).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).frame(maxHeight: 520).fixedSize(horizontal: false, vertical: worte.count < 600 && kern.karten.isEmpty)
     }
 }
