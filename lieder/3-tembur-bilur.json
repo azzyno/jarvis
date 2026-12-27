@@ -1,0 +1,13 @@
+{
+ "caption": "Solo kurdish tembur long-neck lute with bilur shepherd flute and erbane frame drum, intimate acoustic recording, natural room, slow and sad, no synthesizer",
+ "lyrics": "[Instrumental]",
+ "bpm": 74,
+ "duration": 80,
+ "keyscale": "A minor",
+ "vocal_language": "unknown",
+ "timesignature": "4",
+ "seed": 20261228,
+ "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+ "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+ "output_format": "mp3"
+}

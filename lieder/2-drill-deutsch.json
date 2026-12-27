@@ -1,0 +1,13 @@
+{
+ "caption": "Dark drill, sliding 808 bass, sparse piano, hard triplet hats, deep aggressive male rap in german, dry close vocal, professional modern mix",
+ "lyrics": "[Intro]\n\n[Verse 1]\nHalb vier, letzte Bahn, Kapuze tief im Regen\nSchlüssel in der Faust, Neonlicht auf den Wegen\nZwei Franken im Automat, Kaffee schmeckt nach Blech\nHandy auf drei Prozent, Bruder, sag nicht, ich hab Pech\n\n[Chorus]\nIch bin wach, ich bin wach\nAlle Fenster schwarz, nur bei mir brennt noch Licht im Fach\nIch bin wach, ich bin wach\nGleis neun, keiner spricht, Bass geht durch das Dach\n\n[Verse 2]\nMontag früh am Tresen, Haarschaum an der Wand\nNachts der letzte Take, das Mikro in der Hand\nMutter ruft um sieben, fragt, ob ich schon ass\nIch sag ja und lüge, vor mir steht ein leeres Glas\n\n[Chorus]\nIch bin wach, ich bin wach\n\n[Outro]",
+ "bpm": 142,
+ "duration": 95,
+ "keyscale": "F minor",
+ "vocal_language": "de",
+ "timesignature": "4",
+ "seed": 20261228,
+ "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+ "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+ "output_format": "mp3"
+}

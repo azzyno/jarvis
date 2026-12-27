@@ -1,0 +1,13 @@
+{
+ "caption": "Modern kurdish govend dance song, saz and tembur riff, erbane frame drum, davul groove, zurna answers, warm bass, emotional male vocal, live studio recording, clean professional mix",
+ "lyrics": "[Intro]\n\n[Verse 1]\nŞev dirêj e, bajar bêdeng e\nÇira vedimire li ber deriyê me\nBaran dibare li ser kevirên reş\nRê dûr e, lê dilê min li te ye\n\n[Chorus]\nWere, were, destê min bigire\nEm ê bi hev re bireqisin\nWere, were, tembûr lê dixe\nHeta sibê em ê bistirên\n\n[Verse 2]\nBêhna nanê germ tê ji malê\nStêrk diçirûsin li ser çiyayê\nTu dikenî û dinya disekine\nRoj hiltê, em hê jî li vir in\n\n[Chorus]\nWere, were, destê min bigire\nEm ê bi hev re bireqisin\n\n[Outro]",
+ "bpm": 118,
+ "duration": 100,
+ "keyscale": "D minor",
+ "vocal_language": "unknown",
+ "timesignature": "4",
+ "seed": 20261228,
+ "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+ "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+ "output_format": "mp3"
+}
