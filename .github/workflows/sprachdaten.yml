@@ -1,16 +1,20 @@
-# Zählt Wortfolgen in freiem kurdischem Text, damit die Spracherkennung besser wird. Vom Inhaber freigegeben am 27.12.2026. Keine Geheimnisse, keine persönlichen Daten.
+# Legt die Zählung aus Lauf 52147712914 in diesen Zweig. Vom Inhaber freigegeben am 27.12.2026. Nur Wortfolgen mit Anzahl, keine Texte, keine persönlichen Daten.
 name: Sprachdaten
-on: { push: { branches: [sprachdaten] } }
-permissions: { contents: read }
+on: { push: { branches: [sprachdaten], paths: ['.github/workflows/sprachdaten.yml'] } }
+permissions: { contents: write, actions: read }
 jobs:
-  zaehlen:
+  ablegen:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q huggingface_hub pyarrow && python3 -u bau.py
-      - uses: actions/upload-artifact@v4
-        with: { name: wortfolgen, path: '*.tsv.gz', retention-days: 5, compression-level: 0 }
+      - uses: actions/download-artifact@v4
+        with: { name: wortfolgen, path: roh, run-id: 52147712914, github-token: '${{ github.token }}' }
+      - run: |
+          mkdir -p zahlen
+          zcat roh/eins.tsv.gz | xz -6 > zahlen/eins.xz
+          zcat roh/zwei.tsv.gz | awk '$NF>=4' | xz -6 > zahlen/zwei.xz
+          zcat roh/drei.tsv.gz | awk '$NF>=5' | xz -6 > zahlen/drei.xz
+          ls -l zahlen; for f in zahlen/*.xz; do xzcat $f | wc -l; done; rm -rf roh
+          git config user.name jarvis; git config user.email jarvis@users.noreply.github.com
+          git add zahlen && git commit -qm "Zählung der Wortfolgen (FineWeb-2 kmr_Latn, ODC-By 1.0)" && git push
