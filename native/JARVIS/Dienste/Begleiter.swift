@@ -47,6 +47,14 @@ final class Uhrdraht: NSObject, WCSessionDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.fertig?.resume(); self.fertig = nil } }
 }
 
+/// Die laufende Fahrt. Steht auf dem Sperrbildschirm, in der Dynamic Island und im Auto im CarPlay-Dashboard.
+@MainActor enum Fahrtanzeige {
+    private static var lauf: Activity<FahrtAttribute>?
+    static func hinweis(parken: String?, naechstes: Ablage.Punkt?, ankunft: Date) -> String { if let w = naechstes?.wann, let t = naechstes?.titel, w > ankunft.addingTimeInterval(-1800), w < ankunft.addingTimeInterval(4 * 3600) { let m = Int(w.timeIntervalSince(ankunft) / 60); return m < 0 ? "\(-m) Minuten zu spät für \(t)" : "\(m) Minuten Reserve bis \(t)" }; return parken.map { "Parken: \($0)" } ?? "" }
+    static func start(ziel: String, ankunft: Date, parken: String?) { ende(); guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }; lauf = try? Activity.request(attributes: FahrtAttribute(ziel: ziel, beginn: Date()), content: .init(state: .init(ankunft: ankunft, hinweis: hinweis(parken: parken, naechstes: Ablage.lies(), ankunft: ankunft)), staleDate: ankunft.addingTimeInterval(900))) }
+    static func ende() { lauf = nil; Task { for a in Activity<FahrtAttribute>.activities { await a.end(nil, dismissalPolicy: .immediate) } } }
+}
+
 /// Das Gespräch in der Dynamic Island: Zustand, Dauer, ein Tipp zum Beenden
 @MainActor enum Insel {
     private static var lauf: Activity<GespraechAttribute>?

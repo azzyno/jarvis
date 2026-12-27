@@ -65,14 +65,14 @@ private final class Zuschauer: NSObject, URLSessionTaskDelegate, @unchecked Send
 
 @MainActor @Observable final class Maler {
     enum Format: String, CaseIterable, Identifiable {
-        case quadrat = "Cover", hoch = "Story", quer = "Bildschirm"
+        case quadrat = "1:1", portraet = "3:4", hoch = "9:16", quer = "16:9"
         var id: String { rawValue }
-        var masse: (Int, Int) { switch self { case .quadrat: (512, 512); case .hoch: (448, 768); case .quer: (768, 448) } }
-        /// Fein: anderthalbfache Kante, gut doppelt so viele Punkte. Alles durch 16 teilbar.
-        func masse(fein: Bool) -> (Int, Int) { let m = masse; return fein ? (m.0 * 3 / 2, m.1 * 3 / 2) : m }
+        var masse: (Int, Int) { switch self { case .quadrat: (512, 512); case .portraet: (480, 640); case .hoch: (432, 768); case .quer: (768, 432) } }
+        /// Fein: gut doppelt so viele Punkte. Alles durch 16 teilbar.
+        func masse(fein: Bool) -> (Int, Int) { guard fein else { return masse }; return switch self { case .quadrat: (768, 768); case .portraet: (672, 896); case .hoch: (576, 1024); case .quer: (1024, 576) } }
         var seiten: CGFloat { let m = masse; return CGFloat(m.0) / CGFloat(m.1) }
         /// Punkte. Dreifach gerechnet ergibt das die Datei.
-        var flaeche: CGSize { switch self { case .quadrat: CGSize(width: 1000, height: 1000); case .hoch: CGSize(width: 360, height: 640); case .quer: CGSize(width: 640, height: 360) } }
+        var flaeche: CGSize { switch self { case .quadrat: CGSize(width: 1000, height: 1000); case .portraet: CGSize(width: 600, height: 800); case .hoch: CGSize(width: 360, height: 640); case .quer: CGSize(width: 640, height: 360) } }
     }
     /// Auf diesem Gerät gemessen, nicht aus einem Bericht
     struct Messung: Codable, Equatable { let sekunden: Double; let spitzeMB, breite, hoehe, vorlagen: Int; let vorher, nachher: String; let am: Date
@@ -83,7 +83,7 @@ private final class Zuschauer: NSObject, URLSessionTaskDelegate, @unchecked Send
     private(set) var malt = false; private(set) var schritt = ""; private(set) var anteil = 0.0; private(set) var fehler: String?; var bild: UIImage?
     func male(_ wunsch: String, _ f: Format, fein: Bool = false, vorlagen: [UIImage] = [], stil: String = "") async {
         guard !malt else { return }; if ProcessInfo.processInfo.thermalState == .critical { fehler = "Das iPhone ist gerade zu heiss. Lass es kurz liegen."; return }; for v in vorlagen where await Self.zeigtMenschen(v) { fehler = "Auf der Vorlage ist ein Mensch. Bilder von echten Menschen verändere ich nicht. Nimm ein Produkt, einen Raum oder eine Landschaft."; return }; malt = true; fehler = nil; anteil = 0; schritt = "Ich denke mich hinein"; UIApplication.shared.isIdleTimerDisabled = true; defer { malt = false; UIApplication.shared.isIdleTimerDisabled = false }
-        let t = await Self.englisch(wunsch) + stil
+        let t = Self.regeln(await Self.englisch(wunsch)) + stil
         #if BILDMODELL && !targetEnvironment(simulator)
         let (b, h) = f.masse(fein: fein), V = vorlagen.prefix(2).compactMap(Self.zuVorlage), vorher = Self.waerme(), start = Date(), samen = UInt64.random(in: 0...UInt64(UInt32.max)), ordner = BildLager.ordner.path
         do {
@@ -95,6 +95,27 @@ private final class Zuschauer: NSObject, URLSessionTaskDelegate, @unchecked Send
         _ = t; fehler = BildLager.geraet
         #endif
     }
+    /// Nur die Stelle unter der Maske neu malen. Leerer Wunsch heisst entfernen. Gemalt wird ein Ausschnitt, eingesetzt in das Original mit voller Auflösung.
+    func aendere(_ u: UIImage, maske: CGImage, wunsch: String) async -> UIImage? {
+        guard !malt, let c = u.cgImage else { return nil }; fehler = nil; if ProcessInfo.processInfo.thermalState == .critical { fehler = "Das iPhone ist gerade zu heiss. Lass es kurz liegen."; return nil }; if await Self.zeigtMenschen(u) { fehler = "Auf dem Bild ist ein Mensch. Bilder von echten Menschen verändere ich nicht."; return nil }
+        let bw = maske.width, bh = maske.height, g = CGSize(width: c.width, height: c.height), s = g.width / CGFloat(bw); guard let m = Retusche.grau(maske, bw, bh), let k = Retusche.kasten(m, bw, bh), let a = Retusche.ausschnitt(k.applying(.init(scaleX: s, y: s)), bild: g) else { fehler = "Wähl zuerst eine Stelle."; return nil }
+        malt = true; anteil = 0; schritt = "Ich schaue mir die Umgebung an"; UIApplication.shared.isIdleTimerDisabled = true; defer { malt = false; UIApplication.shared.isIdleTimerDisabled = false }
+        let t = wunsch.isEmpty ? "The empty background continues seamlessly here, same surface, same light, nothing in this place, photograph" : await Self.englisch(wunsch) + ", matching light and perspective, natural shadow, photograph"
+        #if BILDMODELL && !targetEnvironment(simulator)
+        let klein = a.feld.applying(.init(scaleX: 1 / s, y: 1 / s)); guard let teil = c.cropping(to: a.feld), let q = Self.rgb(UIImage(cgImage: teil), a.b, a.h), let mk = Retusche.grau(maske, a.b, a.h, feld: klein), let F = Flicken(bild: Vorlage(rgb: q, breite: a.b, hoehe: a.h), maske: Data(mk)) else { fehler = "Diesen Ausschnitt kann ich nicht bearbeiten."; return nil }
+        let vorher = Self.waerme(), start = Date(), samen = UInt64.random(in: 0...UInt64(UInt32.max)), ordner = BildLager.ordner.path
+        do {
+            let r: Data = try await withCheckedThrowingContinuation { w in DispatchQueue.global(qos: .userInitiated).async { do { let p = BonsaiPipeline(modelDir: ordner); guard p.weightsPresent() else { throw Fehler.server("Das Bildmodell ist unvollständig. Lösch es und lade es neu.") }; BonsaiPipeline.spitzeNeu(); let o = try p.generate(prompt: t, height: a.h, width: a.b, steps: 4, seed: samen, kodierer: BildLager.kodierer, flicken: F) { ph, x in Task { @MainActor in self.anteil = x; self.schritt = switch ph { case .encoding: "Ich denke mich hinein"; case .denoising: "Ich male die Stelle"; default: "Ich setze sie ein" } } }; w.resume(returning: F.angleichen(o.rgb)) } catch { w.resume(throwing: error) } } }
+            let x = Messung(sekunden: Date().timeIntervalSince(start), spitzeMB: BonsaiPipeline.spitzeMB, breite: a.b, hoehe: a.h, vorlagen: 1, vorher: vorher, nachher: Self.waerme(), am: Date()); messung = x; Self.messungen.append(x)
+            guard let neu = Self.zuBild(r, a.b, a.h)?.cgImage, let mb = Retusche.grauBild(mk, a.b, a.h), let e = Retusche.setzeEin(neu, in: c, feld: a.feld, maske: mb) else { throw Fehler.server("Das Bild liess sich nicht zusammensetzen.") }; Haptik.fertig(); return e
+        } catch { fehler = (error as? Fehler)?.errorDescription ?? "Das Ändern ist misslungen."; return nil }
+        #else
+        _ = t; fehler = BildLager.geraet; return nil
+        #endif
+    }
+    nonisolated static func rgb(_ u: UIImage, _ b: Int, _ h: Int) -> Data? { guard let c = u.cgImage else { return nil }; var r = [UInt8](repeating: 0, count: b * h * 4); let ok = r.withUnsafeMutableBytes { p -> Bool in guard let x = CGContext(data: p.baseAddress, width: b, height: h, bitsPerComponent: 8, bytesPerRow: b * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }; x.interpolationQuality = .high; x.draw(c, in: .init(x: 0, y: 0, width: b, height: h)); return true }; guard ok else { return nil }; var o = Data(capacity: b * h * 3); for i in 0 ..< b * h { o.append(contentsOf: r[(i * 4) ..< (i * 4 + 3)]) }; return o }
+    /// Was solche Modelle gern falsch machen, steht gleich im Auftrag: Schriftzüge auf Autos, sichtbare Studiotechnik, glatte Haut. Rein, unit-getestet.
+    nonisolated static func regeln(_ t: String) -> String { let k = t.lowercased(); var L: [String] = []; if k.range(of: "\\b(car|audi|bmw|mercedes|vehicle|van|truck|estate)\\b", options: .regularExpression) != nil { L.append("smooth undamaged bodywork without any lettering or logos, blank licence plate, correct wheels") }; if k.range(of: "\\b(man|woman|person|people|portrait|face|girl|boy|barber|hairdresser)\\b", options: .regularExpression) != nil { L.append("natural skin with visible texture, correct hands and natural proportions") }; if k.range(of: "\\b(product|bottle|jar|can|package|perfume|shampoo)\\b", options: .regularExpression) != nil { L.append("one single object, no studio equipment visible, blank label") }; return L.isEmpty ? t : t + ", " + L.joined(separator: ", ") }
     /// Das Modell versteht Englisch am besten. Übersetzt wird auf dem Gerät von Apple, sonst bleibt der Satz, wie er ist.
     nonisolated static func englisch(_ t: String) async -> String { let de = Locale.Language(identifier: "de"), en = Locale.Language(identifier: "en"); guard await LanguageAvailability().status(from: de, to: en) == .installed else { return t }; return (try? await TranslationSession(installedSource: de, target: en).translate(t).targetText) ?? t }
     nonisolated static func zuBild(_ rgb: Data, _ b: Int, _ h: Int) -> UIImage? { guard b > 0, h > 0, rgb.count == b * h * 3, let p = CGDataProvider(data: rgb as CFData), let c = CGImage(width: b, height: h, bitsPerComponent: 8, bitsPerPixel: 24, bytesPerRow: b * 3, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }; return UIImage(cgImage: c) }

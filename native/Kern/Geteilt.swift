@@ -2,6 +2,8 @@ import Foundation
 #if os(iOS)
 import ActivityKit
 struct GespraechAttribute: ActivityAttributes { struct ContentState: Codable, Hashable { var lage: String }; var beginn: Date }
+/// Die Fahrt auf Sperrbildschirm, Dynamic Island und im CarPlay-Dashboard. Dafür braucht es keine Apple-Freigabe.
+struct FahrtAttribute: ActivityAttributes { struct ContentState: Codable, Hashable { var ankunft: Date; var hinweis: String }; var ziel: String; var beginn: Date }
 #endif
 
 /// Kleine gemeinsame Ablage von App und Widgets

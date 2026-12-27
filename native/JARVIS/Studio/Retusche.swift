@@ -1,0 +1,56 @@
+import SwiftUI
+import Vision
+
+/// Gezielt ändern: eine Stelle antippen oder anmalen, sagen, was dort sein soll. Der Rest des Bildes bleibt Punkt für Punkt, wie er war, auch in voller Auflösung.
+enum Retusche {
+    /// Ausschnitt um die Maske mit Luft für den Zusammenhang, passend zu einer Grösse, die das Modell malt. Rein, unit-getestet.
+    static func ausschnitt(_ m: CGRect, bild: CGSize) -> (feld: CGRect, b: Int, h: Int)? {
+        guard m.width >= 4, m.height >= 4, bild.width >= 64, bild.height >= 64 else { return nil }
+        let luft = max(m.width, m.height) * 0.45, r = m.insetBy(dx: -luft, dy: -luft); var b = min(bild.width, max(r.width, 256)), h = min(bild.height, max(r.height, 256)); let v = max(0.5, min(2, b / h)); if b / h < v { b = min(bild.width, h * v) } else { h = min(bild.height, b / v) }
+        let f = 768 / max(b, h), pb = max(16, Int(b * f / 16) ) * 16, ph = max(16, Int(h * f / 16)) * 16
+        return (CGRect(x: min(max(0, m.midX - b / 2), bild.width - b), y: min(max(0, m.midY - h / 2), bild.height - h), width: b, height: h), min(768, pb), min(768, ph))
+    }
+    /// Umriss der hellen Punkte einer Maske, in Bildpunkten von oben links
+    static func kasten(_ m: [UInt8], _ b: Int, _ h: Int) -> CGRect? { var x0 = b, x1 = -1, y0 = h, y1 = -1; for y in 0 ..< h { for x in 0 ..< b where m[y * b + x] > 40 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }; return x1 < x0 ? nil : CGRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1) }
+    static func grau(_ c: CGImage, _ b: Int, _ h: Int, feld: CGRect? = nil) -> [UInt8]? { var r = [UInt8](repeating: 0, count: b * h); let ok = r.withUnsafeMutableBytes { p -> Bool in guard let x = CGContext(data: p.baseAddress, width: b, height: h, bitsPerComponent: 8, bytesPerRow: b, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }; x.interpolationQuality = .high; let k = feld.flatMap { c.cropping(to: $0) } ?? c; x.draw(k, in: CGRect(x: 0, y: 0, width: b, height: h)); return true }; return ok ? r : nil }
+    static func grauBild(_ m: [UInt8], _ b: Int, _ h: Int) -> CGImage? { CGDataProvider(data: Data(m) as CFData).flatMap { CGImage(width: b, height: h, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: b, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent) } }
+    /// Was steht an dieser Stelle? Apples Erkennung trennt Gegenstände vom Hintergrund. punkt nil: alles im Vordergrund.
+    static func gegenstand(_ c: CGImage, punkt: CGPoint?) async -> CGImage? { await Task.detached { () -> CGImage? in let a = VNGenerateForegroundInstanceMaskRequest(), v = VNImageRequestHandler(cgImage: c); guard (try? v.perform([a])) != nil, let r = a.results?.first else { return nil }; var wer = r.allInstances
+        if let punkt { let p = r.instanceMask; CVPixelBufferLockBaseAddress(p, .readOnly); defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }; let b = CVPixelBufferGetWidth(p), h = CVPixelBufferGetHeight(p); guard let q = CVPixelBufferGetBaseAddress(p) else { return nil }; let n = q.advanced(by: min(h - 1, max(0, Int(punkt.y * CGFloat(h)))) * CVPixelBufferGetBytesPerRow(p) + min(b - 1, max(0, Int(punkt.x * CGFloat(b))))).load(as: UInt8.self); guard n > 0 else { return nil }; wer = IndexSet(integer: Int(n)) }
+        guard let m = try? r.generateScaledMaskForImage(forInstances: wer, from: v) else { return nil }; let i = CIImage(cvPixelBuffer: m); return CIContext().createCGImage(i, from: i.extent, format: .L8, colorSpace: CGColorSpaceCreateDeviceGray()) }.value }
+    /// Maske aus Fingerstrichen, dazu oder statt eines Gegenstandes. Weicher Rand, damit keine Kante entsteht.
+    @MainActor static func maske(striche: [[CGPoint]], breite: CGFloat, ding: CGImage?, umgekehrt: Bool, bild: CGSize) -> CGImage? {
+        let f = min(1, 1600 / max(bild.width, bild.height)), g = CGSize(width: (bild.width * f).rounded(), height: (bild.height * f).rounded()), k = UIGraphicsImageRendererFormat(); k.scale = 1; k.opaque = true
+        let u = UIGraphicsImageRenderer(size: g, format: k).image { x in UIColor.black.setFill(); x.fill(.init(origin: .zero, size: g)); if let ding { UIImage(cgImage: ding).draw(in: .init(origin: .zero, size: g)); if umgekehrt { UIColor.white.setFill(); x.fill(.init(origin: .zero, size: g), blendMode: .difference) } }
+            UIColor.white.setStroke(); for s in striche where !s.isEmpty { let p = UIBezierPath(); p.lineWidth = breite * g.width; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.move(to: .init(x: s[0].x * g.width, y: s[0].y * g.height)); for q in s { p.addLine(to: .init(x: q.x * g.width, y: q.y * g.height)) }; p.stroke() } }
+        guard let c = u.cgImage else { return nil }; let q = CIImage(cgImage: c), w = CIFilter.morphologyMaximum(); w.inputImage = q; w.radius = umgekehrt ? 1 : 7; let s = CIFilter.gaussianBlur(); s.inputImage = w.outputImage?.clampedToExtent(); s.radius = umgekehrt ? 1.6 : 5; return s.outputImage.flatMap { CIContext().createCGImage($0, from: q.extent, format: .L8, colorSpace: CGColorSpaceCreateDeviceGray()) }
+    }
+    /// Das neue Stück an seinen Platz im Original setzen
+    static func setzeEin(_ neu: CGImage, in original: CGImage, feld: CGRect, maske: CGImage) -> UIImage? { let g = CGSize(width: original.width, height: original.height); guard let x = CGContext(data: nil, width: original.width, height: original.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }; x.interpolationQuality = .high; x.draw(original, in: .init(origin: .zero, size: g)); let r = CGRect(x: feld.minX, y: g.height - feld.maxY, width: feld.width, height: feld.height); x.clip(to: r, mask: maske); x.draw(neu, in: r); return x.makeImage().map { UIImage(cgImage: $0) } }
+    /// Aufrecht und ohne Drehvermerk, damit Finger und Bildpunkt zusammenpassen
+    static func aufrecht(_ u: UIImage) -> UIImage { let k = UIGraphicsImageRendererFormat(); k.scale = 1; k.opaque = true; k.preferredRange = .standard; let f = min(1, 4096 / max(u.size.width * u.scale, u.size.height * u.scale)), g = CGSize(width: (u.size.width * u.scale * f).rounded(), height: (u.size.height * u.scale * f).rounded()); return UIGraphicsImageRenderer(size: g, format: k).image { _ in u.draw(in: .init(origin: .zero, size: g)) } }
+}
+
+struct RetuscheSeite: View {
+    enum Art: String, CaseIterable { case ding = "Antippen", pinsel = "Anmalen", grund = "Hintergrund" }
+    @Bindable var maler: Maler; @Environment(\.dismiss) private var zu
+    @State private var bild: UIImage; @State private var frueher: [UIImage] = []; @State private var art = Art.ding; @State private var striche: [[CGPoint]] = []; @State private var ding: CGImage?; @State private var umgekehrt = false; @State private var maske: UIImage?; @State private var wunsch = ""; @State private var hinweis = ""; @FocusState private var schreibt: Bool
+    init(maler: Maler, bild: UIImage) { self.maler = maler; _bild = State(initialValue: Retusche.aufrecht(bild)) }
+    var body: some View { VStack(alignment: .leading, spacing: 14) {
+        HStack { Button("Fertig") { maler.bild = bild; zu() }.foregroundStyle(Color.glut).accessibilityIdentifier("retusche-fertig"); Spacer(); if let v = frueher.last { Button("Zurück zum vorigen") { bild = v; frueher.removeLast(); leere() }.foregroundStyle(Color.leise) } }.font(.j(17, .medium)).frame(minHeight: 44)
+        GeometryReader { g in let s = min(g.size.width / bild.size.width, g.size.height / bild.size.height), w = CGSize(width: bild.size.width * s, height: bild.size.height * s)
+            ZStack { Image(uiImage: bild).resizable(); if let maske { Color.glut.opacity(0.5).mask { Image(uiImage: maske).resizable().luminanceToAlpha() } }; if maler.malt { Color.black.opacity(0.35) } }.frame(width: w.width, height: w.height).clipShape(.rect(cornerRadius: 14)).contentShape(.rect)
+                .gesture(DragGesture(minimumDistance: 0).onChanged { v in guard art == .pinsel, !maler.malt else { return }; let p = CGPoint(x: v.location.x / w.width, y: v.location.y / w.height); if v.translation == .zero || striche.isEmpty { striche.append([p]) } else { striche[striche.count - 1].append(p) } }.onEnded { v in guard !maler.malt else { return }; if art == .pinsel { neueMaske() } else if art == .ding { waehle(CGPoint(x: v.location.x / w.width, y: v.location.y / w.height)) } })
+                .frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Bild. Stelle wählen, die sich ändern soll.") }
+        Picker("Auswahl", selection: $art) { ForEach(Art.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).onChange(of: art) { _, a in leere(); if a == .grund { waehleGrund() } }
+        if maler.malt { ProgressView(value: maler.anteil).tint(.glut); Text(maler.schritt).font(.j(16)).foregroundStyle(Color.leise) } else {
+            Text(maler.fehler ?? (hinweis.isEmpty ? (maske == nil ? (art == .pinsel ? "Fahr mit dem Finger über die Stelle." : "Tipp auf den Gegenstand.") : "Was soll hier sein?") : hinweis)).font(.j(16)).foregroundStyle(maler.fehler == nil ? Color.leise : .orange)
+            TextField(art == .grund ? "Ein heller Raum mit Morgensonne" : "Eine Vase mit trockenen Gräsern", text: $wunsch, axis: .vertical).font(.j(20)).lineLimit(1...3).focused($schreibt).accessibilityIdentifier("retusche-wunsch"); Strich()
+            HStack(spacing: 14) { Button("Ersetzen") { aendere(wunsch) }.buttonStyle(.glassProminent).foregroundStyle(.black).disabled(maske == nil || wunsch.count < 4); if art != .grund { Button("Entfernen") { aendere("") }.buttonStyle(.glass).disabled(maske == nil) }; if maske != nil { Button("Auswahl löschen") { leere() }.foregroundStyle(Color.leise) } }.font(.j(17, .medium)) }
+    }.padding(20).background(Color.black).foregroundStyle(.white).interactiveDismissDisabled(maler.malt) }
+    private func leere() { striche = []; ding = nil; umgekehrt = false; maske = nil; hinweis = "" }
+    private func neueMaske() { maske = Retusche.maske(striche: striche, breite: 0.07, ding: ding, umgekehrt: umgekehrt, bild: bild.size).map { UIImage(cgImage: $0) } }
+    private func waehle(_ p: CGPoint) { guard let c = bild.cgImage else { return }; hinweis = "Ich suche den Gegenstand."; Task { if let d = await Retusche.gegenstand(c, punkt: p) { ding = d; umgekehrt = false; hinweis = ""; neueMaske(); Haptik.fertig() } else { hinweis = "Hier erkenne ich keinen einzelnen Gegenstand. Mal die Stelle an." } } }
+    private func waehleGrund() { guard let c = bild.cgImage else { return }; hinweis = "Ich trenne den Hintergrund."; Task { if let d = await Retusche.gegenstand(c, punkt: nil) { ding = d; umgekehrt = true; hinweis = ""; neueMaske() } else { hinweis = "Vordergrund und Hintergrund kann ich hier nicht trennen." } } }
+    private func aendere(_ t: String) { guard let m = maske?.cgImage else { return }; schreibt = false; let vor = bild; Task { if let n = await maler.aendere(bild, maske: m, wunsch: t) { frueher.append(vor); if frueher.count > 6 { frueher.removeFirst() }; bild = n; wunsch = ""; leere() } } }
+}
