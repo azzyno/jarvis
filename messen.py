@@ -22,7 +22,7 @@ if 'omniasr' in M:
     import transformers; print(transformers.__version__); from transformers import AutoProcessor, AutoConfig; k = AutoConfig.from_pretrained(M); print(type(k).__name__, k.architectures); C = transformers.AutoModelForMultimodalLM if 'llm' in M else getattr(transformers, k.architectures[0]); P = AutoProcessor.from_pretrained(M); m = C.from_pretrained(M, dtype=torch.float32).eval(); print(sum(p.numel() for p in m.parameters()) / 1e6, 'Mio')
     def f(x):
         with torch.inference_mode():
-            if 'ctc' in M: e = P(audio=x, sampling_rate=16000, return_tensors='pt'); return P.batch_decode(m(**e).logits.argmax(-1))[0]
+            if 'ctc' in M: e = P(audio=x, sampling_rate=16000, return_tensors='pt'); return P.batch_decode(m(**e).logits.argmax(-1), skip_special_tokens=True)[0]
             e = P.apply_transcription_request(audio=x, language='kmr_Latn', return_tensors='pt')
             o = m.generate(**e, max_new_tokens=160, num_beams=int(os.environ.get('STRAHL', 1))); L = e['input_ids'].shape[1] if 'input_ids' in e and o.shape[1] > e['input_ids'].shape[1] and (o[:, :e['input_ids'].shape[1]] == e['input_ids']).all() else 0; return P.batch_decode(o[:, L:], skip_special_tokens=True)[0]
 else:

@@ -1,10 +1,10 @@
 name: Gehoer
 on: { push: { branches: [proben], paths: ['messen.py', '.github/workflows/gehoer.yml'] } }
 permissions: { contents: write }
-concurrency: { group: gehoer, cancel-in-progress: false }
+concurrency: { group: gehoer-${{ github.run_id }}, cancel-in-progress: false }
 jobs:
   messen:
-    strategy: { fail-fast: false, matrix: { m: ['hf-audio/omniasr-llm-300m-v2', 'hf-audio/omniasr-llm-1b-v2'] } }
+    strategy: { fail-fast: false, matrix: { m: ['hf-audio/omniasr-ctc-1b-v2', 'hf-audio/omniasr-llm-300m-v2', 'hf-audio/omniasr-llm-1b-v2'] } }
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
