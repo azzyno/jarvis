@@ -160,6 +160,8 @@ struct Speicher: Sendable {
     private let m = CLLocationManager(); private(set) var jetzt: Standort?
     override init() { super.init(); m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyKilometer }
     func erlaube() { m.requestWhenInUseAuthorization() }
+    /// Auf wenige Meter genau, nur auf ausdrücklichen Wunsch: für den Parkplatz. Der Wert bleibt auf dem iPhone.
+    func genau() async -> Standort? { guard [.authorizedWhenInUse, .authorizedAlways].contains(m.authorizationStatus) else { return nil }; return await withTaskGroup(of: Standort?.self) { g in g.addTask { do { for try await u in CLLocationUpdate.liveUpdates(.default) { if let l = u.location, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60, abs(l.timestamp.timeIntervalSinceNow) < 120 { return Standort(name: "", lat: l.coordinate.latitude, lon: l.coordinate.longitude) } } } catch {}; return nil }; g.addTask { try? await Task.sleep(for: .seconds(6)); return nil }; let r = await g.next() ?? nil; g.cancelAll(); return r } }
     func frage() { if [.authorizedWhenInUse, .authorizedAlways].contains(m.authorizationStatus) { m.requestLocation() } }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations L: [CLLocation]) { guard let l = L.last else { return }; let lat = l.coordinate.latitude, lon = l.coordinate.longitude; Task { @MainActor in self.jetzt = Standort(name: "Standort", lat: (lat * 1000).rounded() / 1000, lon: (lon * 1000).rounded() / 1000) } }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
