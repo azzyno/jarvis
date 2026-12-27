@@ -257,7 +257,7 @@ body[data-mode="zuhoeren"] .greet .title, body[data-mode="zuhoeren"] .suggest, b
 .muted { color: var(--text-2); }
 .badge { font: 600 10px/1 var(--font); letter-spacing: .1em; padding: 6px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .badge[data-s="LIVE"] { color: var(--ok); }
-.badge[data-s="VERZÖGERT"], .badge[data-s="SIMULATION"], .badge[data-s="GESCHÄTZT"], .badge[data-s="ANMELDUNG"] { color: var(--warn); }
+.badge[data-s="EINGESCHRÄNKT"], .badge[data-s="VERZÖGERT"], .badge[data-s="SIMULATION"], .badge[data-s="GESCHÄTZT"], .badge[data-s="ANMELDUNG"] { color: var(--warn); }
 .badge[data-s="OFFLINE"] { color: var(--bad); }
 .badge[data-s="NICHT EINGERICHTET"], .badge[data-s="PRÜFE"], .badge[data-s="IN ENTWICKLUNG"] { color: var(--titanium); }
 .panel { width: min(640px, 100%); border-radius: var(--r-l); padding: 16px; text-align: left; }

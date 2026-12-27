@@ -47,6 +47,13 @@ export function ansager() {
     if (!gesagt.has(st)) { gesagt.set(st, 0); if (l.bis > 2500 && st.art !== 'arrive') return `Du bleibst ${sprich(l.bis).replace('einem Kilometer', 'einen Kilometer').replace('Kilometern', 'Kilometer')} auf der Strasse.`; } return null; };
 }
 
+/** Sagt Meldungen auf der Strecke an, jede einmal, rund zwei Kilometer vorher. M: [{id, art, k, min, bei, strasse}] in Metern ab Start */
+export function warner(M) { const schon = new Set(); return d => { const x = M.find(x => !schon.has(x.id) && x.bei > d + 120 && x.bei - d < 2300 && (x.min > 0 || [1, 3, 5, 7, 8, 9, 11, 14].includes(x.k))); if (!x) return null; schon.add(x.id); return `In ${sprich(x.bei - d)}: ${x.art}${x.min > 0 ? `, ${x.min} ${x.min === 1 ? 'Minute' : 'Minuten'} Verlust` : ''}.`; }; }
+/** Lohnt sich ein anderer Weg? Erst ab vier Minuten und einem Zehntel der Restzeit */
+export const lohnt = (jetzt, anders) => { const g = jetzt - anders; return g >= 4 && g >= jetzt * .1 ? Math.round(g) : 0; };
+/** Ein Punkt, der den anderen Weg erzwingt: die Stelle, die am weitesten vom bisherigen entfernt ist */
+export function umweg(alt, neu) { let b = null; for (let i = 1; i < neu.length - 1; i += Math.max(1, Math.floor(neu.length / 60))) { let m = 1e9; const p = neu[i], c = Math.cos(p[1] * G); for (let j = 1; j < alt.length; j++) { const a = alt[j - 1], e = alt[j], ux = (e[0] - a[0]) * c, uy = e[1] - a[1], q = ux * ux + uy * uy, t = q ? Math.max(0, Math.min(1, ((p[0] - a[0]) * c * ux + (p[1] - a[1]) * uy) / q)) : 0; m = Math.min(m, meter(p, [a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t])); } if (!b || m > b.m) b = { m, p: neu[i] }; } return b && b.m > 250 ? { lon: b.p[0], lat: b.p[1] } : null; }
+
 const woerter = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').split(/[^a-z0-9]+/).filter(w => w && !['der', 'die', 'das', 'in', 'im', 'am', 'an', 'bei', 'von', 'schweiz'].includes(w));
 /** Treffer ordnen: Jedes gesuchte Wort muss vorkommen, ganz zählt mehr als der Anfang, Überflüssiges und Ferne zählen wenig dagegen. bei: [lon, lat] */
 export function ordne(frage, L, bei) {

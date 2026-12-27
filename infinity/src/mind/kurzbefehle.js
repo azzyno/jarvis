@@ -1,0 +1,11 @@
+/* KURZBEFEHLE · Apples offizieller, kostenloser Weg zu Licht, Heizung, Storen und allem, was in Apple Home oder einer App mit Kurzbefehlen hängt.
+   JARVIS kennt nur die Namen, die der Boss ihm nennt. Eine Webseite darf einen Kurzbefehl nicht heimlich starten: Es braucht seinen Tipp. */
+const klein = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim(), FUELL = new Set('der die das den dem im in am an auf mach mache schalte schalt stell stelle bitte mal jetzt und ein kurzbefehl starte start jarvis alle meine mein'.split(' '));
+const worte = s => klein(s).split(' ').filter(Boolean);
+const GEGEN = [['an', 'aus'], ['ein', 'aus'], ['auf', 'zu'], ['hoch', 'runter'], ['öffnen', 'schliessen'], ['heller', 'dunkler'], ['wärmer', 'kälter']];
+/** Welcher Kurzbefehl ist gemeint? Alle wichtigen Wörter des Namens müssen vorkommen, das Gegenteil nie. Rein, geprüft. */
+export function passt(text, liste) { const W = new Set(worte(text)); if (/\b(?:nicht|kein|keine|warum|wieso|was ist|ist das)\b/i.test(text) || W.size > 12) return null; let best = null; for (const n of liste || []) { const N = worte(n), K = N.filter(w => !FUELL.has(w) || GEGEN.some(g => g.includes(w))); if (!K.length || !K.every(w => W.has(w) || w === 'an' && W.has('ein') || w === 'ein' && W.has('an'))) continue; if (GEGEN.some(([a, b]) => N.includes(a) && !N.includes(b) && W.has(b) || N.includes(b) && !N.includes(a) && W.has(a) && !FUELL.has(a))) continue; if (!best || K.length > best.k) best = { n, k: K.length }; } return best && best.n; }
+export const adresse = (name, eingabe = '') => 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) + (eingabe ? '&input=text&text=' + encodeURIComponent(eingabe) : '');
+export const apple = (ua = navigator.userAgent, punkte = navigator.maxTouchPoints) => /iPhone|iPad|Macintosh/.test(ua) && (punkte >= 0);
+/** Will er etwas im Haus schalten, wofür noch kein Kurzbefehl eingetragen ist? */
+export const hausfrage = t => /\b(?:licht(?:er)?|lampen?|heizung|storen|rolll[äa]den|jalousien?|steckdose|garagentor|haust[üu]r|klimaanlage)\b/i.test(t) && /\b(?:an|aus|ein|auf|zu|hoch|runter|dimm\w*|heller|dunkler|w[äa]rmer|k[äa]lter|schalte?|mach|stell)\b/i.test(t) && String(t).split(/\s+/).length <= 12 && !/\b(?:musik|foto|bild|song|strasse|auto)\b/i.test(t);

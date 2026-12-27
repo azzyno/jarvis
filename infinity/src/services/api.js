@@ -7,6 +7,8 @@ export const BACKEND = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/ja
 /* Der Server rechnet immer in Frankfurt, neben der Datenbank in Zürich, auch wenn der Boss auf Reisen ist */
 const REGION = 'forceFunctionRegion=eu-central-1', nah = p => p + (BACKEND.includes('supabase') ? (p.includes('?') ? '&' : '?') + REGION : '');
 
+/** Grund, warum ein Dienst nur eingeschränkt geht, sonst null. L: [{ok, ms}] der letzten Abfragen. Rein, geprüft. */
+export function guete(L) { if (L.length < 4) return null; const nein = L.filter(x => !x.ok).length, T = L.filter(x => x.ok).map(x => x.ms).sort((a, b) => a - b), m = T[T.length >> 1] || 0; return nein >= 2 && nein < L.length ? `${nein} von ${L.length} Abfragen misslangen` : m > 6000 ? `antwortet langsam, meist ${Math.round(m / 1000)} Sekunden` : null; }
 export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) => fetch(...a) }) {
   const ifaces = new Map();
   const define = (id, label, endpoint, note) => ifaces.set(id, { id, label, endpoint, note, status: 'PRÜFE', detail: 'noch nicht geprüft', checked: null, fails: 0, openUntil: 0 });
@@ -24,10 +26,12 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   define('karten', 'Karten der Welt', '', 'swisstopo, Sentinel-2 (EOX), Geländehöhen, OpenStreetMap');
   define('memory', 'Gedächtnis', '', 'auf diesem Gerät, nur mit Zustimmung');
 
+  /* Eingeschränkt: Es geht, aber nicht gut. Aus den letzten zehn Abfragen gerechnet, nicht geschätzt */
+  const lauf = new Map(), notiere = (id, ok, ms) => { if (!ifaces.has(id)) return; const L = lauf.get(id) || []; L.push({ ok, ms }); lauf.set(id, L.slice(-10)); const f = ifaces.get(id); if (['LIVE', 'EINGESCHRÄNKT'].includes(f.status)) mark(id, 'LIVE', f.klar || f.detail); };
   function mark(id, status, detail) {
-    const f = ifaces.get(id); if (!f) return;
+    const f = ifaces.get(id); if (!f) return; f.klar = detail; if (status === 'LIVE') { const g = guete(lauf.get(id) || []); if (g) { status = 'EINGESCHRÄNKT'; detail = [detail, g].filter(Boolean).join(', '); } }
     Object.assign(f, { status, detail, checked: Date.now() });
-    if (status === 'LIVE') { f.fails = 0; f.openUntil = 0; }
+    if (status === 'LIVE' || status === 'EINGESCHRÄNKT') { f.fails = 0; f.openUntil = 0; }
     bus.emit('api:status', { ...f });
   }
 
@@ -37,7 +41,7 @@ export function createApi({ bus, log, store, base = BACKEND, fetchImpl = (...a) 
   async function call(id, path, opt) {
     if (stopped) throw Object.assign(new Error('Not-Aus ist aktiv'), { code: 'STOP' });
     const act = { id: 'n' + ++seq, kind: 'api', name: id, label: (ifaces.get(id) || {}).label || id }; bus.emit('act:start', act);
-    try { const d = await request(id, path, opt); bus.emit('act:end', { ...act, ok: true }); return d; } catch (e) { bus.emit('act:end', { ...act, ok: false, error: e.message }); throw e; }
+    const t0 = Date.now(); try { const d = await request(id, path, opt); notiere(id, true, Date.now() - t0); bus.emit('act:end', { ...act, ok: true }); return d; } catch (e) { if (!['STOP', 'AUTH', 'CIRCUIT', 400, 401, 403, 404, 423].includes(e.code)) notiere(id, false, Date.now() - t0); bus.emit('act:end', { ...act, ok: false, error: e.message }); throw e; }
   }
   async function request(id, path, { method = 'GET', body, timeout = 12000, auth = false, retry = method === 'GET', raw = false } = {}) {
     const f = ifaces.get(id);
