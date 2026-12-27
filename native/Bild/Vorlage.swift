@@ -57,7 +57,15 @@ public struct Vorlage: Sendable { public let rgb: Data, breite: Int, hoehe: Int;
 public func vorlagenIds(_ h: Int, _ b: Int, nummer: Int) -> MLXArray { var z = [Int32](); z.reserveCapacity(h * b * 4); for y in 0 ..< h { for x in 0 ..< b { z += [Int32(10 + 10 * nummer), Int32(y), Int32(x), 0] } }; return MLXArray(z, [h * b, 4]) }
 
 public extension BonsaiPipeline {
-    /// Speicherspitze seit dem letzten Zurücksetzen, in Megabyte
-    static var spitzeMB: Int { GPU.peakMemory / 1_000_000 }
-    static func spitzeNeu() { GPU.resetPeakMemory() }
+    /// Speicherspitze seit dem letzten Zurücksetzen, in Megabyte. Gezählt wird der ganze Speicher der App, wie iOS ihn begrenzt, nicht nur der des Rechenkerns.
+    static var spitzeMB: Int { Speicherwache.eins.stopp() / 1_000_000 }
+    static func spitzeNeu() { Speicherwache.eins.start() }
+}
+
+/// Liest zehnmal je Sekunde den Speicherbedarf der App und merkt sich den höchsten Wert
+final class Speicherwache: @unchecked Sendable {
+    static let eins = Speicherwache(); private let s = NSLock(); private var hoch = 0; private var uhr: DispatchSourceTimer?
+    static func jetzt() -> Int { var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size); let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }; return r == KERN_SUCCESS ? Int(i.phys_footprint) : 0 }
+    func start() { s.lock(); defer { s.unlock() }; uhr?.cancel(); hoch = Self.jetzt(); let u = DispatchSource.makeTimerSource(queue: .global(qos: .utility)); u.schedule(deadline: .now(), repeating: .milliseconds(100)); u.setEventHandler { [weak self] in guard let self else { return }; let w = Self.jetzt(); self.s.lock(); self.hoch = max(self.hoch, w); self.s.unlock() }; u.resume(); uhr = u }
+    func stopp() -> Int { s.lock(); defer { s.unlock() }; uhr?.cancel(); uhr = nil; hoch = max(hoch, Self.jetzt()); return hoch }
 }
