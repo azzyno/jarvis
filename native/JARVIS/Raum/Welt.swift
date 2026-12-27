@@ -45,7 +45,7 @@ struct Welt: View {
 struct AufDieStrasse: View {
     let ort: Standort; @State private var szene: MKLookAroundScene?; @State private var offen = false
     static func suche(_ o: Standort) async -> MKLookAroundScene? { let r = MKLookAroundSceneRequest(coordinate: .init(latitude: o.lat, longitude: o.lon)); return try? await r.scene }
-    var body: some View { Group { if szene != nil { Button { Haptik.beginn(); offen = true } label: { Label("Auf die Strasse", systemImage: "figure.walk").font(.j(16, .medium)).padding(.horizontal, 18).frame(height: 46) }.glassEffect(.regular.interactive(), in: .capsule).accessibilityIdentifier("strasse") } }.task(id: ort) { szene = nil; szene = await Self.suche(ort) }.lookAroundViewer(isPresented: $offen, scene: $szene) }
+    /* Ein leerer Behälter führt .task nie aus, darum immer eine unsichtbare Fläche */ var body: some View { ZStack(alignment: .leading) { Color.clear.frame(width: 1, height: 1); if szene != nil { Button { Haptik.beginn(); offen = true } label: { Label("Auf die Strasse", systemImage: "figure.walk").font(.j(16, .medium)).padding(.horizontal, 18).frame(height: 46) }.glassEffect(.regular.interactive(), in: .capsule).accessibilityIdentifier("strasse") } }.task(id: ort) { szene = nil; szene = await Self.suche(ort) }.lookAroundViewer(isPresented: $offen, scene: $szene) }
 }
 
 /// Ein Himmelskörper aus echten Aufnahmen, mit Sonnenlicht von der Seite

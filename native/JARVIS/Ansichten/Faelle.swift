@@ -53,3 +53,15 @@ struct ZielWege: View {
         ForEach(Array(g.log.l.prefix(5).enumerated()), id: \.offset) { _, l in Text("\(l.rolle.s): \(l.text.s)").font(.j(15)).foregroundStyle(Color.leise).lineSpacing(2) }
     }.padding(.vertical, 10) } label: { VStack(alignment: .leading, spacing: 3) { Text(g.titel.s).font(.j(19)).foregroundStyle(.white); Text(g.stand.s == "erreicht" ? "erreicht" : "\(g.wege.l.filter { $0.stand.s == "laeuft" }.count) Wege laufen").font(.j(15)).foregroundStyle(Color.leise) }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) }.tint(Color.leise) }
 }
+
+/// Ein vorbereitetes Ziel: ein Tipp aktiviert es, danach beginnt die Arbeit auf dem Server
+struct ZielVorschlag: View {
+    let v: Wert; @Environment(Kern.self) private var kern; @State private var stand = "", laeuft = false
+    static func tag(_ s: String) -> String { let t = s.split(separator: "-").compactMap { Int($0) }; return t.count == 3 ? "\(t[2]).\(t[1]).\(t[0])" : s }
+    private func antwort(_ ja: Bool) { laeuft = true; Task { do { let r = try await kern.server.tu("zielvorschlag", ["k": v.k, "ja": .wahr(ja)], frist: 58); let n = Int(r.begonnen.n ?? 0); stand = ja ? (n > 0 ? "Aktiv. \(n) \(n == 1 ? "Arbeit hat" : "Arbeiten haben") begonnen." : "Aktiv.") : "Gut, ich frage nicht mehr danach."; Haptik.fertig() } catch { stand = "Das hat nicht geklappt. Versuch es bitte noch einmal." }; laeuft = false } }
+    var body: some View { VStack(alignment: .leading, spacing: 6) {
+        Text(v.ziel.titel.s).font(.j(19)).foregroundStyle(.white); Text("bis \(Self.tag(v.ziel.frist.s))").font(.j(15)).foregroundStyle(Color.leise); Text(v.warum.s).font(.j(16)).lineSpacing(3); if v.fehlt.da { Text(v.fehlt.s).font(.j(15)).foregroundStyle(Color.leise).lineSpacing(3) }
+        if !stand.isEmpty { Text(stand).font(.j(16)).foregroundStyle(Color.glut) }
+        if stand.isEmpty || stand.hasPrefix("Das hat") { HStack(spacing: 26) { Button("Aktivieren") { antwort(true) }.font(.j(17, .medium)).foregroundStyle(Color.glut).accessibilityIdentifier("ziel-ja"); Button("Nicht für mich") { antwort(false) }.font(.j(17)).foregroundStyle(Color.leise) }.frame(minHeight: 44).disabled(laeuft).opacity(laeuft ? 0.4 : 1) }
+    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12) }
+}
