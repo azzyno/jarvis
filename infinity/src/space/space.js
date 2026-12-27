@@ -1,6 +1,7 @@
 /* REGIE des Raums: Orte, Kamerafahrten, Gesten, Licht, Übergabe an die World Engine. Es gibt nur diese eine Szene. */
 import { createStage, THREE } from './stage.js';
 import { createWealth, createEarth } from './phenomena.js';
+import { createLuft } from './luft.js';
 import { createRegion } from './region.js';
 import { createBahnen } from './bahnen.js';
 import { createTrabanten } from './trabanten.js';
@@ -30,9 +31,9 @@ const HEIMAT = new Set(['wetter', 'tag', 'arbeit', 'firmen']), EBENE = id => (id
 export const ORDER = ['kern', 'tag', 'wetter', 'erde', 'universum', 'geld', 'arbeit'];
 const QUAL = { hoch: { dpr: 2, samples: 4 }, ausgewogen: { dpr: 1.7, samples: 4 }, sparsam: { dpr: 1.2, samples: 0 } };
 /* Ziele im tiefen Raum haben ein eigenes Koordinatensystem. d: Abstand, dir: Blickrichtung, lo/hi: Grenzen für zwei Finger */
-const DEEP = { loch: { d: 31, dir: [.16, .105, 1], lo: .30, hi: 2.2, look: [0, 0, 0] }, nebel: { d: 6.6, dir: [.12, .06, 1], lo: .22, hi: 1.9, look: [.1, .1, 0] }, galaxie: { d: 4.3, dir: [.1, .78, 1], lo: .22, hi: 1.9, look: [0, 0, 0] }, zentrum: { d: 5.2, dir: [.35, .42, 1], lo: .10, hi: 2.6, look: [0, 0, 0] }, andromeda: { d: 3.7, dir: [.25, .30, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, dreieck: { d: 4.0, dir: [.1, 1.1, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, gruppe: { d: 9.0, dir: [-1.0, .62, -.80], lo: .30, hi: 1.7, look: [1.0, .72, -.42] }, exo: { d: 8.6, dir: [.4, .38, 1], lo: .25, hi: 2.0, look: [0, 0, 0] }, weite: { d: 13, dir: [.35, .32, 1], lo: .16, hi: 2.0, look: [0, 0, 0] } };
+const DEEP = { loch: { d: 31, dir: [.16, .105, 1], lo: .30, hi: 2.2, look: [0, 0, 0] }, nebel: { d: 6.6, dir: [.12, .06, 1], lo: .22, hi: 1.9, look: [.1, .1, 0] }, galaxie: { d: 4.3, dir: [.1, .78, 1], lo: .22, hi: 1.9, look: [0, 0, 0] }, zentrum: { d: 5.2, dir: [.35, .42, 1], lo: .10, hi: 2.6, look: [0, 0, 0] }, andromeda: { d: 3.7, dir: [.25, .30, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, dreieck: { d: 4.0, dir: [.1, 1.1, 1], lo: .22, hi: 2.2, look: [0, 0, 0] }, gruppe: { d: 9.0, dir: [-1.0, .62, -.80], lo: .30, hi: 1.7, look: [1.0, .72, -.42] }, exo: { d: 8.6, dir: [.4, .38, 1], lo: .25, hi: 2.0, look: [0, 0, 0] }, weite: { d: 13, dir: [.35, .32, 1], lo: .16, hi: 2.0, look: [0, 0, 0] }, grenze: { d: 13.5, dir: [.2, .26, 1], lo: .10, hi: 1.6, look: [0, .35, 0] } };
 /* Zwei Finger führen durch die Grössenordnungen: hinaus und wieder hinein */
-const HINAUS = { zentrum: 'galaxie', galaxie: 'gruppe', andromeda: 'gruppe', dreieck: 'gruppe', gruppe: 'weite' }, HINEIN = { galaxie: 'zentrum', gruppe: 'galaxie', weite: 'gruppe' }, KARTE = new Set(['gruppe', 'weite', 'exo']);
+const HINAUS = { zentrum: 'galaxie', galaxie: 'gruppe', andromeda: 'gruppe', dreieck: 'gruppe', gruppe: 'weite', weite: 'grenze' }, HINEIN = { grenze: 'weite', galaxie: 'zentrum', gruppe: 'galaxie', weite: 'gruppe' }, KARTE = new Set(['gruppe', 'weite', 'exo', 'grenze']);
 const logi = (k, L) => { const f = x => 1 / (1 + Math.exp(-L * (2 * x - 1))), a = f(0); return (f(k) - a) / (1 - 2 * a); };   /* sanft weg vom einen Körper, sanft hin zum anderen */
 const smooth = x => x * x * x * (x * (x * 6 - 15) + 10);
 
@@ -47,7 +48,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
   let stadt = null, stadtId = '', stadtDa = 0, stadtWeg = 0, stadtT = 0; const stadtNeed = () => { if (!stadt) { stadt = createStadt({ renderer: S.renderer, scene, fein: tier !== 'sparsam', log }); scene.add(stadt.group); stadt.wetter(jetztWx); if (festZeit) stadt.zeit(festZeit); } return stadt; };
   let region = null; const land = () => { if (!region) { region = createRegion(S, { fein: tier !== 'sparsam' && LAB !== .25 }); region.group.position.copy(H0); region.group.visible = false; region.wetter(jetztWx); if (festZeit) region.zeit(festZeit); scene.add(region.group); } return region; }; let festZeit = null;
   const obj = {}, bahnen = () => { const b = createBahnen(); return b; };
-  const make = { wetter: land, erde: () => { const e = createEarth(); const T = createTrabanten({ r: e.r }); e.trabanten = T; e.dazu(T.group); return e; }, geld: () => createWealth(), tag: () => createDay(), arbeit: bahnen, firmen: bahnen, universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
+  const make = { wetter: land, erde: () => { const e = createEarth(); const T = createTrabanten({ r: e.r }); e.trabanten = T; e.dazu(T.group); const L = createLuft({ r: e.r }); e.luft = L; e.dazu(L.mesh); const zu = e.dispose, rauf = e.update; e.update = (dt, t, x) => { rauf(dt, t, x); L.update(dt); }; e.dispose = () => { L.dispose(); zu(); }; return e; }, geld: () => createWealth(), tag: () => createDay(), arbeit: bahnen, firmen: bahnen, universum: () => { const c = createCosmos(); c.group.scale.setScalar(6.4); return c; } };
   const show = {}, need = id => { if (id === 'fern' || id === 'karte' || id === 'kern' || id === 'innen') id = 'erde'; if (HEIMAT.has(id)) land(); if (!obj[id]) { const o = obj[id] = make[id](); if (id !== 'wetter') { o.group.visible = false; if (id !== 'universum') o.group.position.add(PLACES[id].at); scene.add(o.group); } show[id] = 0; bus.emit('raum:entstanden', id); } return obj[id]; };
   let alive = true, borrowed = false, place = 'kern', from = null, t0 = performance.now(), last = 0, clock = 0, zoom = 1, zoomV = 1, frozen = false, blur = 0, dim = 1, level = 0, lvlTo = 0, acc = 0, cnt = 0, ghost = null, seat = null;
   let ruf = 0, rufT = 0, firmenArt = '', zeitE = null, wolke = null; const geldNeig = .57;
