@@ -17,6 +17,7 @@ struct AktenSeite: View {
             Text(d.eintraege.l.isEmpty ? "Gib mir dein Papier." : eilt == 1 ? "Eine Sache braucht dich jetzt." : eilt > 1 ? "\(eilt) Sachen brauchen dich jetzt." : T.isEmpty ? "Alles erledigt." : "Nichts Dringendes.").font(.j(30)).padding(.vertical, 20)
             gabe
             if !T.isEmpty { Ueber("Zu tun"); ForEach(Array(T.prefix(8).enumerated()), id: \.offset) { _, x in zeile(x, x.schritte[0].text.s, (x.schritte[0].prio.n ?? 0) >= 8) } }
+            if !d.eintraege.l.isEmpty { AktenGanzes(mappe: mappe) { offen = Offen(id: $0) } }
             if !d.eintraege.l.isEmpty { Ueber(mappe == "Alle" ? "Alle Unterlagen" : mappe); ForEach(Array(d.eintraege.l.enumerated()), id: \.offset) { _, x in zeile(x, [x.art_name.s, Self.tag(x.datum.s), mappe == "Alle" ? x.mappe.s : ""].filter { !$0.isEmpty }.joined(separator: ", "), false) } }
         }.id("\(mappe)\(runde)").privacySensitive()
         if let fehler { Hinweis(fehler) }
