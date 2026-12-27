@@ -73,13 +73,16 @@ public final class BonsaiPipeline {
     public func generate(prompt: String,
                          height: Int = 512, width: Int = 512,
                          steps: Int = 4, seed: UInt64 = 0,
-                         vaeFp32: Bool = false, vorlagen: [Vorlage] = [], kodierer: String? = nil,
+                         vaeFp32: Bool = false, vorlagen: [Vorlage] = [], kodierer: String? = nil, flicken: Flicken? = nil,
                          progress: ((Phase, Double) -> Void)? = nil)
         throws -> (rgb: Data, width: Int, height: Int)
     {
         // 0. JARVIS: Vorlagen zuerst, dann ist der Kodierer wieder aus dem Speicher.
-        var V: [(punkte: MLXArray, ids: MLXArray)] = []
-        if !vorlagen.isEmpty { guard let kodierer else { throw VorlagenFehler.gewichte }; let k = try VorlagenKodierer(gewichte: kodierer), (m, v) = try BonsaiGenerator.kennwerte(paths.vae); for (i, x) in vorlagen.enumerated() { V.append((try k.kodiere(try x.feld(), mittel: m, varianz: v), vorlagenIds(x.hoehe / 16, x.breite / 16, nummer: i))) } }
+        // Der Zwischenspeicher des Rechenkerns wächst sonst auf mehrere hundert Megabyte, die iOS der App anrechnet.
+        GPU.set(cacheLimit: 96 * 1024 * 1024)
+        var V: [(punkte: MLXArray, ids: MLXArray)] = [], halt: Halten?
+        if let f = flicken { guard f.bild.breite == width, f.bild.hoehe == height, let kodierer else { throw VorlagenFehler.masse }; let k = try VorlagenKodierer(gewichte: kodierer), (m, v) = try BonsaiGenerator.kennwerte(paths.vae), p = try k.kodiere(try f.bild.feld(), mittel: m, varianz: v), P = f.punkte(); halt = Halten(original: p, neu: MLXArray(P, [1, P.count, 1]).asType(.bfloat16)); V.append((p, vorlagenIds(height / 16, width / 16, nummer: 0))) }
+        if !vorlagen.isEmpty { guard let kodierer else { throw VorlagenFehler.gewichte }; let k = try VorlagenKodierer(gewichte: kodierer), (m, v) = try BonsaiGenerator.kennwerte(paths.vae); for x in vorlagen { V.append((try k.kodiere(try x.feld(), mittel: m, varianz: v), vorlagenIds(x.hoehe / 16, x.breite / 16, nummer: V.count))) } }
         GPU.clearCache()
         // 1. Encode the prompt, then free the ~2.3 GB encoder before the DiT loads.
         progress?(.encoding, 0)
@@ -96,7 +99,7 @@ public final class BonsaiPipeline {
         let image = gen.generateImageTensor(
             promptEmbeds: embeds, textIds: textIds,
             height: height, width: width, steps: steps, seed: seed,
-            vaeFp32: vaeFp32, evict: true, vorlagen: V,
+            vaeFp32: vaeFp32, evict: true, vorlagen: V, halten: halt,
             onStep: { step, total in
                 progress?(.denoising, 0.10 + 0.75 * Double(step) / Double(total))
             })

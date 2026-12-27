@@ -35,14 +35,16 @@ public func vaeDecode(latentNCHW: MLXArray, vw: (String) -> MLXArray, has: (Stri
             let xp = pad > 0
                 ? padded(x, widths: [IntOrPair(0), IntOrPair(pad), IntOrPair(pad), IntOrPair(0)])
                 : x
-            var cols: [MLXArray] = []
-            for dy in 0 ..< kh { for dx in 0 ..< kw {
-                cols.append(xp[0..., dy ..< (dy + h), dx ..< (dx + wd), 0...])
-            } }
             // patch order (kh, kw, cin) matches w.transposed(1,2,3,0) -> [kh,kw,in,out]
-            let patches = concatenated(cols, axis: 3).reshaped([b * h * wd, kh * kw * cin])
-            let wm = w.transposed(1, 2, 3, 0).reshaped([kh * kw * cin, cout])
-            return (matmul(patches, wm) + wt("\(key).bias")).reshaped([b, h, wd, cout])
+            // JARVIS: in Streifen statt am Stück. Die neunfache Kopie der Schicht war die Speicherspitze des ganzen Bildes.
+            let wm = w.transposed(1, 2, 3, 0).reshaped([kh * kw * cin, cout]), bias = wt("\(key).bias"), hoch = max(16, 256 * 256 / wd)
+            eval(xp); var teile: [MLXArray] = []
+            for y0 in stride(from: 0, to: h, by: hoch) { autoreleasepool {
+                let n = min(hoch, h - y0); var cols: [MLXArray] = []
+                for dy in 0 ..< kh { for dx in 0 ..< kw { cols.append(xp[0..., (y0 + dy) ..< (y0 + dy + n), dx ..< (dx + wd), 0...]) } }
+                let t = (matmul(concatenated(cols, axis: 3).reshaped([b * n * wd, kh * kw * cin]), wm) + bias).reshaped([b, n, wd, cout]); eval(t); teile.append(t)
+            } }
+            return teile.count == 1 ? teile[0] : concatenated(teile, axis: 1)
         }
         return conv2d(x, w, stride: 1, padding: IntOrPair(pad)) + wt("\(key).bias")
     }

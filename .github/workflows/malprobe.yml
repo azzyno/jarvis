@@ -1,5 +1,5 @@
 # Prüft das Bildmodell der JARVIS-App mit echten Gewichten auf einem kostenlosen Standard-Mac: Kommt ein gutes Bild heraus, wie lange dauert es, wie viel Speicher braucht es?
-# Vom Inhaber freigegeben am 27.12.2026. Zweiter Durchgang: Bearbeiten nach Vorlage, Hochformat, kurzer deutscher Satz. Modell: Bonsai Image 4B, Apache 2.0. Neutrale Motive. Keine Geheimnisse, nur Leserechte.
+# Vom Inhaber freigegeben am 27.12.2026. Dritter Durchgang: gezielt ändern mit Maske, Hintergrund tauschen, weniger Speicher. Modell: Bonsai Image 4B, Apache 2.0. Neutrale Motive. Keine Geheimnisse, nur Leserechte.
 name: Malprobe
 on:
   push: { branches: [apple], paths: ['native/Bildprobe/**', '.github/workflows/malprobe.yml'] }

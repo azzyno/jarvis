@@ -67,10 +67,10 @@ public final class BonsaiGenerator {
     /// promptEmbeds [1,txtSeq,7680] + textIds [txtSeq,4] from the on-device Qwen3 encoder (`Qwen3Encoder.encode`).
     /// `vaeFp32`=false halves VAE memory (bf16, cosine ~0.9986). `evict`=true frees the
     /// transformer (1.4 GB) before the VAE decode — the generator is single-shot after.
-    public func generateImageTensor(promptEmbeds: MLXArray, textIds: MLXArray,
+    func generateImageTensor(promptEmbeds: MLXArray, textIds: MLXArray,
                                     height: Int, width: Int, steps: Int, seed: UInt64,
                                     initLatents: MLXArray? = nil, vaeFp32: Bool = true,
-                                    evict: Bool = false, vorlagen: [(punkte: MLXArray, ids: MLXArray)] = [],
+                                    evict: Bool = false, vorlagen: [(punkte: MLXArray, ids: MLXArray)] = [], halten: Halten? = nil,
                                     onStep: ((Int, Int) -> Void)? = nil) -> MLXArray {
         let latH = height / 16, latW = width / 16
         let seq = latH * latW
@@ -90,6 +90,7 @@ public final class BonsaiGenerator {
 
         var latents = initLatents
             ?? MLXRandom.normal([1, seq, 128], key: MLXRandom.key(seed)).asType(.bfloat16)
+        let rauschen = latents  // JARVIS: dasselbe Rauschen hält beim Flicken den Rest am Original fest
         // Pool per step: the step's MTLCommandBuffers (which retain every buffer
         // they touch, incl. the transient ternary-unpack tensors) are autoreleased;
         // draining per iteration releases them instead of accreting all steps.
@@ -102,6 +103,7 @@ public final class BonsaiGenerator {
                                        ropeCos: ropeCos, ropeSin: ropeSin)
                 let noise = vorlagen.isEmpty ? alles : alles[0..., 0 ..< seq, 0...]
                 latents = sched.step(latents, noise: noise, t: t)
+                if let halten { latents = halten.setze(latents, rauschen: rauschen, sigma: sched.sigmas[t + 1]) }
                 eval(latents)
             }
             bonsaiMemLog("step \(t + 1)/\(steps)")
