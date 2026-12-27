@@ -7,7 +7,7 @@ struct Welt: View {
     let blick: Blick
     @State private var kamera: MapCameraPosition = .camera(Welt.erde); @State private var himmel: String?; @State private var dreh: Task<Void, Never>?
     /// Berge brauchen Abstand, Städte Nähe
-    static func nah(_ o: Standort) -> Double { ["Matterhorn": 11_000, "Kapadokien": 5200][o.name] ?? 2400 }
+    static func nah(_ o: Standort) -> Double { ["Matterhorn": 11_000, "Kapadokien": 5200][o.name] ?? 1500 }
     static let erde = MapCamera(centerCoordinate: .init(latitude: 34, longitude: 14), distance: 26_000_000)
     @Environment(\.accessibilityReduceMotion) private var ruhig
     var body: some View {
@@ -39,6 +39,13 @@ struct Welt: View {
     /// Die Erde dreht sich langsam, aber nur anderthalb Minuten: danach ruht das Bild und der Akku
     private func drehe() { guard !ruhig else { return }; dreh = Task { try? await Task.sleep(for: .seconds(1.6)); guard !Task.isCancelled else { return }; withAnimation(.linear(duration: 90)) { kamera = .camera(.init(centerCoordinate: .init(latitude: 30, longitude: 2), distance: 24_000_000)) } } }
     private func kreise(_ k: CLLocationCoordinate2D, _ d: Double) { dreh = Task { withAnimation(.linear(duration: 60)) { kamera = .camera(.init(centerCoordinate: k, distance: d * 0.88, heading: 118, pitch: 68)) } } }
+}
+
+/// Auf der Strasse: echte Aufnahmen von Apple («Umsehen»), nicht nachgebaut. Wo Apple nichts hat, gibt es die Taste nicht.
+struct AufDieStrasse: View {
+    let ort: Standort; @State private var szene: MKLookAroundScene?; @State private var offen = false
+    static func suche(_ o: Standort) async -> MKLookAroundScene? { let r = MKLookAroundSceneRequest(coordinate: .init(latitude: o.lat, longitude: o.lon)); return try? await r.scene }
+    var body: some View { Group { if szene != nil { Button { Haptik.beginn(); offen = true } label: { Label("Auf die Strasse", systemImage: "figure.walk").font(.j(16, .medium)).padding(.horizontal, 18).frame(height: 46) }.glassEffect(.regular.interactive(), in: .capsule).accessibilityIdentifier("strasse") } }.task(id: ort) { szene = nil; szene = await Self.suche(ort) }.lookAroundViewer(isPresented: $offen, scene: $szene) }
 }
 
 /// Ein Himmelskörper aus echten Aufnahmen, mit Sonnenlicht von der Seite
