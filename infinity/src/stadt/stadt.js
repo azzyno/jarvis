@@ -149,7 +149,7 @@ void main(){ vec4 t=krone(vQ); if(t.a<${s ? '.30' : 'mix(.42,.16,vKahl)'}) disca
   /* Aus der Nähe auf Augenhöhe, aus der Ferne über die Dächer */ const blick = () => Math.min(6, 1.2 + kam.td * .035);
   /** Breite und Länge in Meter vom Nullpunkt (genügt für Ausschnitte bis 4 km) */
   const nach = (lat, lon) => { if (!ort) return V(); const [lo, la] = ort.mitte, dr = .0; return V((lon - lo) * 111320 * Math.cos(la * G), 0, -(lat - la) * 111195); };
-  const grenze = () => { if (!ort) return; kam.tz.x = Math.max(-ort.w / 2 + 60, Math.min(ort.w / 2 - 60, kam.tz.x)); kam.tz.z = Math.max(-ort.h / 2 + 60, Math.min(ort.h / 2 - 60, kam.tz.z)); kam.td = Math.max(22, Math.min(3600, kam.td)); kam.tneig = Math.max(9 * G, Math.min(84 * G, kam.tneig)); };
+  const grenze = () => { if (!ort) return; kam.tz.x = Math.max(-ort.w / 2 + 60, Math.min(ort.w / 2 - 60, kam.tz.x)); kam.tz.z = Math.max(-ort.h / 2 + 60, Math.min(ort.h / 2 - 60, kam.tz.z)); kam.td = Math.max(230, Math.min(3600, kam.td)); kam.tneig = Math.max(9 * G, Math.min(84 * G, kam.tneig)); };
   /* Nah am Boden zielt die Kamera auf den nächsten freien Platz, nicht in ein Haus */
   function strasseBei(x, z) { if (kam.td > 260 || dach(x, z) < bodenH(x, z) + 2.5) return [x, z]; for (let q = 3; q < 70; q += 3) for (let w = 0; w < 6.28; w += .52) { const X = x + Math.cos(w) * q, Z = z + Math.sin(w) * q; if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => dach(X + a, Z + b) < bodenH(X, Z) + 2.5)) return [X, Z]; } return [x, z]; }
   /** Kamerafahrt. dreh: Blickrichtung in Grad (0 = Nord) */

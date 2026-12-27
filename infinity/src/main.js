@@ -123,6 +123,7 @@ const routes = {
   radar: { title: 'Radar', load: () => import('./ui/views/radar.js') },
   post: { title: 'Post', load: () => import('./ui/views/post.js') },
   studio: { title: 'Studio', load: () => import('./ui/views/studio.js') },
+  musik: { title: 'Musik', load: () => import('./ui/views/musik.js') },
   fahren: { title: 'Fahren', load: () => import('./ui/views/fahren.js') },
   geld: { title: 'Anlegen', load: () => import('./ui/views/geld.js') },
   karte: { title: 'Karte', ohneRaum: true, load: () => import('./ui/views/karte.js') },

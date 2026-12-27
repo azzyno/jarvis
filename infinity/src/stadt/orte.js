@@ -4,7 +4,7 @@ export const STAEDTE = {
     altstadt: { name: 'Altstadt', lat: 46.9476, lon: 7.4530, d: 1150, dreh: 262, neig: 25, unten: [46.94797, 7.4512, 266], text: 'Die Altstadt von Bern, seit 1983 Welterbe der UNESCO. Nach dem Brand von 1405 wurde sie in Sandstein neu gebaut.' },
     bahnhof: { name: 'Bahnhof', lat: 46.9489, lon: 7.4391, d: 460, dreh: 100, neig: 26, unten: [46.94851, 7.44015, 260], text: 'Der Bahnhof. In der Schweiz hat nur Zürich mehr Reisende.' },
     bundeshaus: { name: 'Bundeshaus', lat: 46.9466, lon: 7.4443, d: 330, dreh: 12, neig: 17, unten: [46.94738, 7.44372, 180], text: 'Das Bundeshaus. Der Kuppelbau steht seit 1902, hier tagt das Parlament.' },
-    zytglogge: { name: 'Zytglogge', lat: 46.94797, lon: 7.4483, d: 135, dreh: 266, neig: 11, unten: [46.94796, 7.44925, 270], text: 'Der Zytglogge war das erste Westtor der Stadt. Die Uhr am Turm zeigt hier die richtige Zeit.' },
+    zytglogge: { name: 'Zytglogge', lat: 46.94797, lon: 7.4483, d: 290, dreh: 266, neig: 20, unten: [46.94796, 7.44925, 270], text: 'Der Zytglogge war das erste Westtor der Stadt. Die Uhr am Turm zeigt hier die richtige Zeit.' },
     muenster: { name: 'Münster', lat: 46.9472, lon: 7.4512, d: 340, dreh: 318, neig: 15, unten: [46.94797, 7.44978, 90], text: 'Das Berner Münster. Baubeginn war 1421, der Turm ist mit gut 100 Metern der höchste Kirchturm der Schweiz.' },
     baerenpark: { name: 'Bärenpark', lat: 46.9479, lon: 7.4592, d: 400, dreh: 75, neig: 24, unten: [46.9482, 7.45959, 270], text: 'Der Bärenpark am Ufer der Aare, gleich nach der Nydeggbrücke.' },
     aare: { name: 'Aareschlaufe', lat: 46.9477, lon: 7.4535, d: 1900, dreh: 285, neig: 38, unten: [46.94696, 7.45938, 290], text: 'Die Aareschlaufe. Auf drei Seiten schützte der Fluss die Stadt, darum wurde sie 1191 genau hier gegründet.' } } },
@@ -27,5 +27,5 @@ export function stadtBefehl(c) { if (!c) return null; if (c.action === 'rundgang
 export function stadtBei(lat, lon) { for (const [id, s] of Object.entries(STAEDTE)) if (Math.abs(lat - s.lat) < .007 && Math.abs(lon - s.lon) < (id === 'bern' ? .018 : .010)) return id; return null; }
 export const RUNDFLUG = ['altstadt', 'bahnhof', 'bundeshaus', 'zytglogge', 'muenster', 'baerenpark', 'aare'];
 
-/** Blick einer Station: von oben oder mitten im Strassenleben */
-export const blickVon = (P, unten) => (unten && P.unten ? { lat: P.unten[0], lon: P.unten[1], dreh: P.unten[2], d: 52, neig: 13 } : { lat: P.lat, lon: P.lon, d: P.d, dreh: P.dreh, neig: P.neig });
+/** Blick einer Station, immer von oben. Auf der Strasse zeigt JARVIS echte Fotografien */
+export const blickVon = P => ({ lat: P.lat, lon: P.lon, d: P.d, dreh: P.dreh, neig: P.neig });
