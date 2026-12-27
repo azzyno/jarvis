@@ -1,0 +1,16 @@
+# Zählt Wortfolgen in freiem kurdischem Text, damit die Spracherkennung besser wird. Vom Inhaber freigegeben am 27.12.2026. Keine Geheimnisse, keine persönlichen Daten.
+name: Sprachdaten
+on: { push: { branches: [sprachdaten] } }
+permissions: { contents: read }
+jobs:
+  zaehlen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q huggingface_hub pyarrow && python3 -u bau.py
+      - uses: actions/upload-artifact@v4
+        with: { name: wortfolgen, path: '*.tsv.gz', retention-days: 5, compression-level: 0 }
