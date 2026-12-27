@@ -56,7 +56,7 @@ struct ZielWege: View {
 
 /// Ein vorbereitetes Ziel: ein Tipp aktiviert es, danach beginnt die Arbeit auf dem Server
 struct ZielVorschlag: View {
-    let v: Wert; @Environment(Kern.self) private var kern; @State private var stand = "", laeuft = false
+    let v: Wert; @Environment(Kern.self) private var kern; @State private var stand = ""; @State private var laeuft = false
     static func tag(_ s: String) -> String { let t = s.split(separator: "-").compactMap { Int($0) }; return t.count == 3 ? "\(t[2]).\(t[1]).\(t[0])" : s }
     private func antwort(_ ja: Bool) { laeuft = true; Task { do { let r = try await kern.server.tu("zielvorschlag", ["k": v.k, "ja": .wahr(ja)], frist: 58); let n = Int(r.begonnen.n ?? 0); stand = ja ? (n > 0 ? "Aktiv. \(n) \(n == 1 ? "Arbeit hat" : "Arbeiten haben") begonnen." : "Aktiv.") : "Gut, ich frage nicht mehr danach."; Haptik.fertig() } catch { stand = "Das hat nicht geklappt. Versuch es bitte noch einmal." }; laeuft = false } }
     var body: some View { VStack(alignment: .leading, spacing: 6) {
