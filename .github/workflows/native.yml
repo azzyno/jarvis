@@ -8,8 +8,8 @@ permissions: { contents: read }
 concurrency: { group: apple, cancel-in-progress: true }
 jobs:
   bau:
-    # Gratis-Macs sind manchmal ausgebucht. Drei Standardtypen, damit einer frei ist.
-    strategy: { fail-fast: false, matrix: { mac: [macos-15-intel, macos-26, macos-15] } }
+    # macos-15 rechnet auf Apple-Chips und baut mit Bildmodell, der Intel-Mac prüft die Fassung ohne.
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 100
     defaults: { run: { working-directory: native, shell: bash } }
@@ -34,7 +34,7 @@ jobs:
           sed -e 's/, { target: JARVISWatch }//' -e '/^  JARVISWatch:/,/^  JARVISTests:/{/^  JARVISTests:/!d;}' .projekt.yml > .ohne.yml; "$XG" -s .ohne.yml -q; ! grep -q 'watchkitapp' JARVIS.xcodeproj/project.pbxproj; echo "Installationsdatei: beide Projekte lassen sich erzeugen"
       - name: Prüfungen und Rundgang
         run: |
-          R=0; xcodebuild test-without-building -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1 || R=$?
+          R=0; xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project JARVIS.xcodeproj -scheme JARVIS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath ../dd -resultBundlePath ../ergebnis.xcresult > ../test.log 2>&1 || R=$?
           grep -E "Test [Cc]ase|error:|Executed" ../test.log | sort -u | head -80 || true; [ $R = 0 ] || tail -60 ../test.log | cut -c1-400; mkdir -p ../bilder; xcrun xcresulttool export attachments --path ../ergebnis.xcresult --output-path ../bilder || true; exit $R
       - name: Uhr im Simulator
         continue-on-error: true

@@ -23,8 +23,8 @@ enum Papier {
     private static func gerade(_ u: UIImage, breit: CGFloat = 2200) -> UIImage { let f = min(1, breit / max(u.size.width * u.scale, 1)), g = CGSize(width: u.size.width * u.scale * f, height: u.size.height * u.scale * f), k = UIGraphicsImageRendererFormat(); k.scale = 1; k.opaque = true; return UIGraphicsImageRenderer(size: g, format: k).image { _ in u.draw(in: CGRect(origin: .zero, size: g)) } }
     /// Mehrere Bilder sind die Seiten eines Schriftstücks. Das Original wird als PDF abgelegt.
     static func aus(_ bilder: [UIImage], name: String) async throws -> Blatt { try await Task.detached(priority: .userInitiated) {
-        var text = "", qr = ""; let pdf = PDFDocument()
-        for b in bilder.prefix(12) { let g = gerade(b); guard let c = g.cgImage else { continue }; let (t, q) = try erkenne(c); text += t + "\n"; if qr.isEmpty { qr = q }; if let j = gerade(b, breit: 1300).jpegData(compressionQuality: 0.7), let k = UIImage(data: j), let s = PDFPage(image: k) { pdf.insert(s, at: pdf.pageCount) } }
+        var text = "", qr = ""; let pdf = PDFDocument(), viele = bilder.count > 6
+        for b in bilder.prefix(12) { let g = gerade(b); guard let c = g.cgImage else { continue }; let (t, q) = try erkenne(c); text += t + "\n"; if qr.isEmpty { qr = q }; if let s = PDFPage(image: gerade(b, breit: viele ? 1000 : 1300), options: [.compressionQuality: viele ? 0.4 : 0.6]) { pdf.insert(s, at: pdf.pageCount) } }
         guard pdf.pageCount > 0, let d = pdf.dataRepresentation() else { throw Fehler.server("Dieses Bild kann ich nicht lesen.") }; return Blatt(name: name, text: text, qr: qr, daten: d, typ: "application/pdf", seiten: pdf.pageCount) }.value }
     static func aus(pdf d: Data, name: String) async throws -> Blatt { try await Task.detached(priority: .userInitiated) {
         guard let p = PDFDocument(data: d), !p.isLocked else { throw Fehler.server("Diese PDF-Datei ist geschützt oder beschädigt.") }; var text = "", qr = ""
