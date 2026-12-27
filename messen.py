@@ -16,6 +16,7 @@ def werte(name, f):
         h = norm(f(x)); e = dist(r.split(), h.split()); g += e == 0; w += e; n += len(r.split()); c += dist(r, h); m += len(r); aus.append([i, r, h])
     print(f'ERGEBNIS {name}: Wortfehler {100*w/n:.1f} Zeichenfehler {100*c/m:.1f} ganz richtig {g} von {len(D)}, {time.time()-t0:.0f} s', flush=True); json.dump(aus, open(f"gehoer/{name.replace('/', '_')}.json", 'w'), ensure_ascii=False)
     for a in aus[:6]: print('   ', a[1][:90], '|', a[2][:90])
+# Dateinamen
 M = sys.argv[1]
 if 'omniasr' in M:
     import transformers; print(transformers.__version__); from transformers import AutoProcessor, AutoConfig; k = AutoConfig.from_pretrained(M); print(type(k).__name__, k.architectures); C = getattr(transformers, k.architectures[0]); P = AutoProcessor.from_pretrained(M); m = C.from_pretrained(M, dtype=torch.float32).eval(); print(sum(p.numel() for p in m.parameters()) / 1e6, 'Mio')
