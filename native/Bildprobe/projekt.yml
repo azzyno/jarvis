@@ -1,0 +1,12 @@
+name: Bildprobe
+options: { deploymentTarget: { macOS: "15.0" } }
+packages:
+  mlx-swift: { url: https://github.com/ml-explore/mlx-swift, exactVersion: 0.31.4 }
+  swift-transformers: { url: https://github.com/huggingface/swift-transformers, exactVersion: 1.3.3 }
+targets:
+  Bildprobe:
+    type: tool
+    platform: macOS
+    sources: [main.swift, { path: ../Bild, excludes: ['*.txt'] }]
+    dependencies: [{ package: mlx-swift, product: MLX }, { package: mlx-swift, product: MLXNN }, { package: mlx-swift, product: MLXFast }, { package: mlx-swift, product: MLXRandom }, { package: swift-transformers, product: Transformers }]
+    settings: { SWIFT_VERSION: "5.0", SWIFT_STRICT_CONCURRENCY: minimal, CODE_SIGN_IDENTITY: "-", PRODUCT_BUNDLE_IDENTIFIER: ch.jarvis.bildprobe }
