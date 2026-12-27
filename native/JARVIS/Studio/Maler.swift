@@ -1,6 +1,7 @@
 import CryptoKit
 import SwiftUI
 import Translation
+import Vision
 #if BILDMODELL && !targetEnvironment(simulator)
 import BonsaiEngine
 #endif
@@ -11,7 +12,9 @@ import BonsaiEngine
     struct Datei: Codable, Equatable { let pfad: String; let groesse: Int; let sha: String?; let quelle: URL }
     static let eins = BildLager()
     /// Fester Stand des Modells. So bekommt er genau das, was geprüft ist, und keine spätere Änderung.
-    nonisolated static let repo = "prism-ml/bonsai-image-ternary-4B-mlx-2bit", fassung = "2c24c81b934a658ba5590cf39088ba929985b4a8", teile = ["transformer-packed-mflux/", "text_encoder-mlx-4bit/", "tokenizer/"]
+    nonisolated static let repo = "prism-ml/bonsai-image-ternary-4B-mlx-2bit", fassung = "2c24c81b934a658ba5590cf39088ba929985b4a8", teile = ["transformer-packed-mflux/", "text_encoder-mlx-4bit/", "tokenizer/", "vae/diffusion_pytorch_model"]
+    /// Ohne ihn malt er aus Text, mit ihm auch nach einer Vorlage.
+    nonisolated static var kodierer: String { ordner.appending(path: "vae/diffusion_pytorch_model.safetensors").path }
     nonisolated static let vae = Datei(pfad: "vae.safetensors", groesse: 55_910_611, sha: "b8bc0f15841c4df07467f4122b382360c913dd86125788ed2f2b83370b383398", quelle: URL(string: "https://github.com/duration-ai/bonsai-image-ios/releases/download/v0.1.0/vae.safetensors")!)
     nonisolated static var ordner: URL { URL.applicationSupportDirectory.appending(path: "Bildmodell") }
     /// Kann dieses Gerät malen? Das Modell braucht in der Spitze gut vier Gigabyte.
@@ -65,18 +68,27 @@ private final class Zuschauer: NSObject, URLSessionTaskDelegate, @unchecked Send
         case quadrat = "Cover", hoch = "Story", quer = "Bildschirm"
         var id: String { rawValue }
         var masse: (Int, Int) { switch self { case .quadrat: (512, 512); case .hoch: (448, 768); case .quer: (768, 448) } }
+        /// Fein: anderthalbfache Kante, gut doppelt so viele Punkte. Alles durch 16 teilbar.
+        func masse(fein: Bool) -> (Int, Int) { let m = masse; return fein ? (m.0 * 3 / 2, m.1 * 3 / 2) : m }
         var seiten: CGFloat { let m = masse; return CGFloat(m.0) / CGFloat(m.1) }
         /// Punkte. Dreifach gerechnet ergibt das die Datei.
         var flaeche: CGSize { switch self { case .quadrat: CGSize(width: 1000, height: 1000); case .hoch: CGSize(width: 360, height: 640); case .quer: CGSize(width: 640, height: 360) } }
     }
+    /// Auf diesem Gerät gemessen, nicht aus einem Bericht
+    struct Messung: Codable, Equatable { let sekunden: Double; let spitzeMB, breite, hoehe, vorlagen: Int; let vorher, nachher: String; let am: Date
+        var satz: String { "Auf diesem iPhone gemessen: \(Int(sekunden.rounded())) Sekunden für \(breite) mal \(hoehe) Punkte\(vorlagen > 0 ? " mit Vorlage" : ""), Speicherspitze \((Double(spitzeMB) / 1000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "de_CH")))) Gigabyte, Wärme vorher \(vorher), nachher \(nachher)." } }
+    static var messungen: [Messung] { get { UserDefaults.standard.data(forKey: "malmessung").flatMap { try? JSONDecoder().decode([Messung].self, from: $0) } ?? [] } set { UserDefaults.standard.set(try? JSONEncoder().encode(Array(newValue.suffix(20))), forKey: "malmessung") } }
+    static func waerme(_ s: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState) -> String { switch s { case .nominal: "normal"; case .fair: "leicht erhöht"; case .serious: "hoch"; case .critical: "kritisch"; @unknown default: "unbekannt" } }
+    private(set) var messung: Messung?
     private(set) var malt = false; private(set) var schritt = ""; private(set) var anteil = 0.0; private(set) var fehler: String?; var bild: UIImage?
-    func male(_ wunsch: String, _ f: Format) async {
-        guard !malt else { return }; if ProcessInfo.processInfo.thermalState == .critical { fehler = "Das iPhone ist gerade zu heiss. Lass es kurz liegen."; return }; malt = true; fehler = nil; anteil = 0; schritt = "Ich denke mich hinein"; UIApplication.shared.isIdleTimerDisabled = true; defer { malt = false; UIApplication.shared.isIdleTimerDisabled = false }
-        let t = await Self.englisch(wunsch)
+    func male(_ wunsch: String, _ f: Format, fein: Bool = false, vorlagen: [UIImage] = [], stil: String = "") async {
+        guard !malt else { return }; if ProcessInfo.processInfo.thermalState == .critical { fehler = "Das iPhone ist gerade zu heiss. Lass es kurz liegen."; return }; for v in vorlagen where await Self.zeigtMenschen(v) { fehler = "Auf der Vorlage ist ein Mensch. Bilder von echten Menschen verändere ich nicht. Nimm ein Produkt, einen Raum oder eine Landschaft."; return }; malt = true; fehler = nil; anteil = 0; schritt = "Ich denke mich hinein"; UIApplication.shared.isIdleTimerDisabled = true; defer { malt = false; UIApplication.shared.isIdleTimerDisabled = false }
+        let t = await Self.englisch(wunsch) + stil
         #if BILDMODELL && !targetEnvironment(simulator)
-        let (b, h) = f.masse, samen = UInt64.random(in: 0...UInt64(UInt32.max)), ordner = BildLager.ordner.path
+        let (b, h) = f.masse(fein: fein), V = vorlagen.prefix(2).compactMap(Self.zuVorlage), vorher = Self.waerme(), start = Date(), samen = UInt64.random(in: 0...UInt64(UInt32.max)), ordner = BildLager.ordner.path
         do {
-            let r: (Data, Int, Int) = try await withCheckedThrowingContinuation { k in DispatchQueue.global(qos: .userInitiated).async { do { let p = BonsaiPipeline(modelDir: ordner); guard p.weightsPresent() else { throw Fehler.server("Das Bildmodell ist unvollständig. Lösch es und lade es neu.") }; let o = try p.generate(prompt: t, height: h, width: b, steps: 4, seed: samen) { ph, a in Task { @MainActor in self.anteil = a; self.schritt = switch ph { case .encoding: "Ich denke mich hinein"; case .denoising: "Ich male"; default: "Letzte Schicht" } } }; k.resume(returning: (o.rgb, o.width, o.height)) } catch { k.resume(throwing: error) } } }
+            let r: (Data, Int, Int) = try await withCheckedThrowingContinuation { k in DispatchQueue.global(qos: .userInitiated).async { do { let p = BonsaiPipeline(modelDir: ordner); guard p.weightsPresent() else { throw Fehler.server("Das Bildmodell ist unvollständig. Lösch es und lade es neu.") }; BonsaiPipeline.spitzeNeu(); let o = try p.generate(prompt: t, height: h, width: b, steps: 4, seed: samen, vorlagen: V, kodierer: BildLager.kodierer) { ph, a in Task { @MainActor in self.anteil = a; self.schritt = switch ph { case .encoding: "Ich denke mich hinein"; case .denoising: "Ich male"; default: "Letzte Schicht" } } }; k.resume(returning: (o.rgb, o.width, o.height)) } catch { k.resume(throwing: error) } } }
+            let m = Messung(sekunden: Date().timeIntervalSince(start), spitzeMB: BonsaiPipeline.spitzeMB, breite: b, hoehe: h, vorlagen: V.count, vorher: vorher, nachher: Self.waerme(), am: Date()); messung = m; Self.messungen.append(m)
             guard let u = Self.zuBild(r.0, r.1, r.2) else { throw Fehler.server("Das Bild liess sich nicht zusammensetzen.") }; bild = u; Haptik.fertig()
         } catch { fehler = (error as? Fehler)?.errorDescription ?? "Das Malen ist misslungen." }
         #else
@@ -86,4 +98,13 @@ private final class Zuschauer: NSObject, URLSessionTaskDelegate, @unchecked Send
     /// Das Modell versteht Englisch am besten. Übersetzt wird auf dem Gerät von Apple, sonst bleibt der Satz, wie er ist.
     nonisolated static func englisch(_ t: String) async -> String { let de = Locale.Language(identifier: "de"), en = Locale.Language(identifier: "en"); guard await LanguageAvailability().status(from: de, to: en) == .installed else { return t }; return (try? await TranslationSession(installedSource: de, target: en).translate(t).targetText) ?? t }
     nonisolated static func zuBild(_ rgb: Data, _ b: Int, _ h: Int) -> UIImage? { guard b > 0, h > 0, rgb.count == b * h * 3, let p = CGDataProvider(data: rgb as CFData), let c = CGImage(width: b, height: h, bitsPerComponent: 8, bitsPerPixel: 24, bytesPerRow: b * 3, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue), provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }; return UIImage(cgImage: c) }
+    /// Menschen gehören nicht in ein Modell, das sie in jede Szene setzen kann. Gesicht oder Körper genügt.
+    nonisolated static func zeigtMenschen(_ u: UIImage) async -> Bool { await Task.detached { guard let (d, b, h) = rgb(u), let c = zuBild(d, b, h)?.cgImage else { return true }; let g = VNDetectFaceRectanglesRequest(), k = VNDetectHumanRectanglesRequest(); k.upperBodyOnly = false; do { try VNImageRequestHandler(cgImage: c).perform([g, k]) } catch { return true }; return !(g.results ?? []).isEmpty || !(k.results ?? []).isEmpty }.value }
+    /// Foto als Vorlage: längere Kante 512 Punkte, durch 16 teilbar
+    nonisolated static func vorlagenMass(_ b: CGFloat, _ h: CGFloat) -> (Int, Int) { let f = min(1, 512 / max(b, h, 1)); return (max(64, Int(b * f) / 16 * 16), max(64, Int(h * f) / 16 * 16)) }
+    nonisolated static func rgb(_ u: UIImage) -> (Data, Int, Int)? { let (b, h) = vorlagenMass(u.size.width * u.scale, u.size.height * u.scale), k = UIGraphicsImageRendererFormat(); k.scale = 1; k.opaque = true; k.preferredRange = .standard; guard let c = UIGraphicsImageRenderer(size: .init(width: b, height: h), format: k).image(actions: { _ in u.draw(in: .init(x: 0, y: 0, width: b, height: h)) }).cgImage else { return nil }
+        var r = [UInt8](repeating: 0, count: b * h * 4); guard let x = CGContext(data: &r, width: b, height: h, bitsPerComponent: 8, bytesPerRow: b * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }; x.draw(c, in: .init(x: 0, y: 0, width: b, height: h)); var o = Data(capacity: b * h * 3); for i in 0 ..< b * h { o.append(r[i * 4]); o.append(r[i * 4 + 1]); o.append(r[i * 4 + 2]) }; return (o, b, h) }
+    #if BILDMODELL && !targetEnvironment(simulator)
+    nonisolated static func zuVorlage(_ u: UIImage) -> Vorlage? { rgb(u).map { Vorlage(rgb: $0.0, breite: $0.1, hoehe: $0.2) } }
+    #endif
 }

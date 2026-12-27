@@ -5,7 +5,7 @@ struct Blatt: View {
     let seite: Kern.Seite; @Environment(\.dismiss) private var zu
     var body: some View {
         if seite == .kamera { KameraAnsicht() } else if seite == .fahren { FahrAnsicht() } else {
-            NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 0) { switch seite { case .tag: TagSeite(); case .buch: BuchSeite(); case .radar: RadarSeite(); case .studio: StudioSeite(); case .post: PostSeite(); case .geld: GeldSeite(); case .agenten: AgentenSeite(); case .gedaechtnis: GedaechtnisSeite(); case .einrichten: EinrichtenSeite(); default: EmptyView() } }.padding(.horizontal, 24).padding(.bottom, 60).frame(maxWidth: 720, alignment: .leading) }.frame(maxWidth: .infinity).scrollDismissesKeyboard(.interactively).background(Color.black.opacity(0.35)).navigationTitle(seite.rawValue).toolbar { ToolbarItem(placement: .topBarTrailing) { Button { zu() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schliessen").accessibilityIdentifier("schliessen") } } }
+            NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 0) { switch seite { case .tag: TagSeite(); case .akten: AktenSeite(); case .buch: BuchSeite(); case .radar: RadarSeite(); case .studio: StudioSeite(); case .post: PostSeite(); case .geld: GeldSeite(); case .agenten: AgentenSeite(); case .gedaechtnis: GedaechtnisSeite(); case .einrichten: EinrichtenSeite(); default: EmptyView() } }.padding(.horizontal, 24).padding(.bottom, 60).frame(maxWidth: 720, alignment: .leading) }.frame(maxWidth: .infinity).scrollDismissesKeyboard(.interactively).background(Color.black.opacity(0.35)).navigationTitle(seite.rawValue).toolbar { ToolbarItem(placement: .topBarTrailing) { Button { zu() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schliessen").accessibilityIdentifier("schliessen") } } }
                 .foregroundStyle(.white).presentationBackground(.ultraThinMaterial).presentationDragIndicator(.visible)
         }
     }
@@ -49,10 +49,15 @@ struct GeldSeite: View {
 }
 struct AgentenSeite: View {
     @Environment(Kern.self) private var kern
-    var body: some View { Geladen { async let a = kern.server.tu("bericht", ["gelesen": .wahr(true)]), b = kern.server.tu("leitung", frist: 40); return .objekt(["bericht": try await a, "leitung": try await b]) } inhalt: { d in
+    var body: some View { Geladen { async let a = kern.server.tu("bericht", ["gelesen": .wahr(true)]), b = kern.server.tu("leitung", frist: 40), e = try? kern.server.tu("eigen"); return .objekt(["bericht": try await a, "leitung": try await b, "eigen": await e ?? .nichts]) } inhalt: { d in
         Text(d.bericht.text.s).font(.j(21)).lineSpacing(4).padding(.vertical, 12); let B = d.leitung.befunde.l.sorted { ($0.prio.n ?? 0) > ($1.prio.n ?? 0) }; Ueber(B.isEmpty ? "Nichts braucht dich" : "Was dich braucht"); ForEach(Array(B.prefix(20).enumerated()), id: \.offset) { _, b in BefundZeile(b: b); Strich() }
+        if d.eigen.arbeiten.da { Ueber("Selbst erledigt"); if d.eigen.ergebnisse.l.isEmpty { Hinweis("Die ersten Arbeiten laufen an. Hier steht nur, was fertig und geprüft ist.") }; ForEach(Array(d.eigen.ergebnisse.l.prefix(8).enumerated()), id: \.offset) { _, x in Erledigt(x: x); Strich() } }
         let Z = d.leitung.ziele.l.filter { $0.soll.n != nil && $0.status.s == "aktiv" }; if !Z.isEmpty { Ueber("Ziele"); ForEach(Array(Z.enumerated()), id: \.offset) { _, z in ZielZeile(z: z); Strich() } }
         Ueber("Prüfer"); ForEach(Array(d.leitung.pruefer.l.enumerated()), id: \.offset) { _, p in VStack(alignment: .leading, spacing: 2) { Text(p["n"].s).font(.j(17, .regular)); Text(p.rolle.s).font(.j(14)).foregroundStyle(Color.leise) }.padding(.vertical, 10); Strich() } } }
+}
+/// Eine selbst erledigte Arbeit: Ergebnis, Prüfung, was daraus folgt
+struct Erledigt: View { let x: Wert
+    var body: some View { DisclosureGroup { VStack(alignment: .leading, spacing: 10) { Text(x.text.s).font(.j(16)).lineSpacing(3); ForEach(Array(x.punkte.l.enumerated()), id: \.offset) { _, p in VStack(alignment: .leading, spacing: 2) { Text(p["n"].s).font(.j(16, .regular)); Text(p.x.s).font(.j(14)).foregroundStyle(Color.leise) } }; if x.tipp.da { Text(x.tipp.s).font(.j(15)) }; Text("Geprüft: \(x.pruefung.s).").font(.j(14)).foregroundStyle(Color.leise) }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { VStack(alignment: .leading, spacing: 3) { Text(x.titel.s).font(.j(18, .regular)).multilineTextAlignment(.leading); if let a = x.am.n { Text(Lesart.tag(Date(timeIntervalSince1970: a / 1000))).font(.j(13)).foregroundStyle(Color.leise) } } }.tint(.glut).padding(.vertical, 10) }
 }
 struct ZielZeile: View { let z: Wert
     private func zahl(_ w: Wert) -> String { (w.n ?? 0).formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_CH"))) }

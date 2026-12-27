@@ -70,7 +70,7 @@ public final class BonsaiGenerator {
     public func generateImageTensor(promptEmbeds: MLXArray, textIds: MLXArray,
                                     height: Int, width: Int, steps: Int, seed: UInt64,
                                     initLatents: MLXArray? = nil, vaeFp32: Bool = true,
-                                    evict: Bool = false,
+                                    evict: Bool = false, vorlagen: [(punkte: MLXArray, ids: MLXArray)] = [],
                                     onStep: ((Int, Int) -> Void)? = nil) -> MLXArray {
         let latH = height / 16, latW = width / 16
         let seq = latH * latW
@@ -79,7 +79,7 @@ public final class BonsaiGenerator {
         // 2-D [txtSeq, 4] (like latentGridIds and the parity fixtures). Normalize so
         // both the encode()->generate() flow and a pre-squeezed caller work.
         let txtIds2D = textIds.ndim == 3 ? textIds.reshaped([textIds.shape[1], textIds.shape[2]]) : textIds
-        let (ropeCos, ropeSin) = buildRope(imgIds: latentGridIds(latH, latW), txtIds: txtIds2D)
+        let (ropeCos, ropeSin) = buildRope(imgIds: vorlagen.isEmpty ? latentGridIds(latH, latW) : concatenated([latentGridIds(latH, latW)] + vorlagen.map(\.ids), axis: 0), txtIds: txtIds2D)
         // var? so these LOCAL refs can be released too — niling only the instance
         // properties leaves the 1.4 GB alive via tw/m until the function returns
         // (i.e. past the VAE decode). That was the no-op eviction: active stayed
@@ -96,8 +96,11 @@ public final class BonsaiGenerator {
         for t in 0 ..< steps {
             autoreleasepool {
                 let temb = timeGuidanceEmbed(sched.timesteps[t]) { tw![$0]! }.asType(.bfloat16)
-                let noise = m!.forward(latents: latents, textEmb: promptEmbeds, temb: temb,
+                // JARVIS: Vorlagen hängen hinten an und werden aus der Antwort wieder weggeschnitten.
+                let ein = vorlagen.isEmpty ? latents : concatenated([latents] + vorlagen.map(\.punkte), axis: 1)
+                let alles = m!.forward(latents: ein, textEmb: promptEmbeds, temb: temb,
                                        ropeCos: ropeCos, ropeSin: ropeSin)
+                let noise = vorlagen.isEmpty ? alles : alles[0..., 0 ..< seq, 0...]
                 latents = sched.step(latents, noise: noise, t: t)
                 eval(latents)
             }
@@ -132,6 +135,9 @@ public final class BonsaiGenerator {
         bonsaiMemLog("post-VAE")
         return img
     }
+
+    /// JARVIS: Kennwerte zum Normieren der Vorlagen, dieselben wie beim Dekodieren.
+    static func kennwerte(_ pfad: String) throws -> (MLXArray, MLXArray) { let a = try loadArrays(url: URL(fileURLWithPath: pfad)); guard let m = a["bn.running_mean"], let v = a["bn.running_var"] else { throw VorlagenFehler.gewichte }; return (m, v) }
 
     /// image [1,3,H,W] (model range) -> row-major HWC uint8 RGB (clip(x/2+0.5,0,1)·255).
     public func toRGB8(_ image: MLXArray) -> (rgb: Data, width: Int, height: Int) {

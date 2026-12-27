@@ -30,3 +30,10 @@ Dependencies:
 
 Model weights are NOT distributed with this repository. Download them from
 PrismML under their own license (see README).
+
+------------------------------------------------------------------------------
+Changes made for JARVIS
+------------------------------------------------------------------------------
+Vorlage.swift is new (reference images: VAE encoder and position ids, following
+diffusers Flux2KleinPipeline, Apache-2.0). BonsaiGenerator.swift and
+BonsaiPipeline.swift were modified to accept reference images.

@@ -42,7 +42,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     @ObservationIgnored private var stand = 0.0
     @ObservationIgnored private var wartet: Task<Void, Never>?
     @ObservationIgnored private var weg: Date?
-    enum Seite: String, Identifiable, CaseIterable { case tag = "Dein Tag", buch = "Buch", radar = "Radar", studio = "Studio", post = "Post", geld = "Geld", agenten = "Agenten", gedaechtnis = "Gedächtnis", kamera = "Kamera", fahren = "Fahren", einrichten = "Einrichten"; var id: String { rawValue } }
+    enum Seite: String, Identifiable, CaseIterable { case tag = "Dein Tag", akten = "Akten", buch = "Buch", radar = "Radar", studio = "Studio", post = "Post", geld = "Geld", agenten = "Agenten", gedaechtnis = "Gedächtnis", kamera = "Kamera", fahren = "Fahren", einrichten = "Einrichten"; var id: String { rawValue } }
 
     init(server: Server = Server(), speicher: Speicher = Speicher()) {
         self.server = server; self.speicher = speicher; charon = Charon(server: server); angemeldet = server.sitzung() != nil
@@ -145,7 +145,7 @@ extension Blick {
     /// Worum geht es im Satz? Nur Eindeutiges bewegt die Welt, Orte liefert der Core mit Koordinaten.
     static func aus(_ t: String) -> Blick? { let k = " " + t.lowercased().components(separatedBy: CharacterSet.letters.inverted).joined(separator: " ") + " "; if k.contains(" zurück zur erde ") || k == " erde " || k.contains(" zeig mir die erde ") { return .erde }; for (w, n) in sterne where k.contains(" \(w) ") { return .himmel(n) }; return nil }
 }
-extension Kern.Seite { static func aus(_ b: String) -> Self? { ["mein tag": .tag, "buch": .buch, "radar": .radar, "studio": .studio, "post": .post, "finanzen": .geld, "vermögen": .geld, "agenten": .agenten, "gedächtnis": .gedaechtnis][b.lowercased()] } }
+extension Kern.Seite { static func aus(_ b: String) -> Self? { ["mein tag": .tag, "buch": .buch, "akten": .akten, "unterlagen": .akten, "dokumente": .akten, "radar": .radar, "studio": .studio, "post": .post, "finanzen": .geld, "vermögen": .geld, "agenten": .agenten, "gedächtnis": .gedaechtnis][b.lowercased()] } }
 
 /// Gesichert auf dem Gerät, verschlüsselt durch iOS, solange es gesperrt ist
 struct Speicher: Sendable {
