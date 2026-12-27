@@ -10,3 +10,4 @@ Gehör: Meta Omnilingual ASR, CTC 300M (Apache 2.0), ONNX-Fassung von k2-fsa/she
 Gehör Kurmancî (ohr-ku.bin): die obersten sechs Schichten desselben Modells, von JARVIS neu angelernt an 9725 Aufnahmen aus Mozilla Common Voice 22 Kurmancî (CC0). Gebaut mit tools/kurdisch.
 Wortmodell Kurmancî: Common Voice 22 (CC0) und Worthäufigkeiten aus «corpus-kmr» von ZanithraStudios (CC BY-SA 4.0; darin Wikipedia, Tatoeba, kurdish-ai/kurdish-corpus CC BY 4.0, Webtexte). Die abgeleitete Liste wort-ku.txt steht ebenfalls unter CC BY-SA 4.0.
 Wortmodell Deutsch: Mozilla Common Voice und Wikipedia-Sätze aus Common Voice.
+Wortfolgen Kurmancî (folge-ku.bin): Zählung von einem bis drei Wörtern in «FineWeb-2», Teil kmr_Latn, HuggingFaceFW (ODC-By 1.0), aus Common Crawl. Enthält nur Wörter und Häufigkeiten, keine Sätze. Die Tafel steht ebenfalls unter ODC-By 1.0. Gezählt im Zweig sprachdaten von azzyno/jarvis.
