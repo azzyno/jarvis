@@ -19,7 +19,7 @@ import MLX
 public final class BonsaiPipeline {
     /// Resolved absolute paths to the four inputs. Build from a `modelDir` root,
     /// or set each path explicitly (e.g. when files live in separate bundles).
-    public struct Paths {
+    public struct Paths: Sendable {
         public var encoder: String
         public var tokenizer: String
         public var transformer: String
