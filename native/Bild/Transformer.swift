@@ -24,9 +24,11 @@ public struct KleinTransformer {
     func dense(_ key: String, _ a: MLXArray) -> MLXArray { matmul(a, w("\(key).weight").transposed()) }
     func qlin(_ key: String, _ a: MLXArray) -> MLXArray {  // [B,seq,in] -> [B,seq,out]
         let seq = a.shape[1]
-        let y = quantizedMatmul(a.reshaped([B * seq, a.shape[2]]).asType(.bfloat16),
-            w("\(key).weight"), scales: w("\(key).scales"), biases: w("\(key).biases"),
-            transpose: true, groupSize: 128, bits: 2)
+        // JARVIS: Feinheit aus den Massen ablesen. So rechnen die 2-Bit-Fassung und die feineren mit 4 und 6 Bit im selben Kern.
+        let g = w("\(key).weight"), s = w("\(key).scales"), ein = a.shape[2]
+        let y = quantizedMatmul(a.reshaped([B * seq, ein]).asType(.bfloat16),
+            g, scales: s, biases: w("\(key).biases"),
+            transpose: true, groupSize: ein / s.shape[1], bits: g.shape[1] * 32 / ein)
         return y.reshaped([B, seq, -1])
     }
     func rms(_ a: MLXArray, _ key: String) -> MLXArray {

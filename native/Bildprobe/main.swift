@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 // Malprobe auf einem Mac: derselbe Rechenkern wie in der iPhone-App, mit echten Gewichten. Misst Dauer und Speicherspitze.
 // Sagt nichts über Dauer oder Wärme auf dem iPhone aus.
 setbuf(stdout, nil)
-let A = CommandLine.arguments, modell = A[1], liste = A[2], ziel = A[3], kodierer = "\(modell)/vae/diffusion_pytorch_model.safetensors"
+let A = CommandLine.arguments, modell = A[1], maler = ProcessInfo.processInfo.environment["MALER"], liste = A[2], ziel = A[3], kodierer = "\(modell)/vae/diffusion_pytorch_model.safetensors"
 /// Vorlage aus einem schon gemalten Bild, höchstens 512 Punkte breit oder hoch
 func lies(_ p: String, _ nb: Int? = nil, _ nh: Int? = nil) -> Vorlage? {
     guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: p) as CFURL, nil), let c = CGImageSourceCreateImageAtIndex(s, 0, nil) else { return nil }
@@ -27,7 +27,7 @@ for z in try String(contentsOfFile: liste, encoding: .utf8).split(separator: "\n
     var flick: Flicken?; if t.count > 6, !t[6].isEmpty, let v = lies("\(ziel)/\(t[4]).png", b, h) { flick = Flicken(bild: v, maske: maske(t[6], b, h)) }
     let vor = flick != nil || t[4].isEmpty ? [] : t[4].split(separator: ",").compactMap { lies("\(ziel)/\($0).png") }; BonsaiPipeline.spitzeNeu(); let start = Date(); var malen = start; try? FileManager.default.removeItem(atPath: "/tmp/speicher.txt")
     do {
-        let o = try BonsaiPipeline(modelDir: modell).generate(prompt: t[5], height: h, width: b, steps: 4, seed: samen, vorlagen: vor, kodierer: kodierer, flicken: flick) { p, _ in if p == .denoising, malen == start { malen = Date() } }
+        let o = try BonsaiPipeline(paths: { var p = BonsaiPipeline.Paths(modelDir: modell); if let maler { p.transformer = maler }; return p }()).generate(prompt: t[5], height: h, width: b, steps: 4, seed: samen, vorlagen: vor, kodierer: kodierer, flicken: flick) { p, _ in if p == .denoising, malen == start { malen = Date() } }
         let ende = Date(), punkte = flick?.einsetzen(o.rgb) ?? o.rgb, c = CGImage(width: o.width, height: o.height, bitsPerComponent: 8, bitsPerPixel: 24, bytesPerRow: o.width * 3, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: 0), provider: CGDataProvider(data: punkte as CFData)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
         let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(ziel)/\(t[0]).png") as CFURL, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(d, c, nil); CGImageDestinationFinalize(d)

@@ -1,7 +1,7 @@
 # name | breite | hoehe | samen | vorlage | beschreibung | maske
-1-salon | 768 | 576 | 21 | | Architectural interior photograph of an upscale hair salon in the morning before opening, walnut panels, brushed brass, three round mirrors, leather styling chairs, polished concrete floor with soft reflections, daylight from tall windows, 24mm lens, straight verticals, no people, natural exposure
-2-salon-vase | 768 | 576 | 5 | 1-salon | A tall ceramic vase with dried pampas grass standing on the polished concrete floor of a hair salon, soft daylight, natural shadow on the floor, photograph | o,0.5,0.72,0.13,0.24
-3-flasche | 576 | 768 | 11 | | Photograph of a plain unlabelled amber glass bottle with a black cap, centered, standing on wet dark slate, soft light from the left, water droplets on the glass, plain black background, 100mm macro lens
-4-flasche-hintergrund | 576 | 768 | 7 | 3-flasche | A plain amber glass bottle standing on a pale limestone ledge in bright morning sun, blurred olive trees and blue sky behind, photograph | -o,0.5,0.55,0.24,0.44
-5-auto | 1024 | 576 | 31 | | Photograph of a dark grey estate car seen from the side, driving on a wet mountain road at dusk, blurred background, realistic wheels, smooth plain bodywork, plain blank licence plate, 85mm lens
-6-portraet34 | 768 | 1024 | 9 | | Editorial close-up photograph of an invented woman of about twenty-five years with freckles and short dark hair, soft window light, visible skin texture, fine hair strands, calm look, 85mm lens, shallow depth of field
+1-portraet | 768 | 1024 | 9 | | Editorial close-up photograph of an invented woman of about twenty-five years with freckles and short dark hair, soft window light, visible skin texture, fine hair strands, calm look, 85mm lens, shallow depth of field
+2-auto | 1024 | 576 | 31 | | Photograph of a daytona grey Audi S3 Sportback 8Y hatchback, three-quarter front view, parked on a wet mountain road at dusk, realistic wheels, 50mm lens, automotive photography
+3-schrift | 768 | 768 | 12 | | Photograph of a small barber shop window at night, a white neon sign reads "ONLYHAIR", rain on the street, warm light inside, 35mm lens
+4-produkt | 768 | 1024 | 11 | | Product photograph of a matte black shampoo bottle with a blank label on a travertine block, warm side light, soft shadow, beige background, 100mm lens
+5-strasse | 1024 | 576 | 4 | | Documentary photograph of an old cobbled street with sandstone arcades in the early morning, a few people walking away, wet stones, low sun, 35mm lens
+6-figur-szene | 768 | 1024 | 5 | 1-portraet | The same invented woman sitting in a cafe at night, neon light through the window, same face, same freckles, same short dark hair, 50mm photograph

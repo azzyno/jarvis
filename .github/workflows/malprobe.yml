@@ -1,5 +1,5 @@
 # Prüft das Bildmodell der JARVIS-App mit echten Gewichten auf einem kostenlosen Standard-Mac: Kommt ein gutes Bild heraus, wie lange dauert es, wie viel Speicher braucht es?
-# Vom Inhaber freigegeben am 27.12.2026. Dritter Durchgang: gezielt ändern mit Maske, Hintergrund tauschen, weniger Speicher. Modell: Bonsai Image 4B, Apache 2.0. Neutrale Motive. Keine Geheimnisse, nur Leserechte.
+# Vom Inhaber freigegeben am 27.12.2026. Vierter Durchgang: dieselbe Modellfamilie mit feineren Gewichten (FLUX.2 klein 4B, 6 Bit, Apache 2.0). Neutrale Motive. Keine Geheimnisse, nur Leserechte.
 name: Malprobe
 on:
   push: { branches: [apple], paths: ['native/Bildprobe/**', '.github/workflows/malprobe.yml'] }
@@ -26,9 +26,11 @@ jobs:
           h transformer-packed-mflux/diffusion_pytorch_model.safetensors b21737bdf02690b7d662907781c4dc8b8bf22a2c98b823b1ca3336f48371a84f; h text_encoder-mlx-4bit/model.safetensors e240c0bdc0ebb0681bf0da0f98d9719fd6ebe269a3633f81542c13e81345651d; h vae/diffusion_pytorch_model.safetensors ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04
           for f in tokenizer.json tokenizer_config.json special_tokens_map.json added_tokens.json merges.txt vocab.json chat_template.jinja; do h tokenizer/$f; done
           curl -fsSL -o $M/vae.safetensors https://github.com/duration-ai/bonsai-image-ios/releases/download/v0.1.0/vae.safetensors; echo "b8bc0f15841c4df07467f4122b382360c913dd86125788ed2f2b83370b383398  $M/vae.safetensors" | shasum -a 256 -c; du -sh $M
+          F=https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q6/resolve/b9c78289d309f4836bb18a34134e1b05f7e497f4/transformer; mkdir -p /tmp/fein; curl -fsSL --retry 4 -o /tmp/fein/0.safetensors $F/0.safetensors; curl -fsSL --retry 4 -o /tmp/fein/1.safetensors $F/1.safetensors
+          echo '9cec45e8b00d1be7d929aa3d27d384c4746e80f68c31b7375496c900d8857694  /tmp/fein/0.safetensors' | shasum -a 256 -c; echo 'aa3faf9d66883008548b706c45782032615f3bfceb23febcfd066aade0a10b1c  /tmp/fein/1.safetensors' | shasum -a 256 -c
       - name: Malen
         run: |
-          mkdir -p /tmp/bilder; R=0; /usr/bin/time -l /tmp/dd/Build/Products/Release/Bildprobe /tmp/modell auftrag.txt /tmp/bilder || R=$?
+          mkdir -p /tmp/bilder; R=0; MALER=/tmp/fein /usr/bin/time -l /tmp/dd/Build/Products/Release/Bildprobe /tmp/modell auftrag.txt /tmp/bilder || R=$?
           cd /tmp/bilder; for f in $(ls *.png 2>/dev/null | sort); do sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/k.jpg > /dev/null; echo "BILD-ANFANG ${f%.png}"; base64 -b 4000 -i /tmp/k.jpg; echo "BILD-ENDE"; done; exit $R
       - uses: actions/upload-artifact@v4
         if: always()

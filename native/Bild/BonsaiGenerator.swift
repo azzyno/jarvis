@@ -58,7 +58,7 @@ public final class BonsaiGenerator {
     private let vaeW: [String: MLXArray]             // small VAE decoder weights + bn stats
 
     public init(transformerWeightsPath: String, vaeWeightsPath: String) throws {
-        let tw = try loadArrays(url: URL(fileURLWithPath: transformerWeightsPath))
+        let tw = try ladeMaler(transformerWeightsPath)
         vaeW = try loadArrays(url: URL(fileURLWithPath: vaeWeightsPath))
         transformerW = tw
         model = KleinTransformer(W: tw, B: 1)
