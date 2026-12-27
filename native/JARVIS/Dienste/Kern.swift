@@ -69,6 +69,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     private func charonSpricht(_ t: String) async -> Bool { guard !charon.an, let d = try? await server.rede(t) else { return false }; laut = Lautsprecher(d); await laut?.spiele(); return laut != nil }
 
     @discardableResult func denke(_ t: String, bild: String? = nil, still: Bool = false) async throws -> (text: String, privat: Bool) {
+        if bild == nil, let w = Helfer.aus(t) { denkt = true; let r = await Helfer.erledige(w); denkt = false; antwort = r; karten = []; if !still { zeilen.append(.init(vonIhm: true, text: t)); zeilen.append(.init(vonIhm: false, text: r)); sichere() }; return (r, true) }
         denkt = true; tut = ""; antwort = ""; karten = []; if !still { zeilen.append(.init(vonIhm: true, text: t)) }; if let z = Blick.aus(t) { reise(z) }; defer { denkt = false; tut = "" }
         var W: [String] = [], text = "", privat = false, erinnert = false; let H = still ? zeilen + [.init(vonIhm: true, text: t)] : zeilen
         do {
@@ -89,11 +90,13 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
         case "raum": if let z = Blick.aus(a.befehl.s) { reise(z) } else if let s = Seite.aus(a.befehl.s) { seite = s }
         case "aufgabe": neueAufgabe(a.text.s, a.um.n)
         case "merken": if a.frage.b { meldung = "Soll ich mir merken: «\(a.text.s)»? Sag einfach «Ja, merk dir das»." } else { merkeDir(a.text.s, a.kategorie.s) }
+        case "kurzbefehl": if let u = Helfer.kurzbefehl(a.name.s, a.eingabe.s) { UIApplication.shared.open(u) { ok in if !ok { Task { @MainActor in self.meldung = "Die App Kurzbefehle fehlt auf diesem Gerät." } } } }
         case "anschluss": let v = a.vorgabe; freigabe = Freigabe(id: v.id.s, dienst: v.dienst.s, werkzeug: v.werkzeug.s, angaben: v.angaben.o.sorted { $0.key < $1.key }.map { "\($0.key.replacingOccurrences(of: "_", with: " ")): \($0.value.klar)" }, zerstoert: v.zerstoert.b, heikel: v.heikel.b); Haptik.beginn()
         case "mailentwurf": let e = a.entwurf; entwurf = Entwurf(d: e, betreff: e.betreff.s, text: e.text.s, an: e.an.s)
         default: break }
     }
     func reise(_ z: Blick) { guard z != blick else { return }; withAnimation(.smooth(duration: 1.2)) { blick = z }; Haptik.reise() }
+    func zeige(_ t: String) { antwort = t; Haptik.fertig() }
     func leere() { karten = []; antwort = ""; meldung = nil }
 
     // MARK: Gedächtnis, auf allen Geräten dasselbe

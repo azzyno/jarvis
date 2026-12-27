@@ -18,7 +18,7 @@ struct Haus: View {
         .sheet(item: $kern.freigabe) { f in FreigabeBlatt(f: f).environment(kern).presentationDetents([.medium]).presentationBackground(.ultraThinMaterial).interactiveDismissDisabled() }
         .sheet(item: $kern.entwurf) { e in EntwurfAnsicht(entwurf: e).environment(kern) }
         .onChange(of: kern.charon.lage) { _, l in Insel.setze(l) }
-        .onOpenURL { u in if u.host() == "gespraech" { Task { await kern.charon.start() } } else if let s = Kern.Seite.allCases.first(where: { u.host() == "\($0)" }) { kern.seite = s } }
+        .onOpenURL { u in if let r = Helfer.rueckmeldung(u) { kern.zeige(r) } else if u.host() == "gespraech" { Task { await kern.charon.start() } } else if let s = Kern.Seite.allCases.first(where: { u.host() == "\($0)" }) { kern.seite = s } }
         .task { if ProcessInfo.processInfo.arguments.contains("-probe") { return }; if kern.gesperrt { await kern.entsperre() } }
     }
     private var leiste: some View {
