@@ -1,6 +1,7 @@
 /* Absichten, die JARVIS sofort auf dem Gerät versteht – ohne Sprachmodell, ohne Kosten, auch offline.
    Reine Funktion, unit-getestet. Alles Unbekannte gibt null zurück und geht weiter an Navigation und KI. */
 import { wantsForge, readDate } from './forge.js';
+import { findTarget } from './kosmos.js';
 
 export function readTime(text, now = new Date()) {
   const t = text.toLowerCase(); let m = t.match(/\bin\s+(\d+|einer|einem|ein|einer halben|halben)\s*(halben\s+)?(minute|min\b|stunde|tag|woche)\w*/);
@@ -32,7 +33,7 @@ export function parseIntent(text, now = new Date()) {
   if (/^(?:was weisst du (?:alles )?über mich|was hast du dir gemerkt|(?:öffne|zeig(?:e)?(?: mir)?) (?:dein|das|mein) gedächtnis|gedächtnis)$/.test(t)) return { type: 'go', to: '#/gedaechtnis' };
   if (/^(?:(?:öffne|zeig(?:e)?(?: mir)?) )?(?:die |meine )?(?:schmiede|module)$/.test(t)) return { type: 'go', to: '#/welt/projekte' };
   if (/^(?:guten morgen|gueten? mor(?:ge|n)|guete morge|rojbaş|morgenbriefing|morgensendung|(?:starte|zeig(?:e)?(?: mir)?|mach) (?:die |meine |das )?(?:morgen)?(?:sendung|briefing-?sendung))$/.test(t)) return { type: 'sendung' };
-  m = s.match(/^(?:jarvis,? )?(?:(?:fahr|bring|führ|leit)(?:e)? mi(?:ch)?|navigier(?:e)?(?: mich)?|route|weg(?= (?:nach|zu)))\s+(?!(?:jetzt |bitte )?(?:mit )?durch)(?:jetzt |bitte )?(?:nach |zu(?:r|m)? |in |uf )?(.+?)[.!?]*$/i); if (m) return { type: 'fahren', ziel: m[1] };
+  m = s.match(/^(?:jarvis,? )?(?:(?:fahr|bring|führ|leit)(?:e)? mi(?:ch)?|navigier(?:e)?(?: mich)?|route|weg(?= (?:nach|zu)))\s+(?!(?:jetzt |bitte )?(?:mit )?durch)(?:jetzt |bitte )?(?:nach |zu(?:r|m)? |in |uf )?(.+?)[.!?]*$/i); if (m && !findTarget(m[1].toLowerCase())) return { type: 'fahren', ziel: m[1] };
   m = s.match(/^(?:jarvis,? )?(?:ich (?:will|möchte|muss)|wie komme ich|i (?:will|wott|muess)|wie chum i)\s+(?:jetzt |bitte |am schnellsten )?(?:nach |zu(?:r|m)? |uf )(.+?)(?: (?:fahren|gehen|kommen|laufen|fahre|gah|ga))?[.!?]*$/i); if (m && m[1].split(' ').length <= 6 && !/(?:^| )[a-zäöü]+(?:en|ern)$/.test(m[1]) && !/ (?:um|morgen|heute|am) /.test(' ' + m[1] + ' ')) return { type: 'fahren', ziel: m[1] };
   if (/^(?:wo|worin|wie|in was|wo rein)\b.{0,24}\b(?:investieren|anlegen)\b/.test(t) || /^(?:zeig(?:e)?(?: mir)? )?(?:die |alle )?(?:anlagen|anlagemöglichkeiten|investitionen|geldanlagen)$/.test(t) || /^ich (?:will|möchte) .{0,24}\b(?:investieren|anlegen)$/.test(t)) return { type: 'go', to: /immobilie|haus|häuser|wohnung/.test(t) ? '#/geld/immo' : /gold|krypto|bitcoin/.test(t) ? '#/geld/gold' : /schweiz/.test(t) ? '#/geld/schweiz' : '#/geld' };
   if (/^(?:(?:öffne|zeig(?:e)?(?: mir)?|mach) )?(?:die |eine |auf die )?(?:karte|landkarte|stadtkarte|navigation|map|maps)(?: auf)?$/.test(t)) return { type: 'go', to: '#/karte' };
