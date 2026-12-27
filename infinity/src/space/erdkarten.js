@@ -16,7 +16,7 @@ vec4 foto(vec2 u){ vec2 g=grad(u); vec4 f=vec4(0.); if(uKarte.w>.001) f=vec4(tex
 float hell(vec3 c){ return dot(c,vec3(.3,.55,.15)); }`;
 const basis = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 export function karten(U, asset, fertig = () => {}) {
-  let weg = false, an = false; const stand = { europa: null, welt: null }; for (const k of ['uEuT', 'uEuR', 'uAlT', 'uAlR', 'uFoE', 'uFoW']) U[k] = { value: basis() }; U.uKarte = { value: new THREE.Vector4() }; U.uLicht = { value: 60 }; const ziel = new THREE.Vector4();
+  let weg = false, an = false; const stand = { europa: null, welt: null }; for (const k of ['uEuT', 'uEuR', 'uAlT', 'uAlR', 'uFoE', 'uFoW']) U[k] = { value: basis() }; U.uKarte = { value: new THREE.Vector4(0, 0, 0, 0) /* ohne Angabe wäre w = 1: ein Foto, das es noch nicht gibt, und alles Land schwarz */ }; U.uLicht = { value: 60 }; const ziel = new THREE.Vector4(0, 0, 0, 0);
   const setze = (k, t, srgb) => { if (weg) { t.dispose(); return false; } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; const alt = U[k].value; U[k].value = t; alt.dispose(); return true; };
   const lade = (k, f, srgb) => new Promise(ja => new THREE.TextureLoader().load(asset('data/world/' + f), t => ja(setze(k, t, srgb)), undefined, () => ja(false)));
   const bild = (k, r) => { if (!r.bild) return false; const t = new THREE.Texture(r.bild); t.flipY = false; if (k === 'uFoW') t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return setze(k, t, true); };

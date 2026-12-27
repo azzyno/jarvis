@@ -118,6 +118,7 @@ const routes = {
   gedaechtnis: { title: 'Gedächtnis', load: () => import('./ui/views/memory.js') },
   agenten: { title: 'Agenten', load: () => import('./ui/views/agenten.js') },
   evolution: { title: 'Evolution', load: () => import('./ui/views/evolution.js') },
+  akten: { title: 'Akten', load: () => import('./ui/views/akten.js') },
   buch: { title: 'Buch', load: () => import('./ui/views/buch.js') },
   radar: { title: 'Radar', load: () => import('./ui/views/radar.js') },
   post: { title: 'Post', load: () => import('./ui/views/post.js') },

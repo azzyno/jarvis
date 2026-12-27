@@ -39,7 +39,7 @@ export function parseIntent(text, now = new Date()) {
   if (/^(?:fahrmodus|ich (?:sitze|bin) im auto|(?:starte |öffne )?(?:den )?fahrmodus)$/.test(t)) return { type: 'fahren', ziel: null };
   m = t.match(/^(?:finde|such(?:e)?)(?: mir)? (?:einen |eine |ein )?(parkplatz|parkhaus|tankstelle|ladestation)(?: in der nähe)?$/); if (m) return { type: 'fahren', ziel: null, suche: m[1] };
   if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:das |dein |unser )?studio)$/.test(t)) return { type: 'go', to: '#/studio' };
-  if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:das |mein )?buch)$/.test(t)) return { type: 'go', to: '#/buch' }; if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:den |dein )?radar)$/.test(t)) return { type: 'go', to: '#/radar' };
+  if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:das |mein )?buch)$/.test(t)) return { type: 'go', to: '#/buch' }; if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:die |meine )?(?:akten|unterlagen|dokumente|papiere))$/.test(t)) return { type: 'go', to: '#/akten' }; if (/^(?:(?:zeig(?:e)?(?: mir)? |öffne )?(?:den |dein )?radar)$/.test(t)) return { type: 'go', to: '#/radar' };
   if (/^(?:(?:zeig(?:e)?(?: mir)? )?(?:die |deine )?evolution|was (?:hast|kannst) du (?:neues|neu) (?:gelernt|können)?)$/.test(t)) return { type: 'go', to: '#/evolution' };
   if (/^(?:was hast du (?:gemacht|erledigt|getan)(?: während ich (?:weg war|geschlafen habe))?|was braucht mich|(?:zeig(?:e)?(?: mir)? )?(?:die |deine |meine )?agenten)$/.test(t)) return { type: 'go', to: '#/agenten' };
   if (/^(?:(?:gib|gibst du|zeig(?:e)?|mach) (?:mir )?)?(?:bitte )?(?:mein |das |ein )?(?:tages|morgen|abend)?-?briefing$|^was steht (?:heute )?an$|^wie sieht mein tag aus$/.test(t)) return { type: 'briefing' };
