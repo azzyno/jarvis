@@ -1,0 +1,28 @@
+name: Spuren
+on: { push: { branches: [proben], paths: ['.github/workflows/spuren.yml'] } }
+permissions: { contents: write }
+concurrency: { group: spuren, cancel-in-progress: true }
+jobs:
+  spielen:
+    strategy: { fail-fast: false, matrix: { t: [vocals, drums, bass] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        run: |
+          sudo apt-get install -yq libopenblas-dev ffmpeg > /dev/null; lscpu | grep 'Model name'; free -g | head -2
+          git clone -q https://github.com/ServeurpersoCom/acestep.cpp /tmp/ace; cd /tmp/ace; git checkout -q dea01b490beb0a58dfd6d4b8d37bfb8392236176; git submodule update --init --recursive -q; ./buildcpu.sh > /tmp/bau.log 2>&1 || { tail -40 /tmp/bau.log; exit 1; }; ls build | grep ace
+      - name: Modelle
+        run: |
+          mkdir -p /tmp/m; cd /tmp/m; h() { curl -fsSL --retry 4 -o "$1" "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/$1"; echo "$2  $1" | sha256sum -c; }
+          h Qwen3-Embedding-0.6B-Q8_0.gguf 972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321
+          h acestep-v15-base-Q8_0.gguf 10329f321010cedc3571c24b6371d002ce49238f48be47def4a1c76bf27ee150
+          h vae-BF16.gguf 0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8
+      - name: Spielen
+        run: |
+          mkdir -p /tmp/r aus/spuren; t=${{ matrix.t }}; echo '{"task_type":"extract","track":"'$t'","caption":"","lyrics":"","inference_steps":30,"guidance_scale":1.0,"shift":1.0,"seed":7,"synth_model":"acestep-v15-base-Q8_0.gguf","output_format":"wav"}' > /tmp/r/$t.json
+          S=$(date +%s); /usr/bin/time -v /tmp/ace/build/ace-synth --models /tmp/m --request /tmp/r/$t.json --src-audio aus/1-govend-kurmanci.mp3 > /tmp/sy.log 2>&1 || { tail -40 /tmp/sy.log; exit 1; }; grep Maximum /tmp/sy.log; echo "SPUR $t $(( $(date +%s)-S )) s"; ls /tmp/r; ffmpeg -y -v error -i "$(ls /tmp/r/$t*.wav | head -1)" -c:a libmp3lame -b:a 192k aus/spuren/1-$t.mp3
+      - name: Ablegen
+        if: always()
+        run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add aus; git commit -qm "Hörproben" && for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 7; done || true
