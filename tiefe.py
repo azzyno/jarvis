@@ -2,7 +2,7 @@
 import os, time, json, shutil, re, requests, numpy as np, onnxruntime as ort
 from huggingface_hub import hf_hub_download, model_info
 from PIL import Image
-R = 'onnx-community/depth-anything-v2-small'; i = model_info(R, files_metadata=True); u = model_info('depth-anything/Depth-Anything-V2-Small'); lu = (u.card_data or {}).get('license'); print('Lizenz Ursprung:', lu, '| Fassung:', (i.card_data or {}).get('license'), i.sha)
+os.makedirs('tiefe', exist_ok=True); R = 'onnx-community/depth-anything-v2-small'; i = model_info(R, files_metadata=True); u = model_info('depth-anything/Depth-Anything-V2-Small'); lu = (u.card_data or {}).get('license'); print('Lizenz Ursprung:', lu, '| Fassung:', (i.card_data or {}).get('license'), i.sha)
 assert lu == 'apache-2.0', 'Lizenz nicht frei'
 print([(s.rfilename, s.size) for s in i.siblings if s.rfilename.endswith('.onnx')]); UA = {'User-Agent': 'JARVIS-Probe/1.0 (https://github.com/azzyno/jarvis)'}
 W = {n: hf_hub_download(R, 'onnx/' + n) for n in ['model.onnx', 'model_quantized.onnx']}; shutil.copy(W['model_quantized.onnx'], 'tiefe/tiefe-klein-q8.onnx')
