@@ -1,0 +1,24 @@
+{
+ "soll": " \n\n \nLi ber derî rawestiyam\nMifta di destê min de sar bû\nÇaya te hê li ser maseyê\nDengê te ji odê çû bû\n\n \nEz bêdeng mam\nEz bêdeng mam\n\n \nVegere malê, berf dibare\nRê spî ye, dest vala ne\nVegere malê, şev dirêj e\nÇira hê ji bo te vekirî ye\n\n \nDiya min pirsî, min got baş im\nMin çavên xwe ji wê veşart\nTrêna dawî çû bê min\nMin navê te li camê nivîsand\n\n \nVegere malê, berf dibare\nRê spî ye, dest vala ne\n\n ",
+ "gehoert": [
+  "mifta di derste",
+  "desta saya çehel serma saya dengeta",
+  "dengetacê o de çûma hespe dengmand",
+  "bi geremanê merf dibare resmiyê dest var",
+  "destvalan e vegerehman e şev direce çirahecê bo tevekiriye",
+  "diyamin pirsîn min batbaşim min çavên vejû ve beşar",
+  "trênada mê çû bel",
+  "tikirimale berf dibare"
+ ],
+ "treffer": 6,
+ "von": 85,
+ "passung": 0.014122250489890575,
+ "passung_falsch": [
+  0.010699503123760223,
+  0.011357186362147331,
+  0.011132081039249897,
+  0.010760762728750706,
+  0.012113064527511597,
+  0.011859245598316193
+ ]
+}
