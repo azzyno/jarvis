@@ -6,16 +6,15 @@
   3,
   1
  ],
+ "drehen_s": 31.2,
  "video_fehler": [
-  "Message: \n",
-  [
-   "Der Film ist unvollständig geworden."
-  ]
+  "FEHLER TypeError: Load failed",
+  []
  ],
- "sehen_s": 11.6,
- "schneiden_s": 3.6,
+ "sehen_s": 27.6,
+ "schneiden_s": 5.2,
  "webgl": null,
  "flug_start": false,
  "flug_fehler": "Message: \n",
- "stand": "inf-36.0.3"
+ "stand": "inf-36.0.4"
 }
