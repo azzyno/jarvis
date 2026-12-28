@@ -23,5 +23,22 @@ def beste(k, W):
     if not C: return
     C.sort(key=lambda x: -x[0]); g, t, u, b = C[0]; print('BESTE', k, t, u, g)
     if g > .9: b.save(f'karten/earth-{k}-8192.jpg', quality=80, progressive=True, subsampling=2)
-beste('day', ['world.topo.bathy blue marble', 'Blue Marble Next Generation topography bathymetry 21600'])
-beste('night', ['Black Marble 2016 night lights world map', 'BlackMarble 2016 3km'])
+def gibs(k, ebene, zeit=''):
+    aus = Image.new('RGB', (8192, 4096))
+    for x in range(4):
+        for y in range(2):
+            u = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&STYLES=&FORMAT=image/jpeg&LAYERS=%s&WIDTH=2048&HEIGHT=2048&BBOX=%d,%d,%d,%d%s' % (ebene, -180 + 90 * x, 90 - 90 * (y + 1), -90 + 90 * x, 90 - 90 * y, zeit)
+            aus.paste(hol(u), (2048 * x, 2048 * y))
+    g = gleich(aus, alt[k]); print('GIBS', k, ebene, round(g, 4), flush=True); return g, aus
+def titel(k, T):
+    for t in T:
+        try: b = hol('https://commons.wikimedia.org/wiki/Special:FilePath/' + t); print('GLEICH', t, b.size, round(gleich(b, alt[k]), 4), flush=True); yield gleich(b, alt[k]), b.resize((8192, 4096), Image.LANCZOS)
+        except Exception as e: print('nein', t, str(e)[:100], flush=True)
+for k, E, T in (('day', ['BlueMarble_ShadedRelief_Bathymetry', 'BlueMarble_NextGeneration', 'BlueMarble_ShadedRelief'], ['Whole_world_-_land_and_oceans_12000.jpg']), ('night', ['VIIRS_Black_Marble', 'VIIRS_CityLights_2012'], [])):
+    C = []
+    for e in E:
+        for z in ('', '&TIME=2016-01-01'):
+            try: C.append(gibs(k, e, z)); break
+            except Exception as x: print('nein', e, str(x)[:120], flush=True)
+    C += list(titel(k, T))
+    if C: C.sort(key=lambda c: -c[0]); print('BESTE', k, C[0][0]); C[0][1].save(f'karten/earth-{k}-8192.jpg', quality=80, progressive=True, subsampling=2)
