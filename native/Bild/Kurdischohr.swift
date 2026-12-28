@@ -6,7 +6,7 @@ import MLXNN
 /// Kurmancî verstehen auf dem Gerät: omniASR-LLM-1B-v2 von Meta (Apache 2.0), verkleinert für Apple-Chips. Aufnahme rein, Lesarten raus. Es geht nichts ins Netz.
 /// Dieselbe Rechnung wie `omni_mlx.py` im Zweig «proben». `probe.json` prüft beide gegeneinander.
 public final class Kurdischohr {
-    public struct Lesart: Equatable { public let text: String; public let wert: Float; public let ids: [Int] }
+    public struct Lesart: Equatable { public let text: String; public let wert, summe: Float; public let ids: [Int]; public init(text: String, wert: Float, summe: Float, ids: [Int]) { self.text = text; self.wert = wert; self.summe = summe; self.ids = ids } }
     struct Worte: Decodable { let nach: [Int]; let ende: Int; let sprachen: [String: Int]; let worte: [String]; let bit, bit_ohr: Int }
     public enum Panne: Error { case fehlt(String), leer }
     private var G: [String: MLXArray]; let W: Worte
@@ -49,9 +49,9 @@ public final class Kurdischohr {
             for b in S.indices { let zeile = F[(b * V) ..< ((b + 1) * V)]; var top: [(Float, Int)] = []; for (t, w) in zeile.enumerated() { if top.count < 2 * strahl { top.append((w, t)); if top.count == 2 * strahl { top.sort { $0.0 > $1.0 } } } else if w > top[top.count - 1].0 { var i = top.count - 1; while i > 0, top[i - 1].0 < w { top[i] = top[i - 1]; i -= 1 }; top[i] = (w, t) } }; T += top.map { ($0.0 + S[b].wert, b, $0.1) } }
             T.sort { $0.0 > $1.0 }; var N: [Satz] = [], von: [Int] = []; for (w, b, t) in T.prefix(2 * strahl) { let s = Satz(S[b].ids + [t], w); if t == W.ende { fertig.append(s) } else if N.count < strahl { N.append(s); von.append(b) } }
             S = N; guard !von.isEmpty else { break }; let ix = MLXArray(von.map(Int32.init)); K = K.map { k in k.map { (take($0.0, ix, axis: 0), take($0.1, ix, axis: 0)) } }; eval(K.flatMap { [$0!.0, $0!.1] }) }
-        return (fertig.isEmpty ? S : fertig).sorted { je($0) > je($1) }.prefix(strahl).map { s in let i = s.ids.filter { $0 != W.ende }; return Lesart(text: Self.satz(i.map { $0 < W.worte.count ? W.worte[$0] : "" }), wert: je(s), ids: i) }
+        return (fertig.isEmpty ? S : fertig).sorted { je($0) > je($1) }.prefix(strahl).map { s in let i = s.ids.filter { $0 != W.ende }; return Lesart(text: Self.satz(i.map { $0 < W.worte.count ? W.worte[$0] : "" }), wert: je(s), summe: s.wert, ids: i) }
     }
-    /// Wortteile zu einem Satz. «▁» heisst Wortanfang. Rein, unit-getestet.
-    public static func satz(_ T: [String]) -> String { T.filter { !($0.hasPrefix("<") && $0.hasSuffix(">")) }.joined().replacingOccurrences(of: "▁", with: " ").trimmingCharacters(in: .whitespaces) }
+    /// Das Modell schreibt Buchstabe um Buchstabe. Steuerzeichen fallen weg. Rein, unit-getestet.
+    public static func satz(_ T: [String]) -> String { T.filter { !($0.hasPrefix("<") && $0.hasSuffix(">")) }.joined().trimmingCharacters(in: .whitespaces) }
     public func frei() { G = [:]; GPU.clearCache() }
 }

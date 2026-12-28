@@ -10,12 +10,12 @@ import BonsaiEngine
     enum Stand: Equatable { case fehlt, laedt(Double), bereit, fehler(String) }
     static let eins = Ohr()
     /// Fester, geprüfter Stand. Quelle: Meta omniASR-LLM-1B-v2, Apache 2.0, für Apple-Chips verkleinert.
-    nonisolated static let teile: [BildLager.Datei] = [("worte.json", (0, "")), ("gewichte.safetensors", (0, ""))].map { .init(pfad: $0.0, groesse: $0.1.0, sha: $0.1.1, quelle: URL(string: "https://github.com/azzyno/jarvis/releases/download/kurmanci-ohr-1/\($0.0)")!) }
+    nonisolated static let teile: [BildLager.Datei] = [("worte.json", (106_714, "4681ef7ca75d92b9bc1dc4ecfb0ebae5ca260cd4c6e27a159c68479b0b15b6d6")), ("folge-ku.bin", (35_949_585, "7d7faac2eee336e19b841445fc2309e572f2de00f1d8d7adbf299f9ded768072")), ("gewichte.safetensors", (1_383_145_408, "5201e0da6ab950e725684687ae816c0537fa01647f6f3c20962fae036eba4043"))].map { .init(pfad: $0.0, groesse: $0.1.0, sha: $0.1.1, quelle: URL(string: "https://github.com/azzyno/jarvis/releases/download/kurmanci-ohr-1/\($0.0)")!) }
     nonisolated static var ordner: URL { URL.applicationSupportDirectory.appending(path: "Kurmanciohr") }
     private(set) var stand: Stand; private(set) var hoert = false; private(set) var versteht = false; private(set) var pegel: Float = 0; var fehler: String?
     @ObservationIgnored private var lauf: Task<Void, Never>?; @ObservationIgnored private let maschine = AVAudioEngine(); @ObservationIgnored private var fertig: CheckedContinuation<[Float], Never>?
     #if canImport(BonsaiEngine) && !targetEnvironment(simulator)
-    @ObservationIgnored private var kern: Kurdischohr?
+    @ObservationIgnored private var kern: Kurdischohr?; @ObservationIgnored private var folge: Wortfolge?
     #endif
     init() { stand = FileManager.default.fileExists(atPath: Self.ordner.appending(path: "fertig").path) ? .bereit : .fehlt }
     static var geraet: String? {
@@ -39,7 +39,7 @@ import BonsaiEngine
     /// Gibt den Speicher wieder frei, zum Beispiel bevor gemalt wird
     func vergiss() {
         #if canImport(BonsaiEngine) && !targetEnvironment(simulator)
-        kern?.frei(); kern = nil
+        kern?.frei(); kern = nil; folge = nil
         #endif
     }
 
@@ -48,7 +48,7 @@ import BonsaiEngine
         guard stand == .bereit, !hoert, !versteht else { return [] }; fehler = nil; guard await AVAudioApplication.requestRecordPermission() else { throw Fehler.server("Das Mikrofon ist nicht erlaubt.") }
         let ton = try await nimmAuf(); guard ton.count > 6000 else { return [] }; versteht = true; defer { versteht = false }
         #if canImport(BonsaiEngine) && !targetEnvironment(simulator)
-        if kern == nil { let o = Self.ordner; kern = try await Task.detached { try Kurdischohr(ordner: o) }.value }; let k = kern!; return try await Task.detached(priority: .userInitiated) { var L: [String] = []; for x in try k.hoere(ton, sprache: sprache) where !x.text.isEmpty && !L.contains(x.text) { L.append(x.text) }; return L }.value
+        if kern == nil { let o = Self.ordner; (kern, folge) = try await Task.detached { (try Kurdischohr(ordner: o), (try? Data(contentsOf: o.appending(path: "folge-ku.bin"))).flatMap { Wortfolge($0) }) }.value }; let k = kern!, f = folge; return try await Task.detached(priority: .userInitiated) { var L: [String] = []; let R = try k.hoere(ton, sprache: sprache); for x in sprache == "ku" ? f?.ordne(R) ?? R : R where !x.text.isEmpty && !L.contains(x.text) { L.append(x.text) }; return L }.value
         #else
         return []
         #endif
@@ -73,5 +73,5 @@ struct OhrTeil: View { @State private var ohr = Ohr.eins
     var body: some View { VStack(alignment: .leading, spacing: 8) { Text("Kurmancî verstehen").font(.j(21)); if let g = Ohr.geraet { Hinweis(g) } else { switch ohr.stand {
         case .bereit: Hinweis("Bereit. Halte im Zuhause die Sprechtaste gedrückt und sprich Kurmancî. Deine Stimme bleibt auf dem iPhone, an JARVIS geht nur der erkannte Satz."); Button("Sprachmodell löschen") { ohr.loesche() }.font(.j(15)).foregroundStyle(Color.leise).frame(minHeight: 44)
         case .laedt(let p): ProgressView(value: p).tint(.glut); Text("Lade, \(Int(p * 100)) Prozent.").font(.j(15)).foregroundStyle(Color.leise)
-        case .fehlt, .fehler: if case .fehler(let t) = ohr.stand { Hinweis(t) }; Hinweis("Ein eigenes Sprachmodell für Kurmancî, \((Double(Ohr.teile.reduce(0) { $0 + $1.groesse }) / 1e9).formatted(.number.precision(.fractionLength(1)))) Gigabyte, einmal im WLAN. In der Messung an 250 fremden Aufnahmen rund 15 von 100 falsche Wörter statt 20 mit dem bisherigen."); Button("Laden") { ohr.lade() }.buttonStyle(.glass).font(.j(16, .medium)) } } }.padding(.vertical, 14) }
+        case .fehlt, .fehler: if case .fehler(let t) = ohr.stand { Hinweis(t) }; Hinweis("Ein eigenes Sprachmodell für Kurmancî, \((Double(Ohr.teile.reduce(0) { $0 + $1.groesse }) / 1e9).formatted(.number.precision(.fractionLength(1)))) Gigabyte, einmal im WLAN. In der Messung an 250 fremden Aufnahmen rund 13 von 100 falsche Wörter statt 20 mit dem bisherigen."); Button("Laden") { ohr.lade() }.buttonStyle(.glass).font(.j(16, .medium)) } } }.padding(.vertical, 14) }
 }

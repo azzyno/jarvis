@@ -1,0 +1,33 @@
+# Prüft das Kurmancî-Gehör der App mit echten Gewichten auf einem kostenlosen Mac: dieselben Zeichen wie die Referenz, dazu 60 freie Aufnahmen aus Common Voice (CC0). Keine Geheimnisse, nur Leserechte.
+name: Ohrprobe
+on:
+  push: { branches: [apple], paths: ['native/Ohrprobe/**', '.github/workflows/ohrprobe.yml'] }
+permissions: { contents: read }
+concurrency: { group: ohrprobe, cancel-in-progress: true }
+jobs:
+  hoeren:
+    runs-on: macos-15
+    timeout-minutes: 120
+    defaults: { run: { working-directory: native/Ohrprobe, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Bauen
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version; sysctl -n machdep.cpu.brand_string hw.memsize; df -h / | tail -1
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip; echo 'a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73  /tmp/x.zip' | shasum -a 256 -c; unzip -q /tmp/x.zip -d /tmp/x; X=$(find /tmp/x -path '*bin/xcodegen' | head -1); chmod +x "$X"
+          xcodebuild -downloadComponent MetalToolchain 2>&1 | tail -1 || true; "$X" -s projekt.yml
+          xcodebuild build -skipPackagePluginValidation -skipMacroValidation -project Ohrprobe.xcodeproj -scheme Ohrprobe -configuration Release -derivedDataPath /tmp/dd COMPILER_INDEX_STORE_ENABLE=NO > /tmp/bau.log 2>&1 || { grep -E "error:|fatal" /tmp/bau.log | sort -u | head -60; tail -5 /tmp/bau.log; exit 1; }
+      - name: Gewichte und Aufnahmen
+        run: |
+          mkdir -p /tmp/ohr /tmp/ton; cd /tmp/ohr; for f in worte.json folge-ku.bin gewichte.safetensors probe.json PRUEFSUMMEN.txt; do curl -fsSL --retry 4 -O https://github.com/azzyno/jarvis/releases/download/kurmanci-ohr-1/$f; done; grep -E "worte|folge|gewichte|probe" PRUEFSUMMEN.txt | shasum -a 256 -c
+          brew list ffmpeg >/dev/null 2>&1 || brew install -q ffmpeg; python3 -m venv /tmp/v; /tmp/v/bin/pip -q install huggingface_hub; curl -fsSL -o /tmp/s.json https://raw.githubusercontent.com/azzyno/jarvis/proben/saetze.json
+          /tmp/v/bin/python - <<'P'
+          import json, tarfile, os, subprocess
+          from huggingface_hub import hf_hub_download
+          D = json.load(open('/tmp/s.json'))[:60]; T = tarfile.open(hf_hub_download('fsicoli/common_voice_22_0', 'audio/kmr/dev/kmr_dev_0.tar', repo_type='dataset')); N = {os.path.basename(m.name): m for m in T.getmembers()}; A = []
+          for i, (f, t) in enumerate(D): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', '-', '-ar', '16000', '-ac', '1', '-f', 'f32le', f'/tmp/ton/{i}.f32'], input=T.extractfile(N[f]).read(), check=True); A.append({'text': t, 'ton': f'{i}.f32'})
+          json.dump(A, open('/tmp/saetze.json', 'w'))
+          P
+      - name: Hören
+        run: /usr/bin/time -l /tmp/dd/Build/Products/Release/Ohrprobe /tmp/ohr /tmp/saetze.json /tmp/ton
