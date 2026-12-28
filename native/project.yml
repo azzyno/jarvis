@@ -41,6 +41,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: Damit du fertige Bilder in deinen Fotos sichern kannst.
         NSCameraUsageDescription: Damit du JARVIS etwas zeigen kannst.
         NSLocationWhenInUseUsageDescription: Für Wetter, Wege und Parkplätze in deiner Nähe.
+        NSCalendarsFullAccessUsageDescription: Damit JARVIS deine Termine kennt und deinen Tag plant. Er liest nur.
         NSContactsUsageDescription: Damit du jemanden anrufen oder ihm schreiben kannst. Deine Kontakte bleiben auf dem iPhone.
         NSAppleMusicUsageDescription: Damit du im Fahrmodus die Musik steuern kannst.
         UIBackgroundModes: [audio, fetch]

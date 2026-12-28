@@ -81,9 +81,14 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
                 default: break }
             }
         } catch Fehler.abgelaufen { abmelden(); throw Fehler.abgelaufen }
+        /* Kein Netz: Das iPhone antwortet selbst, aus dem, was hier liegt, und sagt es dazu */
+        catch where bild == nil && Self.ohneVerbindung(error) && Kopf.bereit { tut = "Ohne Netz"; let hier = ohneNetz(); let a = try await Kopf.denke(.frage(t), hier); text = "Ohne Netz, nur aus dem, was auf dem iPhone liegt: " + a; privat = true }
         text = text.replacingOccurrences(of: #"\[\[[^\]]*\]\]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); antwort = text; if !still { zeilen.append(.init(vonIhm: false, text: text)); sichere() }
         Haptik.fertig(); return (text, privat || Vertraulich.ist(text, frage: t, werkzeuge: W, erinnert: erinnert))
     }
+    private static func ohneVerbindung(_ e: Error) -> Bool { if let f = e as? Fehler { return f == .netz }; return (e as? URLError).map { [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .timedOut, .dataNotAllowed].contains($0.code) } ?? false }
+    /// Was ohne Server da ist: Aufgaben, Gemerktes, die letzten Sätze
+    private func ohneNetz() -> String { let f = Date.FormatStyle(date: .complete, time: .shortened, locale: .init(identifier: "de_CH")); return (["Jetzt: " + Date().formatted(f), "Offene Aufgaben:"] + offen.prefix(20).map { "- " + $0.text + ($0.wann.map { ", " + $0.formatted(f) } ?? "") } + ["Gemerkt:"] + merksaetze.prefix(25).map { "- " + $0.text } + ["Zuletzt gesprochen:"] + zeilen.suffix(6).map { ($0.vonIhm ? "Er: " : "JARVIS: ") + $0.text }).joined(separator: "\n") }
     private func tue(_ a: Wert) {
         switch a.art.s {
         case "ort": if let lat = a.lat.n, let lon = a.lon.n { reise(.ort(.init(name: a.name.s, lat: lat, lon: lon))) }
@@ -137,7 +142,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     }
     /// Sein Ja gilt für genau diesen einen Aufruf
     func entscheide(_ f: Freigabe, _ ja: Bool) async { freigabe = nil; do { _ = try await server.tu("anschluss", ["tun": .text(ja ? "ja" : "nein"), "id": .text(f.id)], frist: 45); antwort = ja ? "Erledigt bei \(f.dienst)." : "Gut, ich lasse es."; if ja { Haptik.fertig() } } catch { meldung = error.localizedDescription } }
-    func imVordergrund() { Ordnerwache.eins.schaue(); Task { await pruefeLage() }; if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
+    func imVordergrund() { Ordnerwache.eins.schaue(); Task { await pruefeLage() }; Task { _ = try? await Kalenderblick.sende(server) }; if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
     func entsperre() async { if await Gesichtssperre.oeffne() { withAnimation(.smooth) { gesperrt = false }; Haptik.fertig() } }
     var sperre: Bool { get { speicher.lies().sperre } set { var a = speicher.lies(); a.sperre = newValue; speicher.schreibe(a) } }
 }

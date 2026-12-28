@@ -29,7 +29,7 @@ struct TagSeite: View {
         HStack { TextField("Neue Aufgabe", text: $neu).font(.j(18)).submitLabel(.done).onSubmit(lege).accessibilityIdentifier("neue-aufgabe"); Button { wann = wann == nil ? Calendar.current.date(byAdding: .hour, value: 1, to: .now) : nil } label: { Image(systemName: wann == nil ? "bell" : "bell.fill") }.accessibilityLabel("Erinnern") }.padding(.vertical, 14)
         if let w = wann { DatePicker("Erinnern", selection: .init(get: { w }, set: { wann = $0 }), in: Date()...).font(.j(16)) }
         Ueber("Plan"); Picker("Tag", selection: $morgen) { Text("Heute").tag(false); Text("Morgen").tag(true) }.pickerStyle(.segmented).padding(.bottom, 8)
-        Geladen { try await kern.server.tu("plan", ["tag": .text(morgen ? "morgen" : "heute")]) } inhalt: { PlanBild(d: $0) }.id(morgen)
+        Geladen { try await kern.server.tu("plan", ["tag": .text(morgen ? "morgen" : "heute")]) } inhalt: { PlanBild(d: $0) }.id(morgen); KalenderZeile()
     }
     private func lege() { let t = neu.trimmingCharacters(in: .whitespaces); guard !t.isEmpty else { return }; kern.neueAufgabe(t, wann.map { $0.timeIntervalSince1970 * 1000 }); if wann != nil { Task { _ = await Erinnerung.erlaube() } }; neu = ""; wann = nil }
 }
@@ -40,8 +40,22 @@ struct PostSeite: View {
         let W = d.mails.l.filter { $0.neu.b && !$0.rundmail.b }, R = d.mails.l.filter { !($0.neu.b && !$0.rundmail.b) }; if W.isEmpty, !d.nicht_verbunden.b { Hinweis("Nichts Neues, das dich braucht.") }
         ForEach(Array((W + R).enumerated()), id: \.offset) { i, m in if i == W.count, !R.isEmpty { Ueber("Gelesen und Werbung") }; Button { offen = m } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(m.von.s).font(.j(18, i < W.count ? .medium : .light)).lineLimit(1); Spacer(); if let t = m.am.n { Text(Lesart.tag(Date(timeIntervalSince1970: t / 1000))).font(.j(13)).foregroundStyle(Color.leise) } }; Text(m.betreff.s).font(.j(16)).foregroundStyle(i < W.count ? .white : Color.leise).lineLimit(2).multilineTextAlignment(.leading) }.padding(.vertical, 13).contentShape(.rect) }; Strich() }
         Hinweis("Beim Lesen bleibt jede Mail ungelesen. Senden und löschen kann JARVIS nicht.")
-    }.privacySensitive().sheet(item: Binding(get: { offen.map(M.init) }, set: { offen = $0?.w })) { m in NavigationStack { ScrollView { Geladen { try await kern.server.tu("post", ["konto": m.w.konto, "uid": m.w.uid], frist: 40) } inhalt: { v in VStack(alignment: .leading, spacing: 16) { Text(v.betreff.s).font(.j(24)); Text(v.von.s).font(.j(15)).foregroundStyle(Color.leise); Text(v.text.s).font(.j(17)).textSelection(.enabled).lineSpacing(4); if v.anhaenge.da { Text("Angehängt: " + v.anhaenge.l.map(\.s).joined(separator: ", ")).font(.j(14)).foregroundStyle(Color.leise) }; Button("Vorlesen") { Task { await kern.sprich("\(v.von.s) schreibt: " + String(v.text.s.prefix(1500)), privat: true) } }.buttonStyle(.glassProminent).foregroundStyle(.black) } }.padding(24) } }.foregroundStyle(.white).presentationBackground(.ultraThinMaterial) } }
+    }.privacySensitive().sheet(item: Binding(get: { offen.map(M.init) }, set: { offen = $0?.w })) { m in NavigationStack { ScrollView { Geladen { try await kern.server.tu("post", ["konto": m.w.konto, "uid": m.w.uid], frist: 40) } inhalt: { v in VStack(alignment: .leading, spacing: 16) { Text(v.betreff.s).font(.j(24)); Text(v.von.s).font(.j(15)).foregroundStyle(Color.leise); KopfZeile(text: v.text.s, von: v.von.s); Text(v.text.s).font(.j(17)).textSelection(.enabled).lineSpacing(4); if v.anhaenge.da { Text("Angehängt: " + v.anhaenge.l.map(\.s).joined(separator: ", ")).font(.j(14)).foregroundStyle(Color.leise) }; Button("Vorlesen") { Task { await kern.sprich("\(v.von.s) schreibt: " + String(v.text.s.prefix(1500)), privat: true) } }.buttonStyle(.glassProminent).foregroundStyle(.black) } }.padding(24) } }.foregroundStyle(.white).presentationBackground(.ultraThinMaterial) } }
     private struct M: Identifiable { let w: Wert; var id: String { w.konto.s + w.uid.s } }
+}
+/// Zusammenfassen und Antwort entwerfen, ohne dass die Mail das iPhone verlässt
+struct KopfZeile: View {
+    let text: String, von: String; @State private var kurz = ""; @State private var entwurf = ""; @State private var laeuft = false; @State private var fehler: String?
+    var body: some View { if text.count > 80 { VStack(alignment: .leading, spacing: 12) {
+        if !kurz.isEmpty { Text(kurz).font(.j(20)).lineSpacing(4) }; if !entwurf.isEmpty { TextField("Entwurf", text: $entwurf, axis: .vertical).font(.j(17)).lineLimit(4...16); ShareLink(item: entwurf) { Text("Entwurf teilen").font(.j(16)) } }
+        if let f = fehler ?? Kopf.fehlt { Hinweis(f) } else { HStack(spacing: 18) { Button(laeuft ? "Denke …" : "Kurz gesagt") { los { kurz = try await Kopf.denke(.zusammenfassen, text) } }; Button("Antwort entwerfen") { los { entwurf = try await Kopf.denke(.antworten(""), "Von: \(von)\n" + text) } } }.font(.j(16)).tint(.glut).disabled(laeuft); Hinweis("Rechnet auf deinem iPhone. Die Mail verlässt es dabei nicht.") }
+    }.padding(.vertical, 6) } }
+    private func los(_ f: @escaping () async throws -> Void) { laeuft = true; fehler = nil; Task { do { try await f() } catch { fehler = error.localizedDescription }; laeuft = false } }
+}
+/// Ein Tipp, dann kennt JARVIS die Termine aus allen Kalendern des iPhones
+struct KalenderZeile: View {
+    @Environment(Kern.self) private var kern; @State private var satz: String?; @State private var laeuft = false
+    var body: some View { if kern.angemeldet { if !Kalenderblick.an || !Kalenderblick.darf || satz != nil { VStack(alignment: .leading, spacing: 8) { if let satz { Hinweis(satz) } else { Button(laeuft ? "Verbinde …" : "Kalender dieses iPhones verbinden") { laeuft = true; Task { do { let n = try await Kalenderblick.verbinde(kern.server); satz = "\(n) Termine der nächsten zwei Wochen gelesen."; Haptik.fertig() } catch { satz = error.localizedDescription }; laeuft = false } }.font(.j(17)).tint(.glut).disabled(laeuft).accessibilityIdentifier("kalender-verbinden"); Hinweis("Alle Kalender, auch Google und Outlook. Ohne Passwort, nur lesen.") } }.padding(.vertical, 8) } } }
 }
 struct GeldSeite: View {
     @Environment(Kern.self) private var kern
