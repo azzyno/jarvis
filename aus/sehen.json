@@ -1,0 +1,277 @@
+[
+ {
+  "art": "produkt",
+  "titel": "Espressokanne",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/5/59/Moka_Pot.jpeg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Kanne zur Zubereitung von Kaffee auf einem Kochherd",
+  "antwort": "Das ist eine Mokkakanne aus Aluminium, genauer das Modell Morenita Express, die gerade auf einer Gasflamme steht. Wenn du damit Kaffee kochst, füll den unteren Behälter am besten nur bis knapp unter das Sicherheitsventil mit heissem Wasser, dann brennt der Kaffeemehlgeschmack nicht an.",
+  "modell": null,
+  "s": 7.2
+ },
+ {
+  "art": "produkt",
+  "titel": "Thermomix",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_Thermomix_wiki.png?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Küchenmaschine mit Koch- und Garfunktion und Waage",
+  "antwort": "Das ist das Logo der Firma Vorwerk für den Thermomix, diese unverwüstliche Küchenmaschine, die für dich kocht, während du wahrscheinlich nur zuschaust. Sags einfach, wenn du ein Rezept suchst oder wissen willst, was das Ding genau kann.",
+  "modell": null,
+  "s": 8.1
+ },
+ {
+  "art": "produkt",
+  "titel": "Nintendo_Switch",
+  "bild": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Nintendo_Switch_logo.svg/langde-960px-Nintendo_Switch_logo.svg.png?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "was": "hybride Spielkonsole aus dem Jahr 2017",
+  "antwort": "Das ist das Logo der Nintendo Switch, einer Spielekonsole für unterwegs und zu Hause. Wenn du die Konsole auspacken, einrichten oder ein Spiel suchst, sag mir einfach Bescheid.",
+  "modell": null,
+  "s": 2.3
+ },
+ {
+  "art": "produkt",
+  "titel": "Vespa",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Vespaprimavera.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "italienische Motorroller-Marke",
+  "antwort": "Das ist eine Vespa, ein klassischer Roller mit Handschaltung, in zartem Rosa und mit schwarzen Sitzbänken. Wenn du das Ding auf Vordermann bringen willst, plan am besten gleich ein paar Liter Rostlöser ein.",
+  "modell": null,
+  "s": 3.3
+ },
+ {
+  "art": "produkt",
+  "titel": "Lötkolben",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/8/87/Electric_soldering_iron.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Der Lötkolben ist ein Gerät, um Bauteile in Handarbeit durch Löten zu verbinden.",
+  "antwort": "Das ist ein elektrischer Lötkolben vom Typ Goot KS-60R mit einer Leistung von 60 Watt und einem Eurostecker. Der Griff ist hellblau mit einem Fingerschutz, und vorne sitzt eine spitz zulaufende Lötspitze. Wenn du damit Kabel oder Platinen löten willst, brauchst du noch Lötzinn und einen stabilen Halter, damit das heisse Ding nicht den Tisch ankokelt.",
+  "modell": null,
+  "s": 3.4
+ },
+ {
+  "art": "produkt",
+  "titel": "AirPods_Pro",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/b/b9/AirPods_Pro_3_with_case.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Wireless earbuds produced by Apple",
+  "antwort": "Das sind kabellose In-Ear-Kopfhörer in einem Ladecase, die optisch stark an Apple AirPods Pro erinnern, allerdings zeigen die Details wie die ovale Öffnung und die Kontur am Stiel je nach genauer Version leichte Abweichungen. Die Kopfhörer haben austauschbare Silikonaufsätze, Mikrofonöffnungen und die Beschriftung L und R für links und rechts. Wenn du wissen willst, ob es sich um Originale handelt, dreh das Case um oder schau in die Bluetooth-Einstellungen auf deinem Gerät.",
+  "modell": null,
+  "s": 3.6
+ },
+ {
+  "art": "problem",
+  "titel": "Reifenpanne",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Fatbike_flat_tires.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Ein Reifendefekt ist eine Beschädigung eines aufgeblasenen Luftreifens. Wenn die Luft aus dem Reifen entwichen ist, wird dies in Deutschland umgangssprachlich „",
+  "antwort": "Beide Reifen dieses Fatbikes sind komplett platt und hängen traurig in den Felgen, ausserdem ist das Vorderrad verdreht. Da hast du dir im Wald wohl einen ordentlichen doppelten Platten eingefangen. Am besten ziehst du den Mantel runter, flickst oder ersetzt beide Schläuche und pumpst sie wieder auf.",
+  "modell": null,
+  "s": 3.5
+ },
+ {
+  "art": "problem",
+  "titel": "Capacitor_plague",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Al-Elko-bad-caps-Wiki-07-02-17.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Period of high failure rate of capacitors",
+  "antwort": "Auf dem Bild sieht man mehrere zylindrische, grüne Elektrolytkondensatoren auf einer grünen Platine, von denen fast alle oben an den Sollbruchstellen aufgebläht sind und teilweise braune, kristalline Spuren austreten. Das ist ein klassischer Kondensatorschaden, meist durch Alterung oder Hitze, und das Gerät wird so nicht mehr zuverlässig arbeiten. Du solltest die betroffenen Bauteile komplett auslöten und durch neue Kondensatoren mit exakt gleichen Werten bei Kapazität, Spannung und Temperaturfestigkeit ersetzen, sofern dir das Löten an solchen Platinen vertraut ist.",
+  "modell": null,
+  "s": 4.3
+ },
+ {
+  "art": "problem",
+  "titel": "Schimmelpilz",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/2/27/DecayingPeachSmall.gif?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Gruppe von filamentösen Pilzen",
+  "antwort": "Auf dem Teller liegt ein Pfirsich mit samtiger, leicht rötlich-gelber Haut. Was genau hast du mit dem Teil vor, willst du ihn reinbeissen oder prüfen, ob der noch gut ist?",
+  "modell": null,
+  "s": 8.2
+ },
+ {
+  "art": "problem",
+  "titel": "Rost",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Corrosion_%2837265977216%29.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Gemisch aus Eisenoxid und Eisenoxidhydrat",
+  "antwort": "Das ist keine Fehlfunktion, sondern eine Nahaufnahme einer verrosteten und lackierten Metalloberfläche. Da ist nichts kaputt, das ist pure Patina. Wenn das auf deinem Auto oder Balkon ist, schadet etwas Abschleifen und Rostschutz sicher nicht.",
+  "modell": null,
+  "s": 9.0
+ },
+ {
+  "art": "problem",
+  "titel": "Water_damage",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/f/fb/NavarreUtilityroomMold.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Intrusion of water causing destruction and attack",
+  "antwort": "Auf dem Bild sieht man einen extrem verunreinigten, vollgestellten Raum mit feuchtem Untergrund und starkem Schimmelbefall an den Wänden. Da ist professionelle Hilfe angesagt: Bring erst die Kleider und brauchbaren Sachen raus, besorg dir einen Entfeuchter und zieh für den Schimmel unbedingt Schutzkleidung an.",
+  "modell": null,
+  "s": 7.2
+ },
+ {
+  "art": "problem",
+  "titel": "Pothole",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/9/94/Potholes_-_at_the_junction_of_Philip_Lane_N15_and_Mount_Pleasant_Road_N17.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Area of depressed road surface",
+  "antwort": "Auf dem Bild ist ein schwarzer BMW X1 zu sehen, dessen hinteres rechtes Rad tief in einem grossen, mit Wasser gefüllten Schlagloch auf einer beschädigten Strasse feststeckt. Prüf sofort das Fahrwerk und die Felge auf Risse oder Verformungen und lass den Wagen von einem Abschleppdienst aus der Vertiefung bergen, bevor du weiterfährst.",
+  "modell": null,
+  "s": 3.2
+ },
+ {
+  "art": "bild",
+  "titel": "Matterhorn",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/c/cf/3818_-_Riffelberg_-_Matterhorn_viewed_from_Gornergratbahn.JPG?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "4.478 m hoher Berg an der Grenze zwischen Zermatt (Wallis, Schweiz) und Valtournenche (Aostatal, Italien)",
+  "antwort": "Das ist das Matterhorn in Zermatt mit seiner charakteristischen Pyramidenform und den schneebedeckten Flanken vor blauem Himmel. Unten sind grüne Hänge und Geröll zu sehen. Planst du etwa einen Ausflug dorthin oder brauchst du das Wetter und die Verbindungen?",
+  "modell": null,
+  "s": 2.3
+ },
+ {
+  "art": "bild",
+  "titel": "Zytglogge",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/1/17/Zytglogge_01.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Mittelalterlicher Uhrturm mit astronomischer Uhr und Glockenspiel in der Berner Altstadt, Schweiz",
+  "antwort": "Das ist der Zytglogge-Turm in Bern von der Kramgasse aus gesehen mit seiner astronomischen Uhr und dem grossen Zifferblatt. Wenn du durch das Tor gehst, stehst du gleich am Kornhausplatz.",
+  "modell": null,
+  "s": 4.1
+ },
+ {
+  "art": "bild",
+  "titel": "Alphorn",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Vals06.JPG?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Blasinstrument",
+  "antwort": "Auf dem Bild sehe ich eine Gruppe von Alphornbläsern vor einem traditionellen Schweizer Holzchalet, das mit roten Geranien geschmückt ist. Die Musiker stehen auf einem gepflasterten Platz und halten ihre langen Instrumente bereit, während im Vordergrund ein Brunnenrand zu sehen ist. Soll ich dir einen Ausflug zu einem Alphornbläsertreffen oder in ein bestimmtes Schweizer Tal heraussuchen?",
+  "modell": null,
+  "s": 7.6
+ },
+ {
+  "art": "bild",
+  "titel": "Raclette",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Raclette_-_001.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Schweizer Nationalgericht",
+  "antwort": "Auf dem Teller liegen vier verschiedene Sorten Käse in Scheiben: links unten mit dunklen Körnern oder Gewürzen, oben und rechts schlicht geschnittene Stücke sowie in der Mitte ein kleinerer Stapel kompakter Scheiben. Soll ich dir daraus ein Sandwich bauen oder willst du einfach wissen, ob das fürs Fondue taugt?",
+  "modell": null,
+  "s": 2.5
+ },
+ {
+  "art": "bild",
+  "titel": "Newroz_as_celebrated_by_Kurds",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Iranian_Kurds_celebrating_Nowruz.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Kurdish new year holiday",
+  "antwort": "Auf dem Bild ist eine kurdische Feier zu Newroz zu sehen, bei der Menschen in traditioneller Kleidung mit brennenden Fackeln auf einem terrassierten Hang stehen und unten ein grosses Feuer brennt. Im Hintergrund liegt ein am Hang gebautes Dorf, das stark an den Ort Palangan im Iran erinnert. Sag mir, ob du das Foto für einen Beitrag brauchst oder ob wir dazu etwas planen sollen.",
+  "modell": null,
+  "s": 2.1
+ },
+ {
+  "art": "bild",
+  "titel": "Polarlicht",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Leuchtturm_Akranes_Iceland_2015_7001.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Lichterscheinung am Himmel, insbesondere bei hohen Breitengraden (nahe der Arktis und Antarktis auf der Erde) oder sogar auf einem anderen Planeten",
+  "antwort": "Das Bild zeigt einen weissen Leuchtturm auf einer dunklen, felsigen Küste, während im nächtlichen Himmel grüne Nordlichter und Sterne leuchten. Planst du etwa eine Reise dorthin oder suchst du nach einer passenden Location für dein nächstes Bild?",
+  "modell": null,
+  "s": 1.8
+ },
+ {
+  "art": "schirm",
+  "titel": "LibreOffice_Calc",
+  "bild": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/LibreOffice_7.5_Calc_Icon.svg/40px-LibreOffice_7.5_Calc_Icon.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "was": "Spreadsheet component of LibreOffice",
+  "antwort": "Das ist das Logo von LibreOffice Calc, dem Tabellenkalkulationsprogramm. Darin kannst du Zahlen erfassen, Formeln rechnen und Daten in Diagrammen darstellen. Sag mir einfach, was du ausrechnen willst.",
+  "modell": null,
+  "s": 2.1
+ },
+ {
+  "art": "schirm",
+  "titel": "GIMP",
+  "bild": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/The_GIMP_icon_-_v3.0.svg/120px-The_GIMP_icon_-_v3.0.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "was": "Free and open source raster graphics editor",
+  "antwort": "Das ist das Maskottchen von GIMP, dem kostenlosen Bildbearbeitungsprogramm, mit dem du Grafiken erstellen, Fotos retuschieren und Bilder freistellen kannst. Wenn du magst, sag mir einfach, was du bearbeiten möchtest, und ich sage dir, wie es geht.",
+  "modell": null,
+  "s": 2.6
+ },
+ {
+  "art": "schirm",
+  "titel": "Wireshark",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Wireshark_3.6_screenshot.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Network traffic analyzer",
+  "antwort": "Auf dem Bild läuft Wireshark und zeichnet gerade den Datenverkehr auf der WLAN-Schnittstelle auf. In der Paketliste siehst du TCP- und TLS-Pakete zwischen den IP-Adressen, und unten werden die Details sowie die Hex-Bytes des markierten Pakets angezeigt. Du kannst hier Netzwerktraffic analysieren, nach bestimmten Protokollen filtern oder Verbindungsprobleme suchen.",
+  "modell": null,
+  "s": 2.6
+ },
+ {
+  "art": "schirm",
+  "titel": "Audacity_(audio_editor)",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Audacity_version_4.0.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Open-source digital audio editor and recording software",
+  "antwort": "Du hast Audacity 4.0 offen mit einem Projekt, das eine Klickspur, eine Audi Spur und eine Beschriftungsspur enthält. Die Wiedergabe steht bei 18 Sekunden und 24 Hundertsteln, und du kannst hier Spuren schneiden, Effekte anwenden oder deine Aufnahmen abmischen.",
+  "modell": null,
+  "s": 2.8
+ },
+ {
+  "art": "schirm",
+  "titel": "Htop",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/6/60/Htop_3.0.1_screenshot.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Command line system monitor",
+  "antwort": "Das ist htop, ein Konsolenprogramm zum Überwachen des Systems. Oben siehst du die Auslastung von acht Prozessoren, knapp über 5 Gigabyte belegten Arbeitsspeicher und die laufenden Prozesse. Unten kannst du mit den Funktionstasten Prozesse suchen, filtern oder mit F9 auch gleich abschiessen, falls dir einer querläuft.",
+  "modell": null,
+  "s": 7.3
+ },
+ {
+  "art": "software",
+  "titel": "Blue_screen_of_death",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Windows_9X_BSOD.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Fatal system error screen",
+  "antwort": "Dein Bildschirm zeigt einen klassischen blauen Bildschirm mit der Aufschrift Windows, einem aufgetretenen Fehler mit dem Code OE 016F BFF9B3D4 und der Aufforderung, die Enter-Taste zu drücken oder den Computer neu zu starten. Da ist ein älteres Windows-System abgestürzt, was meist an einem Treiberkonflikt oder einem Speicherproblem liegt. Drücke jetzt die Enter-Taste oder starte den Computer neu, aber mach dich darauf gefasst, dass nicht gespeicherte Arbeit weg ist. Ein echter Klassiker, fast schon nostalgisch, wenn man nicht gerade mitten in der Arbeit stecken würde.",
+  "modell": null,
+  "s": 9.0
+ },
+ {
+  "art": "software",
+  "titel": "Kernel_panic",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/2/28/Arch_kernel_panic.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Fatal error condition in Unix-like operating systems",
+  "antwort": "Dein Bildschirm zeigt einen blauen Hintergrund mit weisser Schrift und einem grossen QR-Code, links daneben ein kleines Männchen aus ASCII-Zeichen. Dazu steht dort kernel panic und eine fatale Ausnahme im Interrupt. Das bedeutet, das Betriebssystem ist komplett abgestürzt. Drück jetzt den Einschaltknopf deines Computers für ein paar Sekunden, bis er ausgeht, und starte ihn danach wieder neu.",
+  "modell": null,
+  "s": 8.7
+ },
+ {
+  "art": "software",
+  "titel": "Black_screen_of_death",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Win3x_Black_Screen_of_Death.gif?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Error screen displayed after a fatal system error on a computer",
+  "antwort": "Dein Bildschirm zeigt fast nur Schwarz, nur ganz oben links ist ein winziger weisser Strich zu sehen. Da hat sich entweder das Betriebssystem aufgehängt oder der Bildschirm bekommt kein Signal mehr. Drück mal den Ein- und Ausschalter für zehn Sekunden, bis er ganz ausgeht, und starte ihn dann neu. Endlich mal ein Rechner, der macht, was ich will – nämlich schweigen.",
+  "modell": null,
+  "s": 9.4
+ },
+ {
+  "art": "umgebung",
+  "titel": "Hydrant",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/2/29/12-09-26-eberswalde-by-RalfR-16.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Wasserquelle für Feuerlöschwasser",
+  "antwort": "Das ist ein historischer Überflurhydrant aus Gusseisen, der schon einiges an Rost und Moos angesetzt hat. Er dient der Feuerwehr als Zapfstelle für Löschwasser. Bei dem Zustand bezweifle ich allerdings stark, dass da heute noch fliessend Wasser rauskommt, ausser Rostbrühe.",
+  "modell": null,
+  "s": 3.7
+ },
+ {
+  "art": "umgebung",
+  "titel": "Parkscheinautomat",
+  "bild": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Zeichen_314.1_-_Beginn_einer_Parkraumbewirtschaftungszone%2C_StVO_2009.svg/langde-960px-Zeichen_314.1_-_Beginn_einer_Parkraumbewirtschaftungszone%2C_StVO_2009.svg.png?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "was": "Erhebung von Parkgebühren auf öffentlichem oder privaten Grund",
+  "antwort": "Das ist ein Signal für eine Parkzone, das den Beginn eines bestimmten Gebiets markiert, in dem das Parkieren von Fahrzeugen geregelt ist. Wenn du hier deinen Wagen abstellen willst, achte auf eventuelle Zusatzschilder zur Höchstdauer oder Bewilligungspflicht, sonst gibt es Post von der Gemeinde.",
+  "modell": null,
+  "s": 2.4
+ },
+ {
+  "art": "umgebung",
+  "titel": "Automatisierter_externer_Defibrillator",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Modern_AED_Automated_external_defibrillator.png?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "elektrischer Stimulator zur Behandlung von akuten Herzrhythmusstörungen",
+  "antwort": "Das ist ein automatisierter externer Defibrillator der Marke Vivest, kurz AED genannt. Er dient dazu, bei einem Herz-Kreislauf-Stillstand Leben zu retten, indem er den Herzrhythmus analysiert und im Notfall einen elektrischen Schock abgibt. Das Gerät gibt dir über Lautsprecher und Piktogramme klare Schritt-für-Schritt-Anweisungen für die Wiederbelebung, du musst es im Ernstfall nur einschalten.",
+  "modell": null,
+  "s": 7.9
+ },
+ {
+  "art": "umgebung",
+  "titel": "Wärmepumpenheizung",
+  "bild": "https://upload.wikimedia.org/wikipedia/commons/5/55/WaterkotteW%C3%A4rmepumpe1972.jpg?utm_source=de.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "was": "Heizungsart, die lokale Umgebungswärme nutzt",
+  "antwort": "Das ist eine industrielle Kompressions-Kälteanlage, montiert auf einem stabilen Stahlgestell mit Rohrbündel-Wärmetauschern oben und unten sowie einem Kältemittelkompressor und mehreren Manometern. Sie dient der Erzeugung von Kälte für Kühlhäuser, grosse Klimaanlagen oder industrielle Prozesse.",
+  "modell": null,
+  "s": 4.3
+ },
+ {
+  "art": "umgebung",
+  "titel": "Billettautomat",
+  "fehler": "HTTP Error 404: Not Found{\"status\":404,\"type\":\"Internal error\"}"
+ }
+]
