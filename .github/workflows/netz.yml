@@ -1,0 +1,14 @@
+name: Netz
+on: { push: { branches: [proben], paths: ['welt/hole.mjs', 'welt/schweizdaten.mjs', '.github/workflows/netz.yml'] } }
+permissions: { contents: read }
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node welt/hole.mjs | tee welt/netz.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: netz, path: "welt/netz*", retention-days: 3 }
