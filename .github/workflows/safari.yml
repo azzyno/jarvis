@@ -3,7 +3,8 @@ on: { push: { branches: [proben], paths: ['safari/pruefe.py', '.github/workflows
 permissions: { contents: write }
 jobs:
   pruefen:
-    runs-on: macos-15-intel
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
