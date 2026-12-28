@@ -1,6 +1,6 @@
 """Kurzbefehle für JARVIS als Datei. Enthält keinen Schlüssel: Den fragt iOS beim Hinzufügen ab."""
 import plistlib, uuid, sys, os
-U = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/api/os?a=siri&forceFunctionRegion=eu-central-1'
+U = 'https://tecpwlfbpiimkrjpanbt.supabase.co/functions/v1/jarvis/os?a=siri&forceFunctionRegion=eu-central-1'
 O = '\ufffc'; nid = lambda: str(uuid.uuid4()).upper()
 def text(*T):
     s = ''; A = {}
