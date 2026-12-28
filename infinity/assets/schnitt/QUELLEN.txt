@@ -1,0 +1,3 @@
+bild.onnx und maske.onnx: SlimSAM-77-uniform, Apache License 2.0
+Vorlage: Segment Anything (Meta AI, Apache 2.0). Verkleinert: Zigeng Chen und andere, SlimSAM. ONNX: huggingface.co/Xenova/slimsam-77-uniform
+Unverändert übernommen, auf 8 Bit gerechnet. Läuft nur auf dem Gerät.

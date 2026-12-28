@@ -107,7 +107,7 @@ export async function mount(root) {
     const f = tags.querySelector('.fig'); if (f && sim && S.obj.geld) f.textContent = '';
   }
   function enter() { const id = now(), d = D[id] || D.kern; document.body.dataset.ort = id; clearTags(); card = null; d.enter && d.enter(); doorsOf(); draw(); }
-  function doorsOf() { if (send) return doors.replaceChildren(door('Weiter', () => folge(send.i + 1)), door('Beenden', () => sendAus(true))); doors.replaceChildren(...((D[now()] || D.kern).doors || []).map(([t, to]) => door(t, to))); }
+  function doorsOf() { if (send) return doors.replaceChildren(door('Weiter', () => folge(send.i + 1)), door('Beenden', () => sendAus(true))); doors.replaceChildren(...((D[now()] || D.kern).doors || []).map(([t, to]) => door(t, to))); /* Die Erde ist manchmal noch nicht gebaut, wenn die Knöpfe kommen: dann nochmals, sonst fehlen Wind und Temperatur */ if (now() === 'erde' && S && !(S.obj.erde && S.obj.erde.luft)) setTimeout(() => { if (doors.isConnected && now() === 'erde') doorsOf(); }, 600); }
   function hush() { verschwinde(); me.textContent = ''; say.replaceChildren(); delete document.body.dataset.rede; }
   async function travel(id, o) { if (himmel && id !== 'universum') { himmel = null; clearInterval(laufT); laufT = 0; S && S.zeit(null); } if (send && !keep) sendAus(true); if (!keep) hush(); if (S) { const p = S.goto(id, o); enter(); await p; } else { place0 = id; enter(); } }
   let keep = false; const follow = id => { if (!id || id === now()) return; keep = true; travel(id).finally(() => { keep = false; }); };
