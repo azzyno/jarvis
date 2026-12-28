@@ -1,0 +1,32 @@
+name: Betten
+on: { push: { branches: [proben], paths: ['.github/workflows/betten.yml', 'betten/**'] } }
+permissions: { contents: write }
+concurrency: { group: betten, cancel-in-progress: true }
+jobs:
+  spielen:
+    strategy: { fail-fast: false, matrix: { n: [govend, ballade, drill, boombap, daf, trap] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        run: |
+          sudo apt-get install -yq libopenblas-dev ffmpeg > /dev/null; lscpu | grep 'Model name'; free -g | head -2
+          git clone -q https://github.com/ServeurpersoCom/acestep.cpp /tmp/ace; cd /tmp/ace; git checkout -q dea01b490beb0a58dfd6d4b8d37bfb8392236176; git submodule update --init --recursive -q; ./buildcpu.sh > /tmp/bau.log 2>&1 || { tail -40 /tmp/bau.log; exit 1; }; ls build | grep ace
+      - name: Modelle
+        run: |
+          mkdir -p /tmp/m; cd /tmp/m; h() { curl -fsSL --retry 4 -o "$1" "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/$1"; echo "$2  $1" | sha256sum -c; }
+          h Qwen3-Embedding-0.6B-Q8_0.gguf 972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321
+          h acestep-5Hz-lm-4B-Q5_K_M.gguf 938ed7067c8897f66acf4c3a86fc1fa8113d5cd1a5f13e6edec2e03207514e2d
+          h acestep-v15-xl-turbo-Q6_K.gguf e1f6665567e9bc0331b8dfd95c2b43a84e8bf114075c9b16abdd25ae97dc58fe
+          h acestep-v15-base-Q8_0.gguf 10329f321010cedc3571c24b6371d002ce49238f48be47def4a1c76bf27ee150
+          h vae-BF16.gguf 0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8
+      - name: Spielen
+        run: |
+          mkdir -p /tmp/r aus/betten; n=${{ matrix.n }}; python3 -c "import json; d=json.load(open('betten/$n.json')); d.update(lm_model='acestep-5Hz-lm-4B-Q5_K_M.gguf', synth_model='acestep-v15-xl-turbo-Q6_K.gguf', output_format='wav24'); json.dump(d, open('/tmp/r/$n.json','w'))"
+          /tmp/ace/build/ace-lm --models /tmp/m --request /tmp/r/$n.json > /tmp/lm.log 2>&1 || { tail -30 /tmp/lm.log; exit 1; }; /tmp/ace/build/ace-synth --models /tmp/m --request /tmp/r/${n}0.json > /tmp/sy.log 2>&1 || { tail -30 /tmp/sy.log; exit 1; }; mv "$(ls /tmp/r/${n}0*.wav | head -1)" /tmp/r/$n.wav; rm -f /tmp/m/*lm-4B* /tmp/m/*xl-turbo*; ffmpeg -y -v error -i /tmp/r/$n.wav -c:a libmp3lame -b:a 256k aus/betten/$n.mp3
+          for t in drums bass; do echo '{"task_type":"extract","track":"'$t'","caption":"","lyrics":"","inference_steps":30,"guidance_scale":1.0,"shift":1.0,"seed":7,"synth_model":"acestep-v15-base-Q8_0.gguf","output_format":"wav24"}' > /tmp/r/x$t.json; /tmp/ace/build/ace-synth --models /tmp/m --request /tmp/r/x$t.json --src-audio /tmp/r/$n.wav > /tmp/sy.log 2>&1 || { tail -30 /tmp/sy.log; exit 1; }; mv "$(ls /tmp/r/x$t*.wav | head -1)" /tmp/r/$t.wav; done
+          pip -q install numpy; python3 betten/trennen.py $n aus/betten
+      - name: Ablegen
+        if: always()
+        run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add aus; git commit -qm "Hörproben" && for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 7; done || true
