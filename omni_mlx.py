@@ -58,9 +58,8 @@ def hoere(x, strahl=1, laenge=200):
         S = N; ix = mx.array(V); K = [(k[ix], v[ix]) for k, v in K]; mx.eval([z for kv in K for z in kv])
     return [([t for t in f[0] if t != 2], f[1]) for f in sorted(F or S, key=lambda f: -f[1] / len(f[0]))[:strahl]]
 # ---------- Vorspann und Wörter ----------
-from transformers import AutoTokenizer; tok = AutoTokenizer.from_pretrained(R); s = open(hf_hub_download(R, 'chat_template.jinja')).read(); print(s); au = C['audio_token_id']
-q = tok.apply_chat_template([{'role': 'user', 'content': [{'type': 'audio', 'audio': 'x'}, {'type': 'language', 'language': 'kmr_latn'}]}], chat_template=s, tokenize=False, add_generation_prompt=True); ids = tok(q, add_special_tokens=False)['input_ids']; print(repr(q), ids); i = ids.index(au); VOR, NACH = ids[:i], ids[i + 1:]
-V = [tok.convert_ids_to_tokens(j) for j in range(T['vocab_size'])]; json.dump(dict(vor=VOR, nach=NACH, ende=2, worte=V, bit=BIT, bit_ohr=BITE, quelle=R), open(f'{Z}/worte.json', 'w'), ensure_ascii=False); print(V[:12], V[300:320], len(V))
+from transformers import AutoTokenizer; tok = AutoTokenizer.from_pretrained(R); au = C['audio_token_id']; q = '<extra_id_1><extra_id_0><|lang:kmr_latn|><s>'; SP = {k: tok.convert_tokens_to_ids(f'<|lang:{v}|>') for k, v in dict(ku='kmr_latn', de='deu_latn', en='eng_latn', auto='auto').items()}; print(SP); ids = tok(q, add_special_tokens=False)['input_ids']; print(repr(q), ids); i = ids.index(au); VOR, NACH = ids[:i], ids[i + 1:]
+V = [tok.convert_ids_to_tokens(j) for j in range(T['vocab_size'])]; json.dump(dict(vor=VOR, nach=NACH, ende=2, sprachen=SP, worte=V, bit=BIT, bit_ohr=BITE, quelle=R), open(f'{Z}/worte.json', 'w'), ensure_ascii=False); print(V[:12], V[300:320], len(V))
 norm = lambda t: re.sub(r'\s+', ' ', re.sub(r"[^\w' ]|\d|_", ' ', t.lower().replace('’', "'").replace('`', "'").replace('í', 'î').replace('ı', 'i').replace('i̇', 'i'))).strip()
 def dist(a, b):
     d = list(range(len(b) + 1))
