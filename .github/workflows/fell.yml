@@ -1,13 +1,11 @@
 name: Fell
-on: { push: { branches: [proben], paths: ['.github/workflows/schnitt.yml'] } }
+on: { push: { branches: [proben], paths: ['.github/workflows/fell.yml'] } }
 permissions: { contents: write }
 jobs:
-  modell:
+  holen:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          mkdir -p schnitt/modell; cd schnitt/modell; B=https://huggingface.co/Xenova/slimsam-77-uniform; curl -fsSL $B/raw/main/README.md -o README.md; curl -fsSL https://huggingface.co/api/models/Xenova/slimsam-77-uniform | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('cardData'), [s['rfilename'] for s in d['siblings']])" | tee angaben.txt
-          for f in vision_encoder vision_encoder_quantized vision_encoder_fp16 prompt_encoder_mask_decoder prompt_encoder_mask_decoder_quantized; do curl -fsSL $B/resolve/main/onnx/$f.onnx -o $f.onnx || echo "fehlt $f"; done; curl -fsSL $B/raw/main/preprocessor_config.json -o vor.json; ls -la
-      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A schnitt; git commit -qm "Freistellmodell"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+      - run: pip install -q pillow; python3 schnitt/fell.py
+      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A schnitt; git commit -qm "Fellfotos"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
