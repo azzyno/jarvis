@@ -6,13 +6,20 @@
   3,
   1
  ],
- "drehen_s": 31.2,
- "video_fehler": [
-  "FEHLER TypeError: Load failed",
-  []
- ],
- "sehen_s": 27.6,
- "schneiden_s": 5.2,
+ "drehen_s": 24.6,
+ "film": {
+  "kB": 9697,
+  "avc1": 1,
+  "mp4a": 1,
+  "mass": [
+   1080,
+   1920,
+   15
+  ]
+ },
+ "spielt": 2.354176778999983,
+ "sehen_s": 25.7,
+ "schneiden_s": 5.5,
  "webgl": null,
  "flug_start": false,
  "flug_fehler": "Message: \n",
