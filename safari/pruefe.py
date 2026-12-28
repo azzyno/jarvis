@@ -34,4 +34,4 @@ print(json.dumps(E, ensure_ascii=False), flush=True)
 try:
     d.get('about:blank'); d.get(B + '#/'); time.sleep(12); E['webgl'] = d.execute_script("const g=document.createElement('canvas').getContext('webgl2');return g?g.getParameter(g.VERSION):null"); t = time.time(); E['flug_start'] = d.execute_async_script("const ja=arguments[0];import('./src/os.js').then(m=>m.OS.fliege({name:'Thun',text:'',lat:46.7597,lon:7.629})).then(ja,e=>ja('FEHLER '+e))"); W(d, 200).until(lambda x: x.find_elements(By.CSS_SELECTOR, '.flug[data-fertig][data-da]')); E['flug_s'] = round(time.time() - t, 1); E['dreiecke'] = d.find_element(By.CSS_SELECTOR, '.flug').get_attribute('data-dreiecke'); time.sleep(15); bild('flug')
 except Exception as e: E['flug_fehler'] = str(e)[:400]; bild('flug-fehler')
-E['stand']='inf-36.0.4'; json.dump(E, open(f'safari/aus/ergebnis-{platform.machine()}.json', 'w'), ensure_ascii=False, indent=1); d.quit()
+E['stand']='inf-36.0.5'; json.dump(E, open(f'safari/aus/ergebnis-{platform.machine()}.json', 'w'), ensure_ascii=False, indent=1); d.quit()
