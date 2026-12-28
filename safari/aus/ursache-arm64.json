@@ -1,0 +1,42 @@
+{
+ "chip": "arm64",
+ "safari": "27.2",
+ "schnitt/bild all": [
+  "geht",
+  3087,
+  13203,
+  "1,256,64,64",
+  -0.052127573639154434
+ ],
+ "schnitt/bild extended": [
+  "geht",
+  1967,
+  7008,
+  "1,256,64,64",
+  -0.052127573639154434
+ ],
+ "schnitt/bild basic": [
+  "geht",
+  858,
+  6785,
+  "1,256,64,64",
+  -0.050631094723939896
+ ],
+ "schnitt/bild disabled": [
+  "geht",
+  932,
+  6226,
+  "1,256,64,64",
+  -0.050631094723939896
+ ],
+ "tiefe/tiefe all": "FEHLER Load failed",
+ "tiefe/tiefe extended": "FEHLER Load failed",
+ "tiefe/tiefe basic": "FEHLER Load failed",
+ "tiefe/tiefe disabled": "FEHLER Load failed",
+ "film quality avc1.640028 1080": "FEHLER Canvas has no frame",
+ "film quality avc1.4d0028 1080": "FEHLER Canvas has no frame",
+ "film quality avc1.42001f 720": "FEHLER Canvas has no frame",
+ "film realtime avc1.640028 1080": "FEHLER Canvas has no frame",
+ "film realtime avc1.4d0028 1080": "FEHLER Canvas has no frame",
+ "film realtime avc1.42001f 720": "FEHLER Canvas has no frame"
+}
