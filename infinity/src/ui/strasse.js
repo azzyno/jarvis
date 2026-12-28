@@ -4,6 +4,7 @@ import { fotos, zeitwort } from '../stadt/fotos.js';
 import { bodies } from '../mind/sky.js';
 import { OS } from '../os.js';
 import { betrete } from './raumfoto.js';
+import { flugGeht } from './flug.js';
 let offen = null;
 export const strasseOffen = () => !!offen;
 export const strasseZu = () => { if (offen) offen.zu(); };
@@ -23,6 +24,6 @@ export async function zeigeStrasse(ort, { tueren = [], zu: danach = null, dauer 
   const raum = betrete(buehne, { still, beruehrt() { clearTimeout(t); if (!ruht) t = setTimeout(() => zeige(i + 1), 20000); } });
   const fort = () => zu(true); addEventListener('hashchange', fort); const taste = e => { if (e.key === 'Escape') zu(); if (e.key === 'ArrowRight') zeige(i + 1); if (e.key === 'ArrowLeft') zeige(i - 1, -1); }, sicht = () => { if (document.hidden) clearTimeout(t); else if (!ruht) t = setTimeout(() => zeige(i + 1), dauer); };
   let x0 = 0, y0 = 0, t0 = 0; buehne.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; }); buehne.addEventListener('pointerup', e => { const dx = e.clientX - x0, dy = e.clientY - y0; const schnell = e.timeStamp - t0 < 260; if (raum.an && !schnell) return; if (dy > 90 && dy > Math.abs(dx)) return zu(); if (Math.abs(dx) > 40) return void zeige(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { ruht = !ruht; el.toggleAttribute('data-ruht', ruht); clearTimeout(t); if (!ruht) zeige(i + 1); } });
-  const selbst = { zu, bilder: L, ort }; offen = selbst; if (OS.space && OS.space.hold) OS.space.hold(true); document.body.append(el); document.body.dataset.strasse = ''; wege.append(...tueren.map(([n, f]) => h('button', { type: 'button', text: n, onclick: () => f(selbst) }))); addEventListener('keydown', taste); document.addEventListener('visibilitychange', sicht);
+  const selbst = { zu, bilder: L, ort }; offen = selbst; if (OS.space && OS.space.hold) OS.space.hold(true); document.body.append(el); document.body.dataset.strasse = ''; if (OS.fliege && flugGeht(ort)) tueren = [['Von oben', s => { s.zu(true); OS.fliege(ort, tueren.slice(1)); }], ...tueren]; wege.append(...tueren.map(([n, f]) => h('button', { type: 'button', text: n, onclick: () => f(selbst) }))); addEventListener('keydown', taste); document.addEventListener('visibilitychange', sicht);
   const da = await zeige(0); if (!da && !weg && lauf === 1) { zu(true); return false; } el.dataset.da = ''; el.focus({ preventScroll: true }); return selbst;
 }
