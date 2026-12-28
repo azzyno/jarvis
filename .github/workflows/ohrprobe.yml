@@ -1,7 +1,7 @@
 # Prüft das Kurmancî-Gehör der App mit echten Gewichten auf einem kostenlosen Mac: dieselben Zeichen wie die Referenz, dazu 60 freie Aufnahmen aus Common Voice (CC0). Keine Geheimnisse, nur Leserechte.
 name: Ohrprobe
 on:
-  push: { branches: [apple], paths: ['native/Ohrprobe/**', '.github/workflows/ohrprobe.yml'] }
+  push: { branches: [apple], paths: ['native/Ohrprobe/**', 'native/Bild/Kurdischohr.swift', 'native/Bild/Wortfolge.swift', '.github/workflows/ohrprobe.yml'] }
 permissions: { contents: read }
 concurrency: { group: ohrprobe, cancel-in-progress: true }
 jobs:
