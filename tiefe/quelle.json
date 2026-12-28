@@ -1,0 +1,85 @@
+{
+ "modell": "onnx-community/depth-anything-v2-small",
+ "sha": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+ "lizenz": "apache-2.0",
+ "fotos": [
+  {
+   "datei": "0.jpg",
+   "titel": "File:Bern Peter und Paul.jpg",
+   "urheber": "Ikiwaner",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenz_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Bern_Peter_und_Paul.jpg",
+   "zeiten": {
+    "model.onnx-518": 1.04,
+    "model_quantized.onnx-252": 0.2,
+    "model_quantized.onnx-518": 1.19
+   }
+  },
+  {
+   "datei": "1.jpg",
+   "titel": "File:CH Fire engine Berne.jpg",
+   "urheber": "Daniel Schwen",
+   "lizenz": "CC BY-SA 4.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File:CH_Fire_engine_Berne.jpg",
+   "zeiten": {
+    "model.onnx-518": 0.86,
+    "model_quantized.onnx-252": 0.18,
+    "model_quantized.onnx-518": 0.98
+   }
+  },
+  {
+   "datei": "2.jpg",
+   "titel": "File:4377 - Bern - Kindlifresserbrunnen am Kornhausplatz.JPG",
+   "urheber": "Andrew Bossi; sculpture by Hans Gieng (de)",
+   "lizenz": "CC BY-SA 2.5",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/2.5",
+   "quelle": "https://commons.wikimedia.org/wiki/File:4377_-_Bern_-_Kindlifresserbrunnen_am_Kornhausplatz.JPG",
+   "zeiten": {
+    "model.onnx-518": 0.67,
+    "model_quantized.onnx-252": 0.15,
+    "model_quantized.onnx-518": 0.77
+   }
+  },
+  {
+   "datei": "3.jpg",
+   "titel": "File:Zeitglocken Bern.jpg",
+   "urheber": "Yann (talk)",
+   "lizenz": "CC BY-SA 4.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Zeitglocken_Bern.jpg",
+   "zeiten": {
+    "model.onnx-518": 0.49,
+    "model_quantized.onnx-252": 0.11,
+    "model_quantized.onnx-518": 0.58
+   }
+  },
+  {
+   "datei": "4.jpg",
+   "titel": "File:Vitraux de la cathédrale de Berne.jpg",
+   "urheber": "Yann (talk)",
+   "lizenz": "CC BY-SA 4.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Vitraux_de_la_cath%C3%A9drale_de_Berne.jpg",
+   "zeiten": {
+    "model.onnx-518": 0.78,
+    "model_quantized.onnx-252": 0.15,
+    "model_quantized.onnx-518": 0.9
+   }
+  },
+  {
+   "datei": "5.jpg",
+   "titel": "File:The Zytglogge clock tower.jpg",
+   "urheber": "Dmitry A. Mottl",
+   "lizenz": "CC BY-SA 4.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File:The_Zytglogge_clock_tower.jpg",
+   "zeiten": {
+    "model.onnx-518": 0.9,
+    "model_quantized.onnx-252": 0.18,
+    "model_quantized.onnx-518": 1.01
+   }
+  }
+ ]
+}
