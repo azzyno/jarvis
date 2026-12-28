@@ -9,12 +9,13 @@
  "video_fehler": [
   "Message: \n",
   [
-   "Encoding task did not complete"
+   "Der Film ist unvollständig geworden."
   ]
  ],
- "sehen_s": 40.2,
- "schneiden_s": 8.2,
+ "sehen_s": 11.6,
+ "schneiden_s": 3.6,
  "webgl": null,
  "flug_start": false,
- "flug_fehler": "Message: \n"
+ "flug_fehler": "Message: \n",
+ "stand": "inf-36.0.3"
 }
