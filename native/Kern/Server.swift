@@ -33,12 +33,12 @@ struct Server: Sendable {
     }
 
     /// Denken mit Werkzeugen. Ereignisse kommen einzeln an: satz, karte, aktion, zwischen, tut, ende.
-    func denke(_ verlauf: [Zeile], ort: Standort? = nil, bild: String? = nil, kontext: String = "") -> AsyncThrowingStream<Wert, Error> {
+    func denke(_ verlauf: [Zeile], ort: Standort? = nil, bild: String? = nil, kontext: String = "", gehoer: [String] = []) -> AsyncThrowingStream<Wert, Error> {
         AsyncThrowingStream { k in
             let lauf = Task {
                 do {
                     var b: [String: Wert] = ["strom": .wahr(true), "messages": .liste(verlauf.suffix(16).map { .objekt(["role": .text($0.vonIhm ? "user" : "assistant"), "content": .text(String($0.text.prefix(3000)))]) }), "kontext": .text(kontext)]
-                    if let ort { b["ort"] = .objekt(["name": .text(ort.name), "lat": .zahl(ort.lat), "lon": .zahl(ort.lon)]) }; if let bild { b["bild"] = .text(bild) }
+                    if let ort { b["ort"] = .objekt(["name": .text(ort.name), "lat": .zahl(ort.lat), "lon": .zahl(ort.lon)]) }; if let bild { b["bild"] = .text(bild) }; if !gehoer.isEmpty { b["gehoer"] = .objekt(["lesarten": .liste(gehoer.prefix(8).map { .text($0) })]) }
                     let (strom, antwort): (URLSession.AsyncBytes, URLResponse); do { (strom, antwort) = try await netz.bytes(for: anfrage("os", ["a": "denk"], koerper: .objekt(b), privat: false, frist: 70)) } catch is CancellationError { throw CancellationError() } catch let e as Fehler { throw e } catch { throw Fehler.netz }
                     guard (antwort as? HTTPURLResponse)?.statusCode == 200 else { var d = Data(); for try await x in strom { d.append(x); if d.count > 4000 { break } }; _ = try Self.pruefe((d, antwort)); throw Fehler.netz }
                     for try await z in strom.lines { guard let w = Wert.lies(Data(z.utf8)) else { continue }; if w.t.s == "fehler" { throw Fehler.server(w.error.s) }; k.yield(w); if w.t.s == "ende" { break } }

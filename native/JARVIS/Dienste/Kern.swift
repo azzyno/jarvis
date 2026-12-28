@@ -68,12 +68,12 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     private var laut: Lautsprecher?
     private func charonSpricht(_ t: String) async -> Bool { guard !charon.an, let d = try? await server.rede(t) else { return false }; laut = Lautsprecher(d); await laut?.spiele(); return laut != nil }
 
-    @discardableResult func denke(_ t: String, bild: String? = nil, still: Bool = false) async throws -> (text: String, privat: Bool) {
+    @discardableResult func denke(_ t: String, bild: String? = nil, still: Bool = false, gehoer: [String] = []) async throws -> (text: String, privat: Bool) {
         if bild == nil, let w = Helfer.aus(t) { denkt = true; let r = await Helfer.erledige(w); denkt = false; antwort = r; karten = []; if !still { zeilen.append(.init(vonIhm: true, text: t)); zeilen.append(.init(vonIhm: false, text: r)); sichere() }; return (r, true) }
         denkt = true; tut = ""; antwort = ""; karten = []; if !still { zeilen.append(.init(vonIhm: true, text: t)) }; if let z = Blick.aus(t) { reise(z) }; defer { denkt = false; tut = "" }
         var W: [String] = [], text = "", privat = false, erinnert = false; let H = still ? zeilen + [.init(vonIhm: true, text: t)] : zeilen
         do {
-            for try await e in server.denke(H, ort: wo.jetzt, bild: bild) {
+            for try await e in server.denke(H, ort: wo.jetzt, bild: bild, gehoer: gehoer) {
                 switch e.t.s {
                 case "satz": antwort += (antwort.isEmpty ? "" : " ") + e.text.s; case "neu": antwort = ""
                 case "tut": W.append(e["n"].s); tut = Werktext.fuer(e["n"].s); case "karte": karten.append(Karte(art: e.x.art.s, d: e.x.daten)); case "aktion": tue(e.x)
@@ -96,6 +96,9 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
         default: break }
     }
     func reise(_ z: Blick) { guard z != blick else { return }; withAnimation(.smooth(duration: 1.2)) { blick = z }; Haptik.reise() }
+    /// Kurmancî: Das iPhone versteht selbst, der Server bekommt nur die Lesarten und darf nichts dazuerfinden. Charon antwortet.
+    func sprichKurdisch() async { let o = Ohr.eins; if o.hoert { o.stopp(); return }; guard o.stand == .bereit else { meldung = Ohr.geraet ?? "Lade zuerst das Sprachmodell für Kurmancî. Du findest es unter Einrichten."; return }; if charon.an { charon.stopp() }; leere()
+        do { let L = try await o.satz(); guard let erste = L.first else { meldung = "Ich habe nichts verstanden."; return }; let r = try await denke(erste, gehoer: L); await sprich(r.text, privat: r.privat) } catch is CancellationError {} catch { meldung = error.localizedDescription } }
     func zeige(_ t: String) { antwort = t; Haptik.fertig() }
     func leere() { karten = []; antwort = ""; meldung = nil }
 
@@ -134,7 +137,7 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
     }
     /// Sein Ja gilt für genau diesen einen Aufruf
     func entscheide(_ f: Freigabe, _ ja: Bool) async { freigabe = nil; do { _ = try await server.tu("anschluss", ["tun": .text(ja ? "ja" : "nein"), "id": .text(f.id)], frist: 45); antwort = ja ? "Erledigt bei \(f.dienst)." : "Gut, ich lasse es."; if ja { Haptik.fertig() } } catch { meldung = error.localizedDescription } }
-    func imVordergrund() { Task { await pruefeLage() }; if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
+    func imVordergrund() { Ordnerwache.eins.schaue(); Task { await pruefeLage() }; if speicher.lies().sperre, angemeldet, let w = weg, Date().timeIntervalSince(w) > 300 { gesperrt = true }; weg = nil; wo.frage(); gleicheAb(sofort: true) }
     func entsperre() async { if await Gesichtssperre.oeffne() { withAnimation(.smooth) { gesperrt = false }; Haptik.fertig() } }
     var sperre: Bool { get { speicher.lies().sperre } set { var a = speicher.lies(); a.sperre = newValue; speicher.schreibe(a) } }
 }
