@@ -1,0 +1,8 @@
+Bern Höhe 533 Dreiecke 884938 Bäume 3099 Kacheln 75/93 Luftbild 8/8 10928 ms
+Köniz Höhe 591 Dreiecke 200688 Bäume 3269 Kacheln 76/76 Luftbild 8/8 7726 ms
+Thun Höhe 583 Dreiecke 542818 Bäume 2435 Kacheln 94/94 Luftbild 8/8 8401 ms
+Steffisburg Höhe 594 Dreiecke 289032 Bäume 2950 Kacheln 86/86 Luftbild 8/8 7959 ms
+Münsingen Höhe 537 Dreiecke 298636 Bäume 926 Kacheln 85/85 Luftbild 8/8 7008 ms
+Schönbühl Höhe 529 Dreiecke 174528 Bäume 2297 Kacheln 84/84 Luftbild 8/8 7232 ms
+Münchenbuchsee Höhe 553 Dreiecke 224808 Bäume 3759 Kacheln 78/78 Luftbild 8/8 7332 ms
+Gurten Höhe 843 Dreiecke 19280 Bäume 9000 Kacheln 18/18 Luftbild 8/8 4985 ms
