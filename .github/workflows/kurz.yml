@@ -1,0 +1,12 @@
+name: Kurzbefehle
+on: { push: { branches: [proben], paths: ['kurz/bauen.py', '.github/workflows/kurz.yml'] } }
+permissions: { contents: write }
+jobs:
+  unterschreiben:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers; python3 kurz/bauen.py; for m in anyone people-who-know-me; do for n in "Jarvis" "Jarvis Kalender"; do echo "== $m $n"; shortcuts sign --mode $m --input "kurz/$n.roh.shortcut" --output "kurz/$n.$m.shortcut" 2>&1 | tail -5; done; done; ls -la kurz
+      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A kurz; git commit -qm "Kurzbefehle" && for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done || true

@@ -1,0 +1,11 @@
+name: Schnitt
+on: { push: { branches: [proben], paths: ['schnitt/holen.py', '.github/workflows/schnitt.yml'] } }
+permissions: { contents: write }
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install pillow; python3 schnitt/holen.py; ls -la schnitt
+      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A schnitt; git commit -qm "Freie Prüffotos"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
