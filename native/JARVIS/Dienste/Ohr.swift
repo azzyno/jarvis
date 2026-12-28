@@ -46,12 +46,6 @@ import BonsaiEngine
         #endif
     }
 
-/// Aufwand des Kurmancî-Gehörs
-enum Strahlen {
-    /// Wie viele Sätze er zugleich verfolgt. An 120 Aufnahmen: 8 Strahlen 12,1 % falsche Wörter, 4 in 72 % der Zeit 12,5 %, 2 in 70 % der Zeit 13,3 %. Rein, unit-getestet.
-    static func zahl(sekunden: Double, sparen: Bool, heiss: Bool) -> Int { sparen || heiss ? 2 : sekunden > 8 ? 4 : 8 }
-}
-
 
     /// Hört einen Satz, bis er kurz schweigt. Danach Lesarten, die beste zuerst.
     func satz(sprache: String = "ku") async throws -> [String] {
@@ -73,6 +67,13 @@ enum Strahlen {
     }
     private final class Zaehler: NSObject, URLSessionTaskDelegate, @unchecked Sendable { private var t: URLSessionTask?; var geladen: Int64? { t?.countOfBytesReceived }; func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) { t = task } }
 }
+
+/// Aufwand des Kurmancî-Gehörs
+enum Strahlen {
+    /// Wie viele Sätze er zugleich verfolgt. An 120 Aufnahmen: 8 Strahlen 12,1 % falsche Wörter, 4 in 72 % der Zeit 12,5 %, 2 in 70 % der Zeit 13,3 %. Rein, unit-getestet.
+    static func zahl(sekunden: Double, sparen: Bool, heiss: Bool) -> Int { sparen || heiss ? 2 : sekunden > 8 ? 4 : 8 }
+}
+
 /// Sammelt den Ton und merkt, wann der Satz zu Ende ist: nach gesprochenem Anfang 1,1 Sekunden Ruhe, spätestens nach 28 Sekunden. Rein bis auf die Sperre, unit-getestet.
 final class Sammler: @unchecked Sendable {
     private let sperre = NSLock(); private var ton: [Float] = [], grund: Float = 0.004, sprach = 0, ruhe = 0
