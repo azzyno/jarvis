@@ -1,0 +1,11 @@
+name: Tiefe
+on: { push: { branches: [proben], paths: ['tiefe.py', '.github/workflows/tiefe.yml'] } }
+permissions: { contents: write }
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install huggingface_hub onnxruntime pillow numpy requests && python tiefe.py
+      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add tiefe; git commit -qm "Tiefenmodell und sechs freie Fotos"; for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 5; done
