@@ -30,4 +30,4 @@ jobs:
           json.dump(A, open('/tmp/saetze.json', 'w'))
           P
       - name: Hören
-        run: /usr/bin/time -l /tmp/dd/Build/Products/Release/Ohrprobe /tmp/ohr /tmp/saetze.json /tmp/ton
+        run: ZAHL=60 /usr/bin/time -l /tmp/dd/Build/Products/Release/Ohrprobe /tmp/ohr /tmp/saetze.json /tmp/ton
