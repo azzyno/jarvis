@@ -38,6 +38,7 @@ export async function mount(root) {
       h('div', { class: 'actions', style: { justifyContent: 'flex-start' } },
         h('a', { class: 'liquid-btn', href: '#/gedaechtnis', text: 'Gedächtnis ansehen' }),
         h('button', { class: 'liquid-btn', type: 'button', text: 'Einstellungen sichern', onclick: () => { const blob = new Blob([JSON.stringify(store.exportAll(), null, 2)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'jarvis-infinity-einstellungen.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Sicherung erstellt (ohne Anmeldeschlüssel)'); } }),
+        OS.konto && OS.konto.an() ? h('button', { class: 'liquid-btn', type: 'button', text: 'Alles mitnehmen', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { const { mitnehmen } = await import('../../services/ausfuhr.js'); const n = await mitnehmen(OS); toast(`${n.zeilen} Einträge in einer Datei. Bewahr sie sicher auf, sie ist lesbar.`, 7000); } catch (x) { toast(x.message, 6000); } b.disabled = false; } }) : null,
         guard.crashes ? h('button', { class: 'liquid-btn', type: 'button', text: 'Absturzschutz zurücksetzen', onclick: e => { guard.reset(); store.set({ entity3d: true }); e.currentTarget.remove(); toast('Zurückgesetzt – 3D startet wieder normal'); } }) : null))),
     h('p', { class: 'muted', style: { fontSize: '12px' } }, `JARVIS INFINITY 2080 · ${OS.BUILD} · `, h('a', { href: 'assets/kosmos/QUELLEN.txt', target: '_blank', rel: 'noopener', text: 'Bildquellen' }))));
 }

@@ -1,4 +1,5 @@
 /* REGIE des Raums: Orte, Kamerafahrten, Gesten, Licht, Übergabe an die World Engine. Es gibt nur diese eine Szene. */
+import { waehle, umfang, spart } from '../core/textur.js';
 import { createStage, THREE } from './stage.js';
 import { createWealth, createEarth } from './phenomena.js';
 import { createLuft } from './luft.js';
@@ -70,7 +71,9 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
     out.l.copy(P.at).add(P.look); const d = V(P.dir.x, P.dir.y, P.dir.z).normalize(), k = .25; d.applyAxisAngle(V(0, 1, 0), off.x * k); out.p.copy(out.l).addScaledVector(d, P.d * fit()); out.p.y += off.y * k; out.f = 38; return out;
   }
   /* Boden der Umlaufbahn: südlich des Boss, damit er vor dem Horizont liegt */
-  let heim = { lat: 46.95, lon: 7.45 }; const boden = () => ({ lat: Math.max(-66, heim.lat - (aspect() < .8 ? 21 : 24)), lon: heim.lon }); function zuhause() { const e = need('erde'), b = boden(); if (tier !== 'sparsam') { e.fein(); setTimeout(() => alive && obj.universum && obj.universum.ladeMilch(), 2500); } e.hier(heim.lat, heim.lon); if (place !== 'erde') e.place(b.lat, b.lon); if (!obj.universum) alignCosmos(); }
+  /* Kartengrösse: aus Bildschirm, Entfernung und Grafikbudget gerechnet, alle zwei Sekunden nachgeschaut */
+  const scharf = () => { const e = obj.erde; if (!e || !e.welt || !alive) return; const stufe = resources.tier(), ab = Math.max(e.r * 1.25, camera.position.distanceTo(e.group.getWorldPosition(new THREE.Vector3()))), px = umfang({ hoehe: canvas.clientHeight || innerHeight, dpr: S.dpr || D(Q), fov: camera.fov, abstand: ab, radius: e.r }), v = e.view(), eu = v.lon > -30 && v.lon < 50 && v.lat > 20 && v.lat < 68, mobil = resources.device.mobile, b = waehle({ stufen: [2048, 4096, 8192], px, budgetMB: resources.budgetMB, anteil: mobil && eu ? .15 : .3 /* Über Europa liegen auf dem Handy schon die feinen Karten, dort bleibt die Weltkarte klein */, maxTex: S.renderer.capabilities.maxTextureSize, tier: stufe, sparen: spart() }); /* Feiner sofort, gröber nur bei schwachem Gerät: Hin- und Herladen kostet mehr, als es spart */ if (b > e.breite() || stufe === 'sparsam') e.welt(b, mobil); if (obj.universum && obj.universum.PL) obj.universum.PL.gross(stufe !== 'sparsam' && !spart()); };
+  let heim = { lat: 46.95, lon: 7.45 }; const boden = () => ({ lat: Math.max(-66, heim.lat - (aspect() < .8 ? 21 : 24)), lon: heim.lon }); function zuhause() { const e = need('erde'), b = boden(); if (tier !== 'sparsam') { e.fein(); scharf(); setTimeout(() => alive && obj.universum && obj.universum.ladeMilch(), 2500); } e.hier(heim.lat, heim.lon); if (place !== 'erde') e.place(b.lat, b.lon); if (!obj.universum) alignCosmos(); }
   const goal = { p: V(0, 0, 0), l: V(0, 0, 0), f: 38 };
   function goto(id, { quick = false, z } = {}) { if (id === 'erde' && !obj.universum) alignCosmos();
     if (id === 'innen') id = 'karte'; if (!PLACES[id] || !alive) return Promise.resolve(false); if (id === 'stadt') stadtNeed(); else need(id === 'universum' ? 'erde' : id); if (id === 'universum') alignCosmos(); if (!HEIMAT.has(id) && id !== 'stadt' && id !== 'erde' && id !== 'universum') zuhause(); if (HEIMAT.has(id) && id !== 'wetter' && region) region.jetzt();
@@ -98,7 +101,8 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
   /* Sonnensystem so an die Erde legen, dass Ort, Grösse und Sonnenrichtung übereinstimmen */
   function alignCosmos() { const { c, e } = cosmosPose(); e.update(0, clock, {}); scene.updateMatrixWorld(); e.update(0, clock, {}); c.group.quaternion.identity(); c.group.position.set(0, 0, 0); c.group.updateMatrixWorld(true); const E = c.pos('Erde', V(0, 0, 0)), s = E.clone().negate().normalize(), w = e.U.uSunL.value.clone(); if (Math.abs(w.y) > .55) { w.y = Math.sign(w.y) * .55; w.normalize(); } c.group.quaternion.setFromUnitVectors(s, w); c.group.updateMatrixWorld(true); c.pos('Erde', E); c.group.position.set(PLACES.erde.at.x, 0, PLACES.erde.at.z).sub(E); c.group.updateMatrixWorld(true); c.PL.all.Erde.holder.children.slice(0, 2).forEach(o => { o.visible = false; }); }   /* Kugel und Saum der Erde zeichnet createEarth, der Mond bleibt */
 
-  function frame(dt) {
+  let scharfT = 0;
+  function frame(dt) { if ((scharfT += dt) > 2) { scharfT = 0; scharf(); }
     clock += dt; const h = S.size[1];
     off.tx += off.vx * dt; off.vx *= Math.pow(.02, dt); off.x += (off.tx - off.x) * Math.min(1, dt * 7); off.y += (off.ty - off.y) * Math.min(1, dt * 7);
     if (gleit && !hop) { gleit.t += dt; const k = Math.min(1, gleit.t / gleit.dur), e = k * k * (3 - 2 * k); near = nearV = gleit.a * Math.pow(gleit.b / gleit.a, e); off.tx += gleit.dreh * Math.sin(Math.PI * k) * dt; off.ty = gleit.y0 + (gleit.y - gleit.y0) * e; if (k >= 1) gleit = null; }
@@ -155,7 +159,7 @@ export function createSpace({ canvas, bus, log, resources, tier, reduced = () =>
 
   const ro = new ResizeObserver(() => { if (!borrowed && alive) { S.resize(canvas.clientWidth, canvas.clientHeight, S.dpr); frozen = false; settle = 0; } }); ro.observe(canvas);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; log.warn('raum', 'Grafikkontext verloren'); if (borrowed) bus.emit('world:lost'); alive = false; bus.emit('raum:aus', 'Grafik verloren'); });
-  const offTier = bus.on('gpu:tier', t => { const q = QUAL[t.tier]; if (!q || borrowed || !alive) return; Q = q; S.resize(canvas.clientWidth, canvas.clientHeight, D(q)); });
+  const offTier = bus.on('gpu:tier', t => { const q = QUAL[t.tier]; if (!q || borrowed || !alive) return; Q = q; S.resize(canvas.clientWidth, canvas.clientHeight, D(q)); scharf(); });
   /* Schnappschuss des letzten Bildes: überdeckt den Wechsel zur World Engine und blendet weich aus */
   function still() { frame(.001); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); c.className = 'raum-still'; canvas.after(c); return c; }
   const reveal = (ms = 900) => { const g = ghost; ghost = null; if (!g) return; setTimeout(() => { g.style.transition = `opacity ${ms}ms ease`; g.style.opacity = 0; setTimeout(() => { g.width = g.height = 0; g.remove(); }, ms + 60); }, 260); };

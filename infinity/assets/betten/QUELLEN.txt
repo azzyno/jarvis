@@ -1,0 +1,1 @@
+Instrumentalstücke: erzeugt mit ACE-Step 1.5 (https://github.com/ace-step/ACE-Step-1.5, MIT-Lizenz), Modell acestep-v15-xl-turbo, ohne Vorlage. Spuren: acestep-v15-base als Maske. Erstellt am 28.12.2026.
