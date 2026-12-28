@@ -1,0 +1,99 @@
+===== ch.swisstopo.swissbuildings3d.3d Bern
+ SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json gE 4579.377850758542
+ gE 4579.4 ADD None Kinder 2
+   gE 4579.4 ADD 20261116/sb2_0/tileset.json Kinder 0
+     SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset.json gE 4579.377850758542
+     gE 4579.4 ADD None Kinder 1
+       gE 4579.4 ADD tileset2.json Kinder 0
+         SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset2.json gE 4579.377850758542
+         gE 4579.4 ADD None Kinder 4
+           gE 3717.2  None Kinder 3
+             gE 3717.2  None Kinder 1
+   gE 3017.5 ADD 20261116/sb3_0/tileset.json Kinder 0
+     SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset.json gE 3017.510792683108
+     gE 3017.5 ADD None Kinder 1
+       gE 3017.5  None Kinder 4
+         gE 3017.5 ADD tileset28.json Kinder 0
+           SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset28.json gE 3017.510792683108
+           gE 3017.5 ADD None Kinder 4
+             gE 512.5  None Kinder 4
+               gE 411.0 ADD tileset22.json Kinder 0
+                 SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset22.json gE 410.9806168306887
+                 gE 411.0 ADD None Kinder 4
+                   gE 411.0  None Kinder 4
+                     gE 411.0  None Kinder 4
+                       gE 376.1  None Kinder 4
+                         gE 276.7  None Kinder 4
+                           gE 276.7  None Kinder 4
+                             gE 179.6  None Kinder 4
+                               gE 142.6  None Kinder 4
+                                 gE 0  11/638/1166.b3dm Kinder 0
+geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/11/638/1166.b3dm 167 kB {"mat": [{"name": "materialBatched_Building_ID_28C94FEE-D9E5-43A8-B45B-80176AB884C6MeshColoredPrimitivegenID_/data/mec/Actuel/1166-42.gml_24396962_22", "doubleSided": true, "pbrMetallicRoughness": {"baseColorFactor": [0.8862749934196472, 0.8509799838066101, 0.564706027507782, 1], "roughnessFactor": 0, "metallicFactor": 0}}, {"name": "materialBatched_Building_ID_28C94FEE-D9E5-43A8-B45B-80176AB884C6MeshColoredPrimitivegenID_/data/mec/Actuel/1166-42.gml_24419712_22", "doubleSided": true, "pbrMetallicRoughness": {"baseColorFactor": [0.8117650151252747, 0.24705900251865387, 0.24705900251865387, 1], "roughnessFactor": 0, "metallicFactor": 0}}], "bilder": [], "ext": ["KHR_draco_mesh_compression"], "attr": [["NORMAL", "POSITION", "_BATCHID"], ["NORMAL", "POSITION", "_BATCHID"]], "meshes": 1}
+===== ch.swisstopo.swissbuildings3d.3d Thun
+ SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json gE 4579.377850758542
+ gE 4579.4 ADD None Kinder 2
+   gE 4579.4 ADD 20261116/sb2_0/tileset.json Kinder 0
+     SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset.json gE 4579.377850758542
+     gE 4579.4 ADD None Kinder 1
+       gE 4579.4 ADD tileset2.json Kinder 0
+         SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset2.json gE 4579.377850758542
+         gE 4579.4 ADD None Kinder 4
+           gE 3717.2  None Kinder 3
+   gE 3017.5 ADD 20261116/sb3_0/tileset.json Kinder 0
+     SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset.json gE 3017.510792683108
+     gE 3017.5 ADD None Kinder 1
+       gE 3017.5  None Kinder 4
+         gE 403.5 ADD tileset4.json Kinder 0
+           SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset4.json gE 403.468188727775
+           gE 403.5 ADD None Kinder 2
+             gE 350.0  None Kinder 4
+               gE 350.0 ADD tileset2.json Kinder 0
+                 SET https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset2.json gE 350.0461654509005
+                 gE 350.0 ADD None Kinder 4
+                   gE 350.0  None Kinder 4
+                     gE 285.8  None Kinder 4
+                       gE 285.8  None Kinder 4
+                         gE 285.8  None Kinder 4
+                           gE 184.9  None Kinder 4
+                             gE 179.5  None Kinder 4
+                               gE 134.7  None Kinder 4
+                                 gE 0  11/751/972.b3dm Kinder 0
+.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/11/751/972.b3dm 96 kB {"mat": [{"name": "materialBatched_Building_ID_7899A7AD-5754-465E-A88A-528E400C1371MeshColoredPrimitivegenID_/data/mec/Actuel/1207-23.gml_11395113_22", "doubleSided": true, "pbrMetallicRoughness": {"baseColorFactor": [0.8117650151252747, 0.24705900251865387, 0.24705900251865387, 1], "roughnessFactor": 0, "metallicFactor": 0}}, {"name": "materialBatched_Building_ID_69DBC3CA-3893-42D0-93FE-297749F217A4MeshColoredPrimitivegenID_/data/mec/Actuel/1207-23.gml_11420921_22", "doubleSided": true, "pbrMetallicRoughness": {"baseColorFactor": [0.8862749934196472, 0.8509799838066101, 0.564706027507782, 1], "roughnessFactor": 0, "metallicFactor": 0}}], "bilder": [], "ext": ["KHR_draco_mesh_compression"], "attr": [["NORMAL", "POSITION", "_BATCHID"], ["NORMAL", "POSITION", "_BATCHID"]], "meshes": 2}
+===== ch.swisstopo.vegetation.3d Bern
+ SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/tileset.json gE 54.72136149619559
+ gE 54.7 ADD None Kinder 1
+   gE 54.7  None Kinder 4
+     gE 54.7  None Kinder 4
+       gE 54.7  None Kinder 4
+         gE 54.7 ADD 20250728/tileset19.json Kinder 0
+           SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/tileset19.json gE 54.70194829410502
+           gE 54.7 ADD None Kinder 4
+             gE 54.7  None Kinder 4
+               gE 54.7  None Kinder 4
+                 gE 54.7  None Kinder 4
+                   gE 54.7  None Kinder 4
+                     gE 54.7  None Kinder 4
+                       gE 48.5  None Kinder 4
+                         gE 0  10/337/581.i3dm Kinder 0
+https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/337/581.i3dm 2 kB "b'cmpt\\x01\\x00\\x00\\x00\\xe8\\x08\\x00\\x00\\x02\\x00\\x00\\x00i3dm\\x01\\x00\\x00\\x00H\\x07\\x00\\x00\\xa8\\x00\\x00\\x00\\x88\\x04\\x00\\x00\\xe8\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00{\"INSTANCES_'"
+===== ch.swisstopo.vegetation.3d Thun
+ SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/tileset.json gE 54.72136149619559
+ gE 54.7 ADD None Kinder 1
+   gE 54.7  None Kinder 4
+     gE 54.7 ADD 20250728/tileset6.json Kinder 0
+       SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/tileset6.json gE 54.70206644611232
+       gE 54.7 ADD None Kinder 4
+         gE 54.7 ADD tileset3.json Kinder 0
+           SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/tileset3.json gE 54.70176153546764
+           gE 54.7 ADD None Kinder 4
+             gE 54.7 ADD tileset2.json Kinder 0
+               SET https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/tileset2.json gE 54.70176153546764
+               gE 54.7 ADD None Kinder 4
+                 gE 54.7  None Kinder 4
+                   gE 54.7  None Kinder 4
+                     gE 54.7  None Kinder 4
+                       gE 54.7  None Kinder 4
+                         gE 49.6  None Kinder 4
+                           gE 40.4  None Kinder 4
+                             gE 0  10/377/484.i3dm Kinder 0
+https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/377/484.i3dm 3 kB "b'cmpt\\x01\\x00\\x00\\x00 \\r\\x00\\x00\\x02\\x00\\x00\\x00i3dm\\x01\\x00\\x00\\x00`\\x01\\x00\\x00\\xa8\\x00\\x00\\x00P\\x00\\x00\\x008\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00{\"INSTANCES_'"
