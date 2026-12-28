@@ -1,0 +1,186 @@
+{
+ "chip": "x86_64",
+ "safari": "27.2",
+ "schnitt/bild all": [
+  "geht",
+  5255,
+  22034,
+  "1,256,64,64",
+  -0.052127573639154434
+ ],
+ "schnitt/bild extended": [
+  "geht",
+  2773,
+  13074,
+  "1,256,64,64",
+  -0.052127573639154434
+ ],
+ "schnitt/bild basic": [
+  "geht",
+  833,
+  12870,
+  "1,256,64,64",
+  -0.050631094723939896
+ ],
+ "schnitt/bild disabled": [
+  "geht",
+  934,
+  11802,
+  "1,256,64,64",
+  -0.050631094723939896
+ ],
+ "tiefe/tiefe all": [
+  "geht",
+  1711,
+  3566,
+  "1,392,392",
+  4.285367012023926
+ ],
+ "tiefe/tiefe extended": [
+  "geht",
+  609,
+  3064,
+  "1,392,392",
+  4.285367012023926
+ ],
+ "tiefe/tiefe basic": [
+  "geht",
+  547,
+  3568,
+  "1,392,392",
+  4.331991195678711
+ ],
+ "tiefe/tiefe disabled": [
+  "geht",
+  1102,
+  3334,
+  "1,392,392",
+  4.331991195678711
+ ],
+ "film quality avc1.640028 1080": {
+  "fehler": null,
+  "vorher": 0,
+  "schlange": [
+   1,
+   3,
+   9,
+   15,
+   21,
+   27,
+   33,
+   39,
+   45,
+   51
+  ],
+  "letzter_ms": 0,
+  "flush": "haengt",
+  "erster_ms": null,
+  "geordnet": true,
+  "am_ende": 0
+ },
+ "film quality avc1.4d0028 1080": {
+  "fehler": null,
+  "vorher": 0,
+  "schlange": [
+   1,
+   3,
+   9,
+   15,
+   21,
+   27,
+   33,
+   39,
+   45,
+   51
+  ],
+  "letzter_ms": 0,
+  "flush": "haengt",
+  "erster_ms": null,
+  "geordnet": true,
+  "am_ende": 0
+ },
+ "film quality avc1.42001f 720": {
+  "fehler": null,
+  "vorher": 60,
+  "schlange": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "letzter_ms": 2504,
+  "flush": "fertig",
+  "erster_ms": 762,
+  "geordnet": true,
+  "am_ende": 60
+ },
+ "film realtime avc1.640028 1080": {
+  "fehler": null,
+  "vorher": 28,
+  "schlange": [
+   1,
+   2,
+   6,
+   9,
+   11,
+   14,
+   17,
+   20,
+   23,
+   26
+  ],
+  "letzter_ms": 5555,
+  "flush": "fertig",
+  "erster_ms": 1852,
+  "geordnet": true,
+  "am_ende": 60
+ },
+ "film realtime avc1.4d0028 1080": {
+  "fehler": null,
+  "vorher": 30,
+  "schlange": [
+   1,
+   2,
+   5,
+   8,
+   10,
+   13,
+   16,
+   19,
+   22,
+   24
+  ],
+  "letzter_ms": 3351,
+  "flush": "fertig",
+  "erster_ms": 164,
+  "geordnet": true,
+  "am_ende": 60
+ },
+ "film realtime avc1.42001f 720": {
+  "fehler": null,
+  "vorher": 58,
+  "schlange": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "letzter_ms": 1868,
+  "flush": "fertig",
+  "erster_ms": 118,
+  "geordnet": true,
+  "am_ende": 60
+ }
+}
