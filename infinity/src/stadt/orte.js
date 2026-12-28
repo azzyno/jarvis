@@ -20,10 +20,10 @@ export const STAEDTE = {
 };
 /* Vier weitere Orte der Region: echte Aufnahmen, kein eigenes 3D-Modell. Von dort geht es weiter auf die Karte */
 export const FOTOORTE = {
-  muensingen: { name: 'Münsingen', lat: 46.8736, lon: 7.5610, text: 'Münsingen liegt im Aaretal, auf halbem Weg zwischen Bern und Thun.', r: /m[uü]e?nsingen/ },
-  schoenbuehl: { name: 'Schönbühl', lat: 47.0190, lon: 7.4985, text: 'Urtenen-Schönbühl, nördlich von Bern. Gleich nebenan steht das Shoppyland.', r: /sch[oö]e?nb[uü]e?hl|shoppyland/ },
-  buchsee: { name: 'Münchenbuchsee', lat: 47.0220, lon: 7.4500, text: 'Münchenbuchsee. Hier kam 1879 der Maler Paul Klee zur Welt.', r: /m[uü]e?nchenbuchsee|\bbuchsi\b/ },
-  gurten: { name: 'Gurten', lat: 46.9190, lon: 7.4405, text: 'Der Gurten, 858 Meter hoch, ist der Hausberg der Stadt Bern.', r: /\bgurten\b/ } };
+  muensingen: { name: 'Münsingen', lat: 46.8736, lon: 7.5610, weit: 1500, text: 'Münsingen liegt im Aaretal, auf halbem Weg zwischen Bern und Thun.', r: /m[uü]e?nsingen/ },
+  schoenbuehl: { name: 'Schönbühl', lat: 47.0190, lon: 7.4985, weit: 1500, text: 'Urtenen-Schönbühl, nördlich von Bern. Gleich nebenan steht das Shoppyland.', r: /sch[oö]e?nb[uü]e?hl|shoppyland/ },
+  buchsee: { name: 'Münchenbuchsee', lat: 47.0220, lon: 7.4500, weit: 1500, text: 'Münchenbuchsee. Hier kam 1879 der Maler Paul Klee zur Welt.', r: /m[uü]e?nchenbuchsee|\bbuchsi\b/ },
+  gurten: { name: 'Gurten', lat: 46.9190, lon: 7.4405, weit: 1500, text: 'Der Gurten, 858 Meter hoch, ist der Hausberg der Stadt Bern.', r: /\bgurten\b/ } };
 export const fotoOrt = t => Object.values(FOTOORTE).find(o => o.r.test(String(t || '').toLowerCase())) || null;
 const NAMEN = [['bern', 'bundeshaus', /bundeshaus|parlament(?:sgeb|$)|bundesplatz/], ['bern', 'zytglogge', /zytglog|zeitglocken|kramgasse/], ['bern', 'muenster', /m[uü]nster(?!ingen)|münsterplattform/], ['bern', 'baerenpark', /b[aä]ren(?:park|graben)|nydegg/], ['bern', 'aare', /aare\s?schl[ae]|aareschleife/], ['bern', 'bahnhof', /bahnhof bern|berner bahnhof|hauptbahnhof bern|^bahnhof$/], ['bern', 'altstadt', /altstadt von bern|berner altstadt|^altstadt$/], ['koeniz', 'schloss', /schloss k[oö]e?niz/], ['thun', 'schloss', /schloss thun|thuner schloss/], ['koeniz', null, /\bk[oö]e?niz\b/], ['thun', null, /\bthun\b/], ['steffisburg', null, /steffisburg/], ['bern', null, /\bbern\b/]];
 /** «Zytglogge», «Thun», «Berner Münster» → {stadt, station} oder null. Rein, geprüft. */

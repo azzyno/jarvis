@@ -9,7 +9,7 @@ export const strasseZu = () => { if (offen) offen.zu(); };
 /** ort: {name, text, lat, lon}, tueren: [[Name, Funktion]]. Löst false auf, wenn es keine Bilder gibt */
 export async function zeigeStrasse(ort, { tueren = [], zu: danach = null, dauer = 9000 } = {}) {
   const d = new Date(); let nacht = false; try { nacht = bodies(d, ort.lat, ort.lon).sonne.alt < -4; } catch (e) {}
-  let L; try { L = await fotos(ort.lat, ort.lon, { nacht, monat: d.getMonth() + 1, hoch: innerHeight > innerWidth }); } catch (e) { return false; } if (!L.length) return false;
+  let L; try { L = await fotos(ort.lat, ort.lon, { nacht, monat: d.getMonth() + 1, hoch: innerHeight > innerWidth, ...(ort.weit ? { weit: ort.weit } : {}) }); } catch (e) { return false; } if (!L.length) return false;
   strasseZu(); let i = -1, t = 0, weg = false, lauf = 0, ruht = false; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const buehne = h('div', { class: 's-buehne', 'aria-hidden': 'true' }), titel = h('h1', { text: ort.name }), satz = h('p', { class: 's-satz', text: ort.text || '' }), nach = h('a', { class: 's-nach', target: '_blank', rel: 'noopener noreferrer' }), punkt = h('div', { class: 's-lauf', 'aria-hidden': 'true' }), wege = h('nav', { class: 's-wege', 'aria-label': 'Weiter zu' });
   const el = h('section', { class: 'strasse', 'aria-label': 'Echte Aufnahmen: ' + ort.name, tabindex: '-1' }, buehne, h('div', { class: 's-kopf' }, h('button', { class: 's-zu', type: 'button', 'aria-label': 'Schliessen', text: 'Schliessen', onclick: () => zu() })), h('div', { class: 's-fuss' }, titel, satz, punkt, nach, wege));
