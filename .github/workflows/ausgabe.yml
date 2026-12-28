@@ -1,0 +1,19 @@
+name: Ausgabe
+on: { push: { branches: [proben], paths: ['.github/workflows/ausgabe.yml'] } }
+permissions: { contents: write, actions: read }
+jobs:
+  ablegen:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: infinity/assets/stimme }
+      - run: |
+          gh run download 52196445964 -n omni-4 -D /tmp/omni; cp infinity/assets/stimme/folge-ku.bin /tmp/omni/; cd /tmp/omni; ls -la; curl -fsSL -o LICENSE.txt https://www.apache.org/licenses/LICENSE-2.0.txt
+          cat > HINWEIS.txt <<'T'
+          Kurmancî-Gehör für JARVIS
+          gewichte.safetensors, worte.json: abgeleitet von hf-audio/omniasr-llm-1b-v2 (Meta, Omnilingual ASR), Apache License 2.0. Geändert: Gewichte für Apple MLX umbenannt und auf 4 Bit verkleinert.
+          folge-ku.bin: Wortfolgen gezählt aus FineWeb-2 (HuggingFaceFW), ODC-By 1.0.
+          probe.json: eine Aufnahme aus Common Voice 22 (Mozilla), CC0, als Vergleich.
+          T
+          sha256sum * | tee PRUEFSUMMEN.txt; cd -; gh release create kurmanci-ohr-1 /tmp/omni/* -R azzyno/jarvis --target proben --title "Kurmancî-Gehör 1" --notes "Spracherkennung für Kurmancî, offline auf Apple-Chips. Abgeleitet von Meta omniASR-LLM-1B-v2, Apache 2.0. An 250 freien Aufnahmen aus Common Voice: 15,2 Prozent falsche Wörter, mit Wortfolgen rund 13." --latest=false
