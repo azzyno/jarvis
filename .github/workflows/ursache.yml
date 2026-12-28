@@ -1,0 +1,13 @@
+name: Ursache
+on: { push: { branches: [proben], paths: ['safari/ursache.py', '.github/workflows/ursache.yml'] } }
+permissions: { contents: write }
+jobs:
+  suchen:
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-26] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo safaridriver --enable; python3 -m venv /tmp/v; /tmp/v/bin/pip install -q selenium; /tmp/v/bin/python -u safari/ursache.py
+      - if: always()
+        run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A safari; git commit -qm "Ursache ${{ matrix.mac }}" && for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 5; done || true
