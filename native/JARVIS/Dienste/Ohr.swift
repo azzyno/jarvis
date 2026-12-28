@@ -1,3 +1,4 @@
+import Contacts
 import AVFoundation
 import Observation
 import SwiftUI
@@ -15,6 +16,8 @@ import BonsaiEngine
     private(set) var stand: Stand; private(set) var hoert = false; private(set) var versteht = false; private(set) var pegel: Float = 0; var fehler: String?
     @ObservationIgnored private var lauf: Task<Void, Never>?; @ObservationIgnored private let maschine = AVAudioEngine(); @ObservationIgnored private var fertig: CheckedContinuation<[Float], Never>?
     #if canImport(BonsaiEngine) && !targetEnvironment(simulator)
+    /// Namen aus den Kontakten, nur wenn er sie schon freigegeben hat. Sie bleiben auf dem iPhone und helfen dem Gehör bei Eigennamen.
+    nonisolated static func adressbuch() -> [String] { guard CNContactStore.authorizationStatus(for: .contacts) == .authorized else { return [] }; var L: [String] = []; let f = CNContactFetchRequest(keysToFetch: [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor]); try? CNContactStore().enumerateContacts(with: f) { k, halt in L += [k.givenName, k.familyName]; if L.count > 3000 { halt.pointee = true } }; return L }
     @ObservationIgnored private var kern: Kurdischohr?; @ObservationIgnored private var folge: Wortfolge?
     #endif
     init() { stand = FileManager.default.fileExists(atPath: Self.ordner.appending(path: "fertig").path) ? .bereit : .fehlt }
@@ -48,7 +51,7 @@ import BonsaiEngine
         guard stand == .bereit, !hoert, !versteht else { return [] }; fehler = nil; guard await AVAudioApplication.requestRecordPermission() else { throw Fehler.server("Das Mikrofon ist nicht erlaubt.") }
         let ton = try await nimmAuf(); guard ton.count > 6000 else { return [] }; versteht = true; defer { versteht = false }
         #if canImport(BonsaiEngine) && !targetEnvironment(simulator)
-        if kern == nil { let o = Self.ordner; (kern, folge) = try await Task.detached { (try Kurdischohr(ordner: o), (try? Data(contentsOf: o.appending(path: "folge-ku.bin"))).flatMap { Wortfolge($0) }) }.value }; let k = kern!, f = folge; return try await Task.detached(priority: .userInitiated) { var L: [String] = []; let R = try k.hoere(ton, sprache: sprache); for x in sprache == "ku" ? f?.ordne(R) ?? R : R where !x.text.isEmpty && !L.contains(x.text) { L.append(x.text) }; return L }.value
+        if kern == nil { let o = Self.ordner; (kern, folge) = try await Task.detached { (try Kurdischohr(ordner: o), (try? Data(contentsOf: o.appending(path: "folge-ku.bin"))).flatMap { Wortfolge($0, namen: Self.adressbuch()) }) }.value }; let k = kern!, f = folge; return try await Task.detached(priority: .userInitiated) { var L: [String] = []; let R = try k.hoere(ton, sprache: sprache); for x in sprache == "ku" ? f?.ordne(R) ?? R : R where !x.text.isEmpty && !L.contains(x.text) { L.append(x.text) }; return L }.value
         #else
         return []
         #endif
