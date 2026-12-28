@@ -1,0 +1,13 @@
+# Prüft die Wortfolgen der App (Swift) gegen gespeicherte Lesarten. Keine Geheimnisse, nur Leserechte.
+name: Folge
+on: { push: { branches: [proben], paths: ['folge/**', '.github/workflows/folge.yml'] } }
+permissions: { contents: read }
+jobs:
+  folge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - working-directory: folge
+        run: curl -fsSL -O https://github.com/azzyno/jarvis/releases/download/kurmanci-ohr-1/folge-ku.bin; swiftc -O main.swift Wortfolge.swift -o /tmp/folge && /tmp/folge
