@@ -1,0 +1,12 @@
+name: Safari
+on: { push: { branches: [proben], paths: ['safari/pruefe.py', '.github/workflows/safari.yml'] } }
+permissions: { contents: write }
+jobs:
+  pruefen:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo safaridriver --enable; which ffprobe || brew install -q ffmpeg; pip3 install --break-system-packages -q selenium; python3 safari/pruefe.py
+      - if: always()
+        run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add -A safari; git commit -qm "Safari geprüft" && for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 5; done || true

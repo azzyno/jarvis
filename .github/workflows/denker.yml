@@ -1,0 +1,10 @@
+name: Denker
+on: { push: { branches: [proben], paths: ['apple/**', '.github/workflows/denker.yml'] } }
+permissions: { contents: read }
+jobs:
+  fragen:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; sysctl -n machdep.cpu.brand_string; swiftc -parse-as-library apple/denker.swift -o /tmp/d && /tmp/d
