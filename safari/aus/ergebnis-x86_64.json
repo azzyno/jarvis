@@ -1,0 +1,20 @@
+{
+ "safari": "27.2",
+ "kann": "{\"VideoEncoder\":true,\"AudioEncoder\":true,\"aac\":true,\"h264\":true}",
+ "gegeben": [
+  1,
+  3,
+  1
+ ],
+ "video_fehler": [
+  "Message: \n",
+  [
+   "Encoding task did not complete"
+  ]
+ ],
+ "sehen_s": 40.2,
+ "schneiden_s": 8.2,
+ "webgl": null,
+ "flug_start": false,
+ "flug_fehler": "Message: \n"
+}
