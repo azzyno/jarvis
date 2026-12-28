@@ -1,4 +1,5 @@
 /* Zeichnet die echten Antworten auf, damit die Prüfung später ohne Netz läuft */
+import { createRequire } from 'node:module'; globalThis.require = createRequire(import.meta.url); globalThis.__dirname = '.';
 import { lade, ausschnitt, B3 } from './schweizdaten.mjs'; import Draco from './draco.mjs'; import fs from 'node:fs'; import crypto from 'node:crypto';
 const K = { 'User-Agent': 'jarvis-proben/1.0 (https://github.com/azzyno/jarvis)', Origin: 'https://azzyno.github.io', Accept: 'application/vnd.quantized-mesh,application/octet-stream;q=0.9,*/*;q=0.1' }, V = 'welt/netz', plan = {}; fs.mkdirSync(V, { recursive: true });
 const hol = async u => { const r = await fetch(u, { headers: K }); if (!r.ok) throw Error(r.status + ' ' + u); const b = new Uint8Array(await r.arrayBuffer()), n = crypto.createHash('sha1').update(u).digest('hex').slice(0, 16); fs.writeFileSync(`${V}/${n}`, b); plan[u] = [n, r.headers.get('content-type'), r.headers.get('access-control-allow-origin'), b.length]; return b; };
