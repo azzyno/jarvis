@@ -5,7 +5,7 @@ import FoundationModels
 
 /// Das Sprachmodell, das Apple mitliefert: rechnet auf dem iPhone, kostet nichts, braucht kein Netz. JARVIS nimmt es für das, was das iPhone nicht verlassen soll, und wenn der Server nicht erreichbar ist.
 /// Es ist kleiner als die Modelle auf dem Server. Darum bekommt es nur Aufgaben mit einem Text vor sich, und jede Zahl in der Antwort muss in diesem Text stehen.
-enum Kopf {
+enum Denker {
     static var fehlt: String? {
         #if canImport(FoundationModels)
         switch SystemLanguageModel.default.availability {

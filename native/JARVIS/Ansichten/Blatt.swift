@@ -48,7 +48,7 @@ struct KopfZeile: View {
     let text: String, von: String; @State private var kurz = ""; @State private var entwurf = ""; @State private var laeuft = false; @State private var fehler: String?
     var body: some View { if text.count > 80 { VStack(alignment: .leading, spacing: 12) {
         if !kurz.isEmpty { Text(kurz).font(.j(20)).lineSpacing(4) }; if !entwurf.isEmpty { TextField("Entwurf", text: $entwurf, axis: .vertical).font(.j(17)).lineLimit(4...16); ShareLink(item: entwurf) { Text("Entwurf teilen").font(.j(16)) } }
-        if let f = fehler ?? Kopf.fehlt { Hinweis(f) } else { HStack(spacing: 18) { Button(laeuft ? "Denke …" : "Kurz gesagt") { los { kurz = try await Kopf.denke(.zusammenfassen, text) } }; Button("Antwort entwerfen") { los { entwurf = try await Kopf.denke(.antworten(""), "Von: \(von)\n" + text) } } }.font(.j(16)).tint(.glut).disabled(laeuft); Hinweis("Rechnet auf deinem iPhone. Die Mail verlässt es dabei nicht.") }
+        if let f = fehler ?? Denker.fehlt { Hinweis(f) } else { HStack(spacing: 18) { Button(laeuft ? "Denke …" : "Kurz gesagt") { los { kurz = try await Denker.denke(.zusammenfassen, text) } }; Button("Antwort entwerfen") { los { entwurf = try await Denker.denke(.antworten(""), "Von: \(von)\n" + text) } } }.font(.j(16)).tint(.glut).disabled(laeuft); Hinweis("Rechnet auf deinem iPhone. Die Mail verlässt es dabei nicht.") }
     }.padding(.vertical, 6) } }
     private func los(_ f: @escaping () async throws -> Void) { laeuft = true; fehler = nil; Task { do { try await f() } catch { fehler = error.localizedDescription }; laeuft = false } }
 }

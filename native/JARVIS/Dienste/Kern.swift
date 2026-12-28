@@ -82,13 +82,19 @@ struct Entwurf: Identifiable, Equatable { let id = UUID(); var d: Wert; var betr
             }
         } catch Fehler.abgelaufen { abmelden(); throw Fehler.abgelaufen }
         /* Kein Netz: Das iPhone antwortet selbst, aus dem, was hier liegt, und sagt es dazu */
-        catch where bild == nil && Self.ohneVerbindung(error) && Kopf.bereit { tut = "Ohne Netz"; let hier = ohneNetz(); let a = try await Kopf.denke(.frage(t), hier); text = "Ohne Netz, nur aus dem, was auf dem iPhone liegt: " + a; privat = true }
+        catch where bild == nil && Self.ohneVerbindung(error) && Denker.bereit { tut = "Ohne Netz"; let hier = ohneNetz(); let a = try await Denker.denke(.frage(t), hier); text = "Ohne Netz, nur aus dem, was auf dem iPhone liegt: " + a; privat = true }
         text = text.replacingOccurrences(of: #"\[\[[^\]]*\]\]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); antwort = text; if !still { zeilen.append(.init(vonIhm: false, text: text)); sichere() }
         Haptik.fertig(); return (text, privat || Vertraulich.ist(text, frage: t, werkzeuge: W, erinnert: erinnert))
     }
     private static func ohneVerbindung(_ e: Error) -> Bool { if let f = e as? Fehler { return f == .netz }; return (e as? URLError).map { [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .timedOut, .dataNotAllowed].contains($0.code) } ?? false }
     /// Was ohne Server da ist: Aufgaben, Gemerktes, die letzten Sätze
-    private func ohneNetz() -> String { let f = Date.FormatStyle(date: .complete, time: .shortened, locale: .init(identifier: "de_CH")); return (["Jetzt: " + Date().formatted(f), "Offene Aufgaben:"] + offen.prefix(20).map { "- " + $0.text + ($0.wann.map { ", " + $0.formatted(f) } ?? "") } + ["Gemerkt:"] + merksaetze.prefix(25).map { "- " + $0.text } + ["Zuletzt gesprochen:"] + zeilen.suffix(6).map { ($0.vonIhm ? "Er: " : "JARVIS: ") + $0.text }).joined(separator: "\n") }
+    private func ohneNetz() -> String {
+        let f = Date.FormatStyle(date: .complete, time: .shortened, locale: .init(identifier: "de_CH")); var L: [String] = ["Jetzt: " + Date().formatted(f), "Offene Aufgaben:"]
+        for a in offen.prefix(20) { var z = "- " + a.text; if let w = a.wann { z += ", " + w.formatted(f) }; L.append(z) }
+        L.append("Gemerkt:"); for m in merksaetze.prefix(25) { L.append("- " + m.text) }
+        L.append("Zuletzt gesprochen:"); for z in zeilen.suffix(6) { let wer = z.vonIhm ? "Er: " : "JARVIS: "; L.append(wer + z.text) }
+        return L.joined(separator: "\n")
+    }
     private func tue(_ a: Wert) {
         switch a.art.s {
         case "ort": if let lat = a.lat.n, let lon = a.lon.n { reise(.ort(.init(name: a.name.s, lat: lat, lon: lon))) }
