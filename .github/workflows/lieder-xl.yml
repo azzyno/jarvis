@@ -22,7 +22,7 @@ jobs:
           h vae-BF16.gguf 0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8
       - name: Spielen
         run: |
-          mkdir -p /tmp/r aus; n=${{ matrix.n }}-xl; python3 -c "import json,sys; d=json.load(open('lieder/${{ matrix.n }}.json')); d.update(lm_model='acestep-5Hz-lm-4B-Q5_K_M.gguf', synth_model='acestep-v15-xl-turbo-Q6_K.gguf', seed=41, output_format='wav'); d['caption']+=', studio quality, wide stereo, dynamic, professionally mixed'; json.dump(d, open('/tmp/r/$n.json','w'), ensure_ascii=False)"
+          mkdir -p /tmp/r aus; n=${{ matrix.n }}-xl; python3 -c "import json,sys; d=json.load(open('lieder/${{ matrix.n }}.json')); d.update(lm_model='acestep-5Hz-lm-4B-Q5_K_M.gguf', synth_model='acestep-v15-xl-turbo-Q6_K.gguf', seed=41, output_format='wav24'); d['caption']+=', studio quality, wide stereo, dynamic, professionally mixed'; json.dump(d, open('/tmp/r/$n.json','w'), ensure_ascii=False)"
           S=$(date +%s); /usr/bin/time -v /tmp/ace/build/ace-lm --models /tmp/m --request /tmp/r/$n.json > /tmp/lm.log 2>&1 || { tail -30 /tmp/lm.log; exit 1; }; M=$(date +%s); /usr/bin/time -v /tmp/ace/build/ace-synth --models /tmp/m --request /tmp/r/${n}0.json > /tmp/sy.log 2>&1 || { tail -30 /tmp/sy.log; exit 1; }; E=$(date +%s); grep Maximum /tmp/lm.log /tmp/sy.log; ls /tmp/r
           echo "GESPIELT $n Planung $((M-S)) s, Klang $((E-M)) s"; W=$(ls /tmp/r/${n}0*.wav | head -1); ffmpeg -y -v error -i "$W" -af loudnorm=I=-13:TP=-1.2:LRA=14,aresample=48000 -c:a libmp3lame -b:a 256k aus/$n.mp3
       - name: Ablegen

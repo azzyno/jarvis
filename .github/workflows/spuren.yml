@@ -21,7 +21,7 @@ jobs:
           h vae-BF16.gguf 0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8
       - name: Spielen
         run: |
-          mkdir -p /tmp/r aus/spuren; t=${{ matrix.t }}; echo '{"task_type":"extract","track":"'$t'","caption":"","lyrics":"","inference_steps":30,"guidance_scale":1.0,"shift":1.0,"seed":7,"synth_model":"acestep-v15-base-Q8_0.gguf","output_format":"wav"}' > /tmp/r/$t.json
+          mkdir -p /tmp/r aus/spuren; t=${{ matrix.t }}; echo '{"task_type":"extract","track":"'$t'","caption":"","lyrics":"","inference_steps":30,"guidance_scale":1.0,"shift":1.0,"seed":7,"synth_model":"acestep-v15-base-Q8_0.gguf","output_format":"wav24"}' > /tmp/r/$t.json
           S=$(date +%s); /usr/bin/time -v /tmp/ace/build/ace-synth --models /tmp/m --request /tmp/r/$t.json --src-audio aus/1-govend-kurmanci.mp3 > /tmp/sy.log 2>&1 || { tail -40 /tmp/sy.log; exit 1; }; grep Maximum /tmp/sy.log; echo "SPUR $t $(( $(date +%s)-S )) s"; ls /tmp/r; ffmpeg -y -v error -i "$(ls /tmp/r/$t*.wav | head -1)" -c:a libmp3lame -b:a 192k aus/spuren/1-$t.mp3
       - name: Ablegen
         if: always()
