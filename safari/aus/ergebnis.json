@@ -1,0 +1,8 @@
+{
+ "safari": "27.2",
+ "kann": "{\"VideoEncoder\":true,\"AudioEncoder\":true,\"aac\":true,\"h264\":true}",
+ "video_fehler": "Message: \n",
+ "foto_fehler": "Message: \n",
+ "flug_start": false,
+ "flug_fehler": "Message: \n"
+}
