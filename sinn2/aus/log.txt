@@ -1,0 +1,10 @@
+  w=W().eval(); ids=torch.ones(2,8,dtype=torch.long); torch.onnx.export(w,(ids,ids),'/tmp/e5.onnx',input_names=['ids','maske'],output_names=['v'],dynamic_axes={'ids':{0:'b',1:'n'},'maske':{0:'b',1:'n'},'v':{0:'b'}},opset_version=17,dynamo=False)
+  if (padding_length := kv_length + kv_offset - attention_mask.shape[-1]) > 0:
+  is_causal = q_length > 1 and attention_mask is None and is_causal
+  return opset9.index(g, self, index)
+[0;93m2026-12-29 07:16:39.672577963 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Vokabular 250002 Unigram Precompiled {'type': 'Sequence', 'pretokenizers': [{'type': 'WhitespaceSplit'}, {'type': 'Metaspace', 'replacement': '▁', 'prepend_scheme': 'always', 'split': True}]}
+behalten 55785
+MB 171.900937 43.74134
+klein: erster 27 unter drei 28 MRR 0.927
+beste Werte [0.8199999928474426, 0.8059999942779541, 0.847000002861023, 0.8100000023841858, 0.8309999704360962, 0.8069999814033508, 0.8040000200271606, 0.8199999928474426, 0.800000011920929, 0.8429999947547913, 0.8460000157356262, 0.8610000014305115, 0.8690000176429749, 0.8180000185966492, 0.8349999785423279, 0.8339999914169312, 0.8289999961853027, 0.8429999947547913, 0.8090000152587891, 0.7960000038146973, 0.8220000267028809, 0.8500000238418579, 0.847000002861023, 0.8640000224113464, 0.8240000009536743, 0.859000027179718, 0.8840000033378601, 0.8420000076293945, 0.8180000185966492, 0.8360000252723694]
