@@ -1,0 +1,10 @@
+/* LESE-ARBEITER · Texterkennung mit PaddleOCR (PP-OCRv6, Apache 2.0) über ppu-paddle-ocr (MIT) und ONNX Runtime. Läuft im Hintergrund, die Bedienung bleibt frei. Es verlässt nichts das Gerät. */
+import * as ort from '../../vendor/ort/ort.wasm.min.mjs';
+import { PaddleOcrService, measureSkew, straighten, plattform } from '../../vendor/papier/paddle.mjs';
+ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
+const A = new URL('../../assets/papier/', import.meta.url).href, hol = async n => { const r = await fetch(A + n); if (!r.ok) throw new Error('Lesemodell fehlt'); return r.arrayBuffer(); }; let dienst = null, kette = Promise.resolve(); const pl = new plattform.WebPlatformProvider();
+const lade = () => dienst ||= (async () => { const [detection, recognition, charactersDictionary] = await Promise.all(['finden.onnx', 'lesen.onnx', 'zeichen.txt'].map(hol)), s = new PaddleOcrService({ model: { detection, recognition, charactersDictionary }, session: { executionProviders: ['wasm'] } }); await s.initialize(); return s; })().catch(e => { dienst = null; throw e; });
+const text = r => r.text || '', guete = r => { const L = (r.lines || []).flat().concat(r.results || []); if (!L.length) return 0; let s = 0, n = 0; for (const x of L) { const l = (x.text || '').length; s += (x.confidence || 0) * l; n += l; } return n ? (s / n) * Math.sqrt(n) : 0; };
+onmessage = e => { kette = kette.then(async () => { const { id, bild } = e.data; try { const s = await lade(), c = new OffscreenCanvas(bild.width, bild.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bild, 0, 0); bild.close(); let r = await s.recognize(c), g = guete(r);
+  /* Schräg fotografiert? Beide Fassungen lesen, die sicherere behalten: Der Tischrand täuscht die Messung manchmal */
+  const w = measureSkew(pl, c); if (Math.abs(w.degrees) > .8) { const r2 = await s.recognize(straighten(pl, c, w.degrees, '#ffffff').canvas), g2 = guete(r2); if (g2 > g) { r = r2; g = g2; } } c.width = 0; postMessage({ id, text: text(r), guete: g }); } catch (x) { postMessage({ id, fehler: String(x && x.message || x) }); } }); };

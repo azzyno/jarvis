@@ -1,2 +1,4 @@
 pdf.js 4.10.38 (Mozilla), jsQR 1.4.0, tesseract.js 6 und tesseract.js-core 6, Sprachdaten tessdata_best (Deutsch): alle Apache License 2.0.
 https://www.apache.org/licenses/LICENSE-2.0 · unverändert übernommen aus npm.
+PaddleOCR PP-OCRv6 small (assets/papier): Apache 2.0, © PaddlePaddle Authors
+ppu-paddle-ocr 6.12.0 und ppu-ocv 4: MIT, © PT Perkasa Pilar Utama
