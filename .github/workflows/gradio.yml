@@ -1,0 +1,11 @@
+name: Gradio
+on: { push: { branches: [proben], paths: ['gradio/*.mjs'] } }
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node gradio/probe.mjs > gradio/log.txt 2>&1; cat gradio/log.txt; true
+      - run: git config user.name jarvis; git config user.email jarvis@users.noreply.github.com; git add gradio; git commit -qm "Gradio" && for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 5; done || true
