@@ -1,184 +1,168 @@
 {
  "thun": [
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/370/503.i3dm",
-   "teile": 326,
-   "boden": 561.8410069359888,
-   "fehler": 106,
-   "dreiecke": 985679,
+   "teile": 251,
+   "boden": 561.8161661717049,
+   "fehler": 0,
+   "dreiecke": 821545,
    "laedt": 0,
-   "baum": 0,
-   "haus": 304,
-   "bilder": 279,
+   "haus": 229,
+   "bilder": 247,
    "wartet": 0,
-   "mb": 341,
-   "s": 68.2,
-   "anfragen": 2090,
-   "mb_netz": 66.1,
+   "mb": 300,
+   "s": 55.6,
+   "anfragen": 1792,
+   "mb_netz": 35.9,
    "netz": {
+    "issbuildings3d.3d": 6.63,
     "rrain.3d": 1.34,
-    "issbuildings3d.3d": 6.65,
-    "bild": 27.57,
-    "getation.3d": 30.42
+    "bild": 27.63
    },
    "log": [
-    "da 2830"
+    "da 2712",
+    "{\"art\":\"fertig\",\"dreiecke\":332309} 16640"
    ]
   },
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/363/488.i3dm",
-   "teile": 293,
-   "boden": 561.3944347948513,
-   "fehler": 198,
-   "dreiecke": 843376,
+   "teile": 230,
+   "boden": 561.3943862777335,
+   "fehler": 0,
+   "dreiecke": 659070,
    "laedt": 0,
-   "baum": 0,
-   "haus": 252,
-   "bilder": 391,
+   "haus": 189,
+   "bilder": 355,
    "wartet": 0,
-   "mb": 340,
-   "s": 45.7,
-   "anfragen": 3818,
-   "mb_netz": 108.3,
+   "mb": 300,
+   "s": 39.7,
+   "anfragen": 3105,
+   "mb_netz": 62.2,
    "netz": {
+    "issbuildings3d.3d": 11.82,
     "rrain.3d": 3.29,
-    "issbuildings3d.3d": 11.81,
-    "bild": 46.55,
-    "getation.3d": 46.45
+    "bild": 46.66
    },
    "log": [
-    "da 2830"
+    "da 2712",
+    "{\"art\":\"fertig\",\"dreiecke\":332309} 16640"
    ]
   },
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/382/479.i3dm",
-   "teile": 371,
-   "boden": 561.3990618599715,
-   "fehler": 395,
-   "dreiecke": 1166190,
+   "teile": 321,
+   "boden": 561.3990538556985,
+   "fehler": 0,
+   "dreiecke": 955034,
    "laedt": 0,
-   "baum": 0,
-   "haus": 345,
-   "bilder": 532,
+   "haus": 295,
+   "bilder": 462,
    "wartet": 0,
-   "mb": 340,
-   "s": 45.8,
-   "anfragen": 6069,
-   "mb_netz": 180.7,
+   "mb": 300,
+   "s": 32.8,
+   "anfragen": 4816,
+   "mb_netz": 99.1,
    "netz": {
+    "issbuildings3d.3d": 21.85,
     "rrain.3d": 3.9,
-    "issbuildings3d.3d": 21.55,
-    "bild": 71.89,
-    "getation.3d": 83.19
+    "bild": 72.42
    },
    "log": [
-    "da 2830"
+    "da 2712",
+    "{\"art\":\"fertig\",\"dreiecke\":332309} 16640"
    ]
   },
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/400/416.i3dm",
    "teile": 87,
-   "boden": 545.8836348070311,
-   "fehler": 676,
+   "boden": 545.8920258359269,
+   "fehler": 0,
    "dreiecke": 396067,
    "laedt": 0,
-   "baum": 0,
    "haus": 57,
-   "bilder": 668,
+   "bilder": 586,
    "wartet": 0,
-   "mb": 231,
-   "s": 23.0,
-   "anfragen": 7944,
-   "mb_netz": 267.0,
+   "mb": 218,
+   "s": 18.6,
+   "anfragen": 5927,
+   "mb_netz": 130.3,
    "netz": {
+    "issbuildings3d.3d": 23.07,
     "rrain.3d": 12.49,
-    "issbuildings3d.3d": 22.51,
-    "bild": 91.91,
-    "getation.3d": 140.72
+    "bild": 93.75
    },
    "log": [
-    "da 2830",
-    "{\"art\":\"fertig\",\"dreiecke\":51758} 160812"
+    "da 2712",
+    "{\"art\":\"fertig\",\"dreiecke\":332309} 16640"
    ]
   }
  ],
  "bern": [
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/335/586.i3dm",
-   "teile": 173,
-   "boden": 539.2018363006018,
-   "fehler": 38,
-   "dreiecke": 1390888,
+   "teile": 138,
+   "boden": 539.623749112839,
+   "fehler": 0,
+   "dreiecke": 1138732,
    "laedt": 0,
-   "baum": 0,
-   "haus": 149,
-   "bilder": 162,
+   "haus": 114,
+   "bilder": 134,
    "wartet": 0,
-   "mb": 341,
-   "s": 63.5,
-   "anfragen": 1597,
-   "mb_netz": 42.3,
+   "mb": 300,
+   "s": 51.9,
+   "anfragen": 1578,
+   "mb_netz": 39.9,
    "netz": {
+    "issbuildings3d.3d": 12.87,
     "rrain.3d": 0.89,
-    "issbuildings3d.3d": 10.68,
-    "getation.3d": 6.09,
-    "bild": 24.74
+    "bild": 26.15
    },
    "log": [
-    "{\"art\":\"fehler\",\"x\":\"baum\"} 1301",
-    "da 2701"
+    "da 4868",
+    "{\"art\":\"fertig\",\"dreiecke\":927308} 30684"
    ]
   },
   {
-   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/340/581.i3dm",
    "teile": 103,
-   "boden": 540.3976810022398,
-   "fehler": 46,
+   "boden": 540.4852654951051,
+   "fehler": 0,
    "dreiecke": 963561,
    "laedt": 0,
-   "baum": 0,
    "haus": 82,
-   "bilder": 215,
+   "bilder": 181,
    "wartet": 0,
    "mb": 283,
-   "s": 45.6,
-   "anfragen": 2102,
-   "mb_netz": 55.7,
+   "s": 37.4,
+   "anfragen": 2060,
+   "mb_netz": 51.8,
    "netz": {
+    "issbuildings3d.3d": 14.6,
     "rrain.3d": 1.76,
-    "issbuildings3d.3d": 12.41,
-    "getation.3d": 7.63,
-    "bild": 33.94
+    "bild": 35.38
    },
    "log": [
-    "{\"art\":\"fehler\",\"x\":\"baum\"} 1301",
-    "da 2701"
+    "da 4868",
+    "{\"art\":\"fertig\",\"dreiecke\":927308} 30684"
    ]
   }
  ],
  "klein": [
   {
-   "f": null,
-   "teile": 222,
-   "boden": 535.3606320564676,
+   "teile": 224,
+   "boden": 538.1808795491604,
    "fehler": 0,
-   "dreiecke": 1164136,
+   "dreiecke": 1176500,
    "laedt": 0,
-   "baum": 0,
-   "haus": 206,
-   "bilder": 126,
+   "haus": 208,
+   "bilder": 127,
    "wartet": 0,
-   "mb": 136,
-   "s": 29.2,
-   "anfragen": 533,
-   "mb_netz": 12.6,
+   "mb": 138,
+   "s": 31.4,
+   "anfragen": 553,
+   "mb_netz": 13.5,
    "netz": {
-    "rrain.3d": 0.77,
-    "issbuildings3d.3d": 7.65,
-    "bild": 4.3
+    "rrain.3d": 0.75,
+    "issbuildings3d.3d": 8.67,
+    "bild": 4.12
    },
    "log": [
-    "da 1670"
+    "da 2832",
+    "{\"art\":\"fertig\",\"dreiecke\":1020462} 18399"
    ]
   }
  ]
