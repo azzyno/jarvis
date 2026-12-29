@@ -1,0 +1,113 @@
+{
+ "thun": [
+  {
+   "teile": 8,
+   "boden": -212.48260955311707,
+   "fehler": 0,
+   "dreiecke": 65,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.8,
+   "anfragen": 746,
+   "mb_netz": 0.1,
+   "log": [
+    "da 2028",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+   ]
+  },
+  {
+   "teile": 11,
+   "boden": -212.48260955311707,
+   "fehler": 0,
+   "dreiecke": 84,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.3,
+   "anfragen": 1100,
+   "mb_netz": 0.1,
+   "log": [
+    "da 2028",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+   ]
+  },
+  {
+   "teile": 16,
+   "boden": -212.48767318022146,
+   "fehler": 0,
+   "dreiecke": 144,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.3,
+   "anfragen": 1441,
+   "mb_netz": 0.2,
+   "log": [
+    "da 2028",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+   ]
+  },
+  {
+   "teile": 14,
+   "boden": -214.5822641914856,
+   "fehler": 0,
+   "dreiecke": 101,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.3,
+   "anfragen": 1882,
+   "mb_netz": 0.2,
+   "log": [
+    "da 2028",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+   ]
+  }
+ ],
+ "bern": [
+  {
+   "teile": 6,
+   "boden": -193.7996227961412,
+   "fehler": 0,
+   "dreiecke": 38,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.6,
+   "anfragen": 668,
+   "mb_netz": 0.1,
+   "log": [
+    "da 2290",
+    "{\"art\":\"fertig\",\"dreiecke\":38} 7610"
+   ]
+  },
+  {
+   "teile": 8,
+   "boden": -193.79303819447523,
+   "fehler": 0,
+   "dreiecke": 71,
+   "laedt": 0,
+   "mb": 181,
+   "s": 17.5,
+   "anfragen": 1209,
+   "mb_netz": 0.2,
+   "log": [
+    "da 2290",
+    "{\"art\":\"fertig\",\"dreiecke\":38} 7610"
+   ]
+  }
+ ],
+ "klein": [
+  {
+   "teile": 18,
+   "boden": -193.79303819447523,
+   "fehler": 0,
+   "dreiecke": 122,
+   "laedt": 0,
+   "mb": 56,
+   "s": 17.2,
+   "anfragen": 209,
+   "mb_netz": 0.1,
+   "log": [
+    "da 676",
+    "{\"art\":\"fertig\",\"dreiecke\":122} 2666"
+   ]
+  }
+ ]
+}
