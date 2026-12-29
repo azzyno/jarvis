@@ -8,7 +8,7 @@ import { vertraulich } from '../mind/vertraulich.js';
 import { tun, planFrage, planSatz, geraten, abfahrtFrage, willSehen } from '../mind/werkzeuge.js';
 const MAX_TOOL_ROUNDS = 6;
 
-export function createAI({ api, bus, log, tools, control = null, context = () => '', geraet = null, konto = null, lagebild = () => ({}), store = null }) {
+export function createAI({ api, bus, log, tools, control = null, context = () => '', vorab = null, geraet = null, konto = null, lagebild = () => ({}), store = null }) {
   let seq = 0;
   /* Kurdisch oder gemischt gesprochen: Die reinen Laute gehen als zweite Lesart mit, damit der Sinn aus beiden erschlossen wird */
   let laut = null; bus.on('voice:laut', l => { laut = l; }); const lesart = text => { const l = laut; laut = null; if (!l || Date.now() - l.am > 6000) return null; const L = [text, ...(l.lesarten || []), ...(l.laut ? [l.laut] : [])].filter((x, k, A) => x && A.indexOf(x) === k); return L.length > 1 ? { lesarten: L.slice(0, 8), gemischt: !!l.gemischt } : null; };
@@ -41,7 +41,7 @@ export function createAI({ api, bus, log, tools, control = null, context = () =>
   const merk = () => (store && store.read('denkt')) || {}; const kann = () => { const m = merk(); return m.ok !== false || m.v !== 2 || Date.now() - m.am > 3e5; }, setze = ok => store && store.write('denkt', { ok, am: Date.now(), v: 2 });
   let foto = null; const sicht = () => (foto && Date.now() - foto.am < 3e5 ? foto.url : null);   /* Das Foto lebt fünf Minuten im Arbeitsspeicher, für Rückfragen. Es wird nirgends gespeichert. */
   async function server(text, lauf) {
-    if (!kann() || control && control.level() < 2) return null; const auth = !!(konto && konto.an()), L = lagebild(), ge = lesart(text); lauf.lesarten = ge ? ge.lesarten : [];
+    if (!kann() || control && control.level() < 2) return null; if (vorab) await vorab(text).catch(() => {}); const auth = !!(konto && konto.an()), L = lagebild(), ge = lesart(text); lauf.lesarten = ge ? ge.lesarten : [];
     const H = history.filter(m => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-14).map(m => ({ role: m.role, content: m.content }));
     try { const d = await api.strom('chat', 'os?a=denk', { auth, signal: lauf.ac.signal, was: e => ereignis(e, lauf), body: { strom: true, messages: H, kontext: context(text, true), ...(ge ? { gehoer: ge } : {}), ...L, ...(sicht() ? { bild: sicht() } : {}) }, timeout: 60000 }); if (typeof d.text !== 'string') { setze(false); return null; } setze(true); return d; }
     catch (e) { if (e.code === 400 && /unbekannte Aktion/i.test(e.message) || e.code === 401 && /Bitte anmelden|einrichten/i.test(e.message + JSON.stringify(e.data || {}))) { setze(false); return null; } if (e.code === 401 && store) { store.setSession(null); bus.emit('konto'); } if (e.code === 'STOP' || e.code === 'ABGELOEST') throw e; log.warn('denken', e.message); return null; }

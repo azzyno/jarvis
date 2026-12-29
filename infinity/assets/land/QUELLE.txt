@@ -1,0 +1,1 @@
+Verzeichnis der Häuser aus swissBUILDINGS3D, Bundesamt für Landestopografie swisstopo, frei nutzbar mit Quellenangabe. Nur Lage und Namen der Kacheln, neu gebündelt mit tools/haeuser.py. © swisstopo

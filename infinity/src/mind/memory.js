@@ -4,7 +4,9 @@ export const words = s => [...new Set(String(s).toLowerCase().match(/[a-zäöü�
 const STOP = new Set('der die das und ist mein meine meinen ich bin hat habe wie was wer wann welche welcher mir mich dir dich ein eine einen einem für von mit auf aus über dass nicht noch sind war wird werden kann kannst heute bitte'.split(' '));
 export const secret = s => /passwor|passcode|\bpin\b|\btan\b|\bcvv?\b|kennwort|zugangscode|seed ?phrase|private key|api.?key|\bCH\d{2}[ ]?[0-9A-Z]{4}/i.test(s) || /(?:\d[ -]?){13,}/.test(s);
 
-export function createMemory({ store, bus, now = () => Date.now() }) {
+/** Erst was der Bedeutung nach passt, dann was dieselben Wörter hat */
+export const vereint = (nah, wort, n) => [...new Set([...(nah || []), ...wort])].slice(0, n);
+export function createMemory({ store, bus, now = () => Date.now(), sinn = () => null }) {
   let facts = (store.read('fakten') || []).filter(f => f && typeof f.text === 'string');
   const save = () => { store.write('fakten', facts); bus.emit('fakten', facts); };
   return {
@@ -17,7 +19,7 @@ export function createMemory({ store, bus, now = () => Date.now() }) {
       return { ok: true };
     },
     /** passende Fakten zu einer Frage, beste zuerst */
-    find(q, n = 5) { if (!store.settings().memoryConsent) return []; const w = words(q); return facts.map(f => { const fw = words(f.text + ' ' + f.kategorie); return { f, s: w.filter(x => fw.some(y => y === x || (x.length > 4 && y.length > 4 && (y.startsWith(x) || x.startsWith(y))))).length }; }).filter(x => x.s).sort((a, b) => b.s - a.s || b.f.am - a.f.am).slice(0, n).map(x => x.f); },
+    find(q, n = 5) { if (!store.settings().memoryConsent) return []; const w = words(q), S = sinn(), nah = S && S.treffer(q, 'fakt', facts, f => f.text, n); return vereint(nah, facts.map(f => { const fw = words(f.text + ' ' + f.kategorie); return { f, s: w.filter(x => fw.some(y => y === x || (x.length > 4 && y.length > 4 && (y.startsWith(x) || x.startsWith(y))))).length }; }).filter(x => x.s).sort((a, b) => b.s - a.s || b.f.am - a.f.am).slice(0, n).map(x => x.f), n); },
     setze(l) { facts = l.filter(f => f && typeof f.text === 'string').slice(0, 300); save(); },
     remove(id) { facts = facts.filter(f => f.id !== id); save(); },
     clear() { facts = []; save(); },

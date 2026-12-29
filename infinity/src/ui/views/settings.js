@@ -18,6 +18,8 @@ export async function mount(root) {
     fold('Darstellung', 'Qualität und 3D', b => b.append(
       head('Grafikqualität', 'Automatisch passt sich der gemessenen Bildzeit an'),
       seg([['auto', 'Auto'], ['hoch', 'Hoch'], ['ausgewogen', 'Ausgewogen'], ['sparsam', 'Sparsam']], s.quality, v => { resources.setQuality(v); toast('Grafikqualität: ' + v); }, 'Grafikqualität'),
+      head('Datenverbrauch', 'Flug über die Schweiz, erster Blick: Sparen rund 6 MB, Normal 11 MB, Voll 40 MB. Was einmal geladen ist, bleibt 60 Tage auf dem Gerät.'),
+      seg([['spar', 'Sparen'], ['normal', 'Normal'], ['voll', 'Voll']], s.daten || 'normal', v => { store.set({ daten: v }); toast('Datenverbrauch: ' + ({ spar: 'Sparen', normal: 'Normal', voll: 'Voll' })[v]); }, 'Datenverbrauch'),
       h('div', { class: 'rows' }, sw('3D-Raum', 'Aus = ruhiges Standbild, spart Akku', s.entity3d, v => { store.set({ entity3d: v }); toast(v ? '3D-Raum an – wirkt beim nächsten Öffnen' : '3D-Raum aus'); }, 'set3d')))),
     fold('Bewegung & Effekte', 'Animation, Klänge, Haptik', b => b.append(h('div', { class: 'rows' },
       sw('Bewegung reduzieren', 'Keine Übergänge und Hintergrundanimationen', s.motion === 'reduziert' || s.motion === 'reduced', v => store.set({ motion: v ? 'reduziert' : 'auto' }), 'setMotion'),

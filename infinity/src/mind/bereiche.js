@@ -29,7 +29,7 @@ export const BEREICHE = [
     { name: 'Immobilien', icon: 'gebaeude', to: '#/welt/immobilien', such: 'haus kaufen hypothek tragbarkeit miete' },
     { name: 'Zukunft rechnen', icon: 'uhr', to: '#/welt/zukunft', such: 'simulation prognose zukunftslabor' }] },
   { id: 'studio', name: 'Kreativstudio', icon: 'pinsel', kinder: [
-    { name: 'Bilder erstellen', icon: 'bild', to: '#/studio/neu/bild', such: 'bild beitrag post instagram gestalten cover' },
+    { name: 'Bilder erstellen', icon: 'bild', to: '#/studio/neu/bild', such: 'bild beitrag post instagram gestalten cover malen generieren ki landschaft' },
     { name: 'Bilder bearbeiten', icon: 'schnitt', to: '#/foto', such: 'fotostudio freistellen hintergrund auto produkt szene' },
     { name: 'Videos', icon: 'film', to: '#/studio/neu/video', such: 'film clip reel story' },
     { name: 'Webseiten', icon: 'fenster', to: '#/studio/neu/webseite', such: 'website homepage internetseite' },

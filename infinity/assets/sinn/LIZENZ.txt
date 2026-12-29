@@ -1,0 +1,1 @@
+multilingual-e5-small: MIT, © Microsoft. Verkleinert mit tools/sinn.py: Wortschatz auf lateinische Schrift gekürzt, Gewichte auf acht Bit.

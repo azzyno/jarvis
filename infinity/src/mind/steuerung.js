@@ -10,6 +10,7 @@ export function uebersetze(befehl, wert = '') {
 
 /** Fragen, auf die der Raum selbst antwortet: ohne Umweg über das Sprachmodell, private Zahlen bleiben dabei auf dem Gerät. */
 export function schau(text) { const t = ' ' + String(text || '').toLowerCase().replace(/[?!.,«»]/g, ' ').replace(/\s+/g, ' ') + ' ', w = t.trim().split(' ').length; if (w > 14) return null;
+  if (/ (?:spar\w* (?:bitte )?(?:mobile )?daten|daten ?spar\w*|datensparmodus|mobilfunk ?modus|weniger daten) /.test(t)) return { art: 'daten', wert: / (?:aus|ab|beend\w*|nicht mehr) /.test(t) ? 'normal' : 'spar' }; if (/ (?:volle (?:bild)?qualität|beste (?:bild)?qualität|ich bin im wlan) /.test(t)) return { art: 'daten', wert: 'voll' };
   if (/ (?:zentrum|mitte|herz|zentrums) (?:unserer|der|von der|vo dr|üser) (?:galaxie|milchstrasse|milchstraße) /.test(t)) return { art: 'zentrum' };
   if (/ (?:was|wa) (?:passiert|geschieht|ist|isch|läuft|geht).{0,24} (?:auf der|in der|uf de[r]?|uf dr|i de[r]?) (?:ganzen )?w[eä]lt /.test(t) || / (?:zeig|wie ist|wie steht).{0,14} weltlage /.test(t) || / li (?:cîhanê|dinyayê) çi (?:diqewime|dibe|heye) /.test(t)) return { art: 'weltreise' };
   if (/ (?:wie (?:entwickeln|laufen|stehen|geht|gehen|göh|loufe)|zeig).{0,16} (?:meine[nr]?|mini|mine) (?:unternehmen|firmen|geschäfte?n?|gschäft) /.test(t) || / (?:pargîdanî|şîrket|dikan)(?:yên|ên|iyên) min (?:çawa|nîşan) /.test(t)) return { art: 'firmen' };
