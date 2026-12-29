@@ -1,0 +1,3 @@
+Server 40000
+entfernt erreichbar 39156
+Kandidaten vom Anbieter selbst 1108
