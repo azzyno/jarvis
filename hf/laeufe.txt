@@ -1,0 +1,1779 @@
+
+===== mcp-tools/Z-Image-Turbo
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} apache-2.0 ['.gitattributes', 'README.md', 'app.py', 'nsfw.png', 'pe.py', 'prompt_check.py', 'requirements.txt']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 1
+
+ - predict(prompt, resolution, seed, steps, shift, random_seed, api_name="/generate") -> (result, seed_used)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Dropdown] resolution: Literal['1024x1024 ( 1:1 )', '1152x896 ( 9:7 )', '896x1152 ( 7:9 )', '1152x864 ( 4:3 )', '864x1152 ( 3:4 )', '1248x832 ( 3:2 )', '832x1248 ( 2:3 )', '1280x720 ( 16:9 )', '720x1280 ( 9:16 )', '1344x576 ( 21:9 )', '576x1344 ( 9:21 )', '1280x1280 ( 1:1 )', '1440x1120 ( 9:7 )', '1120x1440 ( 7:9 )', '1472x1104 ( 4:3 )', '1104x1472 ( 3:4 )', '1536x1024 ( 3:2 )', '1024x1536 ( 2:3 )', '1536x864 ( 16:9 )', '864x1536 ( 9:16 )', '1680x720 ( 21:9 )', '720x1680 ( 9:21 )', '1536x1536 ( 1:1 )', '1728x1344 ( 9:7 )', '1344x1728 ( 7:9 )', '1728x1296 ( 4:3 )', '1296x1728 ( 3:4 )', '1872x1248 ( 3:2 )', '1248x1872 ( 2:3 )', '2048x1152 ( 16:9 )', '1152x2048 ( 9:16 )', '2016x864 ( 21:9 )', '864x2016 ( 9:21 )'] (not required, defaults to:   1024x1024 ( 1:1 ))  
+     - [Number] seed: int (not required, defaults to:   42)  
+     - [Slider] steps: float (not required, defaults to:   8)  
+     - [Slider] shift: float (not required, defaults to:   3.0)  
+     - [Checkbox] random_seed: bool (not required, defaults to:   True)  
+    Returns:
+     - [Image] result: filepath 
+     - [Textbox] seed_used: str 
+
+  /generate [('prompt', None, 'str'), ('resolution', '1024x1024 ( 1:1 )', "Literal['1024x1024 ( 1:1 )', '1152x896 ( 9:7 )', '896x1152 ("), ('seed', 42, 'int'), ('steps', 8, 'float'), ('shift', 3.0, 'float'), ('random_seed', True, 'bool')]
+
+===== Tongyi-MAI/Z-Image
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} apache-2.0 ['.gitattributes', 'README.md', 'app.py', 'nsfw.png', 'pe.py', 'prompt_check.py', 'requirements.txt']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 2
+
+ - predict(res_cat_value, api_name="/update_res_choices") -> width_x_height_ratio
+    Parameters:
+     - [Dropdown] res_cat_value: Literal['720', '1024', '1280'] (not required, defaults to:   1024)  
+    Returns:
+     - [Dropdown] width_x_height_ratio: Literal['720x720 ( 1:1 )', '896x512 ( 16:9 )', '512x896 ( 9:16 )', '832x544 ( 3:2 )', '544x832 ( 2:3 )', '800x576 ( 4:3 )', '576x800 ( 3:4 )', '1024x1024 ( 1:1 )', '1152x896 ( 9:7 )', '896x1152 ( 7:9 )', '1152x864 ( 4:3 )', '864x1152 ( 3:4 )', '1248x832 ( 3:2 )', '832x1248 ( 2:3 )', '1280x720 ( 16:9 )', '720x1280 ( 9:16 )', '1344x576 ( 21:9 )', '576x1344 ( 9:21 )', '1280x1280 ( 1:1 )', '1440x1120 ( 9:7 )', '1120x1440 ( 7:9 )', '1472x1104 ( 4:3 )', '1104x1472 ( 3:4 )', '1536x1024 ( 3:2 )', '1024x1536 ( 2:3 )', '1536x864 ( 16:9 )', '864x1536 ( 9:16 )', '1680x720 ( 21:9 )', '720x1680 ( 9:21 )'] 
+
+ - predict(prompt, negative_prompt, resolution, seed, num_inference_steps, guidance_scale, cfg_normalization, random_seed, gallery_images, api_name="/generate") -> (generated_images, seed_used, seed)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Textbox] negative_prompt: str (required)  
+     - [Dropdown] resolution: Literal['720x720 ( 1:1 )', '896x512 ( 16:9 )', '512x896 ( 9:16 )', '832x544 ( 3:2 )', '544x832 ( 2:3 )', '800x576 ( 4:3 )', '576x800 ( 3:4 )', '1024x1024 ( 1:1 )', '1152x896 ( 9:7 )', '896x1152 ( 7:9 )', '1152x864 ( 4:3 )', '864x1152 ( 3:4 )', '1248x832 ( 3:2 )', '832x1248 ( 2:3 )', '1280x720 ( 16:9 )', '720x1280 ( 9:16 )', '1344x576 ( 21:9 )', '576x1344 ( 9:21 )', '1280x1280 ( 1:1 )', '1440x1120 ( 9:7 )', '1120x1440 ( 7:9 )', '1472x1104 ( 4:3 )', '1104x1472 ( 3:4 )', '1536x1024 ( 3:2 )', '1024x1536 ( 2:3 )', '1536x864 ( 16:9 )', '864x1536 ( 9:16 )', '1680x720 ( 21:9 )', '720x1680 ( 9:21 )'] (not required, defaults to:   1024x1024 ( 1:1 ))  
+     - [Number] seed: int (not required, defaults to:   42)  
+     - [Slider] num_inference_steps: float (not required, defaults to:   30)  
+     - [Slider] guidance_scale: float (not required, defaults to:   4.0)  
+     - [Checkbox] cfg_normalization: bool (not required, defaults to:   False)  
+     - [Checkbox] random_seed: bool (not required, defaults to:   True)  
+     - [Gallery] gallery_images: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+    Returns:
+     - [Gallery] generated_images: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] 
+     - [Textbox] seed_used: str 
+     - [Number] seed: int 
+
+  /update_res_choices [('res_cat_value', 1024, "Literal['720', '1024', '1280']")]
+  /generate [('prompt', None, 'str'), ('negative_prompt', None, 'str'), ('resolution', '1024x1024 ( 1:1 )', "Literal['720x720 ( 1:1 )', '896x512 ( 16:9 )', '512x896 ( 9:"), ('seed', 42, 'int'), ('num_inference_steps', 30, 'float'), ('guidance_scale', 4.0, 'float'), ('cfg_normalization', False, 'bool'), ('random_seed', True, 'bool'), ('gallery_images', [], 'list[dict(image: dict(path: str | None (Path to a local file')]
+
+===== black-forest-labs/FLUX.2-klein-9B
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} None ['.gitattributes', 'README.md', 'app.py', 'bird.webp', 'cat_window.webp', 'diffusers.zip', 'optimization.py', 'person1.webp', 'requirements.txt', 'woman1.webp', 'woman2.webp']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 3
+
+ - predict(image_list, api_name="/update_dimensions_from_image") -> (width, height)
+    Parameters:
+     - [Gallery] image_list: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+    Returns:
+     - [Slider] width: float (numeric value between 256 and 1024) 
+     - [Slider] height: float (numeric value between 256 and 1024) 
+
+ - predict(mode_choice, api_name="/update_steps_from_mode") -> (number_of_inference_steps, guidance_scale)
+    Parameters:
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+    Returns:
+     - [Slider] number_of_inference_steps: float (numeric value between 1 and 100) 
+     - [Slider] guidance_scale: float (numeric value between 0.0 and 10.0) 
+
+ - predict(prompt, input_images, mode_choice, seed, randomize_seed, width, height, num_inference_steps, guidance_scale, prompt_upsampling, api_name="/generate") -> (result, seed)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Gallery] input_images: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+     - [Slider] seed: float (not required, defaults to:   0)  
+     - [Checkbox] randomize_seed: bool (not required, defaults to:   True)  
+     - [Slider] width: float (not required, defaults to:   1024)  
+     - [Slider] height: float (not required, defaults to:   1024)  
+     - [Slider] num_inference_steps: float (not required, defaults to:   4)  
+     - [Slider] guidance_scale: float (not required, defaults to:   1.0)  
+     - [Checkbox] prompt_upsampling: bool (not required, defaults to:   False)  
+    Returns:
+     - [Image] result: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)) 
+     - [Slider] seed: float (numeric value between 0 and 2147483647) 
+
+  /update_dimensions_from_image [('image_list', [], 'list[dict(image: dict(path: str | None (Path to a local file')]
+  /update_steps_from_mode [('mode_choice', 'Distilled (4 steps)', "Literal['Distilled (4 steps)', 'Base (50 steps)']")]
+  /generate [('prompt', None, 'str'), ('input_images', [], 'list[dict(image: dict(path: str | None (Path to a local file'), ('mode_choice', 'Distilled (4 steps)', "Literal['Distilled (4 steps)', 'Base (50 steps)']"), ('seed', 0, 'float'), ('randomize_seed', True, 'bool'), ('width', 1024, 'float'), ('height', 1024, 'float'), ('num_inference_steps', 4, 'float'), ('guidance_scale', 1.0, 'float'), ('prompt_upsampling', False, 'bool')]
+
+===== ACE-Music/Ace-Step-v1.5
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} mit ['.env.example', '.gitattributes', '.gitignore', 'Dockerfile', 'LICENSE', 'README.md', 'acestep/__init__.py', 'acestep/acestep_v15_pipeline.py', 'acestep/api_server.py', 'acestep/audio_utils.py', 'acestep/constants.py', 'acestep/constrained_logits_processor.py', 'acestep/dataset_handler.py', 'acestep/dit_alignment_score.py', 'acestep/genres_vocab.txt', 'acestep/gradio_ui/__init__.py', 'acestep/gradio_ui/events/__init__.py', 'acestep/gradio_ui/events/generation_handlers.py', 'acestep/gradio_ui/events/results_handlers.py', 'acestep/gradio_ui/events/training_handlers.py', 'acestep/gradio_ui/i18n.py', 'acestep/gradio_ui/i18n/en.json', 'acestep/gradio_ui/i18n/ja.json', 'acestep/gradio_ui/i18n/zh.json', 'acestep/gradio_ui/interfaces/__init__.py']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 99
+
+ - predict(dataset_type, api_name="/import_dataset") -> _data_status
+    Parameters:
+     - [Dropdown] dataset_type: Literal['train', 'test'] (not required, defaults to:   train)  
+    Returns:
+     - [Textbox] _data_status: str 
+
+ - predict(api_name="/lambda") -> checkpoint_file
+    Parameters:
+     - None
+    Returns:
+     - [Dropdown] checkpoint_file: Literal['/app/data/checkpoints'] 
+
+ - predict(config_path, api_name="/update_model_type_settings") -> (dit_inference_steps, value_156, value_157, shift, value_158, value_159, value_152)
+    Parameters:
+     - [Dropdown] config_path: Literal['acestep-v15-xl-turbo'] (not required, defaults to:   acestep-v15-xl-turbo)  
+    Returns:
+     - [Slider] dit_inference_steps: float (numeric value between 1 and 20) 
+     - [Slider] value_156: float (numeric value between 0 and 100) 
+     - [Checkbox] value_157: bool 
+     - [Slider] shift: float (numeric value between 1.0 and 5.0) 
+     - [Slider] value_158: float (numeric value between 0 and 100) 
+     - [Slider] value_159: float (numeric value between 0 and 100) 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(param_0, param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8, api_name="/lambda_1") -> (status, dit_inference_steps, value_156, value_157, shift, value_158, value_159, value_152)
+    Parameters:
+     - [Dropdown] param_0: Literal['/app/data/checkpoints'] (required)  
+     - [Dropdown] param_1: Literal['acestep-v15-xl-turbo'] (not required, defaults to:   acestep-v15-xl-turbo)  
+     - [Dropdown] param_2: Literal['auto', 'cuda', 'cpu'] (not required, defaults to:   auto)  
+     - [Checkbox] param_3: bool (not required, defaults to:   True)  
+     - [Dropdown] param_4: Literal[] (not required, defaults to:   acestep-5Hz-lm-1.7B)  
+     - [Dropdown] param_5: Literal['vllm', 'pt'] (not required, defaults to:   pt)  
+     - [Checkbox] param_6: bool (not required, defaults to:   False)  
+     - [Checkbox] param_7: bool (not required, defaults to:   False)  
+     - [Checkbox] param_8: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] status: str 
+     - [Slider] dit_inference_steps: float (numeric value between 1 and 20) 
+     - [Slider] value_156: float (numeric value between 0 and 100) 
+     - [Checkbox] value_157: bool 
+     - [Slider] shift: float (numeric value between 1.0 and 5.0) 
+     - [Slider] value_158: float (numeric value between 0 and 100) 
+     - [Slider] value_159: float (numeric value between 0 and 100) 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(lora_path, api_name="/load_lora") -> lora_status
+    Parameters:
+     - [Textbox] lora_path: str (required)  
+    Returns:
+     - [Textbox] lora_status: str 
+
+ - predict(api_name="/lambda_2") -> use_lora
+    Parameters:
+     - None
+    Returns:
+     - [Checkbox] use_lora: bool 
+
+ - predict(api_name="/unload_lora") -> lora_status
+    Parameters:
+     - None
+    Returns:
+     - [Textbox] lora_status: str 
+
+ - predict(api_name="/lambda_3") -> use_lora
+    Parameters:
+     - None
+    Returns:
+     - [Checkbox] use_lora: bool 
+
+ - predict(use_lora, api_name="/set_use_lora") -> lora_status
+    Parameters:
+     - [Checkbox] use_lora: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] lora_status: str 
+
+ - predict(init_llm_checked, api_name="/update_negative_prompt_visibility") -> lm_negative_prompt
+    Parameters:
+     - [Checkbox] init_llm_checked: bool (not required, defaults to:   True)  
+    Returns:
+     - [Textbox] lm_negative_prompt: str 
+
+ - predict(task_type_value, init_llm_checked, api_name="/update_audio_cover_strength_visibility") -> value_138
+    Parameters:
+     - [Dropdown] task_type_value: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Checkbox] init_llm_checked: bool (not required, defaults to:   True)  
+    Returns:
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+
+ - predict(task_type_value, init_llm_checked, api_name="/update_audio_cover_strength_visibility_1") -> value_138
+    Parameters:
+     - [Dropdown] task_type_value: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Checkbox] init_llm_checked: bool (not required, defaults to:   True)  
+    Returns:
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+
+ - predict(batch_size, api_name="/update_audio_components_visibility") -> 
+    Parameters:
+     - [Number] batch_size: float (not required, defaults to:   2)  
+    Returns:
+     - None
+
+ - predict(src, api_name="/lambda_4") -> audio_codes
+    Parameters:
+     - [Audio] src: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Textbox] audio_codes: str 
+
+ - predict(param_0, param_1, param_2, param_3, param_4, api_name="/lambda_5") -> (value_153, value_154, value_155, value_138)
+    Parameters:
+     - [Dropdown] param_0: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Dropdown] param_1: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] (required)  
+     - [Checkboxgroup] param_2: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] (not required, defaults to:   [])  
+     - [Textbox] param_3: str (required)  
+     - [Checkbox] param_4: bool (not required, defaults to:   True)  
+    Returns:
+     - [Textbox] value_153: str 
+     - [Dropdown] value_154: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] 
+     - [Checkboxgroup] value_155: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] 
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+
+ - predict(param_0, param_1, param_2, param_3, param_4, api_name="/lambda_6") -> (value_153, value_154, value_155, value_138)
+    Parameters:
+     - [Dropdown] param_0: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Dropdown] param_1: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] (required)  
+     - [Checkboxgroup] param_2: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] (not required, defaults to:   [])  
+     - [Textbox] param_3: str (required)  
+     - [Checkbox] param_4: bool (not required, defaults to:   True)  
+    Returns:
+     - [Textbox] value_153: str 
+     - [Dropdown] value_154: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] 
+     - [Checkboxgroup] value_155: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] 
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+
+ - predict(param_0, param_1, param_2, param_3, param_4, api_name="/lambda_7") -> (value_153, value_154, value_155, value_138)
+    Parameters:
+     - [Dropdown] param_0: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Dropdown] param_1: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] (required)  
+     - [Checkboxgroup] param_2: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] (not required, defaults to:   [])  
+     - [Textbox] param_3: str (required)  
+     - [Checkbox] param_4: bool (not required, defaults to:   True)  
+    Returns:
+     - [Textbox] value_153: str 
+     - [Dropdown] value_154: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] 
+     - [Checkboxgroup] value_155: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] 
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+
+ - predict(task, api_name="/lambda_8") -> (prompt, lyrics, thinking, bpm_optional, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional)
+    Parameters:
+     - [Dropdown] task: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+    Returns:
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Checkbox] thinking: bool 
+     - [Number] bpm_optional: float 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+
+ - predict(audio_code_string, api_name="/update_transcribe_button_text") -> 
+    Parameters:
+     - [Textbox] audio_code_string: str (required)  
+    Returns:
+     - None
+
+ - predict(codes, debug, api_name="/lambda_9") -> (generation_status, prompt, lyrics, bpm_optional, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional)
+    Parameters:
+     - [Textbox] codes: str (required)  
+     - [Checkbox] debug: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] generation_status: str 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm_optional: float 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+
+ - predict(api_name="/reset_format_caption_flag") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_1") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_2") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_3") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_4") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_5") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/reset_format_caption_flag_6") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(reference_audio, src_audio, api_name="/update_audio_uploads_accordion") -> 
+    Parameters:
+     - [Audio] reference_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Audio] src_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - None
+
+ - predict(reference_audio, src_audio, api_name="/update_audio_uploads_accordion_1") -> 
+    Parameters:
+     - [Audio] reference_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Audio] src_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - None
+
+ - predict(instrumental_checked, current_lyrics, api_name="/handle_instrumental_checkbox") -> lyrics
+    Parameters:
+     - [Checkbox] instrumental_checked: bool (not required, defaults to:   False)  
+     - [Textbox] current_lyrics: str (required)  
+    Returns:
+     - [Textbox] lyrics: str 
+
+ - predict(caption, lyrics, bpm, duration, key_scale, time_sig, temp, top_k, top_p, debug, api_name="/handle_format_sample_wrapper") -> (prompt, lyrics, bpm_optional, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, generation_status)
+    Parameters:
+     - [Textbox] caption: str (required)  
+     - [Textbox] lyrics: str (required)  
+     - [Number] bpm: float (not required, defaults to:   0)  
+     - [Number] duration: float (not required, defaults to:   -1)  
+     - [Textbox] key_scale: str (not required, defaults to:   )  
+     - [Dropdown] time_sig: Literal['', '2', '3', '4'] (not required, defaults to:   )  
+     - [Slider] temp: float (not required, defaults to:   0.85)  
+     - [Slider] top_k: float (not required, defaults to:   0)  
+     - [Slider] top_p: float (not required, defaults to:   0.9)  
+     - [Checkbox] debug: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm_optional: float 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Textbox] generation_status: str 
+
+ - predict(mode, api_name="/handle_generation_mode_change") -> (value_152, value_138, thinking)
+    Parameters:
+     - [Radio] mode: Literal['simple', 'custom', 'cover', 'repaint'] (not required, defaults to:   custom)  
+    Returns:
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+     - [Checkbox] thinking: bool 
+
+ - predict(src, debug, api_name="/process_source_audio_wrapper") -> (audio_codes, generation_status, prompt, lyrics, bpm_optional, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional)
+    Parameters:
+     - [Audio] src: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Checkbox] debug: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] audio_codes: str 
+     - [Textbox] generation_status: str 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm_optional: float 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+
+ - predict(is_instrumental, api_name="/handle_simple_instrumental_change") -> vocal_language_optional
+    Parameters:
+     - [Checkbox] is_instrumental: bool (not required, defaults to:   False)  
+    Returns:
+     - [Dropdown] vocal_language_optional: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+
+ - predict(api_name="/load_random_simple_description") -> (song_description, instrumental, vocal_language_optional)
+    Parameters:
+     - None
+    Returns:
+     - [Textbox] song_description: str 
+     - [Checkbox] instrumental: bool 
+     - [Dropdown] vocal_language_optional: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+
+ - predict(query, instrumental, vocal_lang, temp, top_k, top_p, debug, api_name="/handle_create_sample_wrapper") -> (prompt, lyrics, bpm_optional, audio_duration_seconds, key_signature_optional, vocal_language, vocal_language_optional, time_signature_optional, instrumental, thinking, generation_status)
+    Parameters:
+     - [Textbox] query: str (required)  
+     - [Checkbox] instrumental: bool (not required, defaults to:   False)  
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] temp: float (not required, defaults to:   0.85)  
+     - [Slider] top_k: float (not required, defaults to:   0)  
+     - [Slider] top_p: float (not required, defaults to:   0.9)  
+     - [Checkbox] debug: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm_optional: float 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] vocal_language_optional: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Checkbox] instrumental: bool 
+     - [Checkbox] thinking: bool 
+     - [Textbox] generation_status: str 
+
+ - predict(file_obj, api_name="/load_metadata") -> (value_152, prompt, lyrics, vocal_language, bpm_optional, key_signature_optional, time_signature_optional, audio_duration_seconds, batch_size, dit_inference_steps, value_156, seed, random_seed, value_157, value_158, value_159, shift, inference_method, custom_timesteps, audio_format, lm_temperature, lm_cfg_scale, lm_topk, lm_topp, lm_negative_prompt, value_160, value_161, value_162, value_138, thinking, audio_codes, start_seconds, end_seconds_1_for_end, value_154, value_155, instrumental)
+    Parameters:
+     - [Uploadbutton] file_obj: filepath (required)  
+    Returns:
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Number] bpm_optional: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Number] audio_duration_seconds: float 
+     - [Number] batch_size: float 
+     - [Slider] dit_inference_steps: float (numeric value between 1 and 20) 
+     - [Slider] value_156: float (numeric value between 0 and 100) 
+     - [Textbox] seed: str 
+     - [Checkbox] random_seed: bool 
+     - [Checkbox] value_157: bool 
+     - [Slider] value_158: float (numeric value between 0 and 100) 
+     - [Slider] value_159: float (numeric value between 0 and 100) 
+     - [Slider] shift: float (numeric value between 1.0 and 5.0) 
+     - [Dropdown] inference_method: Literal['ode', 'sde'] 
+     - [Textbox] custom_timesteps: str 
+     - [Dropdown] audio_format: Literal['mp3', 'flac'] 
+     - [Slider] lm_temperature: float (numeric value between 0.0 and 2.0) 
+     - [Slider] lm_cfg_scale: float (numeric value between 1.0 and 3.0) 
+     - [Slider] lm_topk: float (numeric value between 0 and 100) 
+     - [Slider] lm_topp: float (numeric value between 0.0 and 1.0) 
+     - [Textbox] lm_negative_prompt: str 
+     - [Checkbox] value_160: bool 
+     - [Checkbox] value_161: bool 
+     - [Checkbox] value_162: bool 
+     - [Slider] value_138: float (numeric value between 0.0 and 1.0) 
+     - [Checkbox] thinking: bool 
+     - [Textbox] audio_codes: str 
+     - [Number] start_seconds: float 
+     - [Number] end_seconds_1_for_end: float 
+     - [Dropdown] value_154: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] 
+     - [Checkboxgroup] value_155: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] 
+     - [Checkbox] instrumental: bool 
+
+ - predict(audio_file, api_name="/send_to_cover_handler") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_1") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_2") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_3") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_4") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_5") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_6") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_cover_handler_7") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_1") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_2") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_3") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_4") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_5") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_6") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(audio_file, api_name="/send_to_repaint_handler_7") -> (source_audio, bpm_optional, prompt, lyrics, audio_duration_seconds, key_signature_optional, vocal_language, time_signature_optional, , value_152)
+    Parameters:
+     - [Audio] audio_file: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+    Returns:
+     - [Audio] source_audio: filepath 
+     - [Number] bpm_optional: float 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] audio_duration_seconds: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Radio] : Literal['simple', 'custom', 'cover', 'repaint'] 
+     - [Dropdown] value_152: Literal['text2music', 'repaint', 'cover'] 
+
+ - predict(scale, api_name="/score_handler") -> quality_score_sample_1
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_1: str 
+
+ - predict(scale, api_name="/score_handler_1") -> quality_score_sample_2
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_2: str 
+
+ - predict(scale, api_name="/score_handler_2") -> quality_score_sample_3
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_3: str 
+
+ - predict(scale, api_name="/score_handler_3") -> quality_score_sample_4
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_4: str 
+
+ - predict(scale, api_name="/score_handler_4") -> quality_score_sample_5
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_5: str 
+
+ - predict(scale, api_name="/score_handler_5") -> quality_score_sample_6
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_6: str 
+
+ - predict(scale, api_name="/score_handler_6") -> quality_score_sample_7
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_7: str 
+
+ - predict(scale, api_name="/score_handler_7") -> quality_score_sample_8
+    Parameters:
+     - [Slider] scale: float (not required, defaults to:   0.5)  
+    Returns:
+     - [Textbox] quality_score_sample_8: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler") -> lyrics_timestamps_sample_1
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_1: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_1") -> lyrics_timestamps_sample_2
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_2: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_2") -> lyrics_timestamps_sample_3
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_3: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_3") -> lyrics_timestamps_sample_4
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_4: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_4") -> lyrics_timestamps_sample_5
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_5: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_5") -> lyrics_timestamps_sample_6
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_6: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_6") -> lyrics_timestamps_sample_7
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_7: str 
+
+ - predict(vocal_lang, infer_steps, api_name="/lrc_handler_7") -> lyrics_timestamps_sample_8
+    Parameters:
+     - [Dropdown] vocal_lang: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] infer_steps: float (not required, defaults to:   8)  
+    Returns:
+     - [Textbox] lyrics_timestamps_sample_8: str 
+
+ - predict(selected_model, generation_mode, simple_query_input, simple_vocal_language, param_4, param_5, param_6, param_7, param_8, param_9, param_10, param_11, param_12, param_13, param_14, param_15, param_16, param_17, param_18, param_19, param_20, param_21, param_22, param_23, param_24, param_25, param_26, param_27, param_28, param_29, param_30, param_31, param_32, param_33, param_34, param_35, param_36, param_37, param_38, param_39, param_41, param_42, param_43, param_44, param_45, param_46, param_47, param_48, param_49, api_name="/generation_wrapper") -> (_generated_music_sample_1, _generated_music_sample_2, _generated_music_sample_3, _generated_music_sample_4, _generated_music_sample_5, _generated_music_sample_6, _generated_music_sample_7, _generated_music_sample_8, _all_generated_files_download, generation_details, generation_status, seed, quality_score_sample_1, quality_score_sample_2, quality_score_sample_3, quality_score_sample_4, quality_score_sample_5, quality_score_sample_6, quality_score_sample_7, quality_score_sample_8, lm_codes_sample_1, lm_codes_sample_2, lm_codes_sample_3, lm_codes_sample_4, lm_codes_sample_5, lm_codes_sample_6, lm_codes_sample_7, lm_codes_sample_8, lyrics_timestamps_sample_1, lyrics_timestamps_sample_2, lyrics_timestamps_sample_3, lyrics_timestamps_sample_4, lyrics_timestamps_sample_5, lyrics_timestamps_sample_6, lyrics_timestamps_sample_7, lyrics_timestamps_sample_8, current_batch, next_batch_status)
+    Parameters:
+     - [Dropdown] selected_model: Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo'] (not required, defaults to:   acestep-v15-xl-turbo)  
+     - [Radio] generation_mode: Literal['simple', 'custom', 'cover', 'repaint'] (not required, defaults to:   custom)  
+     - [Textbox] simple_query_input: str (required)  
+     - [Dropdown] simple_vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Textbox] param_4: str (required)  
+     - [Textbox] param_5: str (required)  
+     - [Number] param_6: float (not required, defaults to:   0)  
+     - [Textbox] param_7: str (not required, defaults to:   )  
+     - [Dropdown] param_8: Literal['', '2', '3', '4'] (not required, defaults to:   )  
+     - [Dropdown] param_9: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] param_10: float (not required, defaults to:   8)  
+     - [Slider] param_11: float (not required, defaults to:   7.0)  
+     - [Checkbox] param_12: bool (not required, defaults to:   True)  
+     - [Textbox] param_13: str (not required, defaults to:   -1)  
+     - [Audio] param_14: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Number] param_15: float (not required, defaults to:   -1)  
+     - [Number] param_16: float (not required, defaults to:   2)  
+     - [Audio] param_17: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Textbox] param_18: str (required)  
+     - [Number] param_19: float (not required, defaults to:   0.0)  
+     - [Number] param_20: float (not required, defaults to:   -1)  
+     - [Textbox] param_21: str (not required, defaults to:   Fill the audio semantic mask based on the given conditions:)  
+     - [Slider] param_22: float (not required, defaults to:   1.0)  
+     - [Dropdown] param_23: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Checkbox] param_24: bool (not required, defaults to:   False)  
+     - [Slider] param_25: float (not required, defaults to:   0.0)  
+     - [Slider] param_26: float (not required, defaults to:   1.0)  
+     - [Slider] param_27: float (not required, defaults to:   3.0)  
+     - [Dropdown] param_28: Literal['ode', 'sde'] (not required, defaults to:   ode)  
+     - [Textbox] param_29: str (not required, defaults to:   )  
+     - [Dropdown] param_30: Literal['mp3', 'flac'] (not required, defaults to:   mp3)  
+     - [Slider] param_31: float (not required, defaults to:   0.85)  
+     - [Checkbox] param_32: bool (not required, defaults to:   True)  
+     - [Slider] param_33: float (not required, defaults to:   2.0)  
+     - [Slider] param_34: float (not required, defaults to:   0)  
+     - [Slider] param_35: float (not required, defaults to:   0.9)  
+     - [Textbox] param_36: str (not required, defaults to:   NO USER INPUT)  
+     - [Checkbox] param_37: bool (not required, defaults to:   True)  
+     - [Checkbox] param_38: bool (not required, defaults to:   True)  
+     - [Checkbox] param_39: bool (not required, defaults to:   True)  
+     - [Checkbox] param_41: bool (not required, defaults to:   False)  
+     - [Checkbox] param_42: bool (not required, defaults to:   True)  
+     - [Checkbox] param_43: bool (not required, defaults to:   False)  
+     - [Checkbox] param_44: bool (not required, defaults to:   False)  
+     - [Slider] param_45: float (not required, defaults to:   0.5)  
+     - [Number] param_46: float (not required, defaults to:   8)  
+     - [Dropdown] param_47: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] (required)  
+     - [Checkboxgroup] param_48: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] (not required, defaults to:   [])  
+     - [Checkbox] param_49: bool (not required, defaults to:   False)  
+    Returns:
+     - [Audio] _generated_music_sample_1: filepath 
+     - [Audio] _generated_music_sample_2: filepath 
+     - [Audio] _generated_music_sample_3: filepath 
+     - [Audio] _generated_music_sample_4: filepath 
+     - [Audio] _generated_music_sample_5: filepath 
+     - [Audio] _generated_music_sample_6: filepath 
+     - [Audio] _generated_music_sample_7: filepath 
+     - [Audio] _generated_music_sample_8: filepath 
+     - [File] _all_generated_files_download: list[filepath] 
+     - [Markdown] generation_details: str 
+     - [Textbox] generation_status: str 
+     - [Textbox] seed: str 
+     - [Textbox] quality_score_sample_1: str 
+     - [Textbox] quality_score_sample_2: str 
+     - [Textbox] quality_score_sample_3: str 
+     - [Textbox] quality_score_sample_4: str 
+     - [Textbox] quality_score_sample_5: str 
+     - [Textbox] quality_score_sample_6: str 
+     - [Textbox] quality_score_sample_7: str 
+     - [Textbox] quality_score_sample_8: str 
+     - [Textbox] lm_codes_sample_1: str 
+     - [Textbox] lm_codes_sample_2: str 
+     - [Textbox] lm_codes_sample_3: str 
+     - [Textbox] lm_codes_sample_4: str 
+     - [Textbox] lm_codes_sample_5: str 
+     - [Textbox] lm_codes_sample_6: str 
+     - [Textbox] lm_codes_sample_7: str 
+     - [Textbox] lm_codes_sample_8: str 
+     - [Textbox] lyrics_timestamps_sample_1: str 
+     - [Textbox] lyrics_timestamps_sample_2: str 
+     - [Textbox] lyrics_timestamps_sample_3: str 
+     - [Textbox] lyrics_timestamps_sample_4: str 
+     - [Textbox] lyrics_timestamps_sample_5: str 
+     - [Textbox] lyrics_timestamps_sample_6: str 
+     - [Textbox] lyrics_timestamps_sample_7: str 
+     - [Textbox] lyrics_timestamps_sample_8: str 
+     - [Textbox] current_batch: str 
+     - [Textbox] next_batch_status: str 
+
+ - predict(selected_model, param_1, api_name="/lambda_10") -> next_batch_status
+    Parameters:
+     - [Dropdown] selected_model: Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo'] (not required, defaults to:   acestep-v15-xl-turbo)  
+     - [Checkbox] param_1: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] next_batch_status: str 
+
+ - predict(api_name="/navigate_to_previous_batch") -> (_generated_music_sample_1, _generated_music_sample_2, _generated_music_sample_3, _generated_music_sample_4, _generated_music_sample_5, _generated_music_sample_6, _generated_music_sample_7, _generated_music_sample_8, _all_generated_files_download, generation_details, current_batch, generation_status, quality_score_sample_1, quality_score_sample_2, quality_score_sample_3, quality_score_sample_4, quality_score_sample_5, quality_score_sample_6, quality_score_sample_7, quality_score_sample_8, lm_codes_sample_1, lm_codes_sample_2, lm_codes_sample_3, lm_codes_sample_4, lm_codes_sample_5, lm_codes_sample_6, lm_codes_sample_7, lm_codes_sample_8, lyrics_timestamps_sample_1, lyrics_timestamps_sample_2, lyrics_timestamps_sample_3, lyrics_timestamps_sample_4, lyrics_timestamps_sample_5, lyrics_timestamps_sample_6, lyrics_timestamps_sample_7, lyrics_timestamps_sample_8)
+    Parameters:
+     - None
+    Returns:
+     - [Audio] _generated_music_sample_1: filepath 
+     - [Audio] _generated_music_sample_2: filepath 
+     - [Audio] _generated_music_sample_3: filepath 
+     - [Audio] _generated_music_sample_4: filepath 
+     - [Audio] _generated_music_sample_5: filepath 
+     - [Audio] _generated_music_sample_6: filepath 
+     - [Audio] _generated_music_sample_7: filepath 
+     - [Audio] _generated_music_sample_8: filepath 
+     - [File] _all_generated_files_download: list[filepath] 
+     - [Markdown] generation_details: str 
+     - [Textbox] current_batch: str 
+     - [Textbox] generation_status: str 
+     - [Textbox] quality_score_sample_1: str 
+     - [Textbox] quality_score_sample_2: str 
+     - [Textbox] quality_score_sample_3: str 
+     - [Textbox] quality_score_sample_4: str 
+     - [Textbox] quality_score_sample_5: str 
+     - [Textbox] quality_score_sample_6: str 
+     - [Textbox] quality_score_sample_7: str 
+     - [Textbox] quality_score_sample_8: str 
+     - [Textbox] lm_codes_sample_1: str 
+     - [Textbox] lm_codes_sample_2: str 
+     - [Textbox] lm_codes_sample_3: str 
+     - [Textbox] lm_codes_sample_4: str 
+     - [Textbox] lm_codes_sample_5: str 
+     - [Textbox] lm_codes_sample_6: str 
+     - [Textbox] lm_codes_sample_7: str 
+     - [Textbox] lm_codes_sample_8: str 
+     - [Textbox] lyrics_timestamps_sample_1: str 
+     - [Textbox] lyrics_timestamps_sample_2: str 
+     - [Textbox] lyrics_timestamps_sample_3: str 
+     - [Textbox] lyrics_timestamps_sample_4: str 
+     - [Textbox] lyrics_timestamps_sample_5: str 
+     - [Textbox] lyrics_timestamps_sample_6: str 
+     - [Textbox] lyrics_timestamps_sample_7: str 
+     - [Textbox] lyrics_timestamps_sample_8: str 
+
+ - predict(captions, lyrics, bpm, key_scale, time_signature, vocal_language, inference_steps, guidance_scale, random_seed_checkbox, seed, reference_audio, audio_duration, batch_size_input, src_audio, text2music_audio_code_string, repainting_start, repainting_end, instruction_display_gen, audio_cover_strength, task_type, use_adg, cfg_interval_start, cfg_interval_end, shift, infer_method, custom_timesteps, audio_format, lm_temperature, think_checkbox, lm_cfg_scale, lm_top_k, lm_top_p, lm_negative_prompt, use_cot_metas, use_cot_caption, use_cot_language, constrained_decoding_debug, allow_lm_batch, auto_score, auto_lrc, score_scale, lm_batch_chunk_size, track_name, complete_track_classes, api_name="/capture_current_params") -> 
+    Parameters:
+     - [Textbox] captions: str (required)  
+     - [Textbox] lyrics: str (required)  
+     - [Number] bpm: float (not required, defaults to:   0)  
+     - [Textbox] key_scale: str (not required, defaults to:   )  
+     - [Dropdown] time_signature: Literal['', '2', '3', '4'] (not required, defaults to:   )  
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] (not required, defaults to:   unknown)  
+     - [Slider] inference_steps: float (not required, defaults to:   8)  
+     - [Slider] guidance_scale: float (not required, defaults to:   7.0)  
+     - [Checkbox] random_seed_checkbox: bool (not required, defaults to:   True)  
+     - [Textbox] seed: str (not required, defaults to:   -1)  
+     - [Audio] reference_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Number] audio_duration: float (not required, defaults to:   -1)  
+     - [Number] batch_size_input: float (not required, defaults to:   2)  
+     - [Audio] src_audio: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Textbox] text2music_audio_code_string: str (required)  
+     - [Number] repainting_start: float (not required, defaults to:   0.0)  
+     - [Number] repainting_end: float (not required, defaults to:   -1)  
+     - [Textbox] instruction_display_gen: str (not required, defaults to:   Fill the audio semantic mask based on the given conditions:)  
+     - [Slider] audio_cover_strength: float (not required, defaults to:   1.0)  
+     - [Dropdown] task_type: Literal['text2music', 'repaint', 'cover'] (not required, defaults to:   text2music)  
+     - [Checkbox] use_adg: bool (not required, defaults to:   False)  
+     - [Slider] cfg_interval_start: float (not required, defaults to:   0.0)  
+     - [Slider] cfg_interval_end: float (not required, defaults to:   1.0)  
+     - [Slider] shift: float (not required, defaults to:   3.0)  
+     - [Dropdown] infer_method: Literal['ode', 'sde'] (not required, defaults to:   ode)  
+     - [Textbox] custom_timesteps: str (not required, defaults to:   )  
+     - [Dropdown] audio_format: Literal['mp3', 'flac'] (not required, defaults to:   mp3)  
+     - [Slider] lm_temperature: float (not required, defaults to:   0.85)  
+     - [Checkbox] think_checkbox: bool (not required, defaults to:   True)  
+     - [Slider] lm_cfg_scale: float (not required, defaults to:   2.0)  
+     - [Slider] lm_top_k: float (not required, defaults to:   0)  
+     - [Slider] lm_top_p: float (not required, defaults to:   0.9)  
+     - [Textbox] lm_negative_prompt: str (not required, defaults to:   NO USER INPUT)  
+     - [Checkbox] use_cot_metas: bool (not required, defaults to:   True)  
+     - [Checkbox] use_cot_caption: bool (not required, defaults to:   True)  
+     - [Checkbox] use_cot_language: bool (not required, defaults to:   True)  
+     - [Checkbox] constrained_decoding_debug: bool (not required, defaults to:   False)  
+     - [Checkbox] allow_lm_batch: bool (not required, defaults to:   True)  
+     - [Checkbox] auto_score: bool (not required, defaults to:   False)  
+     - [Checkbox] auto_lrc: bool (not required, defaults to:   False)  
+     - [Slider] score_scale: float (not required, defaults to:   0.5)  
+     - [Number] lm_batch_chunk_size: float (not required, defaults to:   8)  
+     - [Dropdown] track_name: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] (required)  
+     - [Checkboxgroup] complete_track_classes: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] (not required, defaults to:   [])  
+    Returns:
+     - None
+
+ - predict(autogen_enabled, api_name="/navigate_to_next_batch") -> (_generated_music_sample_1, _generated_music_sample_2, _generated_music_sample_3, _generated_music_sample_4, _generated_music_sample_5, _generated_music_sample_6, _generated_music_sample_7, _generated_music_sample_8, _all_generated_files_download, generation_details, current_batch, generation_status, next_batch_status, quality_score_sample_1, quality_score_sample_2, quality_score_sample_3, quality_score_sample_4, quality_score_sample_5, quality_score_sample_6, quality_score_sample_7, quality_score_sample_8, lm_codes_sample_1, lm_codes_sample_2, lm_codes_sample_3, lm_codes_sample_4, lm_codes_sample_5, lm_codes_sample_6, lm_codes_sample_7, lm_codes_sample_8, lyrics_timestamps_sample_1, lyrics_timestamps_sample_2, lyrics_timestamps_sample_3, lyrics_timestamps_sample_4, lyrics_timestamps_sample_5, lyrics_timestamps_sample_6, lyrics_timestamps_sample_7, lyrics_timestamps_sample_8)
+    Parameters:
+     - [Checkbox] autogen_enabled: bool (not required, defaults to:   False)  
+    Returns:
+     - [Audio] _generated_music_sample_1: filepath 
+     - [Audio] _generated_music_sample_2: filepath 
+     - [Audio] _generated_music_sample_3: filepath 
+     - [Audio] _generated_music_sample_4: filepath 
+     - [Audio] _generated_music_sample_5: filepath 
+     - [Audio] _generated_music_sample_6: filepath 
+     - [Audio] _generated_music_sample_7: filepath 
+     - [Audio] _generated_music_sample_8: filepath 
+     - [File] _all_generated_files_download: list[filepath] 
+     - [Markdown] generation_details: str 
+     - [Textbox] current_batch: str 
+     - [Textbox] generation_status: str 
+     - [Textbox] next_batch_status: str 
+     - [Textbox] quality_score_sample_1: str 
+     - [Textbox] quality_score_sample_2: str 
+     - [Textbox] quality_score_sample_3: str 
+     - [Textbox] quality_score_sample_4: str 
+     - [Textbox] quality_score_sample_5: str 
+     - [Textbox] quality_score_sample_6: str 
+     - [Textbox] quality_score_sample_7: str 
+     - [Textbox] quality_score_sample_8: str 
+     - [Textbox] lm_codes_sample_1: str 
+     - [Textbox] lm_codes_sample_2: str 
+     - [Textbox] lm_codes_sample_3: str 
+     - [Textbox] lm_codes_sample_4: str 
+     - [Textbox] lm_codes_sample_5: str 
+     - [Textbox] lm_codes_sample_6: str 
+     - [Textbox] lm_codes_sample_7: str 
+     - [Textbox] lm_codes_sample_8: str 
+     - [Textbox] lyrics_timestamps_sample_1: str 
+     - [Textbox] lyrics_timestamps_sample_2: str 
+     - [Textbox] lyrics_timestamps_sample_3: str 
+     - [Textbox] lyrics_timestamps_sample_4: str 
+     - [Textbox] lyrics_timestamps_sample_5: str 
+     - [Textbox] lyrics_timestamps_sample_6: str 
+     - [Textbox] lyrics_timestamps_sample_7: str 
+     - [Textbox] lyrics_timestamps_sample_8: str 
+
+ - predict(selected_model, param_1, api_name="/lambda_11") -> next_batch_status
+    Parameters:
+     - [Dropdown] selected_model: Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo'] (not required, defaults to:   acestep-v15-xl-turbo)  
+     - [Checkbox] param_1: bool (not required, defaults to:   False)  
+    Returns:
+     - [Textbox] next_batch_status: str 
+
+ - predict(api_name="/restore_batch_parameters") -> (audio_codes, prompt, lyrics, bpm_optional, key_signature_optional, time_signature_optional, vocal_language, audio_duration_seconds, batch_size, dit_inference_steps, lm_temperature, lm_cfg_scale, lm_topk, lm_topp, thinking, value_161, value_162, value_164, value_154, value_155)
+    Parameters:
+     - None
+    Returns:
+     - [Textbox] audio_codes: str 
+     - [Textbox] prompt: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm_optional: float 
+     - [Textbox] key_signature_optional: str 
+     - [Dropdown] time_signature_optional: Literal['', '2', '3', '4'] 
+     - [Dropdown] vocal_language: Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'ht', 'hu', 'id', 'is', 'it', 'ja', 'ko', 'la', 'lt', 'ms', 'ne', 'nl', 'no', 'pa', 'pl', 'pt', 'ro', 'ru', 'sa', 'sk', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yue', 'zh', 'unknown'] 
+     - [Number] audio_duration_seconds: float 
+     - [Number] batch_size: float 
+     - [Slider] dit_inference_steps: float (numeric value between 1 and 20) 
+     - [Slider] lm_temperature: float (numeric value between 0.0 and 2.0) 
+     - [Slider] lm_cfg_scale: float (numeric value between 1.0 and 3.0) 
+     - [Slider] lm_topk: float (numeric value between 0 and 100) 
+     - [Slider] lm_topp: float (numeric value between 0.0 and 1.0) 
+     - [Checkbox] thinking: bool 
+     - [Checkbox] value_161: bool 
+     - [Checkbox] value_162: bool 
+     - [Checkbox] value_164: bool 
+     - [Dropdown] value_154: Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals'] 
+     - [Checkboxgroup] value_155: list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'percussion', 'keyboard', 'guitar', 'bass', 'drums', 'backing_vocals', 'vocals']] 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc") -> _generated_music_sample_1
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_1: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_1") -> _generated_music_sample_2
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_2: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_2") -> _generated_music_sample_3
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_3: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_3") -> _generated_music_sample_4
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_4: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_4") -> _generated_music_sample_5
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_5: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_5") -> _generated_music_sample_6
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_6: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_6") -> _generated_music_sample_7
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_7: filepath 
+
+ - predict(lrc_text, api_name="/update_audio_subtitles_from_lrc_7") -> _generated_music_sample_8
+    Parameters:
+     - [Textbox] lrc_text: str (required)  
+    Returns:
+     - [Audio] _generated_music_sample_8: filepath 
+
+ - predict(dataset_path, api_name="/load_existing_dataset_for_preprocess") -> (load_status, found_audio_files, select_sample_, audio_preview, filename, caption, lyrics, bpm, key, time_signature, duration_s, language, instrumental)
+    Parameters:
+     - [Textbox] dataset_path: str (required)  
+    Returns:
+     - [Textbox] load_status: str 
+     - [Dataframe] found_audio_files: dict(headers: list[Any], data: list[list[Any]], metadata: dict(str, list[Any] | None) | None) 
+     - [Slider] select_sample_: float (numeric value between 0 and 0) 
+     - [Audio] audio_preview: filepath 
+     - [Textbox] filename: str 
+     - [Textbox] caption: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm: int 
+     - [Textbox] key: str 
+     - [Dropdown] time_signature: Literal['', '2', '3', '4', '6'] 
+     - [Number] duration_s: float 
+     - [Dropdown] language: Literal['instrumental', 'en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'unknown'] 
+     - [Checkbox] instrumental: bool 
+
+ - predict(dir, name, tag, pos, instr, api_name="/lambda_12") -> (found_audio_files, scan_status, select_sample_)
+    Parameters:
+     - [Textbox] dir: str (required)  
+     - [Textbox] name: str (not required, defaults to:   my_lora_dataset)  
+     - [Textbox] tag: str (required)  
+     - [Radio] pos: Literal['prepend', 'append', 'replace'] (not required, defaults to:   replace)  
+     - [Checkbox] instr: bool (not required, defaults to:   True)  
+    Returns:
+     - [Dataframe] found_audio_files: dict(headers: list[Any], data: list[list[Any]], metadata: dict(str, list[Any] | None) | None) 
+     - [Textbox] scan_status: str 
+     - [Slider] select_sample_: float (numeric value between 0 and 0) 
+
+ - predict(skip, api_name="/lambda_13") -> (found_audio_files, labeling_progress)
+    Parameters:
+     - [Checkbox] skip: bool (not required, defaults to:   False)  
+    Returns:
+     - [Dataframe] found_audio_files: dict(headers: list[Any], data: list[list[Any]], metadata: dict(str, list[Any] | None) | None) 
+     - [Textbox] labeling_progress: str 
+
+ - predict(sample_idx, api_name="/get_sample_preview") -> (audio_preview, filename, caption, lyrics, bpm, key, time_signature, duration_s, language, instrumental)
+    Parameters:
+     - [Slider] sample_idx: float (not required, defaults to:   0)  
+    Returns:
+     - [Audio] audio_preview: filepath 
+     - [Textbox] filename: str 
+     - [Textbox] caption: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm: int 
+     - [Textbox] key: str 
+     - [Dropdown] time_signature: Literal['', '2', '3', '4', '6'] 
+     - [Number] duration_s: float 
+     - [Dropdown] language: Literal['instrumental', 'en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'unknown'] 
+     - [Checkbox] instrumental: bool 
+
+ - predict(sample_idx, caption, lyrics, bpm, keyscale, timesig, language, is_instrumental, api_name="/save_sample_edit") -> (found_audio_files, edit_status)
+    Parameters:
+     - [Slider] sample_idx: float (not required, defaults to:   0)  
+     - [Textbox] caption: str (required)  
+     - [Textbox] lyrics: str (required)  
+     - [Number] bpm: int (required)  
+     - [Textbox] keyscale: str (required)  
+     - [Dropdown] timesig: Literal['', '2', '3', '4', '6'] (not required, defaults to:   )  
+     - [Dropdown] language: Literal['instrumental', 'en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'unknown'] (not required, defaults to:   instrumental)  
+     - [Checkbox] is_instrumental: bool (not required, defaults to:   True)  
+    Returns:
+     - [Dataframe] found_audio_files: dict(headers: list[Any], data: list[list[Any]], metadata: dict(str, list[Any] | None) | None) 
+     - [Textbox] edit_status: str 
+
+ - predict(custom_tag, tag_position, all_instrumental, api_name="/update_settings") -> 
+    Parameters:
+     - [Textbox] custom_tag: str (required)  
+     - [Radio] tag_position: Literal['prepend', 'append', 'replace'] (not required, defaults to:   replace)  
+     - [Checkbox] all_instrumental: bool (not required, defaults to:   True)  
+    Returns:
+     - None
+
+ - predict(custom_tag, tag_position, all_instrumental, api_name="/update_settings_1") -> 
+    Parameters:
+     - [Textbox] custom_tag: str (required)  
+     - [Radio] tag_position: Literal['prepend', 'append', 'replace'] (not required, defaults to:   replace)  
+     - [Checkbox] all_instrumental: bool (not required, defaults to:   True)  
+    Returns:
+     - None
+
+ - predict(custom_tag, tag_position, all_instrumental, api_name="/update_settings_2") -> 
+    Parameters:
+     - [Textbox] custom_tag: str (required)  
+     - [Radio] tag_position: Literal['prepend', 'append', 'replace'] (not required, defaults to:   replace)  
+     - [Checkbox] all_instrumental: bool (not required, defaults to:   True)  
+    Returns:
+     - None
+
+ - predict(save_path, dataset_name, api_name="/save_dataset") -> save_status
+    Parameters:
+     - [Textbox] save_path: str (not required, defaults to:   ./datasets/my_lora_dataset.json)  
+     - [Textbox] dataset_name: str (not required, defaults to:   my_lora_dataset)  
+    Returns:
+     - [Textbox] save_status: str 
+
+ - predict(dataset_path, api_name="/load_existing_dataset_for_preprocess_1") -> (load_status, found_audio_files, select_sample_, audio_preview, filename, caption, lyrics, bpm, key, time_signature, duration_s, language, instrumental)
+    Parameters:
+     - [Textbox] dataset_path: str (required)  
+    Returns:
+     - [Textbox] load_status: str 
+     - [Dataframe] found_audio_files: dict(headers: list[Any], data: list[list[Any]], metadata: dict(str, list[Any] | None) | None) 
+     - [Slider] select_sample_: float (numeric value between 0 and 0) 
+     - [Audio] audio_preview: filepath 
+     - [Textbox] filename: str 
+     - [Textbox] caption: str 
+     - [Textbox] lyrics: str 
+     - [Number] bpm: int 
+     - [Textbox] key: str 
+     - [Dropdown] time_signature: Literal['', '2', '3', '4', '6'] 
+     - [Number] duration_s: float 
+     - [Dropdown] language: Literal['instrumental', 'en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'unknown'] 
+     - [Checkbox] instrumental: bool 
+
+ - predict(output_dir, api_name="/lambda_14") -> preprocessing_progress
+    Parameters:
+     - [Textbox] output_dir: str (not required, defaults to:   ./datasets/preprocessed_tensors)  
+    Returns:
+     - [Textbox] preprocessing_progress: str 
+
+ - predict(tensor_dir, api_name="/load_training_dataset") -> dataset_info
+    Parameters:
+     - [Textbox] tensor_dir: str (not required, defaults to:   ./datasets/preprocessed_tensors)  
+    Returns:
+     - [Textbox] dataset_info: str 
+
+ - predict(tensor_dir, r, a, d, lr, ep, bs, ga, se, sh, sd, od, api_name="/training_wrapper") -> (training_progress, training_log, value_441)
+    Parameters:
+     - [Textbox] tensor_dir: str (not required, defaults to:   ./datasets/preprocessed_tensors)  
+     - [Slider] r: float (not required, defaults to:   64)  
+     - [Slider] a: float (not required, defaults to:   128)  
+     - [Slider] d: float (not required, defaults to:   0.1)  
+     - [Number] lr: float (not required, defaults to:   0.0001)  
+     - [Slider] ep: float (not required, defaults to:   500)  
+     - [Slider] bs: float (not required, defaults to:   1)  
+     - [Slider] ga: float (not required, defaults to:   1)  
+     - [Slider] se: float (not required, defaults to:   200)  
+     - [Slider] sh: float (not required, defaults to:   3.0)  
+     - [Number] sd: int (not required, defaults to:   42)  
+     - [Textbox] od: str (not required, defaults to:   ./lora_output)  
+    Returns:
+     - [Textbox] training_progress: str 
+     - [Textbox] training_log: str 
+     - [Lineplot] value_441: str | float | bool | list | dict (any valid json) 
+
+ - predict(api_name="/stop_training") -> training_progress
+    Parameters:
+     - None
+    Returns:
+     - [Textbox] training_progress: str 
+
+ - predict(export_path, lora_output_dir, api_name="/export_lora") -> export_status
+    Parameters:
+     - [Textbox] export_path: str (not required, defaults to:   ./lora_output/final_lora)  
+     - [Textbox] lora_output_dir: str (not required, defaults to:   ./lora_output)  
+    Returns:
+     - [Textbox] export_status: str 
+
+  /import_dataset [('dataset_type', 'train', "Literal['train', 'test']")]
+  /lambda []
+  /update_model_type_settings [('config_path', 'acestep-v15-xl-turbo', "Literal['acestep-v15-xl-turbo']")]
+  /lambda_1 [('param_0', None, "Literal['/app/data/checkpoints']"), ('param_1', 'acestep-v15-xl-turbo', "Literal['acestep-v15-xl-turbo']"), ('param_2', 'auto', "Literal['auto', 'cuda', 'cpu']"), ('param_3', True, 'bool'), ('param_4', 'acestep-5Hz-lm-1.7B', 'Literal[]'), ('param_5', 'pt', "Literal['vllm', 'pt']"), ('param_6', False, 'bool'), ('param_7', False, 'bool'), ('param_8', False, 'bool')]
+  /load_lora [('lora_path', None, 'str')]
+  /lambda_2 []
+  /unload_lora []
+  /lambda_3 []
+  /set_use_lora [('use_lora', False, 'bool')]
+  /update_negative_prompt_visibility [('init_llm_checked', True, 'bool')]
+  /update_audio_cover_strength_visibility [('task_type_value', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('init_llm_checked', True, 'bool')]
+  /update_audio_cover_strength_visibility_1 [('task_type_value', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('init_llm_checked', True, 'bool')]
+  /update_audio_components_visibility [('batch_size', 2, 'float')]
+  /lambda_4 [('src', None, 'filepath')]
+  /lambda_5 [('param_0', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('param_1', None, "Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'per"), ('param_2', [], "list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings',"), ('param_3', None, 'str'), ('param_4', True, 'bool')]
+  /lambda_6 [('param_0', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('param_1', None, "Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'per"), ('param_2', [], "list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings',"), ('param_3', None, 'str'), ('param_4', True, 'bool')]
+  /lambda_7 [('param_0', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('param_1', None, "Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'per"), ('param_2', [], "list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings',"), ('param_3', None, 'str'), ('param_4', True, 'bool')]
+  /lambda_8 [('task', 'text2music', "Literal['text2music', 'repaint', 'cover']")]
+  /update_transcribe_button_text [('audio_code_string', None, 'str')]
+  /lambda_9 [('codes', None, 'str'), ('debug', False, 'bool')]
+  /reset_format_caption_flag []
+  /reset_format_caption_flag_1 []
+  /reset_format_caption_flag_2 []
+  /reset_format_caption_flag_3 []
+  /reset_format_caption_flag_4 []
+  /reset_format_caption_flag_5 []
+  /reset_format_caption_flag_6 []
+  /update_audio_uploads_accordion [('reference_audio', None, 'filepath'), ('src_audio', None, 'filepath')]
+  /update_audio_uploads_accordion_1 [('reference_audio', None, 'filepath'), ('src_audio', None, 'filepath')]
+  /handle_instrumental_checkbox [('instrumental_checked', False, 'bool'), ('current_lyrics', None, 'str')]
+  /handle_format_sample_wrapper [('caption', None, 'str'), ('lyrics', None, 'str'), ('bpm', 0, 'float'), ('duration', -1, 'float'), ('key_scale', '', 'str'), ('time_sig', '', "Literal['', '2', '3', '4']"), ('temp', 0.85, 'float'), ('top_k', 0, 'float'), ('top_p', 0.9, 'float'), ('debug', False, 'bool')]
+  /handle_generation_mode_change [('mode', 'custom', "Literal['simple', 'custom', 'cover', 'repaint']")]
+  /process_source_audio_wrapper [('src', None, 'filepath'), ('debug', False, 'bool')]
+  /handle_simple_instrumental_change [('is_instrumental', False, 'bool')]
+  /load_random_simple_description []
+  /handle_create_sample_wrapper [('query', None, 'str'), ('instrumental', False, 'bool'), ('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('temp', 0.85, 'float'), ('top_k', 0, 'float'), ('top_p', 0.9, 'float'), ('debug', False, 'bool')]
+  /load_metadata [('file_obj', None, 'filepath')]
+  /send_to_cover_handler [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_1 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_2 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_3 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_4 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_5 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_6 [('audio_file', None, 'filepath')]
+  /send_to_cover_handler_7 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_1 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_2 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_3 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_4 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_5 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_6 [('audio_file', None, 'filepath')]
+  /send_to_repaint_handler_7 [('audio_file', None, 'filepath')]
+  /score_handler [('scale', 0.5, 'float')]
+  /score_handler_1 [('scale', 0.5, 'float')]
+  /score_handler_2 [('scale', 0.5, 'float')]
+  /score_handler_3 [('scale', 0.5, 'float')]
+  /score_handler_4 [('scale', 0.5, 'float')]
+  /score_handler_5 [('scale', 0.5, 'float')]
+  /score_handler_6 [('scale', 0.5, 'float')]
+  /score_handler_7 [('scale', 0.5, 'float')]
+  /lrc_handler [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_1 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_2 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_3 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_4 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_5 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_6 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /lrc_handler_7 [('vocal_lang', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('infer_steps', 8, 'float')]
+  /generation_wrapper [('selected_model', 'acestep-v15-xl-turbo', "Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo']"), ('generation_mode', 'custom', "Literal['simple', 'custom', 'cover', 'repaint']"), ('simple_query_input', None, 'str'), ('simple_vocal_language', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('param_4', None, 'str'), ('param_5', None, 'str'), ('param_6', 0, 'float'), ('param_7', '', 'str'), ('param_8', '', "Literal['', '2', '3', '4']"), ('param_9', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('param_10', 8, 'float'), ('param_11', 7.0, 'float'), ('param_12', True, 'bool'), ('param_13', '-1', 'str'), ('param_14', None, 'filepath'), ('param_15', -1, 'float'), ('param_16', 2, 'float'), ('param_17', None, 'filepath'), ('param_18', None, 'str'), ('param_19', 0.0, 'float'), ('param_20', -1, 'float'), ('param_21', 'Fill the audio semantic mask based on th', 'str'), ('param_22', 1.0, 'float'), ('param_23', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('param_24', False, 'bool'), ('param_25', 0.0, 'float'), ('param_26', 1.0, 'float'), ('param_27', 3.0, 'float'), ('param_28', 'ode', "Literal['ode', 'sde']"), ('param_29', '', 'str'), ('param_30', 'mp3', "Literal['mp3', 'flac']"), ('param_31', 0.85, 'float'), ('param_32', True, 'bool'), ('param_33', 2.0, 'float'), ('param_34', 0, 'float'), ('param_35', 0.9, 'float'), ('param_36', 'NO USER INPUT', 'str'), ('param_37', True, 'bool'), ('param_38', True, 'bool'), ('param_39', True, 'bool'), ('param_41', False, 'bool'), ('param_42', True, 'bool'), ('param_43', False, 'bool'), ('param_44', False, 'bool'), ('param_45', 0.5, 'float'), ('param_46', 8, 'float'), ('param_47', None, "Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'per"), ('param_48', [], "list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings',"), ('param_49', False, 'bool')]
+  /lambda_10 [('selected_model', 'acestep-v15-xl-turbo', "Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo']"), ('param_1', False, 'bool')]
+  /navigate_to_previous_batch []
+  /capture_current_params [('captions', None, 'str'), ('lyrics', None, 'str'), ('bpm', 0, 'float'), ('key_scale', '', 'str'), ('time_signature', '', "Literal['', '2', '3', '4']"), ('vocal_language', 'unknown', "Literal['ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el'"), ('inference_steps', 8, 'float'), ('guidance_scale', 7.0, 'float'), ('random_seed_checkbox', True, 'bool'), ('seed', '-1', 'str'), ('reference_audio', None, 'filepath'), ('audio_duration', -1, 'float'), ('batch_size_input', 2, 'float'), ('src_audio', None, 'filepath'), ('text2music_audio_code_string', None, 'str'), ('repainting_start', 0.0, 'float'), ('repainting_end', -1, 'float'), ('instruction_display_gen', 'Fill the audio semantic mask based on th', 'str'), ('audio_cover_strength', 1.0, 'float'), ('task_type', 'text2music', "Literal['text2music', 'repaint', 'cover']"), ('use_adg', False, 'bool'), ('cfg_interval_start', 0.0, 'float'), ('cfg_interval_end', 1.0, 'float'), ('shift', 3.0, 'float'), ('infer_method', 'ode', "Literal['ode', 'sde']"), ('custom_timesteps', '', 'str'), ('audio_format', 'mp3', "Literal['mp3', 'flac']"), ('lm_temperature', 0.85, 'float'), ('think_checkbox', True, 'bool'), ('lm_cfg_scale', 2.0, 'float'), ('lm_top_k', 0, 'float'), ('lm_top_p', 0.9, 'float'), ('lm_negative_prompt', 'NO USER INPUT', 'str'), ('use_cot_metas', True, 'bool'), ('use_cot_caption', True, 'bool'), ('use_cot_language', True, 'bool'), ('constrained_decoding_debug', False, 'bool'), ('allow_lm_batch', True, 'bool'), ('auto_score', False, 'bool'), ('auto_lrc', False, 'bool'), ('score_scale', 0.5, 'float'), ('lm_batch_chunk_size', 8, 'float'), ('track_name', None, "Literal['woodwinds', 'brass', 'fx', 'synth', 'strings', 'per"), ('complete_track_classes', [], "list[Literal['woodwinds', 'brass', 'fx', 'synth', 'strings',")]
+  /navigate_to_next_batch [('autogen_enabled', False, 'bool')]
+  /lambda_11 [('selected_model', 'acestep-v15-xl-turbo', "Literal['acestep-v15-xl-turbo', 'acestep-v15-turbo']"), ('param_1', False, 'bool')]
+  /restore_batch_parameters []
+  /update_audio_subtitles_from_lrc [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_1 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_2 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_3 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_4 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_5 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_6 [('lrc_text', None, 'str')]
+  /update_audio_subtitles_from_lrc_7 [('lrc_text', None, 'str')]
+  /load_existing_dataset_for_preprocess [('dataset_path', None, 'str')]
+  /lambda_12 [('dir', None, 'str'), ('name', 'my_lora_dataset', 'str'), ('tag', None, 'str'), ('pos', 'replace', "Literal['prepend', 'append', 'replace']"), ('instr', True, 'bool')]
+  /lambda_13 [('skip', False, 'bool')]
+  /get_sample_preview [('sample_idx', 0, 'float')]
+  /save_sample_edit [('sample_idx', 0, 'float'), ('caption', None, 'str'), ('lyrics', None, 'str'), ('bpm', None, 'int'), ('keyscale', None, 'str'), ('timesig', '', "Literal['', '2', '3', '4', '6']"), ('language', 'instrumental', "Literal['instrumental', 'en', 'zh', 'ja', 'ko', 'es', 'fr', "), ('is_instrumental', True, 'bool')]
+  /update_settings [('custom_tag', None, 'str'), ('tag_position', 'replace', "Literal['prepend', 'append', 'replace']"), ('all_instrumental', True, 'bool')]
+  /update_settings_1 [('custom_tag', None, 'str'), ('tag_position', 'replace', "Literal['prepend', 'append', 'replace']"), ('all_instrumental', True, 'bool')]
+  /update_settings_2 [('custom_tag', None, 'str'), ('tag_position', 'replace', "Literal['prepend', 'append', 'replace']"), ('all_instrumental', True, 'bool')]
+  /save_dataset [('save_path', './datasets/my_lora_dataset.json', 'str'), ('dataset_name', 'my_lora_dataset', 'str')]
+  /load_existing_dataset_for_preprocess_1 [('dataset_path', None, 'str')]
+  /lambda_14 [('output_dir', './datasets/preprocessed_tensors', 'str')]
+  /load_training_dataset [('tensor_dir', './datasets/preprocessed_tensors', 'str')]
+  /training_wrapper [('tensor_dir', './datasets/preprocessed_tensors', 'str'), ('r', 64, 'float'), ('a', 128, 'float'), ('d', 0.1, 'float'), ('lr', 0.0001, 'float'), ('ep', 500, 'float'), ('bs', 1, 'float'), ('ga', 1, 'float'), ('se', 200, 'float'), ('sh', 3.0, 'float'), ('sd', 42, 'int'), ('od', './lora_output', 'str')]
+  /stop_training []
+  /export_lora [('export_path', './lora_output/final_lora', 'str'), ('lora_output_dir', './lora_output', 'str')]
+
+===== victor/ace-step-jam
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} mit ['.gitattributes', '.gitignore', 'README.md', 'acestep/__init__.py', 'acestep/acestep_v15_pipeline.py', 'acestep/api_server.py', 'acestep/audio_utils.py', 'acestep/constants.py', 'acestep/constrained_logits_processor.py', 'acestep/dataset_handler.py', 'acestep/dit_alignment_score.py', 'acestep/genres_vocab.txt', 'acestep/gradio_ui/__init__.py', 'acestep/gradio_ui/events/__init__.py', 'acestep/gradio_ui/events/generation_handlers.py', 'acestep/gradio_ui/events/results_handlers.py', 'acestep/gradio_ui/events/training_handlers.py', 'acestep/gradio_ui/i18n.py', 'acestep/gradio_ui/i18n/en.json', 'acestep/gradio_ui/i18n/ja.json', 'acestep/gradio_ui/i18n/zh.json', 'acestep/gradio_ui/interfaces/__init__.py', 'acestep/gradio_ui/interfaces/dataset.py', 'acestep/gradio_ui/interfaces/generation.py', 'acestep/gradio_ui/interfaces/result.py']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 3
+
+ - predict(description, audio_duration, seed, community, api_name="/create") -> 1st
+    Parameters:
+     - [Api] description: str (required)  
+     - [Api] audio_duration: float (not required, defaults to:   60.0)  
+     - [Api] seed: int (not required, defaults to:   -1)  
+     - [Api] community: bool (not required, defaults to:   False)  
+    Returns:
+     - [Api] 1st: str 
+
+ - predict(prompt, lyrics, audio_duration, infer_step, guidance_scale, seed, lora_name_or_path, lora_weight, api_name="/generate") -> 1st
+    Parameters:
+     - [Api] prompt: str (required)  
+     - [Api] lyrics: str (required)  
+     - [Api] audio_duration: float (not required, defaults to:   60.0)  
+     - [Api] infer_step: int (not required, defaults to:   8)  
+     - [Api] guidance_scale: float (not required, defaults to:   7.0)  
+     - [Api] seed: int (not required, defaults to:   -1)  
+     - [Api] lora_name_or_path: str (not required, defaults to:   )  
+     - [Api] lora_weight: float (not required, defaults to:   0.8)  
+    Returns:
+     - [Api] 1st: str 
+
+ - predict(api_name="/community") -> 1st
+    Parameters:
+     - None
+    Returns:
+     - [Api] 1st: str 
+
+  /create [('description', None, 'str'), ('audio_duration', 60.0, 'float'), ('seed', -1, 'int'), ('community', False, 'bool')]
+  /generate [('prompt', None, 'str'), ('lyrics', None, 'str'), ('audio_duration', 60.0, 'float'), ('infer_step', 8, 'int'), ('guidance_scale', 7.0, 'float'), ('seed', -1, 'int'), ('lora_name_or_path', '', 'str'), ('lora_weight', 0.8, 'float')]
+  /community []
+
+===== multimodalart/omnivoice-singing
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} apache-2.0 ['.gitattributes', 'README.md', '__pycache__/app.cpython-312.pyc', 'app.py', 'omnivoice/__init__.py', 'omnivoice/cli/__init__.py', 'omnivoice/cli/__pycache__/demo.cpython-312.pyc', 'omnivoice/cli/demo.py', 'omnivoice/cli/infer.py', 'omnivoice/cli/infer_batch.py', 'omnivoice/cli/train.py', 'omnivoice/data/__init__.py', 'omnivoice/data/batching.py', 'omnivoice/data/collator.py', 'omnivoice/data/dataset.py', 'omnivoice/data/processor.py', 'omnivoice/eval/__init__.py', 'omnivoice/eval/models/ecapa_tdnn_wavlm.py', 'omnivoice/eval/models/utmos.py', 'omnivoice/eval/mos/utmos.py', 'omnivoice/eval/speaker_similarity/sim.py', 'omnivoice/eval/utils.py', 'omnivoice/eval/wer/common.py', 'omnivoice/eval/wer/fleurs.py', 'omnivoice/eval/wer/hubert.py']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 3
+
+ - predict(text, lang, ns, gs, dn, sp, du, pp, po, api_name="/_singing_fn") -> (output_audio__合成结果, status__状态)
+    Parameters:
+     - [Textbox] text: str (not required, defaults to:   [singing] Twinkle twinkle little star, how I wonder what you are.)  
+     - [Dropdown] lang: Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adamawa Fulfulde', 'Adyghe', 'Afade', 'Afrikaans', 'Agwagwune', 'Aja (Benin)', 'Akebu', 'Alago', 'Albanian', 'Algerian Arabic', 'Algerian Saharan Arabic', 'Ambo-Pasco Quechua', 'Ambonese Malay', 'Amdo Tibetan', 'Amharic', 'Anaang', 'Angika', 'Antankarana Malagasy', 'Aragonese', 'Arbëreshë Albanian', 'Arequipa-La Unión Quechua', 'Armenian', 'Ashe', 'Ashéninka Perené', 'Askopan', 'Assamese', 'Asturian', 'Atayal', 'Awak', 'Ayacucho Quechua', 'Azerbaijani', 'Baatonum', 'Bacama', 'Bade', 'Bafia', 'Bafut', 'Bagirmi Fulfulde', 'Bago-Kusuntu', 'Baharna Arabic', 'Bakoko', 'Balanta-Ganja', 'Balti', 'Bamenyam', 'Bamun', 'Bangwinji', 'Banjar', 'Bankon', 'Baoulé', 'Bara Malagasy', 'Barok', 'Basa (Cameroon)', 'Basa (Nigeria)', 'Bashkir', 'Basque', 'Batak Mandailing', 'Batanga', 'Bateri', 'Bats', 'Bayot', 'Bebele', 'Belarusian', 'Bengali', 'Betawi', 'Bhili', 'Bhojpuri', 'Bilur', 'Bima', 'Bodo', 'Boghom', 'Bokyi', 'Bomu', 'Bondei', 'Borgu Fulfulde', 'Bosnian', 'Brahui', 'Braj', 'Breton', 'Buduma', 'Buginese', 'Bukharic', 'Bulgarian', 'Bulu (Cameroon)', 'Bundeli', 'Bunun', 'Bura-Pabir', 'Burak', 'Burmese', 'Burushaski', 'Cacaloxtepec Mixtec', 'Cajatambo North Lima Quechua', 'Cakfem-Mushere', 'Cameroon Pidgin', 'Campidanese Sardinian', 'Cantonese', 'Catalan', 'Cebuano', 'Cen', 'Central Kurdish', 'Central Nahuatl', 'Central Pame', 'Central Pashto', 'Central Puebla Nahuatl', 'Central Tarahumara', 'Central Yupik', 'Central-Eastern Niger Fulfulde', 'Chadian Arabic', 'Chichewa', 'Chichicapan Zapotec', 'Chiga', 'Chimalapa Zoque', 'Chimborazo Highland Quichua', 'Chinese', 'Chiquián Ancash Quechua', 'Chitwania Tharu', 'Chokwe', 'Chuvash', 'Cibak', 'Coastal Konjo', 'Copainalá Zoque', 'Cornish', 'Corongo Ancash Quechua', 'Croatian', 'Cross River Mbembe', 'Cuyamecalco Mixtec', 'Czech', 'Dadiya', 'Dagbani', 'Dameli', 'Danish', 'Dargwa', 'Dazaga', 'Deccan', 'Degema', 'Dera (Nigeria)', 'Dghwede', 'Dhatki', 'Dhivehi', 'Dhofari Arabic', 'Dijim-Bwilim', 'Dogri', 'Domaaki', 'Dotyali', 'Duala', 'Dutch', 'DũYa', 'Dyula', 'Eastern Balochi', 'Eastern Bolivian Guaraní', 'Eastern Egyptian Bedawi Arabic', 'Eastern Krahn', 'Eastern Mari', 'Eastern Yiddish', 'Ebrié', 'Eggon', 'Egyptian Arabic', 'Ejagham', 'Eleme', 'Eloyi', 'Embu', 'English', 'Erzya', 'Esan', 'Esperanto', 'Estonian', 'Eton (Cameroon)', 'Ewondo', 'Extremaduran', 'Fang (Equatorial Guinea)', 'Fanti', 'Farefare', 'Fe'fe'', 'Filipino', 'Filomena Mata-Coahuitlán Totonac', 'Finnish', 'Fipa', 'French', 'Fulah', 'Galician', 'Gambian Wolof', 'Ganda', 'Garhwali', 'Gawar-Bati', 'Gawri', 'Gbagyi', 'Gbari', 'Geji', 'Gen', 'Georgian', 'German', 'Geser-Gorom', 'Gheg Albanian', 'Ghomálá'', 'Gidar', 'Glavda', 'Goan Konkani', 'Goaria', 'Goemai', 'Gola', 'Greek', 'Guarani', 'Guduf-Gava', 'Guerrero Amuzgo', 'Gujarati', 'Gujari', 'Gulf Arabic', 'Gurgula', 'Gusii', 'Gusilay', 'Gweno', 'Güilá Zapotec', 'Hadothi', 'Hahon', 'Haitian', 'Hakha Chin', 'Hakö', 'Halia', 'Hausa', 'Hawaiian', 'Hazaragi', 'Hebrew', 'Hemba', 'Herero', 'Highland Konjo', 'Hijazi Arabic', 'Hindi', 'Huarijio', 'Huautla Mazatec', 'Huaxcaleca Nahuatl', 'Huba', 'Huitepec Mixtec', 'Hula', 'Hungarian', 'Hunjara-Kaina Ke', 'Hwana', 'Ibibio', 'Icelandic', 'Idakho-Isukha-Tiriki', 'Idoma', 'Igbo', 'Igo', 'Ikposo', 'Ikwere', 'Imbabura Highland Quichua', 'Indonesian', 'Indus Kohistani', 'Interlingua (International Auxiliary Language Association)', 'Inupiaq', 'Irish', 'Iron Ossetic', 'Isekiri', 'Isoko', 'Italian', 'Ito', 'Itzá', 'Ixtayutla Mixtec', 'Izon', 'Jambi Malay', 'Japanese', 'Jaqaru', 'Jauja Wanca Quechua', 'Jaunsari', 'Javanese', 'Jiba', 'Jju', 'Judeo-Moroccan Arabic', 'Juxtlahuaca Mixtec', 'Kabardian', 'Kabras', 'Kabuverdianu', 'Kabyle', 'Kachi Koli', 'Kairak', 'Kalabari', 'Kalasha', 'Kalenjin', 'Kalkoti', 'Kamba', 'Kamo', 'Kanauji', 'Kanembu', 'Kannada', 'Karekare', 'Kashmiri', 'Kathoriya Tharu', 'Kati', 'Kazakh', 'Keiyo', 'Khams Tibetan', 'Khana', 'Khetrani', 'Khmer', 'Khowar', 'Kinga', 'Kinnauri', 'Kinyarwanda', 'Kirghiz', 'Kirya-Konzəl', 'Kochila Tharu', 'Kohistani Shina', 'Kohumono', 'Kok Borok', 'Kol (Papua New Guinea)', 'Kom (Cameroon)', 'Koma', 'Konkani', 'Konzo', 'Korean', 'Korwa', 'Kota (India)', 'Koti', 'Kuanua', 'Kuanyama', 'Kui (India)', 'Kulung (Nigeria)', 'Kuot', 'Kushi', 'Kwambi', 'Kwasio', 'Lala-Roba', 'Lamang', 'Lao', 'Larike-Wakasihu', 'Lasi', 'Latgalian', 'Latvian', 'Levantine Arabic', 'Liana-Seti', 'Liberia Kpelle', 'Liberian English', 'Libyan Arabic', 'Ligurian', 'Lijili', 'Lingala', 'Lithuanian', 'Loarki', 'Logooli', 'Logudorese Sardinian', 'Loja Highland Quichua', 'Loloda', 'Longuda', 'Loxicha Zapotec', 'Luba-Lulua', 'Luo', 'Lushai', 'Luxembourgish', 'Maasina Fulfulde', 'Maba (Chad)', 'Macedo-Romanian', 'Macedonian', 'Mada (Cameroon)', 'Mafa', 'Maithili', 'Malay', 'Malayalam', 'Mali', 'Malinaltepec Me'phaa', 'Maltese', 'Mandara', 'Mandjak', 'Manggarai', 'Manipuri', 'Mansoanka', 'Manx', 'Maori', 'Marathi', 'Marghi Central', 'Marghi South', 'Maria (India)', 'Marwari (Pakistan)', 'Masana', 'Masikoro Malagasy', 'Matsés', 'Mazaltepec Zapotec', 'Mazatlán Mazatec', 'Mazatlán Mixe', 'Mbe', 'Mbo (Cameroon)', 'Mbum', 'Medumba', 'Mekeo', 'Meru', 'Mesopotamian Arabic', 'Mewari', 'Min Nan Chinese', 'Mingrelian', 'Mitlatongo Mixtec', 'Miya', 'Mokpwe', 'Moksha', 'Mom Jango', 'Mongolian', 'Moroccan Arabic', 'Motu', 'Mpiemo', 'Mpumpong', 'Mundang', 'Mungaka', 'Musey', 'Musgu', 'Musi', 'Naba', 'Najdi Arabic', 'Nalik', 'Nawdm', 'Ndonga', 'Neapolitan', 'Nepali', 'Ngamo', 'Ngas', 'Ngiemboon', 'Ngizim', 'Ngomba', 'Ngombale', 'Nigerian Fulfulde', 'Nigerian Pidgin', 'Nimadi', 'Nobiin', 'North Mesopotamian Arabic', 'North Moluccan Malay', 'Northern Betsimisaraka Malagasy', 'Northern Hindko', 'Northern Kurdish', 'Northern Pame', 'Northern Pashto', 'Northern Uzbek', 'Northwest Gbaya', 'Norwegian', 'Norwegian Bokmål', 'Norwegian Nynorsk', 'Notsi', 'Nyankpa', 'Nyungwe', 'Nzanyi', 'Nüpode Huitoto', 'Occitan', 'Od', 'Odia', 'Odual', 'Omani Arabic', 'Orizaba Nahuatl', 'Orma', 'Ormuri', 'Oromo', 'Pahari-Potwari', 'Paiwan', 'Panjabi', 'Papuan Malay', 'Parkari Koli', 'Pedi', 'Pero', 'Persian', 'Petats', 'Phalura', 'Piemontese', 'Piya-Kwonci', 'Plateau Malagasy', 'Polish', 'Poqomam', 'Portuguese', 'Pulaar', 'Pular', 'Puno Quechua', 'Pushto', 'Pökoot', 'Qaqet', 'Quiotepec Chinantec', 'Rana Tharu', 'Rangi', 'Rapoisi', 'Ratahan', 'Rayón Zoque', 'Romanian', 'Romansh', 'Rombo', 'Rotokas', 'Rukai', 'Russian', 'Sacapulteco', 'Saidi Arabic', 'Sakalava Malagasy', 'Sakizaya', 'Saleman', 'Samba Daka', 'Samba Leko', 'San Felipe Otlaltepec Popoloca', 'San Francisco Del Mar Huave', 'San Juan Atzingo Popoloca', 'San Martín Itunyoso Triqui', 'San Miguel El Grande Mixtec', 'Sansi', 'Sanskrit', 'Santa Ana de Tusi Pasco Quechua', 'Santa Catarina Albarradas Zapotec', 'Santali', 'Santiago del Estero Quichua', 'Saposa', 'Saraiki', 'Sardinian', 'Saya', 'Sediq', 'Serbian', 'Seri', 'Shina', 'Shona', 'Siar-Lak', 'Sibe', 'Sicilian', 'Sihuas Ancash Quechua', 'Sikkimese', 'Sinaugoro', 'Sindhi', 'Sindhi Bhil', 'Sinhala', 'Sinicahua Mixtec', 'Sipacapense', 'Siwai', 'Slovak', 'Slovenian', 'Solos', 'Somali', 'Soninke', 'South Giziga', 'South Ucayali Ashéninka', 'Southeastern Nochixtlán Mixtec', 'Southern Betsimisaraka Malagasy', 'Southern Pashto', 'Southern Pastaza Quechua', 'Soyaltepec Mazatec', 'Spanish', 'Standard Arabic', 'Standard Moroccan Tamazight', 'Sudanese Arabic', 'Sulka', 'Svan', 'Swahili', 'Swedish', 'Tae'', 'Tahaggart Tamahaq', 'Taita', 'Tajik', 'Tamil', 'Tandroy-Mahafaly Malagasy', 'Tangale', 'Tanosy Malagasy', 'Tarok', 'Tatar', 'Tedaga', 'Telugu', 'Tem', 'Teop', 'Tepeuxila Cuicatec', 'Tepinapa Chinantec', 'Tera', 'Terei', 'Termanu', 'Tesaka Malagasy', 'Tetelcingo Nahuatl', 'Teutila Cuicatec', 'Thai', 'Tibetan', 'Tidaá Mixtec', 'Tidore', 'Tigak', 'Tigre', 'Tigrinya', 'Tilquiapan Zapotec', 'Tinputz', 'Tlacoapa Me'phaa', 'Tlacoatzintepec Chinantec', 'Tlingit', 'Toki Pona', 'Tomoip', 'Tondano', 'Tonsea', 'Tooro', 'Torau', 'Torwali', 'Tsimihety Malagasy', 'Tsotso', 'Tswana', 'Tugen', 'Tuki', 'Tula', 'Tulu', 'Tunen', 'Tungag', 'Tunisian Arabic', 'Tupuri', 'Turkana', 'Turkish', 'Turkmen', 'Tututepec Mixtec', 'Twi', 'Ubaghara', 'Uighur', 'Ukrainian', 'Umbundu', 'Upper Sorbian', 'Urdu', 'Ushojo', 'Uzbek', 'Vai', 'Vietnamese', 'Votic', 'Võro', 'Waci Gbe', 'Wadiyara Koli', 'Waja', 'Wakhi', 'Wanga', 'Wapan', 'Warji', 'Welsh', 'Wemale', 'Western Frisian', 'Western Highland Purepecha', 'Western Juxtlahuaca Mixtec', 'Western Maninkakan', 'Western Mari', 'Western Niger Fulfulde', 'Western Panjabi', 'Wolof', 'Wuzlam', 'Xanaguía Zapotec', 'Xhosa', 'Yace', 'Yakut', 'Yalahatan', 'Yanahuanca Pasco Quechua', 'Yangben', 'Yaqui', 'Yauyos Quechua', 'Yekhee', 'Yiddish', 'Yidgha', 'Yoruba', 'Yutanduchi Mixtec', 'Zacatlán-Ahuacatlán-Tepetzintla Nahuatl', 'Zarma', 'Zaza', 'Zulu', 'Ömie'] (not required, defaults to:   Auto)  
+     - [Slider] ns: float (not required, defaults to:   32)  
+     - [Slider] gs: float (not required, defaults to:   2.0)  
+     - [Checkbox] dn: bool (not required, defaults to:   True)  
+     - [Slider] sp: float (not required, defaults to:   1.0)  
+     - [Number] du: float (required)  
+     - [Checkbox] pp: bool (not required, defaults to:   True)  
+     - [Checkbox] po: bool (not required, defaults to:   True)  
+    Returns:
+     - [Audio] output_audio__合成结果: filepath 
+     - [Textbox] status__状态: str 
+
+ - predict(text, lang, ref_aud, ref_text, instruct, ns, gs, dn, sp, du, pp, po, api_name="/_clone_fn") -> (output_audio__合成结果, status__状态)
+    Parameters:
+     - [Textbox] text: str (required)  
+     - [Dropdown] lang: Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adamawa Fulfulde', 'Adyghe', 'Afade', 'Afrikaans', 'Agwagwune', 'Aja (Benin)', 'Akebu', 'Alago', 'Albanian', 'Algerian Arabic', 'Algerian Saharan Arabic', 'Ambo-Pasco Quechua', 'Ambonese Malay', 'Amdo Tibetan', 'Amharic', 'Anaang', 'Angika', 'Antankarana Malagasy', 'Aragonese', 'Arbëreshë Albanian', 'Arequipa-La Unión Quechua', 'Armenian', 'Ashe', 'Ashéninka Perené', 'Askopan', 'Assamese', 'Asturian', 'Atayal', 'Awak', 'Ayacucho Quechua', 'Azerbaijani', 'Baatonum', 'Bacama', 'Bade', 'Bafia', 'Bafut', 'Bagirmi Fulfulde', 'Bago-Kusuntu', 'Baharna Arabic', 'Bakoko', 'Balanta-Ganja', 'Balti', 'Bamenyam', 'Bamun', 'Bangwinji', 'Banjar', 'Bankon', 'Baoulé', 'Bara Malagasy', 'Barok', 'Basa (Cameroon)', 'Basa (Nigeria)', 'Bashkir', 'Basque', 'Batak Mandailing', 'Batanga', 'Bateri', 'Bats', 'Bayot', 'Bebele', 'Belarusian', 'Bengali', 'Betawi', 'Bhili', 'Bhojpuri', 'Bilur', 'Bima', 'Bodo', 'Boghom', 'Bokyi', 'Bomu', 'Bondei', 'Borgu Fulfulde', 'Bosnian', 'Brahui', 'Braj', 'Breton', 'Buduma', 'Buginese', 'Bukharic', 'Bulgarian', 'Bulu (Cameroon)', 'Bundeli', 'Bunun', 'Bura-Pabir', 'Burak', 'Burmese', 'Burushaski', 'Cacaloxtepec Mixtec', 'Cajatambo North Lima Quechua', 'Cakfem-Mushere', 'Cameroon Pidgin', 'Campidanese Sardinian', 'Cantonese', 'Catalan', 'Cebuano', 'Cen', 'Central Kurdish', 'Central Nahuatl', 'Central Pame', 'Central Pashto', 'Central Puebla Nahuatl', 'Central Tarahumara', 'Central Yupik', 'Central-Eastern Niger Fulfulde', 'Chadian Arabic', 'Chichewa', 'Chichicapan Zapotec', 'Chiga', 'Chimalapa Zoque', 'Chimborazo Highland Quichua', 'Chinese', 'Chiquián Ancash Quechua', 'Chitwania Tharu', 'Chokwe', 'Chuvash', 'Cibak', 'Coastal Konjo', 'Copainalá Zoque', 'Cornish', 'Corongo Ancash Quechua', 'Croatian', 'Cross River Mbembe', 'Cuyamecalco Mixtec', 'Czech', 'Dadiya', 'Dagbani', 'Dameli', 'Danish', 'Dargwa', 'Dazaga', 'Deccan', 'Degema', 'Dera (Nigeria)', 'Dghwede', 'Dhatki', 'Dhivehi', 'Dhofari Arabic', 'Dijim-Bwilim', 'Dogri', 'Domaaki', 'Dotyali', 'Duala', 'Dutch', 'DũYa', 'Dyula', 'Eastern Balochi', 'Eastern Bolivian Guaraní', 'Eastern Egyptian Bedawi Arabic', 'Eastern Krahn', 'Eastern Mari', 'Eastern Yiddish', 'Ebrié', 'Eggon', 'Egyptian Arabic', 'Ejagham', 'Eleme', 'Eloyi', 'Embu', 'English', 'Erzya', 'Esan', 'Esperanto', 'Estonian', 'Eton (Cameroon)', 'Ewondo', 'Extremaduran', 'Fang (Equatorial Guinea)', 'Fanti', 'Farefare', 'Fe'fe'', 'Filipino', 'Filomena Mata-Coahuitlán Totonac', 'Finnish', 'Fipa', 'French', 'Fulah', 'Galician', 'Gambian Wolof', 'Ganda', 'Garhwali', 'Gawar-Bati', 'Gawri', 'Gbagyi', 'Gbari', 'Geji', 'Gen', 'Georgian', 'German', 'Geser-Gorom', 'Gheg Albanian', 'Ghomálá'', 'Gidar', 'Glavda', 'Goan Konkani', 'Goaria', 'Goemai', 'Gola', 'Greek', 'Guarani', 'Guduf-Gava', 'Guerrero Amuzgo', 'Gujarati', 'Gujari', 'Gulf Arabic', 'Gurgula', 'Gusii', 'Gusilay', 'Gweno', 'Güilá Zapotec', 'Hadothi', 'Hahon', 'Haitian', 'Hakha Chin', 'Hakö', 'Halia', 'Hausa', 'Hawaiian', 'Hazaragi', 'Hebrew', 'Hemba', 'Herero', 'Highland Konjo', 'Hijazi Arabic', 'Hindi', 'Huarijio', 'Huautla Mazatec', 'Huaxcaleca Nahuatl', 'Huba', 'Huitepec Mixtec', 'Hula', 'Hungarian', 'Hunjara-Kaina Ke', 'Hwana', 'Ibibio', 'Icelandic', 'Idakho-Isukha-Tiriki', 'Idoma', 'Igbo', 'Igo', 'Ikposo', 'Ikwere', 'Imbabura Highland Quichua', 'Indonesian', 'Indus Kohistani', 'Interlingua (International Auxiliary Language Association)', 'Inupiaq', 'Irish', 'Iron Ossetic', 'Isekiri', 'Isoko', 'Italian', 'Ito', 'Itzá', 'Ixtayutla Mixtec', 'Izon', 'Jambi Malay', 'Japanese', 'Jaqaru', 'Jauja Wanca Quechua', 'Jaunsari', 'Javanese', 'Jiba', 'Jju', 'Judeo-Moroccan Arabic', 'Juxtlahuaca Mixtec', 'Kabardian', 'Kabras', 'Kabuverdianu', 'Kabyle', 'Kachi Koli', 'Kairak', 'Kalabari', 'Kalasha', 'Kalenjin', 'Kalkoti', 'Kamba', 'Kamo', 'Kanauji', 'Kanembu', 'Kannada', 'Karekare', 'Kashmiri', 'Kathoriya Tharu', 'Kati', 'Kazakh', 'Keiyo', 'Khams Tibetan', 'Khana', 'Khetrani', 'Khmer', 'Khowar', 'Kinga', 'Kinnauri', 'Kinyarwanda', 'Kirghiz', 'Kirya-Konzəl', 'Kochila Tharu', 'Kohistani Shina', 'Kohumono', 'Kok Borok', 'Kol (Papua New Guinea)', 'Kom (Cameroon)', 'Koma', 'Konkani', 'Konzo', 'Korean', 'Korwa', 'Kota (India)', 'Koti', 'Kuanua', 'Kuanyama', 'Kui (India)', 'Kulung (Nigeria)', 'Kuot', 'Kushi', 'Kwambi', 'Kwasio', 'Lala-Roba', 'Lamang', 'Lao', 'Larike-Wakasihu', 'Lasi', 'Latgalian', 'Latvian', 'Levantine Arabic', 'Liana-Seti', 'Liberia Kpelle', 'Liberian English', 'Libyan Arabic', 'Ligurian', 'Lijili', 'Lingala', 'Lithuanian', 'Loarki', 'Logooli', 'Logudorese Sardinian', 'Loja Highland Quichua', 'Loloda', 'Longuda', 'Loxicha Zapotec', 'Luba-Lulua', 'Luo', 'Lushai', 'Luxembourgish', 'Maasina Fulfulde', 'Maba (Chad)', 'Macedo-Romanian', 'Macedonian', 'Mada (Cameroon)', 'Mafa', 'Maithili', 'Malay', 'Malayalam', 'Mali', 'Malinaltepec Me'phaa', 'Maltese', 'Mandara', 'Mandjak', 'Manggarai', 'Manipuri', 'Mansoanka', 'Manx', 'Maori', 'Marathi', 'Marghi Central', 'Marghi South', 'Maria (India)', 'Marwari (Pakistan)', 'Masana', 'Masikoro Malagasy', 'Matsés', 'Mazaltepec Zapotec', 'Mazatlán Mazatec', 'Mazatlán Mixe', 'Mbe', 'Mbo (Cameroon)', 'Mbum', 'Medumba', 'Mekeo', 'Meru', 'Mesopotamian Arabic', 'Mewari', 'Min Nan Chinese', 'Mingrelian', 'Mitlatongo Mixtec', 'Miya', 'Mokpwe', 'Moksha', 'Mom Jango', 'Mongolian', 'Moroccan Arabic', 'Motu', 'Mpiemo', 'Mpumpong', 'Mundang', 'Mungaka', 'Musey', 'Musgu', 'Musi', 'Naba', 'Najdi Arabic', 'Nalik', 'Nawdm', 'Ndonga', 'Neapolitan', 'Nepali', 'Ngamo', 'Ngas', 'Ngiemboon', 'Ngizim', 'Ngomba', 'Ngombale', 'Nigerian Fulfulde', 'Nigerian Pidgin', 'Nimadi', 'Nobiin', 'North Mesopotamian Arabic', 'North Moluccan Malay', 'Northern Betsimisaraka Malagasy', 'Northern Hindko', 'Northern Kurdish', 'Northern Pame', 'Northern Pashto', 'Northern Uzbek', 'Northwest Gbaya', 'Norwegian', 'Norwegian Bokmål', 'Norwegian Nynorsk', 'Notsi', 'Nyankpa', 'Nyungwe', 'Nzanyi', 'Nüpode Huitoto', 'Occitan', 'Od', 'Odia', 'Odual', 'Omani Arabic', 'Orizaba Nahuatl', 'Orma', 'Ormuri', 'Oromo', 'Pahari-Potwari', 'Paiwan', 'Panjabi', 'Papuan Malay', 'Parkari Koli', 'Pedi', 'Pero', 'Persian', 'Petats', 'Phalura', 'Piemontese', 'Piya-Kwonci', 'Plateau Malagasy', 'Polish', 'Poqomam', 'Portuguese', 'Pulaar', 'Pular', 'Puno Quechua', 'Pushto', 'Pökoot', 'Qaqet', 'Quiotepec Chinantec', 'Rana Tharu', 'Rangi', 'Rapoisi', 'Ratahan', 'Rayón Zoque', 'Romanian', 'Romansh', 'Rombo', 'Rotokas', 'Rukai', 'Russian', 'Sacapulteco', 'Saidi Arabic', 'Sakalava Malagasy', 'Sakizaya', 'Saleman', 'Samba Daka', 'Samba Leko', 'San Felipe Otlaltepec Popoloca', 'San Francisco Del Mar Huave', 'San Juan Atzingo Popoloca', 'San Martín Itunyoso Triqui', 'San Miguel El Grande Mixtec', 'Sansi', 'Sanskrit', 'Santa Ana de Tusi Pasco Quechua', 'Santa Catarina Albarradas Zapotec', 'Santali', 'Santiago del Estero Quichua', 'Saposa', 'Saraiki', 'Sardinian', 'Saya', 'Sediq', 'Serbian', 'Seri', 'Shina', 'Shona', 'Siar-Lak', 'Sibe', 'Sicilian', 'Sihuas Ancash Quechua', 'Sikkimese', 'Sinaugoro', 'Sindhi', 'Sindhi Bhil', 'Sinhala', 'Sinicahua Mixtec', 'Sipacapense', 'Siwai', 'Slovak', 'Slovenian', 'Solos', 'Somali', 'Soninke', 'South Giziga', 'South Ucayali Ashéninka', 'Southeastern Nochixtlán Mixtec', 'Southern Betsimisaraka Malagasy', 'Southern Pashto', 'Southern Pastaza Quechua', 'Soyaltepec Mazatec', 'Spanish', 'Standard Arabic', 'Standard Moroccan Tamazight', 'Sudanese Arabic', 'Sulka', 'Svan', 'Swahili', 'Swedish', 'Tae'', 'Tahaggart Tamahaq', 'Taita', 'Tajik', 'Tamil', 'Tandroy-Mahafaly Malagasy', 'Tangale', 'Tanosy Malagasy', 'Tarok', 'Tatar', 'Tedaga', 'Telugu', 'Tem', 'Teop', 'Tepeuxila Cuicatec', 'Tepinapa Chinantec', 'Tera', 'Terei', 'Termanu', 'Tesaka Malagasy', 'Tetelcingo Nahuatl', 'Teutila Cuicatec', 'Thai', 'Tibetan', 'Tidaá Mixtec', 'Tidore', 'Tigak', 'Tigre', 'Tigrinya', 'Tilquiapan Zapotec', 'Tinputz', 'Tlacoapa Me'phaa', 'Tlacoatzintepec Chinantec', 'Tlingit', 'Toki Pona', 'Tomoip', 'Tondano', 'Tonsea', 'Tooro', 'Torau', 'Torwali', 'Tsimihety Malagasy', 'Tsotso', 'Tswana', 'Tugen', 'Tuki', 'Tula', 'Tulu', 'Tunen', 'Tungag', 'Tunisian Arabic', 'Tupuri', 'Turkana', 'Turkish', 'Turkmen', 'Tututepec Mixtec', 'Twi', 'Ubaghara', 'Uighur', 'Ukrainian', 'Umbundu', 'Upper Sorbian', 'Urdu', 'Ushojo', 'Uzbek', 'Vai', 'Vietnamese', 'Votic', 'Võro', 'Waci Gbe', 'Wadiyara Koli', 'Waja', 'Wakhi', 'Wanga', 'Wapan', 'Warji', 'Welsh', 'Wemale', 'Western Frisian', 'Western Highland Purepecha', 'Western Juxtlahuaca Mixtec', 'Western Maninkakan', 'Western Mari', 'Western Niger Fulfulde', 'Western Panjabi', 'Wolof', 'Wuzlam', 'Xanaguía Zapotec', 'Xhosa', 'Yace', 'Yakut', 'Yalahatan', 'Yanahuanca Pasco Quechua', 'Yangben', 'Yaqui', 'Yauyos Quechua', 'Yekhee', 'Yiddish', 'Yidgha', 'Yoruba', 'Yutanduchi Mixtec', 'Zacatlán-Ahuacatlán-Tepetzintla Nahuatl', 'Zarma', 'Zaza', 'Zulu', 'Ömie'] (not required, defaults to:   Auto)  
+     - [Audio] ref_aud: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Textbox] ref_text: str (required)  
+     - [Textbox] instruct: str (required)  
+     - [Slider] ns: float (not required, defaults to:   32)  
+     - [Slider] gs: float (not required, defaults to:   2.0)  
+     - [Checkbox] dn: bool (not required, defaults to:   True)  
+     - [Slider] sp: float (not required, defaults to:   1.0)  
+     - [Number] du: float (required)  
+     - [Checkbox] pp: bool (not required, defaults to:   True)  
+     - [Checkbox] po: bool (not required, defaults to:   True)  
+    Returns:
+     - [Audio] output_audio__合成结果: filepath 
+     - [Textbox] status__状态: str 
+
+ - predict(text, lang, ns, gs, dn, sp, du, pp, po, param_9, param_10, param_11, param_12, param_13, param_14, api_name="/_design_fn") -> (output_audio__合成结果, status__状态)
+    Parameters:
+     - [Textbox] text: str (required)  
+     - [Dropdown] lang: Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adamawa Fulfulde', 'Adyghe', 'Afade', 'Afrikaans', 'Agwagwune', 'Aja (Benin)', 'Akebu', 'Alago', 'Albanian', 'Algerian Arabic', 'Algerian Saharan Arabic', 'Ambo-Pasco Quechua', 'Ambonese Malay', 'Amdo Tibetan', 'Amharic', 'Anaang', 'Angika', 'Antankarana Malagasy', 'Aragonese', 'Arbëreshë Albanian', 'Arequipa-La Unión Quechua', 'Armenian', 'Ashe', 'Ashéninka Perené', 'Askopan', 'Assamese', 'Asturian', 'Atayal', 'Awak', 'Ayacucho Quechua', 'Azerbaijani', 'Baatonum', 'Bacama', 'Bade', 'Bafia', 'Bafut', 'Bagirmi Fulfulde', 'Bago-Kusuntu', 'Baharna Arabic', 'Bakoko', 'Balanta-Ganja', 'Balti', 'Bamenyam', 'Bamun', 'Bangwinji', 'Banjar', 'Bankon', 'Baoulé', 'Bara Malagasy', 'Barok', 'Basa (Cameroon)', 'Basa (Nigeria)', 'Bashkir', 'Basque', 'Batak Mandailing', 'Batanga', 'Bateri', 'Bats', 'Bayot', 'Bebele', 'Belarusian', 'Bengali', 'Betawi', 'Bhili', 'Bhojpuri', 'Bilur', 'Bima', 'Bodo', 'Boghom', 'Bokyi', 'Bomu', 'Bondei', 'Borgu Fulfulde', 'Bosnian', 'Brahui', 'Braj', 'Breton', 'Buduma', 'Buginese', 'Bukharic', 'Bulgarian', 'Bulu (Cameroon)', 'Bundeli', 'Bunun', 'Bura-Pabir', 'Burak', 'Burmese', 'Burushaski', 'Cacaloxtepec Mixtec', 'Cajatambo North Lima Quechua', 'Cakfem-Mushere', 'Cameroon Pidgin', 'Campidanese Sardinian', 'Cantonese', 'Catalan', 'Cebuano', 'Cen', 'Central Kurdish', 'Central Nahuatl', 'Central Pame', 'Central Pashto', 'Central Puebla Nahuatl', 'Central Tarahumara', 'Central Yupik', 'Central-Eastern Niger Fulfulde', 'Chadian Arabic', 'Chichewa', 'Chichicapan Zapotec', 'Chiga', 'Chimalapa Zoque', 'Chimborazo Highland Quichua', 'Chinese', 'Chiquián Ancash Quechua', 'Chitwania Tharu', 'Chokwe', 'Chuvash', 'Cibak', 'Coastal Konjo', 'Copainalá Zoque', 'Cornish', 'Corongo Ancash Quechua', 'Croatian', 'Cross River Mbembe', 'Cuyamecalco Mixtec', 'Czech', 'Dadiya', 'Dagbani', 'Dameli', 'Danish', 'Dargwa', 'Dazaga', 'Deccan', 'Degema', 'Dera (Nigeria)', 'Dghwede', 'Dhatki', 'Dhivehi', 'Dhofari Arabic', 'Dijim-Bwilim', 'Dogri', 'Domaaki', 'Dotyali', 'Duala', 'Dutch', 'DũYa', 'Dyula', 'Eastern Balochi', 'Eastern Bolivian Guaraní', 'Eastern Egyptian Bedawi Arabic', 'Eastern Krahn', 'Eastern Mari', 'Eastern Yiddish', 'Ebrié', 'Eggon', 'Egyptian Arabic', 'Ejagham', 'Eleme', 'Eloyi', 'Embu', 'English', 'Erzya', 'Esan', 'Esperanto', 'Estonian', 'Eton (Cameroon)', 'Ewondo', 'Extremaduran', 'Fang (Equatorial Guinea)', 'Fanti', 'Farefare', 'Fe'fe'', 'Filipino', 'Filomena Mata-Coahuitlán Totonac', 'Finnish', 'Fipa', 'French', 'Fulah', 'Galician', 'Gambian Wolof', 'Ganda', 'Garhwali', 'Gawar-Bati', 'Gawri', 'Gbagyi', 'Gbari', 'Geji', 'Gen', 'Georgian', 'German', 'Geser-Gorom', 'Gheg Albanian', 'Ghomálá'', 'Gidar', 'Glavda', 'Goan Konkani', 'Goaria', 'Goemai', 'Gola', 'Greek', 'Guarani', 'Guduf-Gava', 'Guerrero Amuzgo', 'Gujarati', 'Gujari', 'Gulf Arabic', 'Gurgula', 'Gusii', 'Gusilay', 'Gweno', 'Güilá Zapotec', 'Hadothi', 'Hahon', 'Haitian', 'Hakha Chin', 'Hakö', 'Halia', 'Hausa', 'Hawaiian', 'Hazaragi', 'Hebrew', 'Hemba', 'Herero', 'Highland Konjo', 'Hijazi Arabic', 'Hindi', 'Huarijio', 'Huautla Mazatec', 'Huaxcaleca Nahuatl', 'Huba', 'Huitepec Mixtec', 'Hula', 'Hungarian', 'Hunjara-Kaina Ke', 'Hwana', 'Ibibio', 'Icelandic', 'Idakho-Isukha-Tiriki', 'Idoma', 'Igbo', 'Igo', 'Ikposo', 'Ikwere', 'Imbabura Highland Quichua', 'Indonesian', 'Indus Kohistani', 'Interlingua (International Auxiliary Language Association)', 'Inupiaq', 'Irish', 'Iron Ossetic', 'Isekiri', 'Isoko', 'Italian', 'Ito', 'Itzá', 'Ixtayutla Mixtec', 'Izon', 'Jambi Malay', 'Japanese', 'Jaqaru', 'Jauja Wanca Quechua', 'Jaunsari', 'Javanese', 'Jiba', 'Jju', 'Judeo-Moroccan Arabic', 'Juxtlahuaca Mixtec', 'Kabardian', 'Kabras', 'Kabuverdianu', 'Kabyle', 'Kachi Koli', 'Kairak', 'Kalabari', 'Kalasha', 'Kalenjin', 'Kalkoti', 'Kamba', 'Kamo', 'Kanauji', 'Kanembu', 'Kannada', 'Karekare', 'Kashmiri', 'Kathoriya Tharu', 'Kati', 'Kazakh', 'Keiyo', 'Khams Tibetan', 'Khana', 'Khetrani', 'Khmer', 'Khowar', 'Kinga', 'Kinnauri', 'Kinyarwanda', 'Kirghiz', 'Kirya-Konzəl', 'Kochila Tharu', 'Kohistani Shina', 'Kohumono', 'Kok Borok', 'Kol (Papua New Guinea)', 'Kom (Cameroon)', 'Koma', 'Konkani', 'Konzo', 'Korean', 'Korwa', 'Kota (India)', 'Koti', 'Kuanua', 'Kuanyama', 'Kui (India)', 'Kulung (Nigeria)', 'Kuot', 'Kushi', 'Kwambi', 'Kwasio', 'Lala-Roba', 'Lamang', 'Lao', 'Larike-Wakasihu', 'Lasi', 'Latgalian', 'Latvian', 'Levantine Arabic', 'Liana-Seti', 'Liberia Kpelle', 'Liberian English', 'Libyan Arabic', 'Ligurian', 'Lijili', 'Lingala', 'Lithuanian', 'Loarki', 'Logooli', 'Logudorese Sardinian', 'Loja Highland Quichua', 'Loloda', 'Longuda', 'Loxicha Zapotec', 'Luba-Lulua', 'Luo', 'Lushai', 'Luxembourgish', 'Maasina Fulfulde', 'Maba (Chad)', 'Macedo-Romanian', 'Macedonian', 'Mada (Cameroon)', 'Mafa', 'Maithili', 'Malay', 'Malayalam', 'Mali', 'Malinaltepec Me'phaa', 'Maltese', 'Mandara', 'Mandjak', 'Manggarai', 'Manipuri', 'Mansoanka', 'Manx', 'Maori', 'Marathi', 'Marghi Central', 'Marghi South', 'Maria (India)', 'Marwari (Pakistan)', 'Masana', 'Masikoro Malagasy', 'Matsés', 'Mazaltepec Zapotec', 'Mazatlán Mazatec', 'Mazatlán Mixe', 'Mbe', 'Mbo (Cameroon)', 'Mbum', 'Medumba', 'Mekeo', 'Meru', 'Mesopotamian Arabic', 'Mewari', 'Min Nan Chinese', 'Mingrelian', 'Mitlatongo Mixtec', 'Miya', 'Mokpwe', 'Moksha', 'Mom Jango', 'Mongolian', 'Moroccan Arabic', 'Motu', 'Mpiemo', 'Mpumpong', 'Mundang', 'Mungaka', 'Musey', 'Musgu', 'Musi', 'Naba', 'Najdi Arabic', 'Nalik', 'Nawdm', 'Ndonga', 'Neapolitan', 'Nepali', 'Ngamo', 'Ngas', 'Ngiemboon', 'Ngizim', 'Ngomba', 'Ngombale', 'Nigerian Fulfulde', 'Nigerian Pidgin', 'Nimadi', 'Nobiin', 'North Mesopotamian Arabic', 'North Moluccan Malay', 'Northern Betsimisaraka Malagasy', 'Northern Hindko', 'Northern Kurdish', 'Northern Pame', 'Northern Pashto', 'Northern Uzbek', 'Northwest Gbaya', 'Norwegian', 'Norwegian Bokmål', 'Norwegian Nynorsk', 'Notsi', 'Nyankpa', 'Nyungwe', 'Nzanyi', 'Nüpode Huitoto', 'Occitan', 'Od', 'Odia', 'Odual', 'Omani Arabic', 'Orizaba Nahuatl', 'Orma', 'Ormuri', 'Oromo', 'Pahari-Potwari', 'Paiwan', 'Panjabi', 'Papuan Malay', 'Parkari Koli', 'Pedi', 'Pero', 'Persian', 'Petats', 'Phalura', 'Piemontese', 'Piya-Kwonci', 'Plateau Malagasy', 'Polish', 'Poqomam', 'Portuguese', 'Pulaar', 'Pular', 'Puno Quechua', 'Pushto', 'Pökoot', 'Qaqet', 'Quiotepec Chinantec', 'Rana Tharu', 'Rangi', 'Rapoisi', 'Ratahan', 'Rayón Zoque', 'Romanian', 'Romansh', 'Rombo', 'Rotokas', 'Rukai', 'Russian', 'Sacapulteco', 'Saidi Arabic', 'Sakalava Malagasy', 'Sakizaya', 'Saleman', 'Samba Daka', 'Samba Leko', 'San Felipe Otlaltepec Popoloca', 'San Francisco Del Mar Huave', 'San Juan Atzingo Popoloca', 'San Martín Itunyoso Triqui', 'San Miguel El Grande Mixtec', 'Sansi', 'Sanskrit', 'Santa Ana de Tusi Pasco Quechua', 'Santa Catarina Albarradas Zapotec', 'Santali', 'Santiago del Estero Quichua', 'Saposa', 'Saraiki', 'Sardinian', 'Saya', 'Sediq', 'Serbian', 'Seri', 'Shina', 'Shona', 'Siar-Lak', 'Sibe', 'Sicilian', 'Sihuas Ancash Quechua', 'Sikkimese', 'Sinaugoro', 'Sindhi', 'Sindhi Bhil', 'Sinhala', 'Sinicahua Mixtec', 'Sipacapense', 'Siwai', 'Slovak', 'Slovenian', 'Solos', 'Somali', 'Soninke', 'South Giziga', 'South Ucayali Ashéninka', 'Southeastern Nochixtlán Mixtec', 'Southern Betsimisaraka Malagasy', 'Southern Pashto', 'Southern Pastaza Quechua', 'Soyaltepec Mazatec', 'Spanish', 'Standard Arabic', 'Standard Moroccan Tamazight', 'Sudanese Arabic', 'Sulka', 'Svan', 'Swahili', 'Swedish', 'Tae'', 'Tahaggart Tamahaq', 'Taita', 'Tajik', 'Tamil', 'Tandroy-Mahafaly Malagasy', 'Tangale', 'Tanosy Malagasy', 'Tarok', 'Tatar', 'Tedaga', 'Telugu', 'Tem', 'Teop', 'Tepeuxila Cuicatec', 'Tepinapa Chinantec', 'Tera', 'Terei', 'Termanu', 'Tesaka Malagasy', 'Tetelcingo Nahuatl', 'Teutila Cuicatec', 'Thai', 'Tibetan', 'Tidaá Mixtec', 'Tidore', 'Tigak', 'Tigre', 'Tigrinya', 'Tilquiapan Zapotec', 'Tinputz', 'Tlacoapa Me'phaa', 'Tlacoatzintepec Chinantec', 'Tlingit', 'Toki Pona', 'Tomoip', 'Tondano', 'Tonsea', 'Tooro', 'Torau', 'Torwali', 'Tsimihety Malagasy', 'Tsotso', 'Tswana', 'Tugen', 'Tuki', 'Tula', 'Tulu', 'Tunen', 'Tungag', 'Tunisian Arabic', 'Tupuri', 'Turkana', 'Turkish', 'Turkmen', 'Tututepec Mixtec', 'Twi', 'Ubaghara', 'Uighur', 'Ukrainian', 'Umbundu', 'Upper Sorbian', 'Urdu', 'Ushojo', 'Uzbek', 'Vai', 'Vietnamese', 'Votic', 'Võro', 'Waci Gbe', 'Wadiyara Koli', 'Waja', 'Wakhi', 'Wanga', 'Wapan', 'Warji', 'Welsh', 'Wemale', 'Western Frisian', 'Western Highland Purepecha', 'Western Juxtlahuaca Mixtec', 'Western Maninkakan', 'Western Mari', 'Western Niger Fulfulde', 'Western Panjabi', 'Wolof', 'Wuzlam', 'Xanaguía Zapotec', 'Xhosa', 'Yace', 'Yakut', 'Yalahatan', 'Yanahuanca Pasco Quechua', 'Yangben', 'Yaqui', 'Yauyos Quechua', 'Yekhee', 'Yiddish', 'Yidgha', 'Yoruba', 'Yutanduchi Mixtec', 'Zacatlán-Ahuacatlán-Tepetzintla Nahuatl', 'Zarma', 'Zaza', 'Zulu', 'Ömie'] (not required, defaults to:   Auto)  
+     - [Slider] ns: float (not required, defaults to:   32)  
+     - [Slider] gs: float (not required, defaults to:   2.0)  
+     - [Checkbox] dn: bool (not required, defaults to:   True)  
+     - [Slider] sp: float (not required, defaults to:   1.0)  
+     - [Number] du: float (required)  
+     - [Checkbox] pp: bool (not required, defaults to:   True)  
+     - [Checkbox] po: bool (not required, defaults to:   True)  
+     - [Dropdown] param_9: Literal['Auto', 'Male / 男', 'Female / 女'] (not required, defaults to:   Auto)  
+     - [Dropdown] param_10: Literal['Auto', 'Child / 儿童', 'Teenager / 少年', 'Young Adult / 青年', 'Middle-aged / 中年', 'Elderly / 老年'] (not required, defaults to:   Auto)  
+     - [Dropdown] param_11: Literal['Auto', 'Very Low Pitch / 极低音调', 'Low Pitch / 低音调', 'Moderate Pitch / 中音调', 'High Pitch / 高音调', 'Very High Pitch / 极高音调'] (not required, defaults to:   Auto)  
+     - [Dropdown] param_12: Literal['Auto', 'Whisper / 耳语'] (not required, defaults to:   Auto)  
+     - [Dropdown] param_13: Literal['Auto', 'American Accent / 美式口音', 'Australian Accent / 澳大利亚口音', 'British Accent / 英国口音', 'Chinese Accent / 中国口音', 'Canadian Accent / 加拿大口音', 'Indian Accent / 印度口音', 'Korean Accent / 韩国口音', 'Portuguese Accent / 葡萄牙口音', 'Russian Accent / 俄罗斯口音', 'Japanese Accent / 日本口音'] (not required, defaults to:   Auto)  
+     - [Dropdown] param_14: Literal['Auto', 'Henan Dialect / 河南话', 'Shaanxi Dialect / 陕西话', 'Sichuan Dialect / 四川话', 'Guizhou Dialect / 贵州话', 'Yunnan Dialect / 云南话', 'Guilin Dialect / 桂林话', 'Jinan Dialect / 济南话', 'Shijiazhuang Dialect / 石家庄话', 'Gansu Dialect / 甘肃话', 'Ningxia Dialect / 宁夏话', 'Qingdao Dialect / 青岛话', 'Northeast Dialect / 东北话'] (not required, defaults to:   Auto)  
+    Returns:
+     - [Audio] output_audio__合成结果: filepath 
+     - [Textbox] status__状态: str 
+
+  /_singing_fn [('text', '[singing] Twinkle twinkle little star, h', 'str'), ('lang', 'Auto', "Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adam"), ('ns', 32, 'float'), ('gs', 2.0, 'float'), ('dn', True, 'bool'), ('sp', 1.0, 'float'), ('du', None, 'float'), ('pp', True, 'bool'), ('po', True, 'bool')]
+  /_clone_fn [('text', None, 'str'), ('lang', 'Auto', "Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adam"), ('ref_aud', None, 'filepath'), ('ref_text', None, 'str'), ('instruct', None, 'str'), ('ns', 32, 'float'), ('gs', 2.0, 'float'), ('dn', True, 'bool'), ('sp', 1.0, 'float'), ('du', None, 'float'), ('pp', True, 'bool'), ('po', True, 'bool')]
+  /_design_fn [('text', None, 'str'), ('lang', 'Auto', "Literal['Auto', 'Abadi', 'Abkhazian', 'Abron', 'Abua', 'Adam"), ('ns', 32, 'float'), ('gs', 2.0, 'float'), ('dn', True, 'bool'), ('sp', 1.0, 'float'), ('du', None, 'float'), ('pp', True, 'bool'), ('po', True, 'bool'), ('param_9', 'Auto', "Literal['Auto', 'Male / 男', 'Female / 女']"), ('param_10', 'Auto', "Literal['Auto', 'Child / 儿童', 'Teenager / 少年', 'Young Adult "), ('param_11', 'Auto', "Literal['Auto', 'Very Low Pitch / 极低音调', 'Low Pitch / 低音调', "), ('param_12', 'Auto', "Literal['Auto', 'Whisper / 耳语']"), ('param_13', 'Auto', "Literal['Auto', 'American Accent / 美式口音', 'Australian Accent"), ('param_14', 'Auto', "Literal['Auto', 'Henan Dialect / 河南话', 'Shaanxi Dialect / 陕西")]
+
+===== WenjaDebug/schweizerdeutsch-demo
+SLEEPING {'current': None, 'requested': 'zero-a10g'} mit ['.gitattributes', 'README.md', 'app.py', 'app_config.json', 'engine.py', 'examples/bern.flac', 'examples/wallis.flac', 'examples/zuerich.flac', 'requirements.txt', 'server.py', 'static/app.js', 'static/fonts/OFL.txt', 'static/fonts/instrument-sans.woff2', 'static/icon-180.png', 'static/icon-192.png', 'static/icon-512.png', 'static/icon.svg', 'static/index.html', 'static/manifest.webmanifest', 'static/style.css', 'wortliste.tsv']
+Fehler The read operation timed out
+
+===== webml-community/songpress-studio
+RUNNING {'current': None, 'requested': None} apache-2.0 ['.gitattributes', 'README.md', 'assets/ace.worker-CV8jgJcR.js', 'assets/bodoni-moda-latin-400-normal-CIWtV3SY.woff2', 'assets/bodoni-moda-latin-600-italic-DJTdAbjL.woff2', 'assets/cover-picker-3NzqmTAW.js', 'assets/cover-picker-BE7PGjqz.css', 'assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2', 'assets/horizon-CQcUTL1m.js', 'assets/index-BdRBdHea.js', 'assets/index-CbU2-_yt.css', 'audio/01-blue-hour.mp3', 'audio/02-tangerine.mp3', 'audio/04-last-train.mp3', 'audio/05-room-for-two.mp3', 'audio/06-good-china.mp3', 'audio/07-cloakroom-ticket.mp3', 'audio/08-carbon-paper.mp3', 'audio/10-eighteen-miles.mp3', 'audio/11-new-tab.mp3', 'audio/12-box-dye.mp3', 'audio/13-little-library.mp3', 'audio/14-distant-shore.mp3', 'audio/15-loose-change.mp3', 'audio/16-pineapple-stand.mp3']
+
+===== Mothersuperior/yue2-hum-to-song
+RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} cc-by-nc-4.0 ['.gitattributes', 'README.md', 'app.py', 'examples/hum_01.wav', 'examples/hum_02.wav', 'examples/hum_03.wav', 'requirements.txt']
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 1
+
+ - predict(hum, style, lyrics, melody_mode, max_seconds, hum_influence, ode_steps, seed, api_name="/hum_to_song") -> (song, 24bit_flac, pitch_carrier__all_the_decoder_sees_of_your_hum, score_abc, value_19)
+    Parameters:
+     - [Audio] hum: filepath (required)  (The FileData class is a subclass of the GradioModel class that represents a file object within a Gradio interface. It is used to store file data and metadata when a file is uploaded.
+
+Attributes:
+    path: The server file path where the file is stored.
+    url: The normalized server URL pointing to the file.
+    size: The size of the file in bytes.
+    orig_name: The original filename before upload.
+    mime_type: The MIME type of the file.
+    is_stream: Indicates whether the file is a stream.
+    meta: Additional metadata used internally (should not be changed).) 
+     - [Textbox] style: str (not required, defaults to:   City Pop, upbeat, danceable, groovy bass, electric guitar, synth, energetic, joyful, neon city night)  
+     - [Textbox] lyrics: str (not required, defaults to:   [Intro]
+
+[Verse]
+Neon on the window, humming to the rain
+Every empty station calls my name again
+Take the midnight highway, leave the quiet town
+Turn the radio over, turn the feeling down
+
+[Chorus]
+Hold the night a little longer
+Every heartbeat getting stronger
+Sing it back to me
+Sing it back to me
+
+[Outro]
+Sing it back to me
+)  
+     - [Radio] melody_mode: Literal['Continue from hum', 'Hum only', 'Ignore hum melody'] (not required, defaults to:   Continue from hum)  
+     - [Slider] max_seconds: float (not required, defaults to:   140)  
+     - [Slider] hum_influence: float (not required, defaults to:   1.0)  
+     - [Slider] ode_steps: float (not required, defaults to:   32)  
+     - [Slider] seed: float (not required, defaults to:   831001)  
+    Returns:
+     - [Audio] song: filepath 
+     - [File] 24bit_flac: filepath 
+     - [Audio] pitch_carrier__all_the_decoder_sees_of_your_hum: filepath 
+     - [Code] score_abc: str 
+     - [Markdown] value_19: str 
+
+  /hum_to_song [('hum', None, 'filepath'), ('style', 'City Pop, upbeat, danceable, groovy bass', 'str'), ('lyrics', '[Intro]\n\n[Verse]\nNeon on the window, hum', 'str'), ('melody_mode', 'Continue from hum', "Literal['Continue from hum', 'Hum only', 'Ignore hum melody'"), ('max_seconds', 140, 'float'), ('hum_influence', 1.0, 'float'), ('ode_steps', 32, 'float'), ('seed', 831001, 'float')]
+
+===== GoranSALIH/none
+None None None []
