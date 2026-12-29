@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c></canvas><script type=module>
+import { THREE } from './src/space/stage.js'; import { land } from './src/stadt/land.js';
+const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h'),r=new THREE.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);window.L=[];window.F=land(r,{lat:+q.get('lat'),lon:+q.get('lon'),stufe:q.get('s')||'voll',fertig(){L.push('da '+Math.round(performance.now()))},gemeldet(m){L.push(JSON.stringify(m)+' '+Math.round(performance.now()))}});window.ein=(n,o,dt=.05)=>{if(o)Object.assign(F.will,o);for(let i=0;i<n;i++)F.male(dt,W,H)};let l=0;(function t(j){requestAnimationFrame(t);if(!window.halt){F.male(Math.min(.2,(j-l)/1000),W,H);l=j}})(0);
+</script>
