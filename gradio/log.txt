@@ -1,4 +1,0 @@
-mcp-tools/Z-Image-Turbo {"ms":17891,"letzte":"event: complete\ndata: [{\"path\": \"/tmp/gradio/c5ec9be2962a6fde9dd675ae3c211716860f6eb6d7a8009f3bea80e3f92ba4f7/image.webp\", \"url\": \"https://mcp-tools-z-image-turbo.hf.space/gradio_api/file=/tmp/gradio/c5ec9be2962a6fde9dd675ae3c211716860f6eb6d7a8009f3bea80e3f92ba4f7/image.webp\", \"size\": null, \"orig_name\": \"image.webp\", \"mime_type\": null, \"is_stream\": false, \"meta\": {\"_type\": \"gradio.FileData\"}}, \"The seed used for generation was7\"]","url":"https://mcp-tools-z-image-turbo.hf.space/gradio_api/file=/tmp/gradio/c5ec9be2962a6fde9dd675ae3c211716860f6eb6d7a8009f3bea80e3f92ba4f7/image.webp"}
-  Datei bild-zturbo.webp 105412 image/webp
-black-forest-labs/FLUX.2-klein-9B {"ms":448,"letzte":"event: error\ndata: null"}
-victor/ace-step-jam {"ms":429,"letzte":"event: error\ndata: null"}
