@@ -12,9 +12,8 @@ with sync_playwright() as pw:
             p.evaluate('o=>Object.assign(F.will,o)',o); t0=time.time()
             while time.time()-t0<70:
                 time.sleep(2); st=p.evaluate('F.stand')
-                if time.time()-t0>14 and st['laedt']==0: break
+                if time.time()-t0>14 and st['laedt']==0 and not st['wartet']: break
             time.sleep(3); p.screenshot(path=f'land/aus/{n}-{i}.png'); A[n].append({**p.evaluate('F.stand'),'s':round(time.time()-t0,1),'anfragen':N[0],'mb_netz':round(N[1]/1e6,1),'log':p.evaluate('L')}); print(n,i,A[n][-1],K[:1],flush=True)
-        [print("   ",k,len(v),v[0][-60:],v[-1][-60:]) for k,v in sorted(U.items(),key=str)]
         p.close()
 json.dump(A,open('land/aus/stand.json','w'),indent=1)
 SV.kill()
