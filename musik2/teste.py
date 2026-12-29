@@ -7,7 +7,11 @@ for k,v in i.items():
         print(k,len(v['parameters']),[ (p['parameter_name'],p.get('parameter_default'),p.get('parameter_has_default')) for p in v['parameters']]); E=(k,v); break
 k,v=E
 W={'captions':'warm acoustic folk ballad, saz-like long-neck lute, soft frame drum, instrumental, intimate','prompt':'warm acoustic folk ballad, saz-like long-neck lute, soft frame drum, instrumental, intimate','caption':'warm acoustic folk ballad, saz-like long-neck lute, soft frame drum, instrumental, intimate','lyrics':'[instrumental]','audio_duration':30,'audio_duration_seconds':30,'batch_size':1,'batch_size_input':1,'instrumental':True,'audio_format':'mp3'}
-D=[W.get(p['parameter_name'],p.get('parameter_default')) for p in v['parameters']]
+print('LABELS',[(p['parameter_name'],p['label'],(p.get('python_type')or{}).get('type','')[:24],p.get('parameter_default')) for p in v['parameters']])
+W.update({'param_4':W['caption'],'param_5':'[instrumental]','simple_query_input':'','param_15':30,'param_16':1,'param_18':'','param_32':False,'param_37':False,'param_38':False,'param_39':False})
+LEER={'str':'','bool':False,'float':0,'int':0}
+D=[W.get(p['parameter_name'], p.get('parameter_default') if p.get('parameter_has_default') else LEER.get((p.get('python_type')or{}).get('type'))) for p in v['parameters']]
+print('D',D)
 t=time.time(); H={}
 if os.environ.get('HF'): H={'Authorization':'Bearer '+os.environ['HF']}
 q=requests.post(S+'/gradio_api/call'+k,json={'data':D},headers=H,timeout=60); print(q.status_code,q.text[:300]); id=q.json()['event_id']
