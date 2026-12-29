@@ -18,5 +18,5 @@ export async function mount(root) {
     box.replaceChildren(...teile);
   }
   async function lade() { if (!K.an()) return zeichne(); fehler = ''; try { W = await K.werk(); } catch (e) { fehler = 'Server: ' + e.message; } geladen = true; if (!weg) zeichne(); }
-  root.append(h('section', { class: 'space', 'aria-labelledby': 'kh' }, h('h1', { class: 'title', id: 'kh', text: 'Verbindung' }), box)); zeichne(); lade(); const off = bus.on('konto', () => { zeichne(); if (K.an() && !W) lade(); }); return { unmount() { weg = true; off(); } };
+  root.append(h('section', { class: 'space', 'aria-labelledby': 'kh' }, h('h1', { class: 'title', id: 'kh', text: 'Konto & Geräte' }), box)); zeichne(); lade(); const off = bus.on('konto', () => { zeichne(); if (K.an() && !W) lade(); }); return { unmount() { weg = true; off(); } };
 }

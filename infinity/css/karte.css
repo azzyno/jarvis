@@ -1,5 +1,4 @@
 /* KARTE · das Bild ist die Karte, darüber nur Schrift auf Dunst. */
-@import url("../vendor/maplibre/maplibre-gl.css");
 body[data-route="karte"] { overflow: hidden; position: fixed; inset: 0; } body[data-route="karte"] .topbar, body[data-route="karte"] #raum { display: none; } body[data-route="karte"] .view { position: fixed; inset: 0; padding: 0; margin: 0; max-width: none; }
 .karte { position: absolute; inset: 0; background: #0a0c10; color: var(--text); } .k-bild { position: absolute !important; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; } .karte[data-da] .k-bild { opacity: 1; }
 .k-bild::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#05070be6, #05070b8c 9%, transparent 21%), linear-gradient(transparent 44%, #05070b99 60%, #05070bf5 84%); } .karte:not([data-ziel]) .k-bild::after { background: linear-gradient(#05070be6, #05070b8c 9%, transparent 21%), linear-gradient(transparent 70%, #05070bcc 86%, #05070bf5); }

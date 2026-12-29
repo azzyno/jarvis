@@ -14,7 +14,7 @@ export async function mount(root) {
   const head = (t, sub) => h('div', { class: 'row', style: { borderBottom: 0, paddingBottom: 0 } }, h('div', {}, h('b', { text: t }), h('small', { text: sub })), h('span'));
 
   root.append(h('section', { class: 'space', 'aria-labelledby': 'eh' },
-    h('p', { class: 'eyebrow', text: 'Einstellungen' }), h('h1', { class: 'title', id: 'eh', text: 'So, wie du willst.' }),
+    h('p', { class: 'eyebrow', text: 'Einstellungen' }), h('h1', { class: 'title', id: 'eh', text: 'Einstellungen' }),
     fold('Darstellung', 'Qualität und 3D', b => b.append(
       head('Grafikqualität', 'Automatisch passt sich der gemessenen Bildzeit an'),
       seg([['auto', 'Auto'], ['hoch', 'Hoch'], ['ausgewogen', 'Ausgewogen'], ['sparsam', 'Sparsam']], s.quality, v => { resources.setQuality(v); toast('Grafikqualität: ' + v); }, 'Grafikqualität'),

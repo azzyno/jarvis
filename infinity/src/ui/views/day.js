@@ -21,7 +21,7 @@ export async function mount(root) {
       h('button', { class: 'x', type: 'button', 'aria-label': t.text + ' löschen', text: '×', onclick: () => tasks.remove(t.id) })); }) : [h('p', { class: 'muted', text: 'Nichts offen. Füge unten etwas hinzu.' })]));
   const inp = h('input', { class: 'field', type: 'text', id: 'taskIn', maxlength: '200', placeholder: 'Zahnarzt morgen um 9 Uhr', 'aria-label': 'Neue Aufgabe' });
   const add = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; const i = parseIntent(/^(erinner|aufgabe)/i.test(v) ? v : 'Aufgabe: ' + v), z = readTime(v); tasks.add(i && i.text || v, i ? i.um : z && z.um); inp.value = ''; if (i && i.um) toast('Ich melde mich, solange JARVIS geöffnet ist.'); };
-  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Alltag' }), h('h1', { class: 'title', id: 'wt', text: new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Alltag' }), h('h1', { class: 'title', id: 'wt', text: 'Aufgaben' }),
     h('div', { class: 'duo' }, h('section', { class: 'panel glass' }, h('div', { class: 'p-head' }, h('h2', { text: 'Briefing' }), read), parts),
       h('section', { class: 'panel glass' }, h('div', { class: 'p-head' }, h('h2', { text: 'Aufgaben' })), list, h('form', { class: 'inline', onsubmit: add }, inp, h('button', { class: 'b-btn main', type: 'submit', 'aria-label': 'Aufgabe hinzufügen', text: '+' })),
         h('p', { class: 'muted small', text: 'Erinnerungen klingeln nur, solange JARVIS geöffnet ist. Mitteilungen bei geschlossener App sind noch nicht eingerichtet.' })))));

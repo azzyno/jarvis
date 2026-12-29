@@ -134,8 +134,8 @@ body:not([data-motion="reduziert"]) .glass, body:not([data-motion="reduziert"]) 
 .brand-mark { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--ice-2) 30%, var(--ice-deep) 72%, #0b2238); box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 70%, transparent); }
 .brand-word { font-weight: 600; letter-spacing: .34em; font-size: 12px; }
 .back { display: none !important; }
-body:not([data-route="home"]) .brand { display: none; }
-body:not([data-route="home"]) .back { display: inline-flex !important; color: var(--text); }
+body:not([data-route="raum"]) .brand { display: none; }
+body:not([data-route="raum"]) .back { display: inline-flex !important; color: var(--text); }
 .pill { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 999px; font-size: var(--fs-s); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; min-width: 0; }
 .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); flex: none; }
 .topbar .right { display: flex; gap: 8px; min-width: 0; justify-content: flex-end; }

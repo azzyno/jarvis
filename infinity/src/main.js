@@ -13,7 +13,10 @@ import { createControl } from './mind/control.js';
 import { createPresence } from './services/presence.js';
 import { createFeedback } from './services/feedback.js';
 import { h, toast } from './ui/dom.js';
+import { verbinde } from './ui/himmel.js';
 
+/* Alles, was gleich gebraucht wird, lädt nebeneinander statt nacheinander. Grosse Module (3D-Welt, Karte, Studio, Modelle) lädt erst die Ansicht, die sie braucht */
+for (const m of ['./services/voice.js', './services/weather.js', './mind/memory.js', './mind/talks.js', './mind/ventures.js', './mind/forge.js', './mind/live.js', './services/konto.js', './mind/werkzeuge.js', './mind/wachen.js', './mind/lage.js', './services/ai.js', './ui/shell.js']) import(m).catch(() => {});
 const bus = createBus(), log = createLog();
 const kernel = createKernel({ bus, log });
 addEventListener('error', e => log.error('global', (e.error && e.error.stack) || e.message));
@@ -30,7 +33,7 @@ if (control.stopped()) api.halt();
 const presence = createPresence({ bus, guard });
 const feedback = createFeedback({ store });
 Object.assign(OS, { bus, log, kernel, store, guard, resources, api, presence, feedback, control });
-bus.on('entity:mode', m => { OS.entityMode = m; });
+verbinde(OS); bus.on('entity:mode', m => { OS.entityMode = m; });
 document.body.dataset.quality = resources.tier();
 bus.on('gpu:tier', t => { document.body.dataset.quality = t.tier; });
 
@@ -109,11 +112,17 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); OS.installier
 const { initShell } = await import('./ui/shell.js');
 initShell();
 bus.on('weather', w => { const t = w && w.jetzt && w.jetzt.schneehoehe; if (t != null) OS.schnee = Math.min(1, t / .06); });
-if (weather) weather.get().catch(() => {});
+if (weather) (globalThis.requestIdleCallback || (f => setTimeout(f, 1500)))(() => weather.get().catch(() => {}));
 
 /* Navigation */
 const routes = {
-  home: { title: '', load: () => import('./ui/views/raum.js') },
+  home: { title: '', load: () => import('./ui/views/start.js') },
+  raum: { title: 'Erde & Universum', load: () => import('./ui/views/raum.js') },
+  gespraeche: { title: 'Gespräche', load: () => import('./ui/views/gespraeche.js') },
+  tag: { title: 'Tagesplan', load: () => import('./ui/views/tag.js') },
+  wetter: { title: 'Wetter', load: () => import('./ui/views/wetter.js') },
+  orte: { title: 'Orte von oben', load: () => import('./ui/views/orte.js') },
+  zuhause: { title: 'Smart Home', load: () => import('./ui/views/zuhause.js') },
   welt: { title: p => (p[0] || 'Welt').replace(/^./, c => c.toUpperCase()), load: () => import('./ui/views/world.js') },
   gedaechtnis: { title: 'Gedächtnis', load: () => import('./ui/views/memory.js') },
   agenten: { title: 'Agenten', load: () => import('./ui/views/agenten.js') },
@@ -142,39 +151,40 @@ const routes = {
   system: { title: 'System', load: () => import('./ui/views/system.js') },
   einstellungen: { title: 'Einstellungen', load: () => import('./ui/views/settings.js') },
 };
-/* Karte und Raum teilen sich den einen Grafikkontext: Wer eine andere Ansicht öffnet, bekommt den Raum zuerst zurück */
-for (const d of Object.values(routes)) if (!d.ohneRaum) { const l = d.load; d.load = async () => { if (OS.raumStart && !(OS.space && OS.space.alive())) await OS.raumStart(); return l(); }; }
+/* Die 3D-Welt startet erst, wenn er sie öffnet, und wird beim Verlassen ganz abgebaut. Karte, Welt und Erdkugel teilen sich einen Grafikkontext, nie zwei zugleich */
+const brauchtRaum = () => /^#\/(?:raum|welt\/erde)(?:\/|$)/.test(location.hash);
+for (const n of ['raum', 'welt']) { const d = routes[n], l = d.load; d.load = async () => { if (brauchtRaum() && !(OS.space && OS.space.alive())) await OS.raumStart(); return l(); }; }
 const root = document.getElementById('view');
 const reduced = () => document.body.dataset.motion === 'reduziert' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const router = createRouter({ root, routes, bus, log, reduced,
-  redirects: { welten: () => { history.replaceState(null, '', '#/'); OS.go && OS.go('#/'); setTimeout(() => OS.openPortal(), 50); } },
+  redirects: { welten: () => { location.replace('#/'); setTimeout(() => OS.openPortal(), 50); } },
   onFault: (name, e) => h('section', { class: 'space' }, h('div', { class: 'fault glass' },
     h('p', { class: 'eyebrow', text: 'Bereich nicht verfügbar' }), h('h2', { text: 'Dieser Bereich konnte nicht geladen werden.' }),
-    h('p', { class: 'muted', style: { fontSize: '13px' }, text: String(e && e.message || e) }), h('a', { class: 'liquid-btn primary', href: '#/', text: 'Zur Zentrale' }))) });
-/* Der Raum: genau ein Grafikkontext, bleibt über alle Ansichten bestehen */
+    h('p', { class: 'muted', style: { fontSize: '13px' }, text: String(e && e.message || e) }), h('a', { class: 'liquid-btn primary', href: '#/', text: 'Zur Startseite' }))) });
+/* 3D-Welt: auf Abruf */
+let raumLease = null, raumLauf = null;
 const raumBauen = async () => {
   let canvas = document.getElementById('raum'), sp = null; if (canvas.dataset.alt) { const n = canvas.cloneNode(false); delete n.dataset.alt; canvas.replaceWith(n); canvas = n; } canvas.dataset.alt = '1';
-  const lease = resources.request('raum', Math.min(150, resources.budgetMB), () => { if (sp) { sp.dispose(); document.body.dataset.raum = 'bild'; } }); if (!lease.ok) { document.body.dataset.raum = 'bild'; log.info('raum', lease.reason); return null; }
+  const lease = resources.request('raum', Math.min(150, resources.budgetMB), () => { raumLease = null; if (sp) { sp.dispose(); document.body.dataset.raum = 'aus'; } }); if (!lease.ok) { document.body.dataset.raum = 'bild'; log.info('raum', lease.reason); return null; } raumLease = lease.id;
   try { const { createSpace } = await import('./space/space.js'); sp = createSpace({ canvas, bus, log, resources, tier: resources.tier(), reduced }); document.body.dataset.raum = 'gl'; return sp; }
   catch (e) { document.body.dataset.raum = 'bild'; resources.release(lease.id); throw e; }
 };
-OS.space = await kernel.start('raum', raumBauen);
-if (OS.space) OS.raumStart = async () => { try { OS.space = await raumBauen(); if (OS.space && OS.trabDaten) OS.space.trabanten(...OS.trabDaten); } catch (e) { log.warn('raum', e.message); } };
+OS.space = null; document.body.dataset.raum = 'aus';
+OS.raumStart = () => raumLauf || (raumLauf = (async () => { try { OS.space = await raumBauen(); trabanten(); } catch (e) { OS.space = null; log.warn('raum', e.message); } })().finally(() => { raumLauf = null; }));
 bus.on('raum:aus', () => { document.body.dataset.raum = 'bild'; });
+bus.on('route', () => { if (brauchtRaum() || !OS.space) return; OS.space = null; if (raumLease) resources.release(raumLease); });
 const licht = () => import('./mind/sky.js').then(m => { const h = m.bodies(new Date(), 46.95, 7.45).sonne.alt; document.body.dataset.licht = h > 5 ? 'tag' : h > -7 ? 'rand' : 'nacht'; }).catch(() => {}); licht(); setInterval(licht, 6e5);
-if (OS.space) { const sp = { setState: s => OS.space && OS.space.alive() && OS.space.setState(s), pulse: v => OS.space && OS.space.alive() && OS.space.pulse(v) }; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
-  bus.on('presence', s => sp.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 })); bus.on('voice:pulse', v => sp.pulse(Math.min(1, v * 2)));
-  /* Satelliten und Raumstation: Bahndaten höchstens zweimal am Tag holen, der Rest wird gerechnet */
-  (async () => { try { const K = 'inf:bahnen'; let d = null; try { d = JSON.parse(localStorage.getItem(K)); } catch (e) {} if (!d || Date.now() - d.am > 432e5) { const r = await api.call('sats', 'sats?g=stations,visual', { timeout: 20000 }); d = { am: Date.now(), quelle: r.quelle, stand: r.stand, sats: r.sats }; try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} } const L = await import('../vendor/satellite.es.js'); OS.trabDaten = [d, L]; if (OS.space && OS.space.alive()) OS.space.trabanten(d, L); } catch (e) { log.info('raum', 'Keine Bahndaten: ' + e.message); } })();
-  bus.on('presence', s => sp.setState({ sleep: s.standby ? 1 : 0 }));
-  bus.on('route', r => { const home = r.name === 'home', sp = OS.space; if (!sp || !sp.alive() || sp.borrowed()) return; if (home) sp.recede(false); else { sp.goto('fern', { quick: true }); sp.recede(true); } }); }
+{ const lebt = f => { if (OS.space && OS.space.alive()) f(OS.space); }; if (OS.voice.unlock) addEventListener('pointerdown', OS.voice.unlock, { once: true, passive: true });
+  bus.on('presence', s => lebt(R => { R.setState({ think: s.think || s.research || s.task ? 1 : 0, speak: s.speak ? 1 : 0, listen: s.listen ? 1 : 0, warn: s.warn ? 1 : 0 }); R.setState({ sleep: s.standby ? 1 : 0 }); })); bus.on('voice:pulse', v => lebt(R => R.pulse(Math.min(1, v * 2)))); }
+/* Satelliten und Raumstation: Bahndaten höchstens zweimal am Tag und nur, wenn die 3D-Welt offen ist */
+async function trabanten() { try { const K = 'inf:bahnen'; if (!OS.trabDaten) { let d = null; try { d = JSON.parse(localStorage.getItem(K)); } catch (e) {} if (!d || Date.now() - d.am > 432e5) { const r = await api.call('sats', 'sats?g=stations,visual', { timeout: 20000 }); d = { am: Date.now(), quelle: r.quelle, stand: r.stand, sats: r.sats }; try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} } OS.trabDaten = [d, await import('../vendor/satellite.es.js')]; } if (OS.space && OS.space.alive()) OS.space.trabanten(...OS.trabDaten); } catch (e) { log.info('raum', 'Keine Bahndaten: ' + e.message); } }
 /* Ein alter Reiter soll nicht in der alten Erde aufwachen */
 if (/^#\/welt\/erde/.test(location.hash) && store.read('startort') !== 'erde') history.replaceState(null, '', '#/');
 await router.start();
 /* Native Hülle: meldet Beginn und Ende des Gesprächs, damit der Ton über die AirPods läuft */
 const huelle = globalThis.webkit && webkit.messageHandlers && webkit.messageHandlers.jarvis; if (huelle) bus.on('voice:dialog', on => huelle.postMessage({ was: on ? 'gespraech' : 'ende' }));
 /* Mitteilung angetippt: direkt zum Plan oder Auftrag */
-const ausMitteilung = url => { try { const q = new URL(url, location.href).searchParams; if (q.has('plan')) { OS.planTag = q.get('plan'); if (OS.raum) OS.raum.tag(OS.planTag); else { OS.nextPlace = 'tag'; OS.go('#/'); } } else if (q.has('auftrag')) OS.go('#/verbindung'); else if (q.has('befund')) OS.go('#/agenten'); else if (q.has('briefing')) { if (OS.raum) OS.raum.sendung(); else { OS.nextSendung = true; OS.go('#/'); } } } catch (e) {} }; if (location.search) { ausMitteilung(location.href); history.replaceState(null, '', location.pathname + location.hash); } if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => e.data && e.data.typ === 'mitteilung' && ausMitteilung(e.data.url));
+const ausMitteilung = url => { try { const q = new URL(url, location.href).searchParams; if (q.has('plan')) { OS.planTag = q.get('plan'); if (OS.raum) OS.raum.tag(OS.planTag); else OS.go('#/tag'); } else if (q.has('auftrag')) OS.go('#/verbindung'); else if (q.has('befund')) OS.go('#/agenten'); else if (q.has('briefing')) { if (OS.raum) OS.raum.sendung(); else { OS.nextSendung = true; OS.go('#/raum'); } } } catch (e) {} }; if (location.search) { ausMitteilung(location.href); history.replaceState(null, '', location.pathname + location.hash); } if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => e.data && e.data.typ === 'mitteilung' && ausMitteilung(e.data.url));
 
 if (guard.hold3d) toast('3D-Präsenz pausiert: JARVIS wurde zweimal unerwartet beendet. Einschalten unter Einstellungen.', 6000);
 else if (guard.safe) toast('Sicherer Modus: Nach einem unerwarteten Ende startet die Grafik sparsam.', 5000);
@@ -185,7 +195,7 @@ guard.stage('bereit'); try { performance.mark('inf:bereit'); } catch (e) {}
 /* Prüfschnittstelle für automatisierte Tests – enthält keine Schlüssel */
 window.INFINITY = {
   build: OS.BUILD, get version() { return OS.version; },
-  state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), raum: OS.space ? OS.space.snapshot() : null, ort: OS.raum ? OS.raum.place() : null, layer: document.body.dataset.layer || null,
+  state: () => ({ build: OS.BUILD, route: router.current().name, mode: document.body.dataset.mode || null, presence: presence.current(), raum: OS.space ? OS.space.snapshot() : null, kugel: OS.himmel ? OS.himmel.stand() : null, ort: OS.raum ? OS.raum.place() : null, layer: document.body.dataset.layer || null,
     modules: kernel.status(), gpu: resources.snapshot(), entity: document.body.dataset.raum, guard: guard.raw(), phase: document.body.dataset.phase, wx: document.body.dataset.wx,
     interfaces: api.list().map(({ id, status }) => ({ id, status })), errors: log.items().filter(i => i.level === 'error').map(i => i.src + ': ' + i.msg.split('\n')[0]), earth: OS.earth ? OS.earth.state() : null }),
   earth: () => OS.earth, get karte() { return OS.karte || null; }, raum: () => OS.space, raumGo: id => OS.raum && OS.raum.travel(id),

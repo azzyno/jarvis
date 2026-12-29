@@ -55,7 +55,7 @@ export async function mount(root) {
   }
   const levels = () => lv.replaceChildren(...control.levels.map(l => h('button', { class: 'level', type: 'button', role: 'radio', 'aria-checked': String(control.level() === l.n), disabled: l.locked, onclick: () => { control.setLevel(l.n); feedback.both('light', 'tap'); } }, h('i', { text: l.n }), h('span', {}, h('b', { text: l.name }), h('small', { text: l.text })))));
   const refresh = () => { graph(); drawInfo(); lists(); };
-  root.append(h('section', { class: 'space wide kern', 'aria-labelledby': 'wt' }, h('h1', { class: 'title', id: 'wt', text: 'Transcendence' }), cv, info, stop,
+  root.append(h('section', { class: 'space wide kern', 'aria-labelledby': 'wt' }, h('h1', { class: 'title', id: 'wt', text: 'Wissensnetz' }), cv, info, stop,
     asks, h('div', { class: 'duo' }, h('section', { class: 'panel glass' }, h('h2', { text: 'Läuft gerade' }), now, h('h2', { text: 'Probleme' }), faults), h('section', { class: 'panel glass' }, h('h2', { text: 'Zuletzt erledigt' }), done)),
     h('section', { class: 'panel glass' }, h('h2', { text: 'Was JARVIS selbst darf' }), lv, h('p', { class: 'muted small', text: 'Käufe, Zahlungen, Nachrichten an andere und Veröffentlichungen kann INFINITY nicht auslösen, auf keiner Stufe.' }))));
   size(); graph(); drawInfo(); lists(); levels(); raf = requestAnimationFrame(draw); const ro = new ResizeObserver(size); ro.observe(cv);

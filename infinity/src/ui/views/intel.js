@@ -17,7 +17,7 @@ export async function mount(root) {
     finally { bus.emit('ai:state', 'idle'); }
   }
   const chips = ['Weltlage', 'Kurdistan', 'Schweiz', 'Künstliche Intelligenz', 'Börse'].map(t => h('button', { class: 'pill', type: 'button', text: t, onclick: () => show(t === 'Weltlage' ? '' : t) }));
-  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Intelligenz' }), h('h1', { class: 'title', id: 'wt', text: 'Was ist los?' }),
+  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Intelligenz' }), h('h1', { class: 'title', id: 'wt', text: 'Nachrichten' }),
     h('form', { class: 'inline big', role: 'search', onsubmit: e => { e.preventDefault(); show(inp.value.trim()); } }, inp, h('button', { class: 'liquid-btn primary', type: 'submit', text: 'Suchen' })), h('div', { class: 'suggest' }, chips), meta, box));
   const off = bus.on('research', show); const t = OS.researchTopic; OS.researchTopic = null; show(t);
   return { unmount() { gone = true; off(); } };

@@ -19,7 +19,7 @@ export async function mount(root) {
     catch (e) { log.warn('schmiede', e.message); if (!gone) { inp.value = wish; msg.textContent = `Das konnte ich nicht bauen (${e.message}). Zähler, Timer, Countdown und Listen gehen auch ohne Sprachmodell.`; feedback.haptic('warn'); voice.speak('Das konnte ich nicht bauen, Boss.'); } }
     finally { busy = false; go.disabled = false; anvil.classList.remove('on'); bus.emit('ai:state', 'idle'); }
   }
-  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Projekte' }), h('h1', { class: 'title', id: 'wt', text: 'Die Schmiede' }),
+  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Projekte' }), h('h1', { class: 'title', id: 'wt', text: 'Eigene Module' }),
     h('p', { class: 'muted lead-s', text: 'Beschreib ein Werkzeug in einem Satz. JARVIS baut es, und es funktioniert sofort.' }), anvil,
     h('form', { class: 'inline big', onsubmit: e => { e.preventDefault(); build(inp.value); } }, inp, go), msg,
     h('div', { class: 'suggest' }, IDEAS.map(t => h('button', { class: 'pill', type: 'button', text: t, onclick: () => build(t) }))), grid.el));

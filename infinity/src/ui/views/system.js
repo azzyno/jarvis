@@ -38,9 +38,9 @@ export async function mount(root) {
   const tick = setInterval(draw, 2000);
   /* Messung auf diesem Gerät: Der Boss tippt einmal, JARVIS fährt durch die Orte und zeigt echte Zahlen */
   const last = OS.store.read('messung'), mBox = h('pre', { class: 'kv', id: 'messung', style: { whiteSpace: 'pre-wrap', margin: '10px 0 0' }, text: last ? last.text : 'Noch nicht gemessen.' }), mCopy = h('button', { class: 'liquid-btn', type: 'button', text: 'Kopieren', hidden: !last || null, onclick: e => { const k = e.currentTarget; navigator.clipboard.writeText(mBox.textContent).then(() => { k.textContent = 'Kopiert'; }, () => { k.textContent = 'Kopieren nicht erlaubt'; }); } });
-  const mStart = lang => { OS.messung = { lang }; OS.go('#/'); };
+  const mStart = lang => { OS.messung = { lang }; OS.go('#/raum'); };
   root.append(h('section', { class: 'space', 'aria-labelledby': 'sh' },
-    h('p', { class: 'eyebrow', text: 'System' }), h('h1', { class: 'title', id: 'sh', text: 'Alles im Blick.' }),
+    h('p', { class: 'eyebrow', text: 'System' }), h('h1', { class: 'title', id: 'sh', text: 'System' }),
     h('p', { class: 'muted', style: { maxWidth: '40ch', margin: 0 }, text: 'Was wirklich läuft. Schnittstellen werden nur auf Wunsch geprüft – das schont Kontingente.' }),
     h('div', { class: 'actions', style: { justifyContent: 'flex-start', margin: '18px 0' } }, h('a', { class: 'liquid-btn', href: '#/entwicklung', text: 'Entwicklung' }), h('a', { class: 'liquid-btn', href: '#/verbindung', text: 'Verbindung' })),
     fold('Dieses Gerät messen', 'Bildrate, Ruckler, Ladezeit', b => b.append(h('p', { class: 'muted', style: { fontSize: '13px' }, text: 'JARVIS fährt selbst durch sechs Orte und misst jedes Bild. Kurz: etwa eine Minute. Mit Wärmetest: etwa drei Minuten. Bitte den Bildschirm anlassen.' }), h('div', { class: 'actions', style: { justifyContent: 'flex-start' } }, h('button', { class: 'liquid-btn primary', type: 'button', id: 'messen', text: 'Messen', onclick: () => mStart(false) }), h('button', { class: 'liquid-btn', type: 'button', text: 'Mit Wärmetest', onclick: () => mStart(true) }), mCopy), mBox)),

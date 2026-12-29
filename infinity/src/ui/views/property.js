@@ -18,7 +18,7 @@ export async function mount(root) {
     yld.replaceChildren(line('Bruttorendite', pc(r.gross)), line('Nettorendite vor Zins', pc(r.net)), line('Bleibt pro Monat nach Zins', chf(r.cash / 12), r.cash >= 0), line('Rendite auf Eigenmittel', pc(r.onEquity), r.cash >= 0));
   }
   draw(); const pct = n => fmt(n, 1) + ' %';
-  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Immobilien' }), h('h1', { class: 'title', id: 'wt', text: 'Kannst du es tragen?' }),
+  root.append(h('section', { class: 'space wide', 'aria-labelledby': 'wt' }, h('p', { class: 'eyebrow', text: 'Immobilien' }), h('h1', { class: 'title', id: 'wt', text: 'Immobilien' }),
     h('div', { class: 'duo' },
       h('section', { class: 'panel glass' }, h('div', { class: 'mod-body' }, slider('price', 'Kaufpreis', 200000, 3000000, 10000), slider('equity', 'Eigenmittel', 0, 1500000, 5000), slider('pk', 'davon Pensionskasse', 0, 500000, 5000), slider('income', 'Bruttoeinkommen im Jahr', 40000, 500000, 1000), slider('rate', 'Hypothekarzins', .5, 6, .1, pct))),
       h('section', { class: 'panel glass' }, out),

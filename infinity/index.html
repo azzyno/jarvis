@@ -24,37 +24,38 @@
 <link rel="stylesheet" href="css/geld.css">
 <link rel="stylesheet" href="css/studio.css">
 <link rel="stylesheet" href="css/buch.css">
+<link rel="stylesheet" href="css/glas.css">
 <link rel="preload" href="assets/schrift/geologica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="src/space/space.js">
+<link rel="modulepreload" href="src/ui/himmel.js">
+<link rel="modulepreload" href="src/space/kugel.js">
+<link rel="modulepreload" href="src/world/geo.js">
 </head>
-<body data-route="home" data-mode="ruhe" data-presence="idle" data-phase="nacht" data-wx="unbekannt">
-  <!-- Der Raum: eine einzige 3D-Szene hinter allem -->
+<body data-route="home" data-mode="ruhe" data-glasart="css" data-kugel="bild" data-leiste="zu" data-presence="idle" data-phase="nacht" data-wx="unbekannt">
+  <!-- Hintergrund: die Erdkugel der Startseite. Die grosse 3D-Welt bekommt ihre eigene Fläche und lädt erst, wenn sie gebraucht wird -->
+  <div class="kugel-bild" aria-hidden="true"></div><canvas id="kugel" aria-hidden="true"></canvas>
   <canvas id="raum" aria-hidden="true"></canvas><div class="raum-bild" aria-hidden="true"></div>
+  <div class="scheibe" aria-hidden="true"></div>
 
-  <header class="topbar" role="banner">
-    <a class="brand" href="#/" aria-label="JARVIS INFINITY, Zentrale"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">JARVIS</span></a>
-    <a class="pill back" href="#/" aria-label="Zurück in den Raum"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Raum</span></a>
-    <div class="right">
-      <button class="pill" id="chipWx" type="button" aria-label="Wetter">Wetter …</button>
-      <span class="pill" id="chipTime" aria-label="Uhrzeit">--:--</span>
-    </div>
-  </header>
+  <button class="menue glasig" id="menue" type="button" data-glas="2.2" aria-label="Menü" aria-expanded="false" aria-controls="leiste"></button>
 
   <main id="view" class="view" tabindex="-1">
     <noscript><section class="panel glass"><h1>JARVIS INFINITY</h1><p>JARVIS braucht JavaScript. Das bisherige System: <a href="../2080/">JARVIS 2080</a>.</p>
       <p><a href="#/">Zentrale</a> · <a href="../2080/">Welten im bisherigen JARVIS</a></p></section></noscript>
   </main>
 
-  <!-- Bedienung: sprechen, schreiben, reisen -->
-  <form class="dock" id="capsule" role="search" autocomplete="off">
-    <button class="d-side" id="writeBtn" type="button">Schreiben</button>
-    <input id="cmd" type="text" enterkeyhint="send" placeholder="Schreib mir, Boss" aria-label="Nachricht an JARVIS" maxlength="800">
+  <!-- Sprechen und schreiben: überall erreichbar -->
+  <form class="dock glasig" id="capsule" role="search" autocomplete="off" data-glas="2.6">
+    <canvas class="welle" id="welle" aria-hidden="true"></canvas>
+    <input id="cmd" type="text" enterkeyhint="send" placeholder="Frag JARVIS" aria-label="Nachricht an JARVIS" maxlength="800">
+    <button class="d-send" id="sendBtn" type="submit" aria-label="Senden" hidden></button>
     <button class="d-mic" id="micBtn" type="button" aria-label="Sprechen" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button>
-    <button class="d-send" id="sendBtn" type="submit" aria-label="Senden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-    <button class="d-side" id="portalBtn" type="button" aria-label="Orte im Raum">Orte</button>
   </form>
 
+  <div class="schleier" id="schleier" aria-hidden="true"></div>
+  <aside class="leiste glasig" id="leiste" aria-label="Seitenleiste" data-glas="3.4"></aside>
+
   <div id="toast" class="toast glass" role="status" hidden></div>
+  <script type="module" src="src/ui/himmel.js"></script>
   <script src="src/wache.js" defer></script>
 <script type="module" src="src/main.js"></script>
 </body>
