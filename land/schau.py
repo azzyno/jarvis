@@ -1,6 +1,6 @@
 import json,time,subprocess
 from playwright.sync_api import sync_playwright
-subprocess.Popen(['python3','-m','http.server','8000','-d','land/app']); time.sleep(1); A={}
+SV=subprocess.Popen(['python3','-m','http.server','8000','-d','land/app'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1); A={}
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for n,lat,lon,w,h,s,S in [('thun',46.7597,7.6290,440,956,'voll',[dict(d=760,n=.56,r=.5),dict(d=240,n=.45,r=1.4),dict(d=9000,n=.5,r=2.9),dict(x=9000,z=9000,d=5000,n=.35,r=3.0)]),('bern',46.9480,7.4474,960,600,'voll',[dict(d=760,n=.56,r=.5),dict(d=300,n=.5,r=-1)]),('klein',46.9480,7.4474,440,956,'sparsam',[dict(d=760,n=.56,r=.5)])]:
@@ -16,3 +16,4 @@ with sync_playwright() as pw:
             time.sleep(3); p.screenshot(path=f'land/aus/{n}-{i}.png'); A[n].append({**p.evaluate('F.stand'),'s':round(time.time()-t0,1),'anfragen':N[0],'mb_netz':round(N[1]/1e6,1),'log':p.evaluate('L')}); print(n,i,A[n][-1],K[:6],flush=True)
         p.close()
 json.dump(A,open('land/aus/stand.json','w'),indent=1)
+SV.kill()
