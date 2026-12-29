@@ -1,72 +1,73 @@
-thun 0 {'teile': 8, 'boden': -212.48260955311707, 'fehler': 0, 'dreiecke': 65, 'laedt': 0, 'mb': 181, 's': 17.4, 'anfragen': 751, 'mb_netz': 0.1, 'log': ['da 2510', '{"art":"fertig","dreiecke":65} 7693']} ['Failed to load resource: the server responded with a status of 400 ()']
-thun 1 {'teile': 11, 'boden': -212.48260955311707, 'fehler': 0, 'dreiecke': 84, 'laedt': 0, 'mb': 181, 's': 17.2, 'anfragen': 990, 'mb_netz': 0.1, 'log': ['da 2510', '{"art":"fertig","dreiecke":65} 7693']} ['Failed to load resource: the server responded with a status of 400 ()']
-thun 2 {'teile': 17, 'boden': -212.48767318022146, 'fehler': 0, 'dreiecke': 153, 'laedt': 0, 'mb': 181, 's': 17.2, 'anfragen': 1417, 'mb_netz': 0.2, 'log': ['da 2510', '{"art":"fertig","dreiecke":65} 7693']} ['Failed to load resource: the server responded with a status of 400 ()']
-thun 3 {'teile': 13, 'boden': -214.5822641914856, 'fehler': 0, 'dreiecke': 92, 'laedt': 0, 'mb': 181, 's': 17.3, 'anfragen': 1926, 'mb_netz': 0.2, 'log': ['da 2510', '{"art":"fertig","dreiecke":65} 7693']} ['Failed to load resource: the server responded with a status of 400 ()']
-    (200, '3d.geo.admin.ch', '20250101') 18 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/0/0.terrain?v=1 min.ch/ch.swisstopo.terrain.3d/v1/20250101/4/7/8.terrain?v=1
+thun 0 {'teile': 12, 'boden': 561.3957446547524, 'fehler': 0, 'dreiecke': 49782, 'laedt': 0, 'mb': 181, 's': 18.2, 'anfragen': 1001, 'mb_netz': 19.6, 'log': ['da 859', '{"art":"fertig","dreiecke":49782} 8656']} ['Failed to load resource: the server responded with a status of 400 ()']
+thun 1 {'teile': 14, 'boden': 559.0710647773276, 'fehler': 0, 'dreiecke': 38389, 'laedt': 0, 'mb': 180, 's': 18.2, 'anfragen': 1492, 'mb_netz': 30.9, 'log': ['da 859', '{"art":"fertig","dreiecke":49782} 8656']} ['Failed to load resource: the server responded with a status of 400 ()']
+thun 2 {'teile': 18, 'boden': 561.3990629552036, 'fehler': 0, 'dreiecke': 81142, 'laedt': 0, 'mb': 180, 's': 17.7, 'anfragen': 2011, 'mb_netz': 44.3, 'log': ['da 859', '{"art":"fertig","dreiecke":49782} 8656']} ['Failed to load resource: the server responded with a status of 400 ()']
+thun 3 {'teile': 7, 'boden': 563.9956135549482, 'fehler': 0, 'dreiecke': 75077, 'laedt': 0, 'mb': 182, 's': 17.6, 'anfragen': 2544, 'mb_netz': 60.5, 'log': ['da 859', '{"art":"fertig","dreiecke":49782} 8656']} ['Failed to load resource: the server responded with a status of 400 ()']
+    (200, '3d.geo.admin.ch', '20250101') 275 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/1/0.terrain?v=1 ch.swisstopo.terrain.3d/v1/20250101/11/2137/1555.terrain?v=1
+    (200, '3d.geo.admin.ch', '20261116') 267 swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset.json sstopo.swissbuildings3d.3d/v1/20261116/sb3_0/11/833/903.b3dm
+    (200, '3d.geo.admin.ch', 'layer.json') 1 ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json
+    (200, '3d.geo.admin.ch', 'tileset.json') 1 eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json
+    (200, 'wmts.geo.admin.ch', '10') 104 ch.swisstopo.swissimage/default/current/3857/10/532/362.jpeg ch.swisstopo.swissimage/default/current/3857/10/535/368.jpeg
+    (200, 'wmts.geo.admin.ch', '11') 128 h.swisstopo.swissimage/default/current/3857/11/1066/722.jpeg h.swisstopo.swissimage/default/current/3857/11/1070/730.jpeg
+    (200, 'wmts.geo.admin.ch', '12') 206 .swisstopo.swissimage/default/current/3857/12/2135/1444.jpeg .swisstopo.swissimage/default/current/3857/12/2139/1454.jpeg
+    (200, 'wmts.geo.admin.ch', '13') 348 .swisstopo.swissimage/default/current/3857/13/4268/2886.jpeg .swisstopo.swissimage/default/current/3857/13/4275/2892.jpeg
+    (200, 'wmts.geo.admin.ch', '14') 330 .swisstopo.swissimage/default/current/3857/14/8536/5775.jpeg .swisstopo.swissimage/default/current/3857/14/8546/5788.jpeg
+    (200, 'wmts.geo.admin.ch', '15') 336 wisstopo.swissimage/default/current/3857/15/17078/11556.jpeg wisstopo.swissimage/default/current/3857/15/17087/11570.jpeg
+    (200, 'wmts.geo.admin.ch', '16') 196 wisstopo.swissimage/default/current/3857/16/34156/23114.jpeg wisstopo.swissimage/default/current/3857/16/34149/23112.jpeg
+    (200, 'wmts.geo.admin.ch', '17') 118 wisstopo.swissimage/default/current/3857/17/68314/46228.jpeg wisstopo.swissimage/default/current/3857/17/68315/46230.jpeg
+    (200, 'wmts.geo.admin.ch', '18') 48 isstopo.swissimage/default/current/3857/18/136628/92459.jpeg isstopo.swissimage/default/current/3857/18/136625/92457.jpeg
+    (200, 'wmts.geo.admin.ch', '2') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg
+    (200, 'wmts.geo.admin.ch', '3') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg
+    (200, 'wmts.geo.admin.ch', '4') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg
+    (200, 'wmts.geo.admin.ch', '5') 2 .0/ch.swisstopo.swissimage/default/current/3857/5/16/11.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/17/11.jpeg
+    (200, 'wmts.geo.admin.ch', '6') 6 .0/ch.swisstopo.swissimage/default/current/3857/6/32/22.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/34/22.jpeg
+    (200, 'wmts.geo.admin.ch', '7') 9 .0/ch.swisstopo.swissimage/default/current/3857/7/67/44.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/66/46.jpeg
+    (200, 'wmts.geo.admin.ch', '8') 20 0/ch.swisstopo.swissimage/default/current/3857/8/132/92.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/135/89.jpeg
+    (200, 'wmts.geo.admin.ch', '9') 28 /ch.swisstopo.swissimage/default/current/3857/9/266/180.jpeg /ch.swisstopo.swissimage/default/current/3857/9/264/183.jpeg
+    (400, 'wmts.geo.admin.ch', '2') 15 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/0.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/3/0.jpeg
+    (400, 'wmts.geo.admin.ch', '3') 21 .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/4.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/1.jpeg
+    (400, 'wmts.geo.admin.ch', '4') 19 .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/6.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/9/3.jpeg
+    (400, 'wmts.geo.admin.ch', '5') 18 0.0/ch.swisstopo.swissimage/default/current/3857/5/16/7.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/19/10.jpeg
+    (400, 'wmts.geo.admin.ch', '6') 14 .0/ch.swisstopo.swissimage/default/current/3857/6/32/20.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/35/19.jpeg
+    (400, 'wmts.geo.admin.ch', '7') 23 .0/ch.swisstopo.swissimage/default/current/3857/7/66/43.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/65/42.jpeg
+    (400, 'wmts.geo.admin.ch', '8') 8 0/ch.swisstopo.swissimage/default/current/3857/8/132/86.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/135/86.jpeg
+bern 0 {'teile': 0, 'boden': -7294.328225524656, 'fehler': 0, 'dreiecke': 0, 'laedt': 0, 'mb': 55, 's': 17.2, 'anfragen': 190, 'mb_netz': 0.7, 'log': ['da 1105', '{"art":"fertig","dreiecke":0} 1832']} ['Failed to load resource: the server responded with a status of 400 ()']
+bern 1 {'teile': 0, 'boden': -7294.328225524656, 'fehler': 0, 'dreiecke': 0, 'laedt': 0, 'mb': 55, 's': 17.1, 'anfragen': 190, 'mb_netz': 0.7, 'log': ['da 1105', '{"art":"fertig","dreiecke":0} 1832']} ['Failed to load resource: the server responded with a status of 400 ()']
+    (200, '3d.geo.admin.ch', '20250101') 24 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/1/0.terrain?v=1 n.ch/ch.swisstopo.terrain.3d/v1/20250101/6/67/49.terrain?v=1
+    (200, '3d.geo.admin.ch', '20261116') 6 swisstopo.swissbuildings3d.3d/v1/20261116/sb2_0/tileset.json isstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset20.json
     (200, '3d.geo.admin.ch', 'layer.json') 1 ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json
     (200, '3d.geo.admin.ch', 'tileset.json') 1 eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json
     (200, 'wmts.geo.admin.ch', '2') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg
-    (400, 'wmts.geo.admin.ch', '10') 45 ch.swisstopo.swissimage/default/current/3857/10/217/452.jpeg ch.swisstopo.swissimage/default/current/3857/10/215/446.jpeg
-    (400, 'wmts.geo.admin.ch', '11') 55 ch.swisstopo.swissimage/default/current/3857/11/439/902.jpeg ch.swisstopo.swissimage/default/current/3857/11/436/909.jpeg
-    (400, 'wmts.geo.admin.ch', '12') 182 h.swisstopo.swissimage/default/current/3857/12/878/1804.jpeg h.swisstopo.swissimage/default/current/3857/12/876/1815.jpeg
-    (400, 'wmts.geo.admin.ch', '13') 222 .swisstopo.swissimage/default/current/3857/13/1754/3610.jpeg .swisstopo.swissimage/default/current/3857/13/1751/3617.jpeg
-    (400, 'wmts.geo.admin.ch', '14') 282 .swisstopo.swissimage/default/current/3857/14/3508/7221.jpeg .swisstopo.swissimage/default/current/3857/14/3514/7231.jpeg
-    (400, 'wmts.geo.admin.ch', '15') 335 swisstopo.swissimage/default/current/3857/15/7018/14441.jpeg swisstopo.swissimage/default/current/3857/15/7029/14450.jpeg
-    (400, 'wmts.geo.admin.ch', '16') 344 wisstopo.swissimage/default/current/3857/16/14036/28884.jpeg wisstopo.swissimage/default/current/3857/16/14055/28899.jpeg
-    (400, 'wmts.geo.admin.ch', '17') 166 wisstopo.swissimage/default/current/3857/17/28074/57768.jpeg wisstopo.swissimage/default/current/3857/17/28073/57760.jpeg
-    (400, 'wmts.geo.admin.ch', '18') 115 isstopo.swissimage/default/current/3857/18/56150/115533.jpeg isstopo.swissimage/default/current/3857/18/56151/115532.jpeg
-    (400, 'wmts.geo.admin.ch', '2') 15 .0.0/ch.swisstopo.swissimage/default/current/3857/2/0/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/3.jpeg
-    (400, 'wmts.geo.admin.ch', '3') 22 .0.0/ch.swisstopo.swissimage/default/current/3857/3/0/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/1/1.jpeg
-    (400, 'wmts.geo.admin.ch', '4') 12 .0.0/ch.swisstopo.swissimage/default/current/3857/4/2/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/0/7.jpeg
-    (400, 'wmts.geo.admin.ch', '5') 20 0.0/ch.swisstopo.swissimage/default/current/3857/5/7/14.jpeg 0.0/ch.swisstopo.swissimage/default/current/3857/5/4/15.jpeg
-    (400, 'wmts.geo.admin.ch', '6') 20 .0/ch.swisstopo.swissimage/default/current/3857/6/12/28.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/14/31.jpeg
-    (400, 'wmts.geo.admin.ch', '7') 20 .0/ch.swisstopo.swissimage/default/current/3857/7/26/56.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/27/58.jpeg
-    (400, 'wmts.geo.admin.ch', '8') 25 0/ch.swisstopo.swissimage/default/current/3857/8/53/112.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/51/114.jpeg
-    (400, 'wmts.geo.admin.ch', '9') 25 /ch.swisstopo.swissimage/default/current/3857/9/107/226.jpeg /ch.swisstopo.swissimage/default/current/3857/9/111/223.jpeg
-bern 0 {'teile': 7, 'boden': -193.7996227961412, 'fehler': 0, 'dreiecke': 40, 'laedt': 0, 'mb': 181, 's': 17.4, 'anfragen': 639, 'mb_netz': 0.1, 'log': ['da 839', '{"art":"fertig","dreiecke":40} 5037']} ['Failed to load resource: the server responded with a status of 400 ()']
-bern 1 {'teile': 8, 'boden': -193.79764526468352, 'fehler': 0, 'dreiecke': 64, 'laedt': 0, 'mb': 181, 's': 17.3, 'anfragen': 1100, 'mb_netz': 0.1, 'log': ['da 839', '{"art":"fertig","dreiecke":40} 5037']} ['Failed to load resource: the server responded with a status of 400 ()']
-    (200, '3d.geo.admin.ch', '20250101') 18 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/0/0.terrain?v=1 min.ch/ch.swisstopo.terrain.3d/v1/20250101/4/4/9.terrain?v=1
-    (200, '3d.geo.admin.ch', 'layer.json') 1 ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json
-    (200, '3d.geo.admin.ch', 'tileset.json') 1 eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json
-    (200, 'wmts.geo.admin.ch', '2') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg
-    (400, 'wmts.geo.admin.ch', '10') 25 ch.swisstopo.swissimage/default/current/3857/10/190/482.jpeg ch.swisstopo.swissimage/default/current/3857/10/188/482.jpeg
-    (400, 'wmts.geo.admin.ch', '11') 45 ch.swisstopo.swissimage/default/current/3857/11/377/965.jpeg ch.swisstopo.swissimage/default/current/3857/11/382/964.jpeg
-    (400, 'wmts.geo.admin.ch', '12') 76 h.swisstopo.swissimage/default/current/3857/12/757/1931.jpeg h.swisstopo.swissimage/default/current/3857/12/759/1930.jpeg
-    (400, 'wmts.geo.admin.ch', '13') 25 .swisstopo.swissimage/default/current/3857/13/1518/3866.jpeg .swisstopo.swissimage/default/current/3857/13/1515/3863.jpeg
-    (400, 'wmts.geo.admin.ch', '14') 85 .swisstopo.swissimage/default/current/3857/14/3035/7730.jpeg .swisstopo.swissimage/default/current/3857/14/3031/7725.jpeg
-    (400, 'wmts.geo.admin.ch', '15') 45 swisstopo.swissimage/default/current/3857/15/6071/15462.jpeg swisstopo.swissimage/default/current/3857/15/6071/15459.jpeg
-    (400, 'wmts.geo.admin.ch', '16') 149 wisstopo.swissimage/default/current/3857/16/12141/30926.jpeg wisstopo.swissimage/default/current/3857/16/12149/30923.jpeg
-    (400, 'wmts.geo.admin.ch', '17') 180 wisstopo.swissimage/default/current/3857/17/24285/61848.jpeg wisstopo.swissimage/default/current/3857/17/24288/61845.jpeg
-    (400, 'wmts.geo.admin.ch', '18') 189 isstopo.swissimage/default/current/3857/18/48573/123698.jpeg isstopo.swissimage/default/current/3857/18/48576/123693.jpeg
-    (400, 'wmts.geo.admin.ch', '19') 101 isstopo.swissimage/default/current/3857/19/97144/247394.jpeg isstopo.swissimage/default/current/3857/19/97146/247388.jpeg
+    (200, 'wmts.geo.admin.ch', '3') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg
+    (200, 'wmts.geo.admin.ch', '4') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg
+    (200, 'wmts.geo.admin.ch', '5') 2 .0/ch.swisstopo.swissimage/default/current/3857/5/16/11.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/17/11.jpeg
+    (200, 'wmts.geo.admin.ch', '6') 6 .0/ch.swisstopo.swissimage/default/current/3857/6/32/22.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/34/23.jpeg
+    (200, 'wmts.geo.admin.ch', '7') 9 .0/ch.swisstopo.swissimage/default/current/3857/7/67/44.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/67/46.jpeg
+    (200, 'wmts.geo.admin.ch', '8') 20 0/ch.swisstopo.swissimage/default/current/3857/8/132/89.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/135/88.jpeg
     (400, 'wmts.geo.admin.ch', '2') 15 .0.0/ch.swisstopo.swissimage/default/current/3857/2/0/0.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/3/0.jpeg
-    (400, 'wmts.geo.admin.ch', '3') 22 .0.0/ch.swisstopo.swissimage/default/current/3857/3/2/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/1/1.jpeg
-    (400, 'wmts.geo.admin.ch', '4') 12 .0.0/ch.swisstopo.swissimage/default/current/3857/4/2/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/1/5.jpeg
-    (400, 'wmts.geo.admin.ch', '5') 20 0.0/ch.swisstopo.swissimage/default/current/3857/5/4/13.jpeg 0.0/ch.swisstopo.swissimage/default/current/3857/5/6/12.jpeg
-    (400, 'wmts.geo.admin.ch', '6') 20 .0/ch.swisstopo.swissimage/default/current/3857/6/10/31.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/10/29.jpeg
-    (400, 'wmts.geo.admin.ch', '7') 20 .0/ch.swisstopo.swissimage/default/current/3857/7/22/61.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/20/61.jpeg
-    (400, 'wmts.geo.admin.ch', '8') 25 0/ch.swisstopo.swissimage/default/current/3857/8/45/119.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/44/119.jpeg
-    (400, 'wmts.geo.admin.ch', '9') 25 0/ch.swisstopo.swissimage/default/current/3857/9/93/239.jpeg 0/ch.swisstopo.swissimage/default/current/3857/9/91/241.jpeg
-klein 0 {'teile': 18, 'boden': -193.79303819447523, 'fehler': 0, 'dreiecke': 122, 'laedt': 0, 'mb': 63, 's': 17.2, 'anfragen': 236, 'mb_netz': 0.1, 'log': ['da 461', '{"art":"fertig","dreiecke":162} 2659']} ['Failed to load resource: the server responded with a status of 400 ()']
-    (200, '3d.geo.admin.ch', '20250101') 18 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/0/0.terrain?v=1 min.ch/ch.swisstopo.terrain.3d/v1/20250101/4/4/8.terrain?v=1
+    (400, 'wmts.geo.admin.ch', '3') 21 .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/6.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/5/0.jpeg
+    (400, 'wmts.geo.admin.ch', '4') 19 .0.0/ch.swisstopo.swissimage/default/current/3857/4/9/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/9/3.jpeg
+    (400, 'wmts.geo.admin.ch', '5') 18 0.0/ch.swisstopo.swissimage/default/current/3857/5/16/7.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/19/11.jpeg
+    (400, 'wmts.geo.admin.ch', '6') 14 .0/ch.swisstopo.swissimage/default/current/3857/6/32/19.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/35/23.jpeg
+    (400, 'wmts.geo.admin.ch', '7') 23 .0/ch.swisstopo.swissimage/default/current/3857/7/66/43.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/64/40.jpeg
+    (400, 'wmts.geo.admin.ch', '8') 8 0/ch.swisstopo.swissimage/default/current/3857/8/132/86.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/135/87.jpeg
+klein 0 {'teile': 0, 'boden': -13201.410807345244, 'fehler': 0, 'dreiecke': 0, 'laedt': 0, 'mb': 19, 's': 17.1, 'anfragen': 100, 'mb_netz': 0.7, 'log': ['da 334', '{"art":"fertig","dreiecke":0} 1375']} ['Failed to load resource: the server responded with a status of 400 ()']
+    (200, '3d.geo.admin.ch', '20250101') 32 min.ch/ch.swisstopo.terrain.3d/v1/20250101/0/1/0.terrain?v=1 ch/ch.swisstopo.terrain.3d/v1/20250101/8/267/195.terrain?v=1
+    (200, '3d.geo.admin.ch', '20261116') 4 swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset.json isstopo.swissbuildings3d.3d/v1/20261116/sb3_0/tileset28.json
     (200, '3d.geo.admin.ch', 'layer.json') 1 ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json ttps://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json
     (200, '3d.geo.admin.ch', 'tileset.json') 1 eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json eo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json
     (200, 'wmts.geo.admin.ch', '1') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/1/1/0.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/1/1/0.jpeg
-    (400, 'wmts.geo.admin.ch', '1') 3 .0.0/ch.swisstopo.swissimage/default/current/3857/1/1/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/1/0/0.jpeg
-    (400, 'wmts.geo.admin.ch', '10') 9 ch.swisstopo.swissimage/default/current/3857/10/188/482.jpeg ch.swisstopo.swissimage/default/current/3857/10/188/481.jpeg
-    (400, 'wmts.geo.admin.ch', '11') 9 ch.swisstopo.swissimage/default/current/3857/11/378/965.jpeg ch.swisstopo.swissimage/default/current/3857/11/377/967.jpeg
-    (400, 'wmts.geo.admin.ch', '12') 9 h.swisstopo.swissimage/default/current/3857/12/758/1932.jpeg h.swisstopo.swissimage/default/current/3857/12/757/1931.jpeg
-    (400, 'wmts.geo.admin.ch', '13') 21 .swisstopo.swissimage/default/current/3857/13/1517/3864.jpeg .swisstopo.swissimage/default/current/3857/13/1515/3862.jpeg
-    (400, 'wmts.geo.admin.ch', '14') 21 .swisstopo.swissimage/default/current/3857/14/3035/7730.jpeg .swisstopo.swissimage/default/current/3857/14/3033/7727.jpeg
-    (400, 'wmts.geo.admin.ch', '15') 25 swisstopo.swissimage/default/current/3857/15/6070/15462.jpeg swisstopo.swissimage/default/current/3857/15/6068/15459.jpeg
-    (400, 'wmts.geo.admin.ch', '16') 21 wisstopo.swissimage/default/current/3857/16/12142/30925.jpeg wisstopo.swissimage/default/current/3857/16/12139/30922.jpeg
-    (400, 'wmts.geo.admin.ch', '17') 21 wisstopo.swissimage/default/current/3857/17/24286/61848.jpeg wisstopo.swissimage/default/current/3857/17/24283/61846.jpeg
-    (400, 'wmts.geo.admin.ch', '18') 21 isstopo.swissimage/default/current/3857/18/48574/123698.jpeg isstopo.swissimage/default/current/3857/18/48571/123699.jpeg
-    (400, 'wmts.geo.admin.ch', '2') 6 .0.0/ch.swisstopo.swissimage/default/current/3857/2/0/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/0/1.jpeg
-    (400, 'wmts.geo.admin.ch', '3') 4 .0.0/ch.swisstopo.swissimage/default/current/3857/3/1/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/0/3.jpeg
-    (400, 'wmts.geo.admin.ch', '4') 6 .0.0/ch.swisstopo.swissimage/default/current/3857/4/2/6.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/2/5.jpeg
-    (400, 'wmts.geo.admin.ch', '5') 6 0.0/ch.swisstopo.swissimage/default/current/3857/5/5/14.jpeg 0.0/ch.swisstopo.swissimage/default/current/3857/5/4/13.jpeg
-    (400, 'wmts.geo.admin.ch', '6') 6 .0/ch.swisstopo.swissimage/default/current/3857/6/10/29.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/11/31.jpeg
-    (400, 'wmts.geo.admin.ch', '7') 9 .0/ch.swisstopo.swissimage/default/current/3857/7/22/59.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/21/61.jpeg
-    (400, 'wmts.geo.admin.ch', '8') 9 0/ch.swisstopo.swissimage/default/current/3857/8/46/119.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/45/121.jpeg
-    (400, 'wmts.geo.admin.ch', '9') 9 0/ch.swisstopo.swissimage/default/current/3857/9/93/240.jpeg 0/ch.swisstopo.swissimage/default/current/3857/9/95/239.jpeg
+    (200, 'wmts.geo.admin.ch', '2') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/1.jpeg
+    (200, 'wmts.geo.admin.ch', '3') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/2.jpeg
+    (200, 'wmts.geo.admin.ch', '4') 1 .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/5.jpeg
+    (200, 'wmts.geo.admin.ch', '5') 2 .0/ch.swisstopo.swissimage/default/current/3857/5/16/11.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/17/11.jpeg
+    (200, 'wmts.geo.admin.ch', '6') 4 .0/ch.swisstopo.swissimage/default/current/3857/6/33/22.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/32/22.jpeg
+    (200, 'wmts.geo.admin.ch', '7') 6 .0/ch.swisstopo.swissimage/default/current/3857/7/66/44.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/67/46.jpeg
+    (200, 'wmts.geo.admin.ch', '8') 8 0/ch.swisstopo.swissimage/default/current/3857/8/133/89.jpeg 0/ch.swisstopo.swissimage/default/current/3857/8/132/92.jpeg
+    (200, 'wmts.geo.admin.ch', '9') 8 /ch.swisstopo.swissimage/default/current/3857/9/266/180.jpeg /ch.swisstopo.swissimage/default/current/3857/9/267/180.jpeg
+    (400, 'wmts.geo.admin.ch', '1') 3 .0.0/ch.swisstopo.swissimage/default/current/3857/1/0/1.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/1/0/0.jpeg
+    (400, 'wmts.geo.admin.ch', '2') 5 .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/2/2/0.jpeg
+    (400, 'wmts.geo.admin.ch', '3') 5 .0.0/ch.swisstopo.swissimage/default/current/3857/3/5/2.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/3/4/3.jpeg
+    (400, 'wmts.geo.admin.ch', '4') 5 .0.0/ch.swisstopo.swissimage/default/current/3857/4/8/3.jpeg .0.0/ch.swisstopo.swissimage/default/current/3857/4/9/4.jpeg
+    (400, 'wmts.geo.admin.ch', '5') 4 0.0/ch.swisstopo.swissimage/default/current/3857/5/16/9.jpeg .0/ch.swisstopo.swissimage/default/current/3857/5/17/10.jpeg
+    (400, 'wmts.geo.admin.ch', '6') 6 .0/ch.swisstopo.swissimage/default/current/3857/6/33/21.jpeg .0/ch.swisstopo.swissimage/default/current/3857/6/32/19.jpeg
+    (400, 'wmts.geo.admin.ch', '7') 2 .0/ch.swisstopo.swissimage/default/current/3857/7/66/43.jpeg .0/ch.swisstopo.swissimage/default/current/3857/7/67/43.jpeg
