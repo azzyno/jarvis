@@ -1,5 +1,0 @@
-minishlab/potion-multilingual-128M (500353, 256) 9 s
-minishlab/potion-multilingual-128M erster Treffer 16 unter drei 23 MRR 0.683 [('Welche Ferien stehen an?', 'Die Buchhalterin wünscht die Belege mona'), ('Wann ist das Treffen mit dem Dentisten wieder fällig?', 'Die Buchhalterin wünscht die Belege mona'), ('Wer hat die Prüfung fürs Autofahren geschafft?', 'Die Versicherung zahlt den Hagelschaden '), ('Welches Dokument muss ich erneuern?', 'Für den Salon in Spiez brauchen wir ab M'), ('Feuchtigkeit im Untergeschoss', 'Der Mietvertrag für das Lokal läuft noch'), ('Habe ich gesundheitliche Beschwerden?', 'Serdar ist gegen Nüsse allergisch.')]
-tok <class 'tokenizers.Tokenizer'> ['▁Winter', 'pne', 'us']
-intfloat/multilingual-e5-small erster Treffer 24 unter drei 29 MRR 0.886 [('Was klagen die Kundinnen?', 'Die Buchhalterin wünscht die Belege mona')]
-BAAI/bge-m3 erster Treffer 29 unter drei 30 MRR 0.983 []
