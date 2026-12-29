@@ -1,0 +1,373 @@
+## text-to-music
+   BilalSardar/Lyrics-Text_to_music ♥ 31 gradio None    
+   unpairedelectron07/Text-to-Music-Generator ♥ 18 streamlit None    
+   HarshRathi09/Text-to-Music_and_Text-to-Image_Generator ♥ 11 streamlit None    
+   multimodalart/finetuned-text-to-music ♥ 10 gradio None    
+   hitesh-aiml/Text-to-music-generator ♥ 8 gradio None   mit 
+   Xixeo/Text-to-Music ♥ 7 gradio None   unknown 
+   asigalov61/Text-to-Music-Transformer ♥ 7 gradio None   apache-2.0 
+   breadlicker45/Text-to-music-longer ♥ 6 gradio None    
+   akhaliq/Text-to-Music ♥ 5 gradio None   unknown 
+   guohuiyuan/Text-to-Music ♥ 5 gradio None   unknown 
+   GeneralNewSense/Text-to-Music ♥ 4 gradio None   unknown 
+   Pfs2021Funny/Text-to-Music-ExtendedVersion ♥ 2 gradio None   unknown 
+   soonbody/sander-wood-text-to-music ♥ 1 gradio None    
+   techonomicsinc/Text-to-Music ♥ 0 gradio None   unknown 
+## ace-step
+   ACE-Music/ACE-Step ♥ 696 gradio None   apache-2.0 
+   ACE-Music/Ace-Step-v1.5 ♥ 611 gradio None   mit ACE-Step/Ace-Step1.5,ACE-Step/acestep-v15-xl-turbo
+   victor/ace-step-jam ♥ 170 gradio None   mit ACE-Step/Ace-Step1.5,ACE-Step/acestep-v15-xl-turbo,Tongyi-MAI/Z-Image-Turbo
+   LububMusicAi/ACE-Step-Custom ♥ 12 gradio None   mit 
+   OnyxMunk/Ace-Step-Munk ♥ 5 gradio None   mit ACE-Step/Ace-Step1.5
+   Gamahea/ACE-Step-Custom ♥ 4 gradio None   mit 
+   reach-vb/ACE-Step-MCP ♥ 2 gradio None   apache-2.0 
+   k-aidios/ACE-Step ♥ 2 gradio None   apache-2.0 
+   aTrapDeer/Lora-ace-step ♥ 2 gradio None    
+   anti-human-music/Ace-Step-v1.5 ♥ 2 docker None   mit ACE-Step/Ace-Step1.5
+   WeReCooking/ACE-Step-CPU ♥ 2 docker None  MCP mit ACE-Step/Ace-Step1.5
+   timefractal/ACE-Step-Turbo-Music-Gen ♥ 2 gradio None    
+   Kansasfan/ace-step-music-studio ♥ 2 gradio None   mit ACE-Step/Ace-Step1.5,ACE-Step/acestep-v15-xl-turbo
+   MihaiPopa-1/Ace-Step-v1.5 ♥ 1 docker None   mit 
+## music generation
+   nsaintsever/music-generation ♥ 32 streamlit None    
+   Prof-Reza/Audiocraft_Music-Audio_Generation ♥ 19 gradio None    
+   brainblow/AudioCreator_Music-Audio_Generation ♥ 14 gradio None    
+   cpyang/progress-music-generation ♥ 14 gradio None    
+   KienPongPoh/music-generation ♥ 10 streamlit None    
+   danterivers/music-generation-samples ♥ 9 gradio None   cc-by-nc-4.0 
+   Talha2281/music_generation ♥ 8 gradio None    
+   Nandy08/AI_BASED_DNA_MUSIC_GENERATION ♥ 7 gradio None    
+   laion/music-generation-listening-lab ♥ 7 static None    audio-cpp/ACE-Music-V1-Flash-GGUF,goldhub/YuE2-RS-FTW-4.6B,Yuvraj18/YuE2-3B-GGUF
+   awqwqwq/music-generation ♥ 6 streamlit None    
+   cyphertechinc/AskCyph-Music-Generation-LITE ♥ 6 static None    
+   lopushanskyy/music-generation ♥ 5 gradio None    
+   Minato3000/DancingIguana-music-generation ♥ 0 streamlit None    
+   changmooklee/musicgeneration ♥ 0 gradio None   apache-2.0 
+## song
+   tencent/SongPrep ♥ 753 docker None    tencent/SongPrep-7B
+   songweig/rich-text-to-image ♥ 280 gradio None    
+   nateraw/singing-songstarter ♥ 184 gradio None    
+   Mothersuperior/yue2-hum-to-song ♥ 111 gradio None  MCP cc-by-nc-4.0 Mothersuperior/YuE2-hum-to-song,m-a-p/YuE2-3B,m-a-p/YuE2-Vae
+   webml-community/songpress-studio ♥ 91 static None   apache-2.0 ACE-Music/acestep-v15-xl-turbo-diffusers
+   artificialguybr/musicgen-songstarter-demo ♥ 74 gradio None    
+   xu-song/tokenizer-arena ♥ 61 gradio None    
+   Cropinky/gpt2-rap-songs ♥ 35 streamlit None    
+   ASLP-lab/SongFormer ♥ 22 gradio None    
+   bharat-raghunathan/song-lyrics-classifier ♥ 13 gradio None    
+   juliensimon/song-lyrics ♥ 12 gradio None    juliensimon/autonlp-song-lyrics-18753417
+   Gpagejr12/songsLabAi_Melody ♥ 7 streamlit None    
+   course-demos/song-classifier ♥ 6 gradio None   apache-2.0 
+   mansiarora1009/youtube_song_meaning ♥ 6 gradio None    
+## heartmula
+   mrfakename/HeartMuLa ♥ 57 gradio None    
+   projectlosangeles/HeartMuLa ♥ 11 gradio None    
+   HeartMuLa/heartmula ♥ 7 gradio None   apache-2.0 
+   Heartsync/HeartMuLa ♥ 4 gradio None    
+   daesung1/HeartMuLa ♥ 2 gradio None    
+   upapp/heartmula ♥ 1 gradio None   apache-2.0 
+   kripeshAlt/HeartMuLa ♥ 0 gradio None    
+   ginigini/HeartMuLa ♥ 0 gradio None    
+   vangoghsknife2/HeartMuLa ♥ 0 gradio None    
+   ASDASD45345/HeartMuLa ♥ 0 gradio None    
+   kanhiayamishra/HeartMuLa ♥ 0 gradio None    
+   PurpuAI/HeartMuLa ♥ 0 gradio None    
+   tothemo/heartmula-music ♥ 0 gradio None   mit 
+   Heart4you/HeartMuLa ♥ 0 gradio None    
+## singing
+   Amphion/singing_voice_conversion ♥ 266 gradio None   mit amphion/singing_voice_conversion,amphion/vocoder
+   nateraw/singing-songstarter ♥ 184 gradio None    
+   innnky/soft-vits-singingvc ♥ 19 gradio None    
+   multimodalart/omnivoice-singing ♥ 12 gradio None   apache-2.0 
+   krishnabalaji/ai-singing-studio ♥ 6 docker None    
+   Specialgfhdhdh/singing-voice-cloner ♥ 5 gradio None   mit Plachta/Seed-VC,nvidia/bigvgan_v2_44khz_128band_512x,nvidia/bigvgan_v2_22khz_80band_256x
+   Vaishnavi0404/speech-to-singing-converter ♥ 3 gradio None   apache-2.0 
+   shrijit1/hearme-singing-voice-improver ♥ 3 gradio None   mit 
+   highupvocal/Ai-Sight-Singing ♥ 1 docker None   apache-2.0 
+   WANIFAHEEM12/SINGING.COM ♥ 1 docker None    
+   rodolfoiron9/sail-rvc-twilight_sparkle_singing ♥ 0 gradio None    
+   seawolf2357/singing_voice_conversion ♥ 0 gradio None   mit amphion/singing_voice_conversion,amphion/vocoder
+   nevproject/singing-songstarter ♥ 0 gradio None    
+   singing-cat/foodvision_mini ♥ 0 gradio None   mit 
+## Z-Image
+   mrfakename/Z-Image-Turbo ♥ 3938 gradio None  MCP  
+   Tongyi-MAI/Z-Image-Turbo ♥ 1961 gradio None  MCP apache-2.0 
+   anycoderapps/Z-Image-Turbo ♥ 241 gradio None    
+   Tongyi-MAI/Z-Image ♥ 186 gradio None  MCP apache-2.0 
+   yingzhac/Z_image_demo ♥ 172 gradio None  MCP  
+   ClickyGPT/NSFW_Z-Image-Turbo ♥ 96 gradio None   osl-3.0 
+   laruss5/Z-Image-Turbo ♥ 93 gradio None  MCP  
+   mcp-tools/Z-Image-Turbo ♥ 82 gradio None  MCP apache-2.0 
+   ovi054/Z-Image-LORA ♥ 81 gradio None  MCP  
+   prithivMLmods/Z-Image-Turbo-LoRA-DLC ♥ 68 gradio None  MCP apache-2.0 
+   multimodalart/z-image-6b-pixel-space ♥ 61 gradio None   apache-2.0 zhen-nan/L2P,Tongyi-MAI/Z-Image-Turbo
+   AiSudo/Z-Image-to-LoRA ♥ 59 gradio None  MCP apache-2.0 
+   linoyts/Z-Image-Turbo-Realism ♥ 47 gradio None    
+   FINAL-Bench/POCKET-Zimage-CPU ♥ 43 docker None   apache-2.0 Tongyi-MAI/Z-Image-Turbo,FINAL-Bench/POCKET-Zimage-CPU
+## FLUX.2
+   black-forest-labs/FLUX.2-dev ♥ 1232 gradio None    
+   black-forest-labs/FLUX.2-klein-9B ♥ 953 gradio None  MCP  
+   linoyts/Flux2-Klein-Face-Swap ♥ 672 gradio None    
+   AST-1320/Qwen-2511-Plus-Flux.2-klein ♥ 592 gradio None   apache-2.0 
+   prithivMLmods/FLUX-LoRA-DLC2 ♥ 588 gradio None  MCP apache-2.0 
+   black-forest-labs/FLUX.2-klein-4B ♥ 255 gradio None    
+   prithivMLmods/FLUX.2-Klein-LoRA-Studio ♥ 163 gradio None  MCP apache-2.0 
+   Hittler-AI/FLUX.2-Klein-Multi-LoRA ♥ 148 gradio None  MCP apache-2.0 
+   M3st3rJ4k3l/FLUX.2-Klein-Multi-LoRA-v2 ♥ 148 gradio None  MCP apache-2.0 
+   multimodalart/FLUX.2-dev-turbo ♥ 136 gradio None    
+   linoyts/smart-character-swap-flux2-klein ♥ 123 gradio None    black-forest-labs/FLUX.2-klein-9B,nhathoangfoto/Flux.2-Klein-9B-SmartCharacterSwap
+   laruss5/Flux2-Klein-Face-Swap ♥ 114 gradio None  MCP  
+   aiqcamp/FLUX-VisionReply2 ♥ 97 gradio None   apache-2.0 
+   Animacustoms/xey-sldr_flux_nsfw_v2-studio ♥ 91 gradio None    
+## Qwen-Image
+   prithivMLmods/Qwen-Image-Edit-2511-LoRAs-Fast ♥ 2748 gradio None  MCP apache-2.0 
+   multimodalart/qwen-image-multiple-angles-3d-camera ♥ 2717 gradio None    
+   linoyts/Qwen-Image-Edit-Angles ♥ 2276 gradio None  MCP apache-2.0 
+   prithivMLmods/Qwen-Image-Edit-2509-LoRAs-Fast ♥ 1003 gradio None  MCP apache-2.0 
+   Qwen/Qwen-Image ♥ 933 gradio None    
+   Qwen/Qwen-Image-Edit ♥ 877 gradio None    
+   kulkas2pintu/QWEN_EDIT_IMAGE ♥ 764 gradio None  MCP apache-2.0 
+   Qwen/Qwen-Image-2.1 ♥ 603 gradio None   other 
+   Qwen/Qwen-Image-Layered ♥ 550 gradio None   apache-2.0 
+   Daankular/qwen-image-2.1-uncensored-aio-loras ♥ 524 gradio None  MCP  KasugaiSakura/Qwen-Image-2.1-Uncensored-Abenzerps-GGUF,Qwen/Qwen-Image-2.1,WarmBloodAban/Qwen-Image-2.1-LoRAs
+   Qwen/Qwen-Image-Edit-2511 ♥ 519 gradio None   apache-2.0 
+   Viggle/Qwen-Image-2.1-viggle-turbo ♥ 495 gradio None   other Viggle/Qwen-Image-2.1-viggle-turbo,Qwen/Qwen-Image-2.1
+   multimodalart/Qwen-Image-Edit-Fast ♥ 493 gradio None    
+   linoyts/Qwen-Image-Edit-2511-AnyPose ♥ 415 gradio None  MCP apache-2.0 
+## image generation
+   linoyts/open-image-generation ♥ 58 static None    
+   shikharyashmaurya/Prompt-generation-from-image ♥ 55 streamlit None   cc-by-nc-sa-4.0 
+   yashAI007/Image_to_Image_Generation ♥ 55 gradio None    
+   awacke1/Prompt-Refinery-Text-to-Image-Generation ♥ 40 gradio None    
+   unofficial-hf-plugins/dalle2-image-generation ♥ 32 gradio None   wtfpl 
+   Woleek/image-based-soundtrack-generation ♥ 25 gradio None    
+   forrest111/image-generation-editing ♥ 17 docker None   apache-2.0 
+   DDCM/DDCM-Compressed-Image-Generation ♥ 16 gradio None   mit 
+   Abinivesh/Multi-models-prompt-to-image-generation ♥ 15 gradio None    
+   SerdarHelli/Brain-MR-Image-Generation-with-StyleGAN ♥ 13 gradio None    
+   keras-io/GauGAN_Conditional_Image_Generation ♥ 12 gradio None   apache-2.0 
+   Yadvendra/Gemini_Pro_Chatbot_with_Image_Caption_Generation ♥ 9 streamlit None    
+   Greff3/image-generation-editing ♥ 9 docker None   apache-2.0 
+   dallasgrant/porn-image-to-video-generation ♥ 7 static None    
+## kurdish
+   razhan/kurdish-ocr ♥ 3 gradio None   mit razhan/trocr-base-ckb
+   nazimali/Mistral-Nemo-Kurdish-Instruct ♥ 3 gradio None    
+   Karzan/Quran-in-Kurdish-spelling ♥ 2 gradio None    
+   darag/kurdish-kurmanci-to-text-srt ♥ 2 gradio None   apache-2.0 
+   letro00/Akashpb13-Central_kurdish_xlsr ♥ 1 gradio None    
+   bayandorian/kurdish-text ♥ 1 gradio None   mit 
+   gresqdf/KurdishTranslatorAPI ♥ 1 docker None    
+   akam-ot/kurdish-spellchecker ♥ 1 gradio None   apache-2.0 
+   shalaw12/space-warrior-kurdish-vode1 ♥ 1 static None    
+   nik3amr77/kurdish-subtitles ♥ 1 docker None    
+   tebinraouf/central-kurdish-tts ♥ 1 gradio None  MCP cc-by-nc-nd-4.0 aranemini/central-kurdish-tts
+   yassin-hussein/Kurdish-Speech-To-Text ♥ 1 gradio None   mit yassin-hussein/whisper-large-v3-turbo-ckb
+   sangraphic/kurdishtranslate ♥ 1 gradio None   apache-2.0 
+   Dizayee/Kurdish_TTS ♥ 0 gradio None    
+## kurmanji
+   chnls13/tts_kurmanji ♥ 0 gradio None    
+   ZTech34/kurmanji-tts ♥ 0 static None    
+## swiss german
+   marisaC/swiss-german-identifier ♥ 2 gradio None   mit 
+   ErdVier/SwissGerman-Realtime-Whisper ♥ 0 gradio None    
+   gambade/swiss-german-transcriber ♥ 0 gradio None    
+   MIchel11112222/swiss-german-llm ♥ 0 docker None    
+   Sssdsadsad/orpheus-swiss-german-lora-demo ♥ 0 gradio None  MCP  
+   absolak/picobyt5-swiss-german-demo ♥ 0 static None   cc-by-nc-4.0 absolak/picobyt5-swiss-german
+## schweizerdeutsch
+   valsar/Schweizerdeutsch-Transkribieren ♥ 0 gradio None    
+   WenjaDebug/schweizerdeutsch-demo ♥ 0 gradio None   mit WenjaDebug/whisper-large-v3-schweizerdeutsch
+## saz
+   sazumiviki/ai ♥ 4 docker None    
+   sazumiviki/scamanalytic ♥ 3 docker None   mit 
+   sazumiviki/tiktok ♥ 3 docker None   mit 
+   sazumiviki/jsdelivr ♥ 3 docker None   mit 
+   sazumiviki/object ♥ 3 docker None    
+   sazmin/TheAwakenOne-graffiti-style ♥ 2 gradio None    
+   sazid63/huihui-qwen3-8-27b-colibri ♥ 2 gradio None   apache-2.0 
+   Sazzz02/Interactive_Resume_Builder ♥ 1 gradio None    
+   Sazid2/Assamese-English-Translator ♥ 1 gradio None    
+   SAzizi2025/text-fact-checker ♥ 1 docker None    
+   SAZZAD123/aivoraai ♥ 1 gradio None    
+   aino813/sazan ♥ 0 gradio None    
+   iryme/Iryme_sazome707 ♥ 0 docker None    
+   sazhang2000/minimal ♥ 0 gradio None   apache-2.0 
+## stem separation
+   ahk-d/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 46 gradio None    
+   owiedotch/demucs-stem-separation ♥ 12 gradio None    
+   Eziamachukwu/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 1 gradio None    
+   takedakimochi/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 0 gradio None    
+   unstablepersonal/Stem-Separation ♥ 0 gradio None    
+   Sebastiankay/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 0 gradio None    
+   brunnolou/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 0 gradio None    
+   danielgv04/music-ai-stem-separation ♥ 0 gradio None   mit 
+   ishu123trip/Spleeter-HT-Demucs-Stem-Separation-2025 ♥ 0 gradio None    
+   hiltonlee981/browser-stem-separation-notes ♥ 0 static None   mit 
+## MODELLE
+## kurmanji automatic-speech-recognition downloads
+   samil24/whisper-small-kurmanji-v10 350 2025-06-27 apache-2.0 [None]
+   amedcj/whisper-kurmanji 339 2025-10-30 apache-2.0 [None]
+   Akashpb13/xlsr_kurmanji_kurdish 284 2023-03-25 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.33073206986250464, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.08035244447163924, 'verified': False}]]
+   amedcj/kurmanji-asr-model 186 2025-10-27 mit []
+   rona2001/mms-1b-all-kurmanji 173 2026-11-04 cc-by-nc-4.0 [[{'type': 'cer', 'value': 3.76, 'verified': False}, {'type': 'wer', 'value': 15.44, 'verified': False}]]
+   samil24/whisper-large-kurmanji-v1 150 2025-07-01 apache-2.0 [None]
+   maniwebdev/xlsr_kurmanji_kurdish_custom 38 2025-10-27 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.3307, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.0803, 'verified': False}]]
+   salamhasan/wav2vec2-large-xlsr-kurmanji 16 2026-05-31 apache-2.0 [[{'type': 'wer', 'value': 32.98, 'name': 'Test WER', 'verified': False}, {'type': 'cer', 'value': 7.97, 'name': 'Test CER', 'verified': False}]]
+## kurmanji automatic-speech-recognition lastModified
+   rona2001/mms-1b-all-kurmanji 173 2026-11-04 cc-by-nc-4.0 [[{'type': 'cer', 'value': 3.76, 'verified': False}, {'type': 'wer', 'value': 15.44, 'verified': False}]]
+   salamhasan/wav2vec2-large-xlsr-kurmanji 16 2026-05-31 apache-2.0 [[{'type': 'wer', 'value': 32.98, 'name': 'Test WER', 'verified': False}, {'type': 'cer', 'value': 7.97, 'name': 'Test CER', 'verified': False}]]
+   amedcj/whisper-kurmanji 339 2025-10-30 apache-2.0 [None]
+   maniwebdev/xlsr_kurmanji_kurdish_custom 38 2025-10-27 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.3307, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.0803, 'verified': False}]]
+   amedcj/kurmanji-asr-model 186 2025-10-27 mit []
+   samil24/whisper-large-kurmanji-v1 150 2025-07-01 apache-2.0 [None]
+   samil24/whisper-small-kurmanji-v10 350 2025-06-27 apache-2.0 [None]
+   Akashpb13/xlsr_kurmanji_kurdish 284 2023-03-25 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.33073206986250464, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.08035244447163924, 'verified': False}]]
+## kurdish automatic-speech-recognition downloads
+   BuzzASR/sorani-kurdish 1532 2026-09-22 mit []
+   Akashpb13/xlsr_kurmanji_kurdish 284 2023-03-25 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.33073206986250464, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.08035244447163924, 'verified': False}]]
+   roshna-omer/whisper-small-Kurdish-Sorani 283 2024-08-30 apache-2.0 [None]
+   Akashpb13/Central_kurdish_xlsr 256 2023-08-27 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.36754389884276845, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.07827896768334217, 'verified': False}]]
+   kurdai-academy/mms-asr-1b-ckb_Kurdish_Sorani_finetuned_v4 229 2025-01-01 cc-by-nc-4.0 [[{'name': 'Wer', 'type': 'wer', 'value': 0.4114560559685177, 'verified': False}]]
+   rzgar/qwen3-asr-sorani-kurdish-ckb-v1 126 2026-06-12 apache-2.0 []
+   roshna-omer/whisper-small-Kurdish-Sorani-10 73 2024-09-04 apache-2.0 [None]
+   infinitejoy/wav2vec2-large-xls-r-300m-kurdish 59 2022-03-23 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 102.308, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 538.748, 'verified': False}]]
+   aranemini/southern-kurdish-asr 58 2026-08-08 cc-by-nc-nd-4.0 []
+   GoranSALIH/whisper-large-v3-turbo-kurdish-multidialect 54 2026-12-19 mit [[{'type': 'wer', 'value': 22.94, 'name': 'WER (%)', 'verified': False}, {'type': 'cer', 'value': 8.25, 'name': 'CER (%)', 'verified': False}, {'type': 'f1', 'value': 68.2, 'name': 'Punctuation F1 (%)', 'verified': False}]]
+   maniwebdev/xlsr_kurmanji_kurdish_custom 38 2025-10-27 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.3307, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.0803, 'verified': False}]]
+   hawzhin/Kurdish-OmniASR-7B-Champion 36 2026-12-24 apache-2.0 [[{'type': 'wer', 'value': 13.92, 'name': 'Harmonized Word Error Rate', 'verified': False}, {'type': 'cer', 'value': 2.28, 'name': 'Character Error Rate', 'verified': False}]]
+   Muayad2025/wav2vec2-base-960h-kurdish-custom 29 2025-12-05 apache-2.0 [[{'name': 'Wer', 'type': 'wer', 'value': 1, 'verified': False}]]
+   GoranSALIH/whisper-small-kurdish-sorani 17 2026-12-02 [] [[{'type': 'wer', 'value': 34.37, 'name': 'Normalized WER (%)', 'verified': False}, {'type': 'cer', 'value': 40.74, 'name': 'CER (%)', 'verified': False}]]
+## kurdish automatic-speech-recognition lastModified
+   paywast/jernus-kurdish 0 2026-12-28 mit []
+   hawzhin/Kurdish-OmniASR-7B-Champion 36 2026-12-24 apache-2.0 [[{'type': 'wer', 'value': 13.92, 'name': 'Harmonized Word Error Rate', 'verified': False}, {'type': 'cer', 'value': 2.28, 'name': 'Character Error Rate', 'verified': False}]]
+   kurdvision1/whisper-small-kurdish 16 2026-12-21 mit []
+   GoranSALIH/whisper-large-v3-turbo-kurdish-multidialect 54 2026-12-19 mit [[{'type': 'wer', 'value': 22.94, 'name': 'WER (%)', 'verified': False}, {'type': 'cer', 'value': 8.25, 'name': 'CER (%)', 'verified': False}, {'type': 'f1', 'value': 68.2, 'name': 'Punctuation F1 (%)', 'verified': False}]]
+   kurdvision1/whisper-small-kurdish-lora 0 2026-12-13 mit []
+   amoscheni/Central_kurdish_xlsr-onnx-int8 0 2026-12-03 apache-2.0 []
+   GoranSALIH/whisper-small-kurdish-sorani 17 2026-12-02 [] [[{'type': 'wer', 'value': 34.37, 'name': 'Normalized WER (%)', 'verified': False}, {'type': 'cer', 'value': 40.74, 'name': 'CER (%)', 'verified': False}]]
+   GoranSALIH/whisper-small-kurdish-sorani-punctuated 0 2026-11-29 [] []
+   BuzzASR/sorani-kurdish 1532 2026-09-22 mit []
+   aranemini/southern-kurdish-asr 58 2026-08-08 cc-by-nc-nd-4.0 []
+   aria220/qwen3-asr-sorani-kurdish-ckb-v1 14 2026-07-23 apache-2.0 []
+   rzgar/qwen3-asr-sorani-kurdish-ckb-v1 126 2026-06-12 apache-2.0 []
+   Muayad2025/wav2vec2-base-960h-kurdish-custom 29 2025-12-05 apache-2.0 [[{'name': 'Wer', 'type': 'wer', 'value': 1, 'verified': False}]]
+   maniwebdev/xlsr_kurmanji_kurdish_custom 38 2025-10-27 apache-2.0 [[{'name': 'Test WER', 'type': 'wer', 'value': 0.3307, 'verified': False}, {'name': 'Test CER', 'type': 'cer', 'value': 0.0803, 'verified': False}]]
+## kmr automatic-speech-recognition downloads
+   umit/w2v-bert-kmr-common-voice 25 2024-02-01 [] []
+   cpalenmichel/bible-common-voice-concat-kmr 10 2025-03-21 [] []
+   rickettswa/whisper-small-kmr-cv 8 2023-12-15 [] []
+   cpalenmichel/kmr-bible-asr 7 2025-03-21 [] []
+   kmrabby/crisp 7 2024-11-18 cc-by-nc-4.0 []
+   rickettswa/whisper-small-kmr-cv-2 4 2023-12-15 [] []
+   rickettswa/whisper-small-kmr 2 2023-12-14 [] []
+   SECT19N/whisper-small-kmr-merged 0 2026-04-17 [] []
+   ZanaGameStudios/kmr-asr-whisper 0 2026-12-15 mit []
+## kmr automatic-speech-recognition lastModified
+   ZanaGameStudios/kmr-asr-whisper 0 2026-12-15 mit []
+   SECT19N/whisper-small-kmr-merged 0 2026-04-17 [] []
+   cpalenmichel/bible-common-voice-concat-kmr 10 2025-03-21 [] []
+   cpalenmichel/kmr-bible-asr 7 2025-03-21 [] []
+   kmrabby/crisp 7 2024-11-18 cc-by-nc-4.0 []
+   umit/w2v-bert-kmr-common-voice 25 2024-02-01 [] []
+   rickettswa/whisper-small-kmr-cv-2 4 2023-12-15 [] []
+   rickettswa/whisper-small-kmr-cv 8 2023-12-15 [] []
+   rickettswa/whisper-small-kmr 2 2023-12-14 [] []
+## swiss automatic-speech-recognition downloads
+   Flix-AI/flix-swissgerman-full 1429 2026-06-12 apache-2.0 [[{'type': 'wer', 'value': 25.6, 'name': 'WER', 'verified': False}]]
+   Flurin17/whisper-large-v3-turbo-swiss-german 1189 2026-10-31 cc-by-nc-4.0 [[{'type': 'wer', 'value': 37.96315900910438, 'name': 'Word Error Rate', 'verified': False}, {'type': 'wer', 'value': 37.250335238901826, 'name': 'Normalized Word Error Rate', 'verified': False}]]
+   tobiasos/whisper-large-v3-turbo-swiss-german-gguf 1019 2026-12-08 mit []
+   tobiasos/whisper-large-v3-swiss-german-gguf 965 2026-12-08 mit []
+   syncrea/swiss-german-transcribe-GGUF 878 2026-12-23 apache-2.0 []
+   Flurin17/cohere-transcribe-swiss-german-gguf 637 2026-11-01 cc-by-nc-4.0 []
+   gcoli/whisper-large-v3-swiss-german-gguf-f16 577 2026-10-25 other []
+   gcoli/whisper-large-v3-swiss-german-gguf-q4_0 548 2026-10-25 other []
+   gcoli/whisper-large-v3-swiss-german-gguf-q8_0 544 2026-10-25 other []
+   unveroleone/flix-swissgerman-full-gguf 488 2026-11-10 apache-2.0 []
+   spert/flix-swissgerman-whisperkit 462 2026-09-17 apache-2.0 []
+   gcoli/whisper-large-v3-turbo-swiss-german-mit 392 2026-09-27 mit []
+   Flurin17/nemotron-3.5-transcribe-swiss-german 289 2026-10-31 cc-by-nc-4.0 [[{'type': 'wer', 'value': 17.4, 'name': 'WER (normalized)', 'verified': False}, {'type': 'cer', 'value': 9.48, 'name': 'CER (normalized)', 'verified': False}]]
+   nebi/whisper-large-v3-turbo-swiss-german-ct2-int8 282 2025-08-24 apache-2.0 []
+## swiss automatic-speech-recognition lastModified
+   syncrea/swiss-german-transcribe-GGUF 878 2026-12-23 apache-2.0 []
+   syncrea/swiss-german-transcribe 73 2026-12-23 apache-2.0 []
+   Flurin17/nemotron-3.5-transcribe-swiss-german-nvfp4 229 2026-12-21 cc-by-nc-4.0 [[{'type': 'wer', 'value': 17.62, 'name': 'WER (normalized)', 'verified': False}, {'type': 'cer', 'value': 9.59, 'name': 'CER (normalized)', 'verified': False}]]
+   TimoTM/gseit-swissgerman-ggml 0 2026-12-10 apache-2.0 []
+   Momolio/whisper-large-v3-turbo-swissgerman-ggml 0 2026-12-10 mit []
+   tobiasos/whisper-large-v3-swiss-german-gguf 965 2026-12-08 mit []
+   tobiasos/whisper-large-v3-turbo-swiss-german-gguf 1019 2026-12-08 mit []
+   corealis/whisper-large-v3-swiss-german-mit-ggml-q8_0 0 2026-11-30 mit []
+   Thuul/swiss-parakeet-ultra 92 2026-11-25 cc-by-4.0 []
+   gcoli/whisper-large-v3-turbo-swiss-german-mit-coreml 47 2026-11-11 mit []
+   gcoli/whisper-large-v3-swiss-german-mit-coreml 22 2026-11-11 mit []
+   unveroleone/flix-swissgerman-full-gguf 488 2026-11-10 apache-2.0 []
+   ArchTianui/whisper-large-v3-turbo-swiss-german-transcriber 0 2026-11-10 mit []
+   gereon21/parakeet-tdt-0.6b-v3-swiss-german-coreml 24 2026-11-08 cc-by-nc-4.0 []
+## schweizerdeutsch automatic-speech-recognition downloads
+   WenjaDebug/whisper-large-v3-schweizerdeutsch-ct2 101 2026-12-18 mit []
+   WenjaDebug/whisper-large-v3-schweizerdeutsch 99 2026-12-18 mit []
+## schweizerdeutsch automatic-speech-recognition lastModified
+   WenjaDebug/whisper-large-v3-schweizerdeutsch-ct2 101 2026-12-18 mit []
+   WenjaDebug/whisper-large-v3-schweizerdeutsch 99 2026-12-18 mit []
+## kurmanji text-to-speech downloads
+   Anadilorg/Anadil_Kurmanji_TTS 151 2026-11-18 mit []
+## kurmanji text-to-speech lastModified
+   Anadilorg/Anadil_Kurmanji_TTS 151 2026-11-18 mit []
+## music text-to-audio downloads
+   facebook/musicgen-medium 2029256 2023-11-17 cc-by-nc-4.0 []
+   audio-cpp/MiniMax-Music3-GGUF 648923 2026-10-06 other []
+   Comfy-Org/ACE-Music-V1-Flash 260477 2026-12-22 other []
+   audio-cpp/ACE-Music-V1-Flash-GGUF 242330 2026-12-17 other []
+   ACE-Music/Ace-Step1.5 154652 2026-02-03 mit []
+   facebook/musicgen-small 139962 2023-11-17 cc-by-nc-4.0 []
+   Serveurperso/ACE-Music-V1-Flash-GGUF 46684 2026-12-16 other []
+   stabilityai/stable-audio-3-small-music 25523 2026-10-06 other []
+   ACE-Music/acestep-5Hz-lm-0.6B 24958 2026-02-03 mit []
+   ACE-Music/acestep-5Hz-lm-4B 22453 2026-02-03 mit []
+   ACE-Music/ACE-Music-V1-Flash 19621 2026-12-12 other []
+   ACE-Music/acestep-v15-xl-sft 17906 2026-04-07 mit []
+   ckadirt/MiniMax-Music3-GGUF 16589 2026-09-18 other []
+   ACE-Music/acestep-v15-xl-turbo 15885 2026-04-07 mit []
+## music text-to-audio lastModified
+   Sapiensinteticos/Sint-Cabaret-Music-3-LoRA 45 2026-12-28 other []
+   Sapiensinteticos/Sint-Cabaret-Music-3-Workflow 0 2026-12-28 other []
+   Maximilian228/Geode-ACE-Music-V1-Flash 0 2026-12-27 other []
+   supermanai6666/ACE-Music-V1-Flash 24 2026-12-27 other []
+   optimainetwork/OptimAI-Music-Edge 0 2026-12-27 apache-2.0 []
+   zenlm/zen-musician 52 2026-12-25 apache-2.0 []
+   Allinsama/Comfy-Org__ACE-Music-V1-Flash 146 2026-12-25 other []
+   Nearfield-HQ/neargroove-music-model 255 2026-12-23 other []
+   AMAImediacom/ACE-Music-V1-Flash-MLX-fp16 54 2026-12-23 other []
+   AMAImediacom/ACE-Music-V1-Flash-FP16-MLX-4bit 50 2026-12-23 other []
+   Lucasgitguy-co/LvW-Music-f4 10 2026-12-22 other []
+   Comfy-Org/ACE-Music-V1-Flash 260477 2026-12-22 other []
+   vanch007/MiniMax-Music3-MLX-8bit 203 2026-12-21 other []
+   mando2222/minimax-music3-tt 0 2026-12-21 other []
+## song text-to-audio downloads
+   nateraw/musicgen-songstarter-v0.2 139 2024-05-03 cc-by-nc-4.0 []
+   mlx-community/SongGeneration-v2-medium 124 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large 101 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-8bit 74 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-4bit 72 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-bf16 68 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-bf16 64 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-8bit 61 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-4bit 60 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-fp32 56 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-fp32 49 2026-05-31 other []
+   smartdigitalnetworks/SongGeneration-v2-large-mlx 43 2026-06-14 other []
+   nateraw/musicgen-songstarter-v0.1 19 2024-01-19 cc-by-nc-4.0 []
+   sweet-dreambooths/musicgen-songstarter-v0.2-hf 9 2024-05-08 [] []
+## song text-to-audio lastModified
+   JoshHughes/p0pc0rn-songs-ace-step-15-turbo 0 2026-10-15 other []
+   arraypress/song-ace-step-1.5 0 2026-10-15 mit []
+   msrvnn/song-soul-lora 5 2026-06-19 cc-by-nc-4.0 [None]
+   smartdigitalnetworks/SongGeneration-v2-large-mlx 43 2026-06-14 other []
+   mlx-community/SongGeneration-v2-large 101 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium 124 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-fp32 49 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-bf16 68 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-8bit 74 2026-05-31 other []
+   mlx-community/SongGeneration-v2-large-4bit 60 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-fp32 56 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-bf16 64 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-8bit 61 2026-05-31 other []
+   mlx-community/SongGeneration-v2-medium-4bit 72 2026-05-31 other []
