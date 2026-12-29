@@ -12,3 +12,4 @@ for w,t in [('kurmanji','automatic-speech-recognition'),('kurdish','automatic-sp
         r=S.get('https://huggingface.co/api/models',params={'search':w,'pipeline_tag':t,'sort':so,'direction':-1,'limit':14,'full':'true','cardData':'true'},timeout=40)
         print('##',w,t,so)
         for x in r.json(): d=x.get('cardData') or {}; print('  ',x['id'],x.get('downloads'),x.get('lastModified','')[:10],d.get('license') or [t for t in x.get('tags',[]) if t.startswith('license')],[ (m.get('results') or [{}])[0].get('metrics') for m in (d.get('model-index') or [])][:1])
+# lauf 2
