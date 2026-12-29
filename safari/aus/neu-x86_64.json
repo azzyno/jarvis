@@ -1,0 +1,49 @@
+{
+ "safari": "27.2",
+ "computer": {
+  "bereit_s": 5.1,
+  "kugel": null,
+  "build": "inf-37.0.0",
+  "webgl": null,
+  "fenster": [
+   1280,
+   808
+  ],
+  "takt": {
+   "mittel": 67.76666666666667,
+   "bilder": 60,
+   "p95": 69,
+   "max": 70
+  },
+  "#/finanzen": 0.12,
+  "#/welt/alltag": 0.08,
+  "#/studio/neu/bild": 0.07,
+  "#/karte": 0.04,
+  "#/raum/erde": 0.61,
+  "#/": 0.04,
+  "abbruch": "Message: A JavaScript exception occured: INFINITY.handle is not a function. (In 'INFINITY.handle('Wie viel ist 12 mal 12?')', 'INFINITY.handle' is undefined)\n"
+ },
+ "schmal": {
+  "bereit_s": 0.7,
+  "kugel": null,
+  "build": "inf-37.0.0",
+  "webgl": null,
+  "fenster": [
+   480,
+   888
+  ],
+  "takt": {
+   "mittel": 66.73333333333333,
+   "bilder": 60,
+   "p95": 68,
+   "max": 68
+  },
+  "#/finanzen": 0.04,
+  "#/welt/alltag": 0.05,
+  "#/studio/neu/bild": 0.04,
+  "#/karte": 0.13,
+  "#/raum/erde": 0.64,
+  "#/": 0.03,
+  "abbruch": "Message: A JavaScript exception occured: INFINITY.handle is not a function. (In 'INFINITY.handle('Wie viel ist 12 mal 12?')', 'INFINITY.handle' is undefined)\n"
+ }
+}
