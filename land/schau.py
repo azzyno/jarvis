@@ -2,7 +2,7 @@ import json,time,subprocess,sys
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 SV=subprocess.Popen(['python3','-m','http.server','8000','-d','land/app'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
-V=[('normal','sparsam',{}),('spar','spar',{}),('voll2','voll',{})]
+V=[('normal','sparsam',{}),('spar','spar',{})]
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for n,s,f in V:
