@@ -1,136 +1,184 @@
 {
  "thun": [
   {
-   "teile": 359,
-   "boden": 561.8409474005413,
-   "fehler": 112,
-   "dreiecke": 1032508,
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/370/503.i3dm",
+   "teile": 326,
+   "boden": 561.8410069359888,
+   "fehler": 106,
+   "dreiecke": 985679,
    "laedt": 0,
    "baum": 0,
-   "haus": 322,
-   "bilder": 407,
+   "haus": 304,
+   "bilder": 279,
    "wartet": 0,
-   "mb": 274,
-   "s": 63.1,
-   "anfragen": 1880,
-   "mb_netz": 61.6,
+   "mb": 341,
+   "s": 68.2,
+   "anfragen": 2090,
+   "mb_netz": 66.1,
+   "netz": {
+    "rrain.3d": 1.34,
+    "issbuildings3d.3d": 6.65,
+    "bild": 27.57,
+    "getation.3d": 30.42
+   },
    "log": [
-    "da 4344"
+    "da 2830"
    ]
   },
   {
-   "teile": 534,
-   "boden": 561.3924633179276,
-   "fehler": 305,
-   "dreiecke": 1164023,
-   "laedt": 465,
-   "baum": 0,
-   "haus": 478,
-   "bilder": 559,
-   "wartet": 397,
-   "mb": 309,
-   "s": 79.5,
-   "anfragen": 4005,
-   "mb_netz": 121.1,
-   "log": [
-    "da 4344"
-   ]
-  },
-  {
-   "teile": 689,
-   "boden": 561.3990625870899,
-   "fehler": 484,
-   "dreiecke": 1818678,
-   "laedt": 886,
-   "baum": 0,
-   "haus": 653,
-   "bilder": 728,
-   "wartet": 866,
-   "mb": 315,
-   "s": 78.2,
-   "anfragen": 6480,
-   "mb_netz": 195.4,
-   "log": [
-    "da 4344"
-   ]
-  },
-  {
-   "teile": 325,
-   "boden": 544.9430325772901,
-   "fehler": 765,
-   "dreiecke": 602002,
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/363/488.i3dm",
+   "teile": 293,
+   "boden": 561.3944347948513,
+   "fehler": 198,
+   "dreiecke": 843376,
    "laedt": 0,
    "baum": 0,
-   "haus": 286,
-   "bilder": 900,
+   "haus": 252,
+   "bilder": 391,
    "wartet": 0,
-   "mb": 245,
-   "s": 42.3,
-   "anfragen": 8531,
-   "mb_netz": 281.1,
+   "mb": 340,
+   "s": 45.7,
+   "anfragen": 3818,
+   "mb_netz": 108.3,
+   "netz": {
+    "rrain.3d": 3.29,
+    "issbuildings3d.3d": 11.81,
+    "bild": 46.55,
+    "getation.3d": 46.45
+   },
    "log": [
-    "da 4344",
-    "{\"art\":\"fertig\",\"dreiecke\":602002} 261150"
+    "da 2830"
+   ]
+  },
+  {
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/382/479.i3dm",
+   "teile": 371,
+   "boden": 561.3990618599715,
+   "fehler": 395,
+   "dreiecke": 1166190,
+   "laedt": 0,
+   "baum": 0,
+   "haus": 345,
+   "bilder": 532,
+   "wartet": 0,
+   "mb": 340,
+   "s": 45.8,
+   "anfragen": 6069,
+   "mb_netz": 180.7,
+   "netz": {
+    "rrain.3d": 3.9,
+    "issbuildings3d.3d": 21.55,
+    "bild": 71.89,
+    "getation.3d": 83.19
+   },
+   "log": [
+    "da 2830"
+   ]
+  },
+  {
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/400/416.i3dm",
+   "teile": 87,
+   "boden": 545.8836348070311,
+   "fehler": 676,
+   "dreiecke": 396067,
+   "laedt": 0,
+   "baum": 0,
+   "haus": 57,
+   "bilder": 668,
+   "wartet": 0,
+   "mb": 231,
+   "s": 23.0,
+   "anfragen": 7944,
+   "mb_netz": 267.0,
+   "netz": {
+    "rrain.3d": 12.49,
+    "issbuildings3d.3d": 22.51,
+    "bild": 91.91,
+    "getation.3d": 140.72
+   },
+   "log": [
+    "da 2830",
+    "{\"art\":\"fertig\",\"dreiecke\":51758} 160812"
    ]
   }
  ],
  "bern": [
   {
-   "teile": 248,
-   "boden": 539.7769077312385,
-   "fehler": 54,
-   "dreiecke": 1873550,
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/335/586.i3dm",
+   "teile": 173,
+   "boden": 539.2018363006018,
+   "fehler": 38,
+   "dreiecke": 1390888,
    "laedt": 0,
    "baum": 0,
-   "haus": 219,
-   "bilder": 164,
+   "haus": 149,
+   "bilder": 162,
    "wartet": 0,
-   "mb": 320,
-   "s": 66.5,
-   "anfragen": 1424,
-   "mb_netz": 38.8,
+   "mb": 341,
+   "s": 63.5,
+   "anfragen": 1597,
+   "mb_netz": 42.3,
+   "netz": {
+    "rrain.3d": 0.89,
+    "issbuildings3d.3d": 10.68,
+    "getation.3d": 6.09,
+    "bild": 24.74
+   },
    "log": [
-    "{\"art\":\"fehler\",\"x\":\"baum\"} 1314",
-    "da 2551"
+    "{\"art\":\"fehler\",\"x\":\"baum\"} 1301",
+    "da 2701"
    ]
   },
   {
-   "teile": 118,
-   "boden": 540.4336229666546,
-   "fehler": 62,
-   "dreiecke": 1000906,
+   "f": "baum Error: THREE.GLTFLoader: No DRACOLoader instance provided. https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/20250728/10/340/581.i3dm",
+   "teile": 103,
+   "boden": 540.3976810022398,
+   "fehler": 46,
+   "dreiecke": 963561,
    "laedt": 0,
    "baum": 0,
    "haus": 82,
    "bilder": 215,
    "wartet": 0,
-   "mb": 260,
-   "s": 44.8,
-   "anfragen": 2011,
-   "mb_netz": 53.7,
+   "mb": 283,
+   "s": 45.6,
+   "anfragen": 2102,
+   "mb_netz": 55.7,
+   "netz": {
+    "rrain.3d": 1.76,
+    "issbuildings3d.3d": 12.41,
+    "getation.3d": 7.63,
+    "bild": 33.94
+   },
    "log": [
-    "{\"art\":\"fehler\",\"x\":\"baum\"} 1314",
-    "da 2551"
+    "{\"art\":\"fehler\",\"x\":\"baum\"} 1301",
+    "da 2701"
    ]
   }
  ],
  "klein": [
   {
-   "teile": 253,
-   "boden": 535.8333209535222,
+   "f": null,
+   "teile": 222,
+   "boden": 535.3606320564676,
    "fehler": 0,
-   "dreiecke": 1236214,
+   "dreiecke": 1164136,
    "laedt": 0,
    "baum": 0,
-   "haus": 236,
-   "bilder": 131,
+   "haus": 206,
+   "bilder": 126,
    "wartet": 0,
-   "mb": 145,
-   "s": 39.1,
-   "anfragen": 598,
-   "mb_netz": 13.9,
+   "mb": 136,
+   "s": 29.2,
+   "anfragen": 533,
+   "mb_netz": 12.6,
+   "netz": {
+    "rrain.3d": 0.77,
+    "issbuildings3d.3d": 7.65,
+    "bild": 4.3
+   },
    "log": [
-    "da 1585"
+    "da 1670"
    ]
   }
  ]
