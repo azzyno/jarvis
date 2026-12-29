@@ -7,12 +7,12 @@
    "dreiecke": 65,
    "laedt": 0,
    "mb": 181,
-   "s": 17.8,
-   "anfragen": 746,
+   "s": 17.4,
+   "anfragen": 751,
    "mb_netz": 0.1,
    "log": [
-    "da 2028",
-    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+    "da 2510",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7693"
    ]
   },
   {
@@ -22,74 +22,74 @@
    "dreiecke": 84,
    "laedt": 0,
    "mb": 181,
-   "s": 17.3,
-   "anfragen": 1100,
+   "s": 17.2,
+   "anfragen": 990,
    "mb_netz": 0.1,
    "log": [
-    "da 2028",
-    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+    "da 2510",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7693"
    ]
   },
   {
-   "teile": 16,
+   "teile": 17,
    "boden": -212.48767318022146,
    "fehler": 0,
-   "dreiecke": 144,
+   "dreiecke": 153,
    "laedt": 0,
    "mb": 181,
-   "s": 17.3,
-   "anfragen": 1441,
+   "s": 17.2,
+   "anfragen": 1417,
    "mb_netz": 0.2,
    "log": [
-    "da 2028",
-    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+    "da 2510",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7693"
    ]
   },
   {
-   "teile": 14,
+   "teile": 13,
    "boden": -214.5822641914856,
    "fehler": 0,
-   "dreiecke": 101,
+   "dreiecke": 92,
    "laedt": 0,
    "mb": 181,
    "s": 17.3,
-   "anfragen": 1882,
+   "anfragen": 1926,
    "mb_netz": 0.2,
    "log": [
-    "da 2028",
-    "{\"art\":\"fertig\",\"dreiecke\":65} 7245"
+    "da 2510",
+    "{\"art\":\"fertig\",\"dreiecke\":65} 7693"
    ]
   }
  ],
  "bern": [
   {
-   "teile": 6,
+   "teile": 7,
    "boden": -193.7996227961412,
    "fehler": 0,
-   "dreiecke": 38,
+   "dreiecke": 40,
    "laedt": 0,
    "mb": 181,
-   "s": 17.6,
-   "anfragen": 668,
+   "s": 17.4,
+   "anfragen": 639,
    "mb_netz": 0.1,
    "log": [
-    "da 2290",
-    "{\"art\":\"fertig\",\"dreiecke\":38} 7610"
+    "da 839",
+    "{\"art\":\"fertig\",\"dreiecke\":40} 5037"
    ]
   },
   {
    "teile": 8,
-   "boden": -193.79303819447523,
+   "boden": -193.79764526468352,
    "fehler": 0,
-   "dreiecke": 71,
+   "dreiecke": 64,
    "laedt": 0,
    "mb": 181,
-   "s": 17.5,
-   "anfragen": 1209,
-   "mb_netz": 0.2,
+   "s": 17.3,
+   "anfragen": 1100,
+   "mb_netz": 0.1,
    "log": [
-    "da 2290",
-    "{\"art\":\"fertig\",\"dreiecke\":38} 7610"
+    "da 839",
+    "{\"art\":\"fertig\",\"dreiecke\":40} 5037"
    ]
   }
  ],
@@ -100,13 +100,13 @@
    "fehler": 0,
    "dreiecke": 122,
    "laedt": 0,
-   "mb": 56,
+   "mb": 63,
    "s": 17.2,
-   "anfragen": 209,
+   "anfragen": 236,
    "mb_netz": 0.1,
    "log": [
-    "da 676",
-    "{\"art\":\"fertig\",\"dreiecke\":122} 2666"
+    "da 461",
+    "{\"art\":\"fertig\",\"dreiecke\":162} 2659"
    ]
   }
  ]
