@@ -28,11 +28,13 @@ export function createLayers(ctx, { api, bus, log, markers, atmo, getCity, heigh
   const timers = {};
 
   /* ---------- Wetter am betrachteten Ort (getrennt vom eigenen Standort) ---------- */
-  let wxAt = null, wxBusy = false;
+  let wxAt = null, wxBusy = false, steht = null;
   async function weatherHere(c, force) {
     if (wxBusy) return; const v = c.view;
     if (!force && wxAt && distance(wxAt.lat, wxAt.lon, v.lat, v.lon) < 8000 && Date.now() - wxAt.t < 10 * 60e3) return;
     if (v.range > 400000) return;
+    /* Erst fragen, wenn die Kamera steht: ein Flug über halb Europa ist eine Abfrage, nicht vierzig */
+    if (!force) { if (!steht || distance(steht.lat, steht.lon, v.lat, v.lon) > 300) { steht = { lat: v.lat, lon: v.lon, t: Date.now() }; return; } if (Date.now() - steht.t < 900) return; }
     wxBusy = true;
     try {
       const d = await api.call('weather', `weather?lat=${v.lat.toFixed(3)}&lon=${v.lon.toFixed(3)}&label=Ansicht`);
